@@ -211,6 +211,12 @@ const CustomContentInteractiveDataView: StoryFn<InteractiveDataViewComponent> = 
   <ng-template #topCenter>
     <input pInputText placeholder="Custom input injected via template" class="rounded-border w-[18rem] p-2" />
   </ng-template>
+  <ng-template #topLeft>
+    <span class="text-muted">Custom topLeft content</span>
+  </ng-template>
+  <ng-template #topRight>
+    <span class="text-muted">Custom topRight content</span>
+  </ng-template>
   </ocx-interactive-data-view>`,
 })
 
@@ -362,7 +368,6 @@ export const WithCustomHeaderTemplate = {
   args: defaultComponentArgs,
 }
 
-
 const CustomHeaderFullControl: StoryFn<InteractiveDataViewComponent> = (args) => ({
   props: args,
   template: `
@@ -428,7 +433,6 @@ export const WithCustomHeaderPerColumnLayouts = {
   render: CustomHeaderPerColumnLayouts,
   args: defaultComponentArgs,
 }
-
 
 const CustomHeaderStyledTheme: StoryFn<InteractiveDataViewComponent> = (args) => ({
   props: args,
