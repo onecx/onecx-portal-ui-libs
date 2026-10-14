@@ -1,10 +1,11 @@
 <div class="p-3 border-b border-surface" [ngClass]="headerStyleClass()" id="interactiveDataViewHeader">
   <div class="flex flex-wrap justify-between items-center py-1 gap-2">
-    @if (_topLeft(); as topLeftTemplate) {
+    @if (_topStart(); as topStartTemplate) {
     <div class="flex flex-wrap justify-start items-center gap-2">
-      <ng-container [ngTemplateOutlet]="topLeftTemplate"> </ng-container>
+      <ng-container [ngTemplateOutlet]="topStartTemplate"> </ng-container>
     </div>
-    } @else {
+    }
+
     <div class="flex flex-wrap justify-start items-center gap-2">
       <ocx-data-layout-selection
         [supportedViewLayouts]="supportedViewLayouts()"
@@ -25,15 +26,11 @@
       ></ocx-filter-view>
       }
     </div>
-    } @if (_topCenter(); as topCenterTemplate) {
+    @if (_topCenter(); as topCenterTemplate) {
     <div>
       <ng-container [ngTemplateOutlet]="topCenterTemplate"> </ng-container>
     </div>
-    } @if (_topRight(); as topRightTemplate) {
-    <div>
-      <ng-container [ngTemplateOutlet]="topRightTemplate"> </ng-container>
-    </div>
-    } @else { @if (stateService.layout() !== 'table') {
+    } @if (stateService.layout() !== 'table') {
     <div class="flex items-center gap-2">
       <ocx-data-list-grid-sorting
         [sortDirection]="stateService.sortDirection()"
@@ -82,6 +79,11 @@
         [restoreColumnGroupSelectorOrder]="restoreColumnGroupSelectorOrder()"
       ></ocx-custom-group-column-selector>
       }
+    </div>
+
+    @if (_topEnd(); as topEndTemplate) {
+    <div>
+      <ng-container [ngTemplateOutlet]="topEndTemplate"> </ng-container>
     </div>
     }
   </div>
