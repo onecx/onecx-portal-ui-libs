@@ -110,6 +110,12 @@ describe('OneCXAiCompletionService', () => {
     await expect(service.getCompletion(sampleInput)).resolves.toEqual({ answer: 'yes' })
   })
 
+  it('should parse a fenced reply whose JSON string value contains an inner code fence', async () => {
+    gathererMock.gather.mockResolvedValue([jsonResponse('```json\n{"answer":"use ```ts\\nfoo\\n``` here"}\n```')])
+
+    await expect(service.getCompletion(sampleInput)).resolves.toEqual({ answer: 'use ```ts\nfoo\n``` here' })
+  })
+
   it('should fail with INVALID_JSON when the fenced content is not JSON', async () => {
     gathererMock.gather.mockResolvedValue([jsonResponse('```json\nnot json\n```')])
 

@@ -28,22 +28,31 @@ export function consumerAiCompletionProvider(_request: AiCompletionRequest): Pro
 }
 
 // The whole message is tried first, so JSON that contains a code fence inside a string value is not altered.
+// If that fails, the body is taken after the first fence; if it still does not parse, up to the last fence,
+// so a fenced reply that contains an inner fence inside a string value is kept intact.
 const parseJson = (message: string): unknown => {
   try {
     return JSON.parse(message.trim())
   } catch {
-    return JSON.parse(unwrapCodeFence(message).trim())
+    try {
+      return JSON.parse(unwrapCodeFence(message, 'first').trim())
+    } catch {
+      return JSON.parse(unwrapCodeFence(message, 'last').trim())
+    }
   }
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 // Models often wrap JSON answers in a markdown code fence (```json ... ```), sometimes after an introductory sentence.
-const unwrapCodeFence = (message: string): string => {
+const unwrapCodeFence = (message: string, closing: 'first' | 'last'): string => {
   const open = message.indexOf('```')
   const bodyStart = open === -1 ? -1 : message.indexOf('\n', open)
-  const close = bodyStart === -1 ? -1 : message.indexOf('```', bodyStart)
-  return close === -1 ? message : message.slice(bodyStart + 1, close)
+  if (bodyStart === -1) {
+    return message
+  }
+  const close = closing === 'first' ? message.indexOf('```', bodyStart) : message.lastIndexOf('```')
+  return close <= bodyStart ? message : message.slice(bodyStart + 1, close)
 }
 
 /**
