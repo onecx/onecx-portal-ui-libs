@@ -122,6 +122,12 @@ describe('OneCXAiCompletionService', () => {
     await expect(service.getCompletion(sampleInput)).rejects.toMatchObject({ code: 'INVALID_JSON', retryable: false })
   })
 
+  it('should fail with INVALID_JSON when the closing fence comes before the body starts', async () => {
+    gathererMock.gather.mockResolvedValue([jsonResponse('``` ```\n{"answer":"yes"}')])
+
+    await expect(service.getCompletion(sampleInput)).rejects.toMatchObject({ code: 'INVALID_JSON', retryable: false })
+  })
+
   it('should fail with INVALID_JSON when the fenced content is not JSON', async () => {
     gathererMock.gather.mockResolvedValue([jsonResponse('```json\nnot json\n```')])
 
