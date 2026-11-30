@@ -1277,7 +1277,7 @@ router.<span class="a">navigateByUrl</span>(url, {
     <div class="box b-lib"><b class="c-lib small">Angular · WebcomponentConnector</b>
       <ul class="tiny" style="margin-top:8px"><li>initial <code>navigateByUrl</code> with sync flags</li><li>follows topic → <code>navigateByUrl</code></li><li>echo: <code>isRouterSync</code> in history state</li><li>publishing done by the <b>Shell patch</b></li></ul></div>
     <div class="box b-rc"><b class="c-rc small">React · SyncedRouterProvider</b>
-      <ul class="tiny" style="margin-top:8px"><li><code>BrowserRouter</code> + <code>RouterSync</code></li><li>follows topic → updates <b>context</b>, no <code>navigate()</code></li><li>ignores URLs outside its <code>&lt;base href&gt;</code></li><li>publishes own <code>pathname</code> (useLayoutEffect)</li><li>echo: <code>skipPublishUntil</code></li></ul></div>
+      <ul class="tiny" style="margin-top:8px"><li><code>BrowserRouter</code> + <code>RouterSync</code></li><li>follows topic → <code>navigate(replace)</code> with shell-sync marker</li><li>ignores URLs outside the deployment path</li><li>publishes own <code>pathname</code> (useLayoutEffect)</li><li>echo: target matched at commit + 5 s own-publish TTL</li></ul></div>
   </div>
   <div class="grid2" style="margin-top:20px">
 <pre class="code" style="font-size:0.45em"><span class="c">// automatic via createAppEntrypoint</span>

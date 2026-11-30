@@ -140,23 +140,25 @@ const installHistorySyncMarker = (): (() => void) => {
 }
 
 /**
+ * Removes the shell marker from the history entry of the committed location. Only the entry whose key
+ * matches `locationKey` is touched, so a newer entry is never modified. The native replaceState bypasses
+ * the wrapper and the shell patch, so the rewrite is not published.
+ * @returns true when the marker was removed.
+ */
+const consumeShellSyncMarker = (locationKey: string): boolean => {
+  const historyState = window.history.state as Record<string, unknown> | null
+  if (historyState?.isRouterSync !== true || (historyState.key ?? 'default') !== locationKey) return false
+  const entryState = { ...historyState }
+  delete entryState.isRouterSync
+  History.prototype.replaceState.call(window.history, entryState, '', window.location.href)
+  return true
+}
+
+/**
  * Internal router sync component subscribing to current location topic.
  * @param children - nested content rendered with synced location context.
  * @returns Provider for synced location state.
  */
-/**
- * Removes the shell marker from the history entry of the committed location. Only the entry whose key
- * matches `locationKey` is touched, so a newer entry is never modified. The native replaceState bypasses
- * the wrapper and the shell patch, so the rewrite is not published.
- */
-export const consumeShellSyncMarker = (locationKey: string) => {
-  const historyState = window.history.state as Record<string, unknown> | null
-  if (historyState?.isRouterSync !== true || historyState.key !== locationKey) return
-  const entryState = { ...historyState }
-  delete entryState.isRouterSync
-  History.prototype.replaceState.call(window.history, entryState, '', window.location.href)
-}
-
 const RouterSync: FC<PropsWithChildren> = ({ children }) => {
   const locationHook = useLocation()
   const navigate = useNavigate()
@@ -209,20 +211,16 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
       if (!location.url) {
         return
       }
-      if (!location.url.startsWith('/')) {
-        applyTopicUrl(location.url, location.isFirst)
-        return
-      }
       // The shell publishes the raw absolute path of a navigation it did not start, for example a link in
-      // another app. Our own navigations produce the same event before React commits them, so the check runs
-      // after the current task, when knownUrlRef already reflects our own commit.
-      const shellUrl = toShellUrl(location.url)
+      // another app. Our own navigations produce the same event before React commits them, so every event
+      // is applied after the current task, when knownUrlRef already reflects our own commit.
+      const shellUrl = location.url.startsWith('/') ? toShellUrl(location.url) : location.url
       if (shellUrl === undefined) {
         logger.warn('ignored topic URL outside the deployment path:', location.url)
         return
       }
       setTimeout(() => {
-        if (active) applyTopicUrl(shellUrl, false)
+        if (active) applyTopicUrl(shellUrl, location.isFirst)
       }, 0)
     })
 
@@ -247,8 +245,7 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
     // The marker is consumed only when window.history.state belongs to the committed location (matching key),
     // so a newer entry is never touched. Consumption uses a native replaceState, which bypasses the wrapper
     // and the shell patch, so nothing is published. The entry is then an ordinary app entry for later traversals.
-    if ((window.history.state as Record<string, unknown> | null)?.isRouterSync === true) {
-      consumeShellSyncMarker(locationHook.key)
+    if (consumeShellSyncMarker(locationHook.key)) {
       lastPublishedUrlRef.current = routerUrl
       return
     }
@@ -275,7 +272,7 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
         ownPublishedUrlsRef.current = ownPublishedUrlsRef.current.filter((p) => p !== ownPublish)
         logger.error('publish failed:', err)
       })
-  }, [routerUrl, locationHook.pathname, currentLocation.url, currentLocation$])
+  }, [routerUrl, locationHook.pathname, locationHook.key, currentLocation.url, currentLocation$])
 
   return <SyncedLocationContext.Provider value={currentLocation}>{children}</SyncedLocationContext.Provider>
 }
