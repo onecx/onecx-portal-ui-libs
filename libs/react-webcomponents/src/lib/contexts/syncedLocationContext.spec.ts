@@ -15,7 +15,7 @@ const historyMethodsBeforeContextImport = {
 }
 
 const { Route, Routes, useLocation, useNavigate } = jest.requireActual<typeof import('react-router')>('react-router')
-const { SyncedRouterProvider, SyncedLocationContext, consumeShellSyncMarker } =
+const { SyncedRouterProvider, SyncedLocationContext } =
   jest.requireActual<typeof import('./syncedLocationContext')>('./syncedLocationContext')
 
 const appBase = '/app/sample-app'
@@ -191,7 +191,7 @@ describe('SyncedRouterProvider', () => {
     expect(await screen.findByText('Subpage')).toBeTruthy()
 
     publishLocation({ url: `${appBase}/subpage/record-2`, isFirst: false })
-    expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-2`)
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-2`))
 
     publishLocation({ url: appBase, isFirst: false })
     expect(await screen.findByText('Root page')).toBeTruthy()
@@ -383,6 +383,26 @@ describe('SyncedRouterProvider', () => {
       })
 
       expect(window.location.pathname).toBe(appBase)
+      expect(mockPublishedLocations).toEqual([])
+    } finally {
+      mockRawTopicPayloads = false
+      jest.useRealTimers()
+    }
+  })
+
+  it('ignores an absolute shell path delivered as the initial replay', () => {
+    jest.useFakeTimers()
+    mockRawTopicPayloads = true
+    try {
+      renderRouter()
+      act(() => {
+        mockLocationListeners[0]({ url: '/app/sample-app/subpage/record-1', isFirst: true })
+      })
+      act(() => {
+        jest.advanceTimersByTime(0)
+      })
+
+      expect(screen.getByTestId('location').textContent).toBe(appBase)
       expect(mockPublishedLocations).toEqual([])
     } finally {
       mockRawTopicPayloads = false
@@ -710,14 +730,13 @@ describe('SyncedRouterProvider', () => {
       window.history.pushState({}, '', first)
       mockLocationListeners[0]({ url: first, isFirst: false })
     })
-    expect(screen.getByTestId('location').textContent).toBe(first)
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(first))
     act(() => {
       window.history.pushState({}, '', second)
       mockLocationListeners[0]({ url: second, isFirst: false })
     })
 
-    expect(await screen.findByText('Subpage')).toBeTruthy()
-    expect(screen.getByTestId('location').textContent).toBe(second)
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(second))
     expect(mockPublishedLocations).toEqual([])
   })
 
@@ -777,6 +796,9 @@ describe('SyncedRouterProvider', () => {
       })
 
       publishLocation({ url: `${appBase}/subpage/record-1?tab=details#summary`, isFirst: false })
+      act(() => {
+        jest.advanceTimersByTime(0)
+      })
 
       expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1?tab=details#summary`)
     } finally {
@@ -834,37 +856,22 @@ describe('SyncedRouterProvider', () => {
     expect(mockPublishedLocations).toEqual([])
   })
 
-  it('consumes the marker of the committed entry and keeps the rest of its state', () => {
-    const replaceStateSpy = jest.spyOn(History.prototype, 'replaceState')
-    window.history.replaceState({ usr: { a: 1 }, key: 'k1', idx: 3, isRouterSync: true }, '', `${appBase}/x`)
-    replaceStateSpy.mockClear()
+  it('removes the shell marker from the committed entry without publishing and keeps the rest of its state', async () => {
+    window.history.replaceState({ usr: { a: 1 }, key: 'k1', idx: 3, isRouterSync: true }, '', appBase)
 
-    consumeShellSyncMarker('k1')
+    renderRouter()
 
-    expect(window.history.state).toEqual({ usr: { a: 1 }, key: 'k1', idx: 3 })
-    expect(replaceStateSpy).toHaveBeenCalledTimes(1)
-    replaceStateSpy.mockRestore()
+    await waitFor(() => expect(window.history.state).toEqual({ usr: { a: 1 }, key: 'k1', idx: 3 }))
+    expect(mockPublishedLocations).toEqual([])
   })
 
-  it('does not touch an entry whose key differs from the committed location', () => {
-    window.history.replaceState({ key: 'other', isRouterSync: true }, '', `${appBase}/x`)
-    const replaceStateSpy = jest.spyOn(History.prototype, 'replaceState')
+  it('removes the marker of a keyless entry that is committed as the default location', async () => {
+    window.history.replaceState({ isRouterSync: true }, '', appBase)
 
-    consumeShellSyncMarker('committed')
+    renderRouter()
 
-    expect(replaceStateSpy).not.toHaveBeenCalled()
-    expect(window.history.state).toEqual({ key: 'other', isRouterSync: true })
-    replaceStateSpy.mockRestore()
-  })
-
-  it('does nothing for an entry without the shell marker', () => {
-    window.history.replaceState({ key: 'k2' }, '', `${appBase}/x`)
-    const replaceStateSpy = jest.spyOn(History.prototype, 'replaceState')
-
-    consumeShellSyncMarker('k2')
-
-    expect(replaceStateSpy).not.toHaveBeenCalled()
-    replaceStateSpy.mockRestore()
+    await waitFor(() => expect(window.history.state?.isRouterSync).toBeUndefined())
+    expect(mockPublishedLocations).toEqual([])
   })
 
   it('publishes traversal to a shell entry after the router remounted', async () => {
@@ -905,7 +912,12 @@ describe('SyncedRouterProvider', () => {
       await waitFor(() => expect(screen.getByText('Root page')).toBeTruthy())
     }
 
-    expect(mockPublishedLocations.filter((p) => p.url === '/app/sample-app/subpage/record-1')).toHaveLength(2)
+    expect(mockPublishedLocations.map((p) => p.url)).toEqual([
+      '/app/sample-app/subpage/record-1',
+      appBase,
+      '/app/sample-app/subpage/record-1',
+      appBase,
+    ])
   })
 
   it('still applies shell events after own echoes were consumed', async () => {
