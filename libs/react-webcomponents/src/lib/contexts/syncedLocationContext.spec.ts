@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TextDecoder, TextEncoder } from 'node:util'
-import { createElement, Fragment, useContext } from 'react'
+import { createElement, Fragment, useContext, useLayoutEffect } from 'react'
 import type { CurrentLocationTopicPayload } from '@onecx/integration-interface'
 import type { NavigateFunction, NavigateOptions, To } from 'react-router'
 
@@ -872,6 +872,35 @@ describe('SyncedRouterProvider', () => {
 
     await waitFor(() => expect(window.history.state?.isRouterSync).toBeUndefined())
     expect(mockPublishedLocations).toEqual([])
+  })
+
+  it('keeps the marker of a newer history entry and still publishes the app navigation', async () => {
+    // Runs before the router's own layout effect (children first) and replaces the entry the router just committed.
+    const NewerEntryWriter = () => {
+      const { pathname } = useLocation()
+      useLayoutEffect(() => {
+        if (pathname.includes('/subpage/')) {
+          History.prototype.pushState.call(
+            window.history,
+            { usr: null, key: 'newer', idx: 99, isRouterSync: true },
+            '',
+            window.location.href
+          )
+        }
+      }, [pathname])
+      return null
+    }
+    render(createElement(SyncedRouterProvider, null, createElement(RouterContent), createElement(NewerEntryWriter)))
+    await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+
+    fireEvent.click(screen.getByText('Navigate in React'))
+    expect(await screen.findByText('Subpage')).toBeTruthy()
+
+    expect(window.history.state?.key).toBe('newer')
+    expect(window.history.state?.isRouterSync).toBe(true)
+    expect(mockPublishedLocations.map((location) => location.url)).toEqual([
+      '/app/sample-app/subpage/record-1?tab=details#summary',
+    ])
   })
 
   it('publishes traversal to a shell entry after the router remounted', async () => {
