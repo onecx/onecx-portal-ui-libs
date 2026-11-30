@@ -1056,6 +1056,7 @@ describe('PageHeaderComponent', () => {
       expect(wrappers[1].hasAttribute('tabindex')).toBe(false)
       expect(wrappers[1].hasAttribute('aria-disabled')).toBe(false)
     })
+  })
 })
 
 describe('PageHeaderComponent permission provider fallback', () => {
