@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing'
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router'
 import { TranslateService } from '@ngx-translate/core'
-import { Subject, throwError } from 'rxjs'
+import { Subject, firstValueFrom, of, throwError } from 'rxjs'
 import { BreadcrumbService } from './breadcrumb.service'
 import { provideTranslateTestingService } from '../../../testing'
 
@@ -27,7 +27,7 @@ describe('BreadcrumbService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateTestingService({
-          en: { PRODUCT: 'Product', PAGE: 'Page', GROUP: { CHILD: 'Child' } },
+          en: { PRODUCT: 'Product', PAGE: 'Page', MATCHED: 'Matched', GROUP: { CHILD: 'Child' }, MLBL: 'Menu label', MTTL: 'Menu title' },
           de: { PRODUCT: 'Produkt', PAGE: 'Seite' },
         }),
         {
@@ -209,5 +209,146 @@ describe('BreadcrumbService', () => {
     navEvents.next(new NavigationEnd(1, '/page', '/page'))
 
     expect(svc.generatedItemsSource.value.map((i) => i.label)).toEqual(['Page'])
+  })
+
+  it('does not build a breadcrumb from a null route', () => {
+    setup(snapshot({ breadcrumb: 'PAGE' }, ['page']))
+    ;(service as any).generateBreadcrumbs(null)
+
+    // No crash and no change: the initial set is untouched.
+    expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Page'])
+  })
+
+  it('follows matcher routes that do not repeat the product base href', () => {
+    // A route resolved by a path matcher has its own segment; it is not part of the mfeInfo baseHref, so it
+    // must still get a crumb (the isUsingMatcher branch).
+    setup(
+      snapshot(
+        { mfeInfo: { productName: 'PRODUCT', baseHref: '/prod' }, breadcrumb: 'MATCHED' },
+        ['match'],
+        snapshot({ breadcrumb: 'PAGE' }, ['page'])
+      )
+    )
+
+    expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Product', 'Matched', 'Page'])
+  })
+
+  it('reaches a breadcrumb nested beyond a nameless intermediate route', () => {
+    // The root has no breadcrumb/mfeInfo data, so generateBreadcrumbs recurses into its children (the
+    // pass-through branch) to find the one that has data.
+    const intermediate = {
+      data: {},
+      url: [],
+      routeConfig: null,
+      paramMap: { get: () => null },
+      firstChild: snapshot({ breadcrumb: 'PAGE' }, ['page']),
+    }
+    setup(intermediate)
+
+    expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Page'])
+  })
+
+  it('emits no breadcrumb when the route tree resolves to no named crumb', () => {
+    // No mfeInfo, no breadcrumb data anywhere, and a null firstChild: generateBreadcrumbs reaches its final
+    // guard with no route and produces an empty crumb set.
+    const empty = {
+      data: {},
+      url: [],
+      routeConfig: null,
+      paramMap: { get: () => null },
+      firstChild: null,
+    }
+    setup(empty)
+
+    expect(service.generatedItemsSource.value).toEqual([])
+  })
+
+  it('keeps the crumb for a route that has a url but no config path', () => {
+    // addBreadcrumb walks children that have a url; when such a child has no routeConfig.path it must skip
+    // creating its own crumb (the falsy routeConfig.path branch) but still descend.
+    const page = snapshot({ breadcrumb: 'PAGE' }, ['page'])
+    const nameless = { ...snapshot({}, ['seg']), routeConfig: null, firstChild: page }
+    setup(
+      snapshot(
+        { mfeInfo: { productName: 'PRODUCT', baseHref: '/prod' } },
+        ['prod'],
+        nameless
+      )
+    )
+
+    expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Product', 'Page'])
+  })
+
+  it('keeps a crumb label untouched when it is an empty string', () => {
+    // One crumb has a real key (so translateLabels enters the get() path) and one has an empty label, which
+    // must fall through to the untouched-label branch inside the mapping rather than being dropped.
+    const labels = firstValueFrom(
+      (service as any).translateLabels([{ label: 'PAGE', routerLink: '/p' }, { label: '', routerLink: '/x' }])
+    ).then((items: any[]) => items.map((i) => i.label))
+
+    return expect(labels).resolves.toEqual(['Page', ''])
+  })
+
+  it('publishes translated manual breadcrumb items through the items handler', () => {
+    setup(snapshot({ breadcrumb: 'PAGE' }, ['page']))
+
+    // Reading itemsHandler creates (and caches) the topic observable; a second read returns the same one.
+    const handler = service.itemsHandler
+    expect(service.itemsHandler).toBe(handler)
+    const topic: any = (service as any).itemsSource$
+    const publishSpy = jest.spyOn(topic, 'publish')
+
+    // Mixed items exercise every branch: keys present vs. absent, and the nullish-coalescing fallbacks.
+    service.setItems([
+      { labelKey: 'MLBL', titleKey: 'MTTL', id: 'a' },
+      { id: 'b' },
+    ] as any)
+
+    expect(publishSpy).toHaveBeenCalledWith({
+      menuItems: [
+        { labelKey: 'MLBL', titleKey: 'MTTL', id: 'a', label: 'Menu label', title: 'Menu title' },
+        { id: 'b', label: undefined, title: undefined },
+      ],
+    })
+
+    // No translation keys at all: the items are republished verbatim (the else branch).
+    service.setItems([{ id: 'plain' } as any])
+    expect(publishSpy).toHaveBeenLastCalledWith({ menuItems: [{ id: 'plain' }] })
+
+    // The topic that was created must be torn down on destroy.
+    service.ngOnDestroy()
+  })
+
+  it('maps the manual breadcrumb topic to its menu items in itemsHandler', () => {
+    setup(snapshot({ breadcrumb: 'PAGE' }, ['page']))
+    // Drive the itemsHandler pipeline without relying on the cross-tab BroadcastChannel round-trip: swap
+    // the private topic for a source that emits a known envelope, then read the mapped menuItems.
+    const emitted: any[] = [{ id: 'x' }]
+    const stubSource: any = {
+      pipe: (op: any) => of({ menuItems: emitted }).pipe(op),
+      destroy: () => undefined,
+    }
+    ;(service as any).itemsSource$ = stubSource
+    ;(service as any)._itemsHandler = undefined
+
+    return expect(firstValueFrom(service.itemsHandler)).resolves.toEqual(emitted)
+  })
+
+  it('exposes the manual breadcrumb topic and accepts a replacement', () => {
+    setup(snapshot({ breadcrumb: 'PAGE' }, ['page']))
+
+    const created: any = (service as any).itemsSource$
+    expect(created).toBeDefined()
+
+    const stub: any = { publish: jest.fn(), destroy: jest.fn() }
+    ;(service as any).itemsSource$ = stub
+    expect((service as any).itemsSource$).toBe(stub)
+  })
+
+  it('no-ops destroy when no manual breadcrumb topic was ever created', () => {
+    setup(snapshot({ breadcrumb: 'PAGE' }, ['page']))
+
+    // itemsHandler is never read, so the topic is not instantiated; destroy must not throw.
+    expect(() => service.ngOnDestroy()).not.toThrow()
   })
 })
