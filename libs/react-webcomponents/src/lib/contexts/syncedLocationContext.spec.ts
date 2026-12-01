@@ -836,6 +836,9 @@ describe('SyncedRouterProvider', () => {
     await waitFor(() => expect(screen.getByText('Root page')).toBeTruthy())
     for (let i = 0; i < 3; i++) {
       publishLocation({ url: `${appBase}/subpage/record-${i + 2}`, isFirst: false })
+      await waitFor(() =>
+        expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-${i + 2}`)
+      )
     }
     mockPublishedLocations.length = 0
 
