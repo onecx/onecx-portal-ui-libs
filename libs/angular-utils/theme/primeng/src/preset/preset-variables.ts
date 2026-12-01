@@ -46,7 +46,11 @@ export default {
         ...defaultVariables.sidebar,
         ...defaultVariables.general,
         errorColor: '#b00020',
-        // Focus ring on dark surfaces (top bar, menu); use instead of focus.ring.color there
+        // Focus ring on dark surfaces (top bar, menu); use instead of focus.ring.color there.
+        // TODO: follow-up — no dark-surface component (top bar / menu) in these libs consumes these
+        // tokens yet, so the dark-surface ring is not fixed until a consumer references them. Consumers
+        // should use focusRingInverseColor (--p-onecx-focus-ring-inverse-color) for the ring there instead
+        // of focus.ring.color (--p-focus-ring-color).
         focusRingColor: focusRingColors.color,
         focusRingInverseColor: focusRingColors.inverseColor,
         animationDuration: '0.2s',
