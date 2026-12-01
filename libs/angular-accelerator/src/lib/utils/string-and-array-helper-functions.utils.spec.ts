@@ -31,7 +31,15 @@ describe('removeKeyword', () => {
     expect(removeKeyword('/a/(b/rest', '(b')).toBe('/a')
   })
 
+  it('given input with a double slash before the keyword when removing the keyword then the trailing slash is removed', () => {
+    expect(removeKeyword('/a//keyword/rest', 'keyword')).toBe('/a')
+  })
+
   describe('searchPrefixWithSpecialChars', () => {
+    it('given no string starting with the prefix followed by ? or # when searching then null is returned', () => {
+      expect(searchPrefixWithSpecialChars(['test case', 'other?x'], 'test')).toBeNull()
+    })
+
     it('should return the latest string starting with the prefix followed by ? or #', () => {
       const exampleUrls1 = ['onecx-mgmt-page?id', 'onecx-mgmt-page#id', 'ibt-order-mgmt-page#id']
       const exampleUrls2 = ['onecx-mgmt-page#id', 'onecx-mgmt-page#id', 'onecx-mgmt-page?id']
