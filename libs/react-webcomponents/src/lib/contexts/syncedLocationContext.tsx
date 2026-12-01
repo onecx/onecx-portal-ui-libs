@@ -33,8 +33,6 @@ const getDeploymentPrefix = () => {
   return deploymentPath.endsWith('/') ? deploymentPath : `${deploymentPath}/`
 }
 
-const toRouterUrl = (shellUrl: string) => `${getDeploymentPrefix()}${shellUrl.replace(/^\//, '')}`
-
 const toShellUrl = (routerUrl: string) => {
   const prefix = getDeploymentPrefix()
   return routerUrl.startsWith(prefix) ? routerUrl.slice(prefix.length) : undefined
@@ -42,10 +40,6 @@ const toShellUrl = (routerUrl: string) => {
 
 const SHELL_SYNC_MARKER = '__onecxShellSync'
 const HISTORY_WRAPPER_MARKER = '__onecxRouterSyncWrapped'
-const OWN_PUBLISH_TTL_MS = 5000
-const MAX_OWN_PUBLISHED_URLS = 10
-
-type OwnPublish = { url: string; publishedAt: number }
 
 type HistoryWrapperState = {
   referenceCount: number
@@ -53,11 +47,6 @@ type HistoryWrapperState = {
   originalReplaceState: History['replaceState']
   wrappedPushState: History['pushState']
   wrappedReplaceState: History['replaceState']
-}
-
-const normalizeUrl = (url: string) => {
-  const parsedUrl = new URL(url, window.location.origin)
-  return `${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`
 }
 
 const releaseHistorySyncMarker = (history: History, state: HistoryWrapperState) => {
@@ -173,7 +162,6 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
   const knownUrlRef = useRef(routerUrl)
   const navigateRef = useRef(navigate)
   const lastPublishedUrlRef = useRef(routerUrl)
-  const ownPublishedUrlsRef = useRef<OwnPublish[]>([])
   const currentLocation$ = useTopic(undefined, CurrentLocationTopic)
 
   useLayoutEffect(() => {
@@ -184,23 +172,14 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
 
   useEffect(() => {
     let active = true
-    const applyTopicUrl = (url: string, isFirst: boolean) => {
-      const target = normalizeUrl(toRouterUrl(url))
-      const now = Date.now()
-      ownPublishedUrlsRef.current = ownPublishedUrlsRef.current.filter((p) => now - p.publishedAt < OWN_PUBLISH_TTL_MS)
-      const ownPublishIndex = ownPublishedUrlsRef.current.findIndex((p) => normalizeUrl(p.url) === target)
-      if (ownPublishIndex !== -1) {
-        // The topic delivers our own publishes back. Drop the echo and anything published
-        // before it, otherwise a late echo would revert a newer navigation.
-        ownPublishedUrlsRef.current.splice(0, ownPublishIndex + 1)
-        return
-      }
-      // The initial replay represents the shell's current location and should
-      // not overwrite the browser URL with a potentially stale value.
-      if (isFirst) {
-        return
-      }
-      if (normalizeUrl(knownUrlRef.current) === target) {
+    // The topic event is only a trigger. The shell publishes from its patched pushState/replaceState, so
+    // window.location already holds the location to show and cannot be stale or an echo of an older publish:
+    // when it equals the committed router URL there is nothing to do.
+    const syncWithBrowserLocation = () => {
+      const target = toUrl(window.location)
+      if (target === knownUrlRef.current) return
+      if (toShellUrl(window.location.pathname) === undefined) {
+        logger.warn('ignored browser URL outside the deployment path:', target)
         return
       }
       knownUrlRef.current = target
@@ -211,18 +190,9 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
       if (!location.url) {
         return
       }
-      // The shell publishes a URL in one of two forms: an absolute path that includes the deployment prefix
-      // (for example a link in another app), which is converted to a shell-relative URL here, or an
-      // already shell-relative URL, which is used as is. Our own navigations produce the same event before
-      // React commits them, so every event of either form is applied after the current task, when
-      // knownUrlRef already reflects our own commit and echoes of our own publishes can be recognised.
-      const shellUrl = location.url.startsWith('/') ? toShellUrl(location.url) : location.url
-      if (shellUrl === undefined) {
-        logger.warn('ignored topic URL outside the deployment path:', location.url)
-        return
-      }
+      // Deferred by one task so knownUrlRef already reflects our own commit when we publish ourselves.
       setTimeout(() => {
-        if (active) applyTopicUrl(shellUrl, location.isFirst)
+        if (active) syncWithBrowserLocation()
       }, 0)
     })
 
@@ -233,9 +203,8 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
   }, [currentLocation$])
 
   // Publish the app's own navigations so the shell can update the browser URL.
-  // A navigation requested by the shell is not published back: its target is recorded when the
-  // navigation is requested and matched at commit. Published URLs are shell-relative, like the
-  // URLs the shell publishes.
+  // A navigation requested by the shell is not published back: its history entry carries a marker that is
+  // consumed at commit. Published URLs are shell-relative, like the URLs the shell publishes.
   // useLayoutEffect runs synchronously after DOM mutations so there is no
   // extra render between the URL change and the publish.
   useLayoutEffect(() => {
@@ -260,18 +229,12 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
       logger.warn('not published, URL is outside the deployment path:', routerUrl)
       return
     }
-    const ownPublish: OwnPublish = { url: routerUrl, publishedAt: Date.now() }
-    ownPublishedUrlsRef.current.push(ownPublish)
-    if (ownPublishedUrlsRef.current.length > MAX_OWN_PUBLISHED_URLS) {
-      ownPublishedUrlsRef.current.shift()
-    }
     currentLocation$
       .publish({
         url: shellUrl,
         isFirst: false,
       })
       .catch((err) => {
-        ownPublishedUrlsRef.current = ownPublishedUrlsRef.current.filter((p) => p !== ownPublish)
         logger.error('publish failed:', err)
       })
   }, [routerUrl, locationHook.pathname, locationHook.key, currentLocation.url, currentLocation$])

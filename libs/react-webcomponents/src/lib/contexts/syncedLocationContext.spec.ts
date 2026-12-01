@@ -354,6 +354,7 @@ describe('SyncedRouterProvider', () => {
       renderRouter()
       expect(mockLocationListeners).toHaveLength(1)
       act(() => {
+        window.history.pushState({}, '', '/app/sample-app/subpage/record-1')
         mockLocationListeners[0]({ url: '/app/sample-app/subpage/record-1', isFirst: false })
       })
       expect(screen.getByTestId('location').textContent).toBe(appBase)
@@ -390,13 +391,13 @@ describe('SyncedRouterProvider', () => {
     }
   })
 
-  it('ignores an absolute shell path delivered as the initial replay', () => {
+  it('ignores a stale topic payload while the browser location matches the router', () => {
     jest.useFakeTimers()
     mockRawTopicPayloads = true
     try {
       renderRouter()
       act(() => {
-        mockLocationListeners[0]({ url: '/app/sample-app/subpage/record-1', isFirst: true })
+        mockLocationListeners[0]({ url: '/app/sample-app/subpage/record-1', isFirst: false })
       })
       act(() => {
         jest.advanceTimersByTime(0)
@@ -416,6 +417,7 @@ describe('SyncedRouterProvider', () => {
     try {
       renderRouter()
       act(() => {
+        window.history.pushState({}, '', '/elsewhere/page')
         mockLocationListeners[0]({ url: '/elsewhere/page', isFirst: false })
       })
       act(() => {
@@ -620,7 +622,7 @@ describe('SyncedRouterProvider', () => {
     expect(window.location.pathname).toBe(`${appBase}/subpage/record-2`)
   })
 
-  it('ignores late echoes of its own publishes after a second internal navigation', async () => {
+  it('ignores late echoes of its own publishes because the browser location matches the router', async () => {
     renderRouter()
 
     await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
@@ -644,7 +646,7 @@ describe('SyncedRouterProvider', () => {
     replaceStateSpy.mockRestore()
   })
 
-  it('ignores the newest echo after the own-publish history exceeds its limit', async () => {
+  it('ignores the echo of the latest publish after many internal navigations', async () => {
     renderRouter()
 
     await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
@@ -666,7 +668,7 @@ describe('SyncedRouterProvider', () => {
     replaceStateSpy.mockRestore()
   })
 
-  it('applies a shell event for a URL whose publish failed earlier', async () => {
+  it('applies a shell event after an earlier publish failed', async () => {
     renderRouter()
 
     await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
@@ -781,7 +783,7 @@ describe('SyncedRouterProvider', () => {
     delete historyRecord['__onecxRouterSyncWrapped']
   })
 
-  it('treats an own publish without an echo as stale after its TTL', () => {
+  it('applies a shell event for a URL the router left earlier, independent of elapsed time', () => {
     jest.useFakeTimers()
     try {
       renderRouter()
