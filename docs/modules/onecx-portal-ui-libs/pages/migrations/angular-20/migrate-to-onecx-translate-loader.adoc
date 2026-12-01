@@ -76,6 +76,76 @@ Now you must use `provideTranslateService()` and configure `OnecxTranslateLoader
 })
 ----
 
+== Provide translation using `provideTranslateTestingService()` in test files
+
+Test files must no longer provide translations using `createTranslateLoader` and `TranslateLoader`. Use `provideTranslateTestingService()` from `@onecx/angular-testing` instead.
+
+=== Before
+
+Previously, translation was provided using `createTranslateLoader` and `TranslateLoader`:
+
+[source,ts]
+----
+beforeEach(waitForAsync(() => {
+  TestBed.configureTestingModule({
+    imports: [
+      ...
+      TranslateModule.forRoot({
+        loader: { provide: TranslateLoader, useFactory: createTranslateLoader, deps: [HttpClient] }
+      })
+      ...
+    ],
+    providers: [
+      ...
+    ]
+  })
+}))
+----
+
+or `TranslateTestingModule.withTranslations()`:
+
+[source,ts]
+----
+beforeEach(waitForAsync(() => {
+  TestBed.configureTestingModule({
+    imports: [
+      ...
+      TranslateTestingModule.withTranslations({
+          de: require('src/assets/i18n/de.json'),
+          en: require('src/assets/i18n/en.json')
+        }).withDefaultLanguage('en')
+      ...
+    ],
+    providers: [
+      ...
+    ]
+  })
+}))
+----
+
+=== After
+
+Right now we want to have one version using `provideTranslateTestingService()`:
+
+[source,ts]
+----
+beforeEach(waitForAsync(() => {
+  TestBed.configureTestingModule({
+    imports: [
+      ...
+    ],
+    providers: [
+      ...
+      provideTranslateTestingService({
+        de: require('src/assets/i18n/de.json'),
+        en: require('src/assets/i18n/en.json')
+      })
+      ...
+    ]
+  })
+}))
+----
+
 == Update `app.component.ts` injection to DI pattern (Recommended)
 
 `TranslateService` should no longer be injected via constructor. The recommended way is using Angular’s `inject()` function.
