@@ -14,14 +14,15 @@ class TranslationCacheTopic extends Topic<string> {
   }
 }
 
-// Reserved failure marker key (ADR 0001): a translation file that failed to load is
-// stored in the shared translation cache as `{ __onecxTranslationLoadFailed: true }`
-// instead of being deleted, so no app on the page requests the missing file again
-// until the page is reloaded.
+// Reserved failure marker key: a translation file that failed to load is stored in
+// the shared translation cache as `{ __onecxTranslationLoadFailed: true }` instead of
+// being deleted, so no app on the page requests the missing file again until the page
+// is reloaded.
 //
-// The key is a contract between apps on the same page and must not be renamed: apps
-// may bundle different library versions, and older versions treat any truthy cache
-// entry as a loaded translation file, so the object shape is harmless to them.
+// The key is a contract between apps on the same page and must not be renamed. It is
+// an object rather than a scalar so that apps bundling an older library version, which
+// treat any truthy cache entry as a loaded translation table, read the marker as a
+// table that has no real translation keys.
 const FAILURE_MARKER_KEY = '__onecxTranslationLoadFailed'
 
 const isFailureMarker = (entry: any): boolean =>
