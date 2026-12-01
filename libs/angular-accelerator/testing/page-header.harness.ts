@@ -1,5 +1,10 @@
 import { instanceScopedIdSelector } from './instance-scoped-id'
-import { BaseHarnessFilters, ComponentHarness, ContentContainerComponentHarness, HarnessPredicate } from '@angular/cdk/testing'
+import {
+  BaseHarnessFilters,
+  ComponentHarness,
+  ContentContainerComponentHarness,
+  HarnessPredicate,
+} from '@angular/cdk/testing'
 import {
   ListItemHarness,
   MenuItemHarness,
@@ -121,18 +126,20 @@ class ObjectDetailItemHarness extends ContentContainerComponentHarness {
     )
   }
 
+  async getActionItemButton() {
+    return await this.locatorForOptional('[name="object-detail-value"] button')()
+  }
+
   async getActionItemTooltipContent(): Promise<string | null> {
-    return this.getTooltipFromElement(
-      await this.locatorForOptional('[name="object-detail-value"] p-button')()
-    )
+    return this.getTooltipFromElement(await this.locatorForOptional('[name="object-detail-value"] p-button')())
   }
 
   private async getTooltipFromElement(element: any): Promise<string | null> {
     if (!element) return null
-    
+
     await element.hover()
     await this.forceStabilize()
-    
+
     const rootLocator = this.documentRootLocatorFactory()
     const tooltipEl = await rootLocator.locatorForOptional('.p-tooltip .p-tooltip-text')()
     if (tooltipEl) {
@@ -141,7 +148,7 @@ class ObjectDetailItemHarness extends ContentContainerComponentHarness {
       await this.forceStabilize()
       return text
     }
-    
+
     return null
   }
 }
