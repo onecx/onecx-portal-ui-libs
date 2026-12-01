@@ -4,11 +4,19 @@ import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy'
 import { TranslateService } from '@ngx-translate/core'
 import { Topic } from '@onecx/accelerator'
 import { MenuItem } from '@openng/optimus-ui/api'
-import { BehaviorSubject, Subject, filter, map, merge, Observable, of, switchMap, take } from 'rxjs'
+import { BehaviorSubject, Subject, catchError, filter, map, merge, Observable, of, switchMap, take } from 'rxjs'
 import { BreadCrumbMenuItem } from '../model/breadcrumb-menu-item.model'
 
 interface ManualBreadcrumbs {
   menuItems: MenuItem[]
+}
+
+// A crumb being built up before it is published. staticLabel marks labels that come from the static
+// route data (the 'breadcrumb' string, the mfeInfo product name) and are safe to use as translation
+// keys. Dynamically computed labels (breadcrumbFn results, e.g. an entity name from route params) are
+// not marked and are never passed to the translation service (see translateLabels).
+interface BreadcrumbItem extends MenuItem {
+  staticLabel?: boolean
 }
 
 // This topic is defined here and not in integration-interface, because
@@ -43,7 +51,7 @@ export class BreadcrumbService implements OnDestroy {
     return this._itemsHandler
   }
 
-  private readonly pendingBreadcrumbs$ = new Subject<MenuItem[]>()
+  private readonly pendingBreadcrumbs$ = new Subject<BreadcrumbItem[]>()
 
   constructor() {
     // switchMap drops results of outdated navigations while translations are still loading
@@ -76,10 +84,10 @@ export class BreadcrumbService implements OnDestroy {
 
   private generateBreadcrumbs(route: ActivatedRouteSnapshot | null) {
     if (route?.data['mfeInfo']) {
-      const breadcrumbs: MenuItem[] = []
+      const breadcrumbs: BreadcrumbItem[] = []
       const productLabel = this.toLabel(route.data['mfeInfo'].productName)
       if (productLabel) {
-        breadcrumbs.push({ label: productLabel, routerLink: route.data['mfeInfo'].baseHref })
+        breadcrumbs.push({ label: productLabel, routerLink: route.data['mfeInfo'].baseHref, staticLabel: true })
       }
       const baseUrl: string[] = (route.data['mfeInfo'].baseHref as string).split('/').filter((value) => value)
       const parentUrl: string[] = route.url.map((url) => url.path)
@@ -90,7 +98,7 @@ export class BreadcrumbService implements OnDestroy {
       this.addBreadcrumb(route.firstChild, parentUrl, breadcrumbs)
       this.pendingBreadcrumbs$.next(breadcrumbs)
     } else if (route?.data['breadcrumb']) {
-      const breadcrumbs: MenuItem[] = []
+      const breadcrumbs: BreadcrumbItem[] = []
       this.addBreadcrumb(route, [], breadcrumbs)
       this.pendingBreadcrumbs$.next(breadcrumbs)
     } else if (route) {
@@ -98,7 +106,7 @@ export class BreadcrumbService implements OnDestroy {
     }
   }
 
-  private addBreadcrumb(route: ActivatedRouteSnapshot | null, parentUrl: string[], breadcrumbs: MenuItem[]) {
+  private addBreadcrumb(route: ActivatedRouteSnapshot | null, parentUrl: string[], breadcrumbs: BreadcrumbItem[]) {
     if (route?.url) {
       const routeUrl = parentUrl.concat(route.url.map((url) => url.path))
       if (route.routeConfig?.path) {
@@ -109,13 +117,19 @@ export class BreadcrumbService implements OnDestroy {
     }
   }
 
-  private createBreadcrumb(route: ActivatedRouteSnapshot, routeUrl: string[], breadcrumbs: MenuItem[]) {
+  private createBreadcrumb(route: ActivatedRouteSnapshot, routeUrl: string[], breadcrumbs: BreadcrumbItem[]) {
     // A crumb with no resolvable name (no breadcrumb data, or a label that resolves to empty or a non-string) is
     // left out rather than rendered as a link with no text and no accessible name (WCAG 4.1.2)
     if (route.data['breadcrumb']) {
       const label = this.toLabel(this.getLabel(route.data, route.paramMap))
       if (label) {
-        breadcrumbs.push({ label, routerLink: '/' + routeUrl.join('/') })
+        breadcrumbs.push({
+          label,
+          routerLink: '/' + routeUrl.join('/'),
+          // Only the static data string is a translation key. When breadcrumbFn computes the label the
+          // displayed text is dynamic and is not translated (see translateLabels).
+          staticLabel: !route.data['breadcrumbFn'],
+        })
       }
     }
   }
@@ -124,17 +138,31 @@ export class BreadcrumbService implements OnDestroy {
     return typeof label === 'string' && label ? label : undefined
   }
 
-  private translateLabels(breadcrumbs: MenuItem[]): Observable<MenuItem[]> {
-    const keys = breadcrumbs.map((b) => b.label).filter((l): l is string => !!l)
-    if (!keys.length) return of(breadcrumbs)
+  private translateLabels(breadcrumbs: BreadcrumbItem[]): Observable<MenuItem[]> {
+    // Only the static route-data labels are used as translation keys. Dynamic labels (breadcrumbFn
+    // results, e.g. an entity name from route params) are left untouched: a dynamic value can collide
+    // with a real key or trip the missing-translation handler.
+    const keys = breadcrumbs.filter((b) => b.staticLabel).map((b) => b.label).filter((l): l is string => !!l)
+    const strip = (item: BreadcrumbItem): MenuItem => {
+      const { staticLabel, ...menuItem } = item
+      void staticLabel
+      return menuItem
+    }
+    const untranslated = breadcrumbs.map(strip)
+    if (!keys.length) return of(untranslated)
     return this.translateService.get(keys).pipe(
       take(1),
       map((translations: Record<string, unknown>) =>
         breadcrumbs.map((b) => {
-          const translated = b.label ? translations[b.label] : undefined
-          return { ...b, label: typeof translated === 'string' ? translated : b.label }
+          const translated = b.staticLabel && b.label ? translations[b.label] : undefined
+          return strip({ ...b, label: typeof translated === 'string' ? translated : b.label })
         })
-      )
+      ),
+      // A failing translation load (e.g. the language file errors over HTTP) must not reach the outer
+      // subscription, which has no error handler: the error would terminate it and generatedItemsSource
+      // would stop updating for the life of the service, including after later navigations or language
+      // changes. Fall back to the untranslated crumbs so the stream survives.
+      catchError(() => of(untranslated))
     )
   }
 
