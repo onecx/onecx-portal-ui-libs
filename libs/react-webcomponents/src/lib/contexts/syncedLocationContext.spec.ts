@@ -347,7 +347,7 @@ describe('SyncedRouterProvider', () => {
     expect(screen.getByTestId('location').textContent).toBe('/elsewhere/page')
   })
 
-  it('applies an absolute shell path after the current task and does not publish it back', () => {
+  it('follows window.location after the current task and does not publish it back', () => {
     jest.useFakeTimers()
     mockRawTopicPayloads = true
     try {
@@ -370,12 +370,13 @@ describe('SyncedRouterProvider', () => {
     }
   })
 
-  it('does not apply a deferred absolute shell path after the router unmounted', () => {
+  it('does not apply a deferred browser location after the router unmounted', () => {
     jest.useFakeTimers()
     mockRawTopicPayloads = true
     try {
       const { unmount } = renderRouter()
       act(() => {
+        window.history.pushState({}, '', '/app/sample-app/subpage/record-1')
         mockLocationListeners[0]({ url: '/app/sample-app/subpage/record-1', isFirst: false })
       })
       unmount()
@@ -383,7 +384,8 @@ describe('SyncedRouterProvider', () => {
         jest.advanceTimersByTime(0)
       })
 
-      expect(window.location.pathname).toBe(appBase)
+      expect(window.location.pathname).toBe('/app/sample-app/subpage/record-1')
+      expect(loggerWarn).not.toHaveBeenCalled()
       expect(mockPublishedLocations).toEqual([])
     } finally {
       mockRawTopicPayloads = false
@@ -391,7 +393,7 @@ describe('SyncedRouterProvider', () => {
     }
   })
 
-  it('ignores a stale topic payload while the browser location matches the router', () => {
+  it('ignores a topic event while window.location matches the router', () => {
     jest.useFakeTimers()
     mockRawTopicPayloads = true
     try {
@@ -411,7 +413,7 @@ describe('SyncedRouterProvider', () => {
     }
   })
 
-  it('ignores an absolute shell path outside the deployment path', () => {
+  it('ignores a browser location outside the deployment path', () => {
     jest.useFakeTimers()
     mockRawTopicPayloads = true
     try {
@@ -426,6 +428,48 @@ describe('SyncedRouterProvider', () => {
 
       expect(screen.getByTestId('location').textContent).toBe(appBase)
       expect(loggerWarn).toHaveBeenCalled()
+    } finally {
+      mockRawTopicPayloads = false
+      jest.useRealTimers()
+    }
+  })
+
+  it('ignores the payload URL when it differs from window.location', () => {
+    jest.useFakeTimers()
+    mockRawTopicPayloads = true
+    try {
+      renderRouter()
+      act(() => {
+        mockLocationListeners[0]({ url: '/app/sample-app/subpage/record-1', isFirst: false })
+      })
+      act(() => {
+        jest.advanceTimersByTime(0)
+      })
+
+      expect(window.location.pathname).toBe(appBase)
+      expect(screen.getByTestId('location').textContent).toBe(appBase)
+      expect(mockPublishedLocations).toEqual([])
+    } finally {
+      mockRawTopicPayloads = false
+      jest.useRealTimers()
+    }
+  })
+
+  it('follows window.location when the payload URL points to a different location', () => {
+    jest.useFakeTimers()
+    mockRawTopicPayloads = true
+    try {
+      renderRouter()
+      act(() => {
+        window.history.pushState({}, '', '/app/sample-app/subpage/record-1')
+        mockLocationListeners[0]({ url: '/app/sample-app/subpage/other', isFirst: false })
+      })
+      act(() => {
+        jest.advanceTimersByTime(0)
+      })
+
+      expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1`)
+      expect(mockPublishedLocations).toEqual([])
     } finally {
       mockRawTopicPayloads = false
       jest.useRealTimers()
