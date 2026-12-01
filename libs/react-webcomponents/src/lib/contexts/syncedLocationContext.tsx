@@ -211,9 +211,11 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
       if (!location.url) {
         return
       }
-      // The shell publishes the raw absolute path of a navigation it did not start, for example a link in
-      // another app. Our own navigations produce the same event before React commits them, so every event
-      // is applied after the current task, when knownUrlRef already reflects our own commit.
+      // The shell publishes a URL in one of two forms: an absolute path that includes the deployment prefix
+      // (for example a link in another app), which is converted to a shell-relative URL here, or an
+      // already shell-relative URL, which is used as is. Our own navigations produce the same event before
+      // React commits them, so every event of either form is applied after the current task, when
+      // knownUrlRef already reflects our own commit and echoes of our own publishes can be recognised.
       const shellUrl = location.url.startsWith('/') ? toShellUrl(location.url) : location.url
       if (shellUrl === undefined) {
         logger.warn('ignored topic URL outside the deployment path:', location.url)
