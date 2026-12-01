@@ -175,6 +175,8 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
     // The topic event is only a trigger. The shell publishes from its patched pushState/replaceState, so
     // window.location already holds the location to show and cannot be stale or an echo of an older publish:
     // when it equals the committed router URL there is nothing to do.
+    // Contract: every publisher must update window.location before it publishes CurrentLocationTopic.
+    // The payload URL is never read, so an event published without moving the browser location is ignored.
     const syncWithBrowserLocation = () => {
       const target = toUrl(window.location)
       if (target === knownUrlRef.current) return

@@ -15,6 +15,8 @@ npm install @onecx/react-webcomponents @r2wc/react-to-web-component
 
 `SyncedRouterProvider` keeps the React Router location in step with the OneCX shell. `useSyncedLocation().url` is the router **pathname only**: query and hash are not included. Read the full URL from `useLocation()` when you need them.
 
+**Publisher contract.** `CurrentLocationTopic` is only a trigger for the router. When an event arrives, the provider reads `window.location` and navigates to it if it differs from the router location. The URL carried in the payload is not read. Every publisher (the shell and any other remote) must therefore update `window.location` (through `history.pushState` or `history.replaceState`) before it publishes the event. An event published without moving the browser location is ignored. Locations outside the deployment path are ignored too and logged as a warning.
+
 ## Additional Commands
 
 - `npx nx run react-webcomponents:build` - Builds the library and outputs the result to the `dist` folder.
