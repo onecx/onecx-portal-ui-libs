@@ -110,13 +110,13 @@ export class BreadcrumbService implements OnDestroy {
   }
 
   private createBreadcrumb(route: ActivatedRouteSnapshot, routeUrl: string[], breadcrumbs: MenuItem[]) {
-    // Routes without breadcrumb data have no meaningful name, so they are left out instead of showing a placeholder
+    // A crumb with no resolvable name (no breadcrumb data, or a label that resolves to empty or a non-string) is
+    // left out rather than rendered as a link with no text and no accessible name (WCAG 4.1.2)
     if (route.data['breadcrumb']) {
-      const breadcrumb: MenuItem = {
-        label: this.toLabel(this.getLabel(route.data, route.paramMap)),
-        routerLink: '/' + routeUrl.join('/'),
+      const label = this.toLabel(this.getLabel(route.data, route.paramMap))
+      if (label) {
+        breadcrumbs.push({ label, routerLink: '/' + routeUrl.join('/') })
       }
-      breadcrumbs.push(breadcrumb)
     }
   }
 

@@ -105,7 +105,7 @@ describe('BreadcrumbService', () => {
     expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Page'])
   })
 
-  it('has no label when breadcrumbFn returns an empty or non-string value', () => {
+  it('skips crumbs when breadcrumbFn returns an empty or non-string value', () => {
     setup(
       snapshot(
         { breadcrumb: 'x', breadcrumbFn: () => '' },
@@ -114,7 +114,7 @@ describe('BreadcrumbService', () => {
       )
     )
 
-    expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual([undefined, undefined])
+    expect(service.generatedItemsSource.value).toEqual([])
   })
 
   it('keeps the key when it resolves to a translation group instead of a string', () => {
@@ -123,9 +123,9 @@ describe('BreadcrumbService', () => {
     expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['GROUP'])
   })
 
-  it('keeps unnamed crumbs next to translated ones', () => {
+  it('skips unnamed crumbs next to translated ones', () => {
     setup(snapshot({ breadcrumb: 'x', breadcrumbFn: () => '' }, ['page'], snapshot({ breadcrumb: 'PAGE' }, ['sub'])))
 
-    expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual([undefined, 'Page'])
+    expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Page'])
   })
 })
