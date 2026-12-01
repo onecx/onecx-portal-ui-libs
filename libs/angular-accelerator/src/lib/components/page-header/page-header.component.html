@@ -1,13 +1,49 @@
 <div class="onecx-page-header mb-4" name="ocx-page-header-wrapper">
   @if (showBreadcrumbs()) { @if (breadcrumbs$ | async ; as items) {
+  @let homeAriaLabel = (home$ | async)?.page
+    ? ('OCX_PAGE_HEADER.HOME_ARIA_LABEL' | translate: { page: (home$ | async)?.page})
+    : ('OCX_PAGE_HEADER.HOME_DEFAULT_ARIA_LABEL' | translate);
   <p-breadcrumb
-    #breadcrumbRef
     id="pageHeaderBreadcrumb"
     [model]="items"
     [home]="(home$ | async)?.menuItem ?? {}"
-    [homeAriaLabel]="(home$ | async)?.page ? ('OCX_PAGE_HEADER.HOME_ARIA_LABEL' | translate: { page: (home$ | async)?.page}) : ('OCX_PAGE_HEADER.HOME_DEFAULT_ARIA_LABEL' | translate)"
+    [homeAriaLabel]="homeAriaLabel"
     [attr.manual]="manualBreadcrumbs()"
-  ></p-breadcrumb>
+  >
+    <!-- PrimeNG's own breadcrumb anchor leaves `ariaCurrentWhenActive` unset, so it never exposes
+         the current page. A custom #item template (shared by the home crumb and each model item)
+         reuses PrimeNG's own class names so the app's PrimeNG theming still applies; it only owns
+         the <a>, never the <nav>/<ol>/<li>/separator that PrimeNG renders. The last crumb is the
+         current page, so `routerLinkActive` uses `paths: 'exact'` to avoid marking ancestor crumbs
+         (the home and product crumbs). A text crumb's visible label is its accessible name
+         (WCAG 4.1.2), so no aria-label is set there — only the label-less home crumb gets one. -->
+    <ng-template #item let-item>
+      @if (item.routerLink) {
+      <a
+        [routerLink]="item.routerLink"
+        routerLinkActive="p-menuitem-link-active"
+        [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored' }"
+        ariaCurrentWhenActive="page"
+        class="p-breadcrumb-item-link"
+        [attr.aria-label]="item.label ? null : homeAriaLabel"
+      >
+        @if (item.icon) {
+        <span class="p-breadcrumb-item-icon {{ item.icon }}"></span>
+        } @if (item.label) {
+        <span class="p-breadcrumb-item-label">{{ item.label }}</span>
+        }
+      </a>
+      } @else {
+      <a [attr.href]="item.url" class="p-breadcrumb-item-link" [attr.aria-label]="item.label ? null : homeAriaLabel">
+        @if (item.icon) {
+        <span class="p-breadcrumb-item-icon {{ item.icon }}"></span>
+        } @if (item.label) {
+        <span class="p-breadcrumb-item-label">{{ item.label }}</span>
+        }
+      </a>
+      }
+    </ng-template>
+  </p-breadcrumb>
   } }
   <div class="title-bar flex flex-row md:justify-content-between align-items-center p-3">
     <div class="title-wrap">
