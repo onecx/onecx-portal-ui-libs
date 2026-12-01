@@ -23,6 +23,14 @@
     border-bottom-right-radius: inherit;
   }
 
+  // When the (always last) object panel is empty it is display:none, so the title bar becomes the
+  // visual last child. It has no bottom radius and a #f8f9fa background, so its square corners would
+  // poke past the 0.25rem border. Give it the inherited bottom radius to round the corners.
+  .title-bar:has(~ .object-panel:empty) {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
+  }
+
   .title-bar {
     background-color: #f8f9fa;
     border-top-right-radius: inherit;
