@@ -25,7 +25,7 @@ class TranslationCacheTopic extends Topic<string> {
 const FAILURE_MARKER_KEY = '__onecxTranslationLoadFailed'
 
 const isFailureMarker = (entry: any): boolean =>
-  entry != null && entry[FAILURE_MARKER_KEY] === true
+  entry?.[FAILURE_MARKER_KEY] === true
 
 declare global {
   interface Window {
