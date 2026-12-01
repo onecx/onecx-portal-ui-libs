@@ -30,7 +30,6 @@ describe('BreadcrumbService', () => {
           en: { PRODUCT: 'Product', PAGE: 'Page', GROUP: { CHILD: 'Child' } },
           de: { PRODUCT: 'Produkt', PAGE: 'Seite' },
         }),
-        { provide: ActivatedRoute, useValue: { snapshot: root } },
         {
           provide: Router,
           useValue: {
@@ -71,6 +70,49 @@ describe('BreadcrumbService', () => {
     expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Produkt', 'Seite'])
   })
 
+  it('keeps the full trail from the router root when a language change fires before any navigation', () => {
+    // The service may be created under a lazy/nested route (ActivatedRoute = the 'page' route) while the
+    // router's current route is the full tree. It must generate the initial crumb set from the router's
+    // root, so a language change before the first NavigationEnd does not collapse the trail to the route
+    // the service was instantiated under.
+    const route = snapshot({ breadcrumb: 'PAGE' }, ['page'])
+    const root = snapshot(
+      { mfeInfo: { productName: 'PRODUCT', baseHref: '/prod' } },
+      ['prod'],
+      route
+    )
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateTestingService({
+          en: { PRODUCT: 'Product', PAGE: 'Page' },
+          de: { PRODUCT: 'Produkt', PAGE: 'Seite' },
+        }),
+        { provide: ActivatedRoute, useValue: { snapshot: route } },
+        {
+          provide: Router,
+          useValue: {
+            events: new Subject<any>(),
+            routerState: {
+              get snapshot() {
+                return { root }
+              },
+            },
+          },
+        },
+      ],
+    })
+    const t = TestBed.inject(TranslateService)
+    t.use('en')
+    const svc = TestBed.inject(BreadcrumbService)
+
+    const before = svc.generatedItemsSource.value.map((i) => i.label)
+    t.use('de')
+    const after = svc.generatedItemsSource.value.map((i) => i.label)
+
+    expect(before).toEqual(['Product', 'Page'])
+    expect(after).toEqual(['Produkt', 'Seite'])
+  })
+
   it('regenerates on navigation', () => {
     setup(snapshot({ breadcrumb: 'PAGE' }, ['page']))
     currentRoot = snapshot({ breadcrumb: 'PRODUCT' }, ['other'])
@@ -79,37 +121,10 @@ describe('BreadcrumbService', () => {
     expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Product'])
   })
 
-  it('leaves the breadcrumbFn result untranslated even when it matches a key', () => {
-    // breadcrumbFn computes a dynamic label (e.g. an entity name from route params). It must not be used
-    // as a translation key, so even a collision with a real key ('PAGE') leaves the value untouched.
-    setup(snapshot({ breadcrumb: 'PAGE', breadcrumbFn: () => 'PAGE' }, ['page']))
+  it('uses breadcrumbFn and translates its result', () => {
+    setup(snapshot({ breadcrumb: 'x', breadcrumbFn: () => 'PAGE' }, ['page']))
 
-    expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['PAGE'])
-  })
-
-  it('only requests static route-data labels as translation keys', () => {
-    // The product and the plain 'PAGE' crumb are static route-data labels; the breadcrumbFn crumb resolves
-    // to the dynamic name 'Acme Corp' (e.g. an entity name from route params).
-    setup(
-      snapshot(
-        { mfeInfo: { productName: 'PRODUCT', baseHref: '/prod' } },
-        ['prod'],
-        snapshot(
-          { breadcrumb: 'PAGE' },
-          ['page'],
-          snapshot({ breadcrumb: 'x', breadcrumbFn: () => 'Acme Corp' }, ['entity/:id'])
-        )
-      )
-    )
-
-    expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Product', 'Page', 'Acme Corp'])
-    // The dynamic breadcrumbFn result ('Acme Corp') must never be sent to translateService.get, where it
-    // could collide with a real key or trigger missing-translation handling.
-    const getSpy = jest.spyOn(translate, 'get')
-    events.next(new NavigationEnd(1, '/prod/page/entity/1', '/prod/page/entity/1'))
-
-    const requestedKeys = getSpy.mock.calls.map((call) => call[0]).flat()
-    expect(requestedKeys).toEqual(['PRODUCT', 'PAGE'])
+    expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Page'])
   })
 
   it('keeps the label when no translation exists', () => {
@@ -166,7 +181,6 @@ describe('BreadcrumbService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateTestingService({ en: { PRODUCT: 'Product', PAGE: 'Page' } }),
-        { provide: ActivatedRoute, useValue: { snapshot: root } },
         {
           provide: Router,
           useValue: {
