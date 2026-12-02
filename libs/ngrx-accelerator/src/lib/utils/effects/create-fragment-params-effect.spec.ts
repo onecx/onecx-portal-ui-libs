@@ -128,4 +128,20 @@ describe('createFragmentParamsEffect', () => {
             fragment: 'list?ids=1&ids=2',
         }));
     });
+
+    it('keeps only the last value of a repeated key when parsing the fragment', async () => {
+        const activatedRoute = { fragment: of('list?ids=1&ids=2&x=1') } as any;
+        const reducer = jest.fn().mockImplementation((state) => state);
+
+        const effect$ = createFragmentParamsEffect(actions$, actionType as any, router, activatedRoute, reducer);
+        const result = firstValueFrom(effect$);
+        actionsSubject.next({ type: actionType });
+        await result;
+
+        // Object.fromEntries(URLSearchParams) keeps only the last value per key, so ids=1 is dropped.
+        expect(reducer).toHaveBeenCalledWith({ ids: '2', x: '1' }, { type: actionType });
+        expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({
+            fragment: 'list?ids=2&x=1',
+        }));
+    });
 });

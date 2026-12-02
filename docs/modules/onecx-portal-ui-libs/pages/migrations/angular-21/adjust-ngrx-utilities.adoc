@@ -50,3 +50,12 @@ If you want to keep the search criteria in the URL fragment instead of the query
 | `createQueryParamsEffect` | `createFragmentParamsEffect`
 |===
 
+[NOTE]
+====
+The fragment utilities are not a drop-in replacement for the query-params utilities. They differ in their *shape* as well as in where the criteria live:
+
+* `createFragmentParamsEffect`'s reducer receives the parsed params as a plain `Record<string, string>` (e.g. `{ name: 'x' }`), not a `URLSearchParams` instance. If you migrated a query-params reducer that calls `URLSearchParams` methods on its first argument, replace them with plain object access.
+* A reducer that returns `null`/`undefined` for a key omits that key from the fragment entirely; the query-params effect previously wrote it as an empty `key=`.
+* Repeated keys (e.g. from an array value) are written as repeated keys, but the reader side (`filterOutFragmentParamsHaveNotChanged`, and the params the effect itself feeds to the reducer) keeps only the last value for a repeated key. Encode multi-value params (e.g. `ids=1,2`) if they must round-trip.
+====
+
