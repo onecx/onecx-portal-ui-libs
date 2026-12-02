@@ -1301,4 +1301,64 @@ describe('PageHeaderComponent', () => {
       expect(links.map((l) => l.nativeElement.getAttribute('aria-current'))).toEqual([null, null])
     })
   })
+
+  describe('breadcrumb crumb property forwarding', () => {
+    it('should forward title and target to the crumb anchor', () => {
+      component.breadcrumbs$ = of<MenuItem[]>([
+        { label: 'First', routerLink: '/first', title: 'First title', target: '_blank' },
+      ])
+      fixture.detectChanges()
+
+      const link = fixture.debugElement.query(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+      expect(link.nativeElement.getAttribute('title')).toBe('First title')
+      expect(link.nativeElement.getAttribute('target')).toBe('_blank')
+    })
+
+    it('should render tabindex 0 on a focusable crumb and drop it when disabled', () => {
+      component.breadcrumbs$ = of<MenuItem[]>([
+        { label: 'Focusable', routerLink: '/first' },
+        { label: 'Disabled', routerLink: '/first', disabled: true },
+      ])
+      fixture.detectChanges()
+
+      const links = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+      // matches PrimeNG: `[attr.tabindex]="disabled ? null : tabindex || '0'"`
+      expect(links[0].nativeElement.getAttribute('tabindex')).toBe('0')
+      expect(links[1].nativeElement.hasAttribute('tabindex')).toBe(false)
+    })
+
+    it('should preventDefault for a crumb with neither url nor routerLink, while still running its command', () => {
+      const command = jest.fn()
+      const event = new MouseEvent('click') as MouseEvent & { preventDefault: jest.Mock }
+      const preventDefault = jest.fn()
+      event.preventDefault = preventDefault
+      // destination-less crumb (e.g. a purely command-driven crumb)
+      component.onCrumbClick(event, { label: 'First', command })
+
+      expect(command).toHaveBeenCalledTimes(1)
+      expect(preventDefault).toHaveBeenCalledTimes(1)
+    })
+
+    it('should invoke a crumb command on click', () => {
+      const command = jest.fn()
+      const event = new MouseEvent('click')
+      component.onCrumbClick(event, { label: 'First', routerLink: '/first', command })
+
+      expect(command).toHaveBeenCalledTimes(1)
+      expect(command).toHaveBeenCalledWith(
+        expect.objectContaining({ originalEvent: event, item: expect.objectContaining({ label: 'First' }) }),
+      )
+    })
+
+    it('should preventDefault and skip the command for a disabled crumb', () => {
+      const command = jest.fn()
+      const event = new MouseEvent('click') as MouseEvent & { preventDefault: jest.Mock }
+      const preventDefault = jest.fn()
+      event.preventDefault = preventDefault
+      component.onCrumbClick(event, { label: 'First', routerLink: '/first', command, disabled: true })
+
+      expect(command).not.toHaveBeenCalled()
+      expect(preventDefault).toHaveBeenCalledTimes(1)
+    })
+  })
 })

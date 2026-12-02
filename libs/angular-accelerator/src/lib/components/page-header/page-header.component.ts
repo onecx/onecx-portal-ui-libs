@@ -201,6 +201,27 @@ export class PageHeaderComponent implements OnInit {
     this.breadcrumbs$ = this.manualBreadcrumbs() ? this.breadcrumbs.itemsHandler : this.breadcrumbs.generatedItemsSource
   }
 
+  /**
+   * Runs a crumb's `command`, mirroring PrimeNG's Breadcrumb `onClick`.
+   *
+   * The custom `#item` template replaces PrimeNG's default anchor, so PrimeNG's own
+   * click handler (which would invoke `item.command` and guard `item.disabled`) no
+   * longer runs. Restoring it here keeps `command` on a manual crumb working — the
+   * one property that has no plain anchor attribute to forward.
+   */
+  onCrumbClick(event: Event, item: MenuItem): void {
+    if (item.disabled) {
+      event.preventDefault()
+      return
+    }
+    if (!item.url && !item.routerLink) {
+      event.preventDefault()
+    }
+    if (item.command) {
+      item.command({ originalEvent: event, item })
+    }
+  }
+
   onAction(action: string) {
     switch (action) {
       case 'save':
