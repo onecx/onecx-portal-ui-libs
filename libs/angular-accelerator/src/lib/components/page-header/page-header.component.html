@@ -18,7 +18,11 @@
          (the home and product crumbs). A text crumb's visible label is its accessible name
          (WCAG 4.1.2), so no aria-label is set there — only the label-less home crumb gets one. -->
     <ng-template #item let-item>
-      @if (item.routerLink) {
+      <!-- A disabled crumb renders without routerLink: RouterLink's own host click listener
+           navigates regardless of preventDefault(), so the only way to keep a disabled crumb
+           non-navigable is to not attach the directive. It then falls to the plain-anchor branch,
+           where onCrumbClick() is the sole click handler. -->
+      @if (item.routerLink && !item.disabled) {
       <a
         [routerLink]="item.routerLink"
         routerLinkActive="p-menuitem-link-active"
@@ -51,7 +55,7 @@
         (click)="onCrumbClick($event, item)"
         [attr.title]="item.title"
         [attr.aria-label]="item.label ? null : homeAriaLabel"
-        [target]="item.target"
+        [attr.target]="item.target"
         [attr.tabindex]="item.disabled ? null : item.tabindex || '0'"
       >
         @if (item.icon) {

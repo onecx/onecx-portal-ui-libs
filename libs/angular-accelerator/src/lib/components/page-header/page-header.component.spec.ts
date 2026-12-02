@@ -1303,15 +1303,23 @@ describe('PageHeaderComponent', () => {
   })
 
   describe('breadcrumb crumb property forwarding', () => {
-    it('should forward title and target to the crumb anchor', () => {
+    it('should forward title and target to the crumb anchor in both branches, without an "undefined" target', () => {
       component.breadcrumbs$ = of<MenuItem[]>([
         { label: 'First', routerLink: '/first', title: 'First title', target: '_blank' },
+        { label: 'Second', url: 'https://example.com', title: 'Second title', target: '_blank' },
+        { label: 'Third', url: 'https://example.com' },
       ])
       fixture.detectChanges()
 
-      const link = fixture.debugElement.query(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
-      expect(link.nativeElement.getAttribute('title')).toBe('First title')
-      expect(link.nativeElement.getAttribute('target')).toBe('_blank')
+      const links = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+      // routerLink branch: RouterLink owns the target input
+      expect(links[0].nativeElement.getAttribute('title')).toBe('First title')
+      expect(links[0].nativeElement.getAttribute('target')).toBe('_blank')
+      // url branch: no directive owns [target], so it must bind the attribute — a set target
+      // is rendered, and an absent target must not render as target="undefined"
+      expect(links[1].nativeElement.getAttribute('title')).toBe('Second title')
+      expect(links[1].nativeElement.getAttribute('target')).toBe('_blank')
+      expect(links[2].nativeElement.hasAttribute('target')).toBe(false)
     })
 
     it('should render tabindex 0 on a focusable crumb and drop it when disabled', () => {
@@ -1325,6 +1333,28 @@ describe('PageHeaderComponent', () => {
       // matches PrimeNG: `[attr.tabindex]="disabled ? null : tabindex || '0'"`
       expect(links[0].nativeElement.getAttribute('tabindex')).toBe('0')
       expect(links[1].nativeElement.hasAttribute('tabindex')).toBe(false)
+    })
+
+    it('should not navigate when a disabled crumb with a routerLink is clicked', async () => {
+      component.breadcrumbs$ = of<MenuItem[]>([
+        { label: 'Disabled', routerLink: '/disabled-dest', disabled: true },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+
+      // Establish a known starting URL so a stray navigation would be observable.
+      await router.navigateByUrl('/start')
+      fixture.detectChanges()
+
+      const link = fixture.debugElement.query(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+      // A disabled crumb is rendered without the routerLink directive, so no anchor href is set.
+      expect(link.nativeElement.getAttribute('href')).toBeNull()
+      link.nativeElement.click()
+      await fixture.whenStable()
+
+      // preventDefault() alone cannot stop RouterLink's host listener, which is why the
+      // directive is dropped for disabled crumbs; the click must leave the URL untouched.
+      expect(router.url).toBe('/start')
     })
 
     it('should preventDefault for a crumb with neither url nor routerLink, while still running its command', () => {
