@@ -143,6 +143,9 @@ beforeEach(waitForAsync(() => {
       ...
     ]
   })
+
+  const translate = TestBed.inject(TranslateService)
+  translate.setFallbackLang('en')
 }))
 ----
 
