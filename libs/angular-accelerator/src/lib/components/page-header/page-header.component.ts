@@ -1,12 +1,8 @@
 import {
-  AfterViewInit,
   Component,
-  ElementRef,
   OnInit,
-  Renderer2,
   TemplateRef,
   Type,
-  ViewChild,
   ViewEncapsulation,
   computed,
   contentChild,
@@ -20,7 +16,7 @@ import {
 import { TranslateService } from '@ngx-translate/core'
 import { AppStateService, UserService } from '@onecx/angular-integration-interface'
 import { MenuItem, PrimeIcons } from 'primeng/api'
-import { Observable, concat, map, of, switchMap, tap } from 'rxjs'
+import { Observable, concat, map, of, switchMap } from 'rxjs'
 import { BreadcrumbService } from '../../services/breadcrumb.service'
 import { PrimeIcon } from '../../utils/primeicon.utils'
 import { HAS_PERMISSION_CHECKER } from '@onecx/angular-utils'
@@ -93,20 +89,13 @@ export type GridColumnOptions = 1 | 2 | 3 | 4 | 6 | 12
   styleUrls: ['./page-header.component.scss'],
   encapsulation: ViewEncapsulation.None,
 })
-export class PageHeaderComponent implements OnInit, AfterViewInit {
+export class PageHeaderComponent implements OnInit {
   private readonly translateService = inject(TranslateService)
   private readonly appStateService = inject(AppStateService)
   private readonly userService = inject(UserService)
   private readonly router = inject(Router)
-  private readonly renderer = inject(Renderer2)
   private readonly hasPermissionChecker = inject(HAS_PERMISSION_CHECKER, { optional: true })
   protected readonly breadcrumbs = inject(BreadcrumbService)
-  private breadcrumbRef?: ElementRef<HTMLElement>
-  @ViewChild('breadcrumbRef', { read: ElementRef })
-  set breadcrumbElementRef(ref: ElementRef<HTMLElement> | undefined) {
-    this.breadcrumbRef = ref
-    this.applyBreadcrumbAriaLabels()
-  }
 
   header = input<string | undefined>(undefined)
 
@@ -209,23 +198,28 @@ export class PageHeaderComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
-    if (this.manualBreadcrumbs()) {
-      this.breadcrumbs$ = this.breadcrumbs.itemsHandler.pipe(
-        tap(() => {
-          setTimeout(() => this.applyBreadcrumbAriaLabels(), 0)
-        })
-      )
-    } else {
-      this.breadcrumbs$ = this.breadcrumbs.generatedItemsSource.pipe(
-        tap(() => {
-          setTimeout(() => this.applyBreadcrumbAriaLabels(), 0)
-        })
-      )
-    }
+    this.breadcrumbs$ = this.manualBreadcrumbs() ? this.breadcrumbs.itemsHandler : this.breadcrumbs.generatedItemsSource
   }
 
-  ngAfterViewInit() {
-    this.applyBreadcrumbAriaLabels()
+  /**
+   * Runs a crumb's `command`, mirroring PrimeNG's Breadcrumb `onClick`.
+   *
+   * The custom `#item` template replaces PrimeNG's default anchor, so PrimeNG's own
+   * click handler (which would invoke `item.command` and guard `item.disabled`) no
+   * longer runs. Restoring it here keeps `command` on a manual crumb working — the
+   * one property that has no plain anchor attribute to forward.
+   */
+  onCrumbClick(event: Event, item: MenuItem): void {
+    if (item.disabled) {
+      event.preventDefault()
+      return
+    }
+    if (!item.url && !item.routerLink) {
+      event.preventDefault()
+    }
+    if (item.command) {
+      item.command({ originalEvent: event, item })
+    }
   }
 
   onAction(action: string) {
@@ -354,28 +348,5 @@ export class PageHeaderComponent implements OnInit, AfterViewInit {
 
   async onActionClick(action: Action): Promise<void> {
     await handleAction(this.router, action)
-  }
-
-  private applyBreadcrumbAriaLabels(): void {
-    const breadcrumbHost = this.breadcrumbRef?.nativeElement
-    if (!breadcrumbHost) {
-      return
-    }
-
-    const breadcrumbItems = breadcrumbHost.querySelectorAll(`.p-breadcrumb-item .p-breadcrumb-item-link`)
-    breadcrumbItems.forEach((item: Element, index: number) => {
-      const text = (item as HTMLElement)?.innerText?.trim()
-      if (!text) return
-
-      this.translateService
-        .get('OCX_PAGE_HEADER.BREADCRUMB_ARIA_LABEL', { breadcrumb: text })
-        .subscribe((ariaLabel) => {
-          this.renderer.setAttribute(item, 'aria-label', ariaLabel)
-        })
-
-      if (index === breadcrumbItems.length - 1) {
-        this.renderer.setAttribute(item, 'aria-current', 'page')
-      }
-    })
   }
 }
