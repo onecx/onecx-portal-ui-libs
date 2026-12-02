@@ -1390,5 +1390,15 @@ describe('PageHeaderComponent', () => {
       expect(command).not.toHaveBeenCalled()
       expect(preventDefault).toHaveBeenCalledTimes(1)
     })
+
+    it('should not preventDefault when a crumb with a destination has no command', () => {
+      const event = new MouseEvent('click') as MouseEvent & { preventDefault: jest.Mock }
+      const preventDefault = jest.fn()
+      event.preventDefault = preventDefault
+      // A plain url crumb with no command: navigation is left to the anchor, so no preventDefault.
+      component.onCrumbClick(event, { label: 'First', url: 'https://example.com' })
+
+      expect(preventDefault).not.toHaveBeenCalled()
+    })
   })
 })
