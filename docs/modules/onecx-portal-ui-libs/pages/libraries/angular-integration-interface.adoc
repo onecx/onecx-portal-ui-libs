@@ -339,7 +339,7 @@ API::
 |===
 |Method signature |Return type | Description
 
-|`hasPermission(permissionKey: string | string[])` | `boolean` | Checks if user has specified permission/permissions using PermissionTopic's latest value.
+|`hasPermission(permissionKey: string \| string[])` | `boolean` | Checks if user has specified permission/permissions using PermissionTopic's latest value.
 |===
 
 [#workspace-service]
