@@ -1,13 +1,9 @@
 import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import {
-  AfterViewInit,
   Component,
-  ElementRef,
   OnInit,
-  Renderer2,
   TemplateRef,
   Type,
-  ViewChild,
   ViewEncapsulation,
   computed,
   contentChild,
@@ -22,7 +18,7 @@ import {
 import { TranslateService } from '@ngx-translate/core'
 import { AppStateService, UserService } from '@onecx/angular-integration-interface'
 import { MenuItem, OpenngIcons } from '@openng/optimus-ui/api'
-import { Observable, concat, map, of, switchMap, tap } from 'rxjs'
+import { Observable, concat, forkJoin, map, of, switchMap } from 'rxjs'
 import { BreadcrumbService } from '../../services/breadcrumb.service'
 import { OptimusIcon } from '../../utils/optimus-icon.utils'
 import { HAS_PERMISSION_CHECKER } from '@onecx/angular-utils'
@@ -113,6 +109,13 @@ export interface HomeItem {
 
 export type GridColumnOptions = 1 | 2 | 3 | 4 | 6 | 12
 
+/** Source of an accessible name: either a translation key (with parameters) or a literal text. */
+export interface NameSource {
+  key?: string
+  parameters?: Record<string, unknown>
+  text?: string
+}
+
 @Component({
   standalone: false,
   selector: 'ocx-page-header',
@@ -121,22 +124,15 @@ export type GridColumnOptions = 1 | 2 | 3 | 4 | 6 | 12
   changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
-export class PageHeaderComponent implements OnInit, AfterViewInit {
+export class PageHeaderComponent implements OnInit {
   /** Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}. */
   readonly idSuffix = injectInstanceIdSuffix('ocx-page-header')
   private readonly translateService = inject(TranslateService)
   private readonly appStateService = inject(AppStateService)
   private readonly userService = inject(UserService)
   private readonly router = inject(Router)
-  private readonly renderer = inject(Renderer2)
   private readonly hasPermissionChecker = inject(HAS_PERMISSION_CHECKER, { optional: true })
   protected readonly breadcrumbs = inject(BreadcrumbService)
-  private breadcrumbRef?: ElementRef<HTMLElement>
-  @ViewChild('breadcrumbRef', { read: ElementRef })
-  set breadcrumbElementRef(ref: ElementRef<HTMLElement> | undefined) {
-    this.breadcrumbRef = ref
-    this.applyBreadcrumbAriaLabels()
-  }
 
   header = input<string | undefined>(undefined)
 
@@ -174,14 +170,18 @@ export class PageHeaderComponent implements OnInit, AfterViewInit {
   overflowActions$: Observable<MenuItem[]> = toObservable(this.actions).pipe(
     map(this.filterOverflowActions),
     switchMap((actions) => {
-      return this.getActionTranslationKeys(actions).pipe(map((translations) => ({ actions, translations })))
-    }),
-    switchMap(({ actions, translations }) => {
-      return this.filterActionsBasedOnPermissions(actions).pipe(
-        map((filteredActions) => ({ filteredActions, translations }))
+      return forkJoin([this.getActionTranslationKeys(actions), this.getActionAriaNames(actions)]).pipe(
+        map(([translations, ariaNames]) => ({ actions, translations, ariaNames }))
       )
     }),
-    map(({ filteredActions, translations }) => this.mapOverflowActionsToMenuItems(filteredActions, translations))
+    switchMap(({ actions, translations, ariaNames }) => {
+      return this.filterActionsBasedOnPermissions(actions).pipe(
+        map((filteredActions) => ({ filteredActions, translations, ariaNames }))
+      )
+    }),
+    map(({ filteredActions, translations, ariaNames }) =>
+      this.mapOverflowActionsToMenuItems(filteredActions, translations, ariaNames)
+    )
   )
   inlineActions$: Observable<Action[]> = toObservable(this.actions).pipe(
     map(this.filterInlineActions),
@@ -239,23 +239,7 @@ export class PageHeaderComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
-    if (this.manualBreadcrumbs()) {
-      this.breadcrumbs$ = this.breadcrumbs.itemsHandler.pipe(
-        tap(() => {
-          setTimeout(() => this.applyBreadcrumbAriaLabels(), 0)
-        })
-      )
-    } else {
-      this.breadcrumbs$ = this.breadcrumbs.generatedItemsSource.pipe(
-        tap(() => {
-          setTimeout(() => this.applyBreadcrumbAriaLabels(), 0)
-        })
-      )
-    }
-  }
-
-  ngAfterViewInit() {
-    this.applyBreadcrumbAriaLabels()
+    this.breadcrumbs$ = this.manualBreadcrumbs() ? this.breadcrumbs.itemsHandler : this.breadcrumbs.generatedItemsSource
   }
 
   onAction(action: string) {
@@ -274,48 +258,40 @@ export class PageHeaderComponent implements OnInit, AfterViewInit {
 
   private readonly warnedItems = new Set<string>()
 
-  private translateKey(key: TranslationKey | undefined): string | undefined {
-    if (!key) return undefined
-    const translated =
-      typeof key === 'string'
-        ? // eslint-disable-next-line @onecx/angular-linter-rules/no-translate-instant -- called synchronously from the template to compute the aria-label
-          this.translateService.instant(key)
-        : // eslint-disable-next-line @onecx/angular-linter-rules/no-translate-instant -- called synchronously from the template to compute the aria-label
-          this.translateService.instant(key.key, key.parameters)
-    return translated || undefined
-  }
-
   /** A disabled action that explains why; its wrapper is made keyboard-focusable to expose the reason. */
   hasDisabledReason(action: Action): boolean {
     return !!action.disabled && !!(action.disabledTooltipKey || action.disabledTooltip)
   }
 
+  private toNameSource(key: TranslationKey | undefined): NameSource | undefined {
+    if (!key) return undefined
+    return typeof key === 'string' ? { key } : { key: key.key, parameters: key.parameters }
+  }
+
   /**
-   * Accessible name of the inline action. A visible label always wins (WCAG 2.5.3), so no override is set then.
+   * Accessible name source of the inline action. A visible label always wins (WCAG 2.5.3), so no override is set then.
    * Icon-only actions are named by ariaLabelKey, ariaLabel, titleKey, title.
+   * The template translates the returned key with the translate pipe.
    */
-  getInlineActionAriaLabel(action: Action): string | undefined {
-    // eslint-disable-next-line @onecx/angular-linter-rules/no-translate-instant -- called synchronously from the template to compute the aria-label
-    const visibleLabel = action.labelKey ? this.translateService.instant(action.labelKey) : action.label
-    if (visibleLabel) return undefined
+  getInlineActionAriaLabel(action: Action): NameSource | undefined {
+    if (action.labelKey || action.label) return undefined
     return (
-      this.translateKey(action.ariaLabelKey) ||
-      action.ariaLabel ||
-      this.translateKey(action.titleKey) ||
-      action.title ||
-      undefined
+      this.toNameSource(action.ariaLabelKey) ||
+      (action.ariaLabel ? { text: action.ariaLabel } : undefined) ||
+      this.toNameSource(action.titleKey) ||
+      (action.title ? { text: action.title } : undefined)
     )
   }
 
   /**
-   * Accessible name of the object detail action button:
+   * Accessible name source of the object detail action button:
    * actionItemAriaLabelKey, actionItemAriaLabel, actionItemTooltipKey, object detail label.
    */
-  getActionItemAriaLabel(item: ObjectDetailItem): string {
+  getActionItemAriaLabel(item: ObjectDetailItem): NameSource {
     const name =
-      this.translateKey(item.actionItemAriaLabelKey) ||
-      item.actionItemAriaLabel ||
-      this.translateKey(item.actionItemTooltipKey)
+      this.toNameSource(item.actionItemAriaLabelKey) ||
+      (item.actionItemAriaLabel ? { text: item.actionItemAriaLabel } : undefined) ||
+      this.toNameSource(item.actionItemTooltipKey)
     if (name) return name
     if (isDevMode() && !this.warnedItems.has(item.label)) {
       this.warnedItems.add(item.label)
@@ -323,12 +299,12 @@ export class PageHeaderComponent implements OnInit, AfterViewInit {
         `ocx-page-header: object detail "${item.label}" has an action button without actionItemAriaLabelKey, actionItemAriaLabel or actionItemTooltipKey. Falling back to the detail label.`
       )
     }
-    return item.label
+    return { text: item.label }
   }
 
-  /** Text alternative for an icon-only object detail value. */
-  getIconOnlyDetailText(item: ObjectDetailItem): string | undefined {
-    return this.translateKey(item.valueTooltipKey)
+  /** Text alternative source for an icon-only object detail value. */
+  getIconOnlyDetailText(item: ObjectDetailItem): NameSource | undefined {
+    return this.toNameSource(item.valueTooltipKey)
   }
 
   public generateItemStyle(item: ObjectDetailItem): string {
@@ -384,10 +360,23 @@ export class PageHeaderComponent implements OnInit, AfterViewInit {
     return translationKeys.length ? this.translateService.get(translationKeys) : of({})
   }
 
-  private mapOverflowActionsToMenuItems(actions: Action[], translations: { [key: string]: string }): MenuItem[] {
+  private getActionAriaNames(actions: Action[]): Observable<Map<Action, string | undefined>> {
+    const names = actions.map((a) => {
+      const source = this.getInlineActionAriaLabel(a)
+      const name$ = source?.key ? this.translateService.get(source.key, source.parameters) : of(source?.text)
+      return name$.pipe(map((name): [Action, string | undefined] => [a, name || undefined]))
+    })
+    return names.length ? forkJoin(names).pipe(map((entries) => new Map(entries))) : of(new Map())
+  }
+
+  private mapOverflowActionsToMenuItems(
+    actions: Action[],
+    translations: { [key: string]: string },
+    ariaNames: Map<Action, string | undefined>
+  ): MenuItem[] {
     return actions.map<MenuItem>((a) => ({
       id: this.scopedActionId(a.id),
-      label: a.labelKey ? translations[a.labelKey] : a.label,
+      label: a.labelKey ? translations[a.labelKey] : a.label || ariaNames.get(a),
       icon: a.icon,
       tooltipOptions: {
         tooltipLabel: a.titleKey ? translations[a.titleKey] : a.title,
@@ -413,28 +402,5 @@ export class PageHeaderComponent implements OnInit, AfterViewInit {
 
   async onActionClick(action: Action): Promise<void> {
     await handleAction(this.router, action)
-  }
-
-  private applyBreadcrumbAriaLabels(): void {
-    const breadcrumbHost = this.breadcrumbRef?.nativeElement
-    if (!breadcrumbHost) {
-      return
-    }
-
-    const breadcrumbItems = breadcrumbHost.querySelectorAll(`.p-breadcrumb-item .p-breadcrumb-item-link`)
-    breadcrumbItems.forEach((item: Element, index: number) => {
-      const text = (item as HTMLElement)?.innerText?.trim()
-      if (!text) return
-
-      this.translateService
-        .get('OCX_PAGE_HEADER.BREADCRUMB_ARIA_LABEL', { breadcrumb: text })
-        .subscribe((ariaLabel) => {
-          this.renderer.setAttribute(item, 'aria-label', ariaLabel)
-        })
-
-      if (index === breadcrumbItems.length - 1) {
-        this.renderer.setAttribute(item, 'aria-current', 'page')
-      }
-    })
   }
 }
