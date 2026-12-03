@@ -1,9 +1,9 @@
 :idprefix:
 :idseparator: -
 
-:troubleshooting_shared_packages: xref:documentation:onecx-docs-dev:guides/troubleshooting.adoc#shell-related
-:troubleshooting_webpack_config: xref:documentation:onecx-docs-dev:guides/troubleshooting.adoc#webpack-configuration
-:troubleshooting_installed_packages: xref:documentation:onecx-docs-dev:guides/troubleshooting.adoc#installed-packages
+:troubleshooting_shared_packages: xref:documentation:docs-guides-ui:troubleshooting/shell-compatibility.adoc#devtools-inspection
+:troubleshooting_webpack_config: xref:documentation:docs-guides-ui:troubleshooting/general-issues.adoc#package-sharing
+:troubleshooting_installed_packages: xref:documentation:docs-guides-ui:troubleshooting/general-issues.adoc#package-sharing
 
 = OneCX UI Libraries: Compatibility
 
