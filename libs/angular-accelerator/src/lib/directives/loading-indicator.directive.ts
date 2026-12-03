@@ -35,10 +35,16 @@ export class LoadingIndicatorDirective {
   private destroyed = false
   // announcements are chained so that "finished" is never announced before "started"
   private announcements: Promise<void> = Promise.resolve()
+  // top-level page elements inerted in full-page mode, so we can clear exactly those on end/destroy
+  private pageInerted: HTMLElement[] = []
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true
+      // If we're destroyed while loading, the full-page inert is on OTHER elements that outlive the
+      // host view, so it must be cleared here or the whole page would stay inert (e.g. after a
+      // navigation away). The host's own inert/aria-busy go away with the removed view.
+      this.clearPageInert()
     })
     effect(() => {
       const loading = this.ocxLoadingIndicator()
@@ -58,7 +64,7 @@ export class LoadingIndicatorDirective {
     }
     this.loading = loading
     if (loading) {
-      this.startLoading()
+      this.startLoading(fullPage)
     } else {
       this.endLoading()
     }
@@ -85,12 +91,15 @@ export class LoadingIndicatorDirective {
     this.loaderElement = undefined
   }
 
-  private startLoading() {
+  private startLoading(fullPage: boolean) {
     const host = this.el.nativeElement
     const active = document.activeElement
     this.previousFocus = active instanceof HTMLElement && host.contains(active) ? active : undefined
     this.renderer.setAttribute(host, 'aria-busy', 'true')
     this.renderer.setAttribute(host, 'inert', '')
+    if (fullPage) {
+      this.inertPageExcept(host)
+    }
     this.announce('OCX_LOADING_INDICATOR.LOADING_STARTED')
   }
 
@@ -98,8 +107,36 @@ export class LoadingIndicatorDirective {
     const host = this.el.nativeElement
     this.renderer.removeAttribute(host, 'inert')
     this.renderer.removeAttribute(host, 'aria-busy')
+    this.clearPageInert()
     this.restoreFocus()
     this.announce('OCX_LOADING_INDICATOR.LOADING_FINISHED')
+  }
+
+  /**
+   * Full-page mode: the overlay covers the entire viewport, but `inert` on the host element alone
+   * only blocks focus inside that (small) host — the rest of the page, visually behind the overlay,
+   * stays keyboard/AT-reachable. So the top-level elements of the page are made inert too. The CDK
+   * live-announcer region and the host are excluded: `inert` on an ancestor hides *descendants* from
+   * assistive tech, so inerting `body` would silence the announcement that is the whole point of the
+   * indicator, and the host must stay as it already carries its own `inert`.
+   */
+  private inertPageExcept(host: HTMLElement) {
+    const liveRegion = document.querySelector<HTMLElement>('.cdk-live-announcer-element')
+    const targets: HTMLElement[] = []
+    for (const node of Array.from(document.body.children)) {
+      if (node instanceof HTMLElement && node !== host && node !== liveRegion) {
+        targets.push(node)
+        this.renderer.setAttribute(node, 'inert', '')
+      }
+    }
+    this.pageInerted = targets
+  }
+
+  private clearPageInert() {
+    for (const node of this.pageInerted) {
+      this.renderer.removeAttribute(node, 'inert')
+    }
+    this.pageInerted = []
   }
 
   private restoreFocus() {
