@@ -17,13 +17,7 @@ import { Subject, throwError } from 'rxjs'
   selector: 'ocx-test-full-page',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
-  template: `
-    <div 
-      [ocxLoadingIndicator]="isLoading" 
-      [overlayFullPage]="true">
-      Content
-    </div>
-  `,
+  template: ` <div [ocxLoadingIndicator]="isLoading" [overlayFullPage]="true">Content</div> `,
 })
 class TestFullPageComponent {
   isLoading = false
@@ -33,13 +27,7 @@ class TestFullPageComponent {
   selector: 'ocx-test-element',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
-  template: `
-    <div 
-      [ocxLoadingIndicator]="isLoading" 
-      [overlayFullPage]="false">
-      Content
-    </div>
-  `,
+  template: ` <div [ocxLoadingIndicator]="isLoading" [overlayFullPage]="false">Content</div> `,
 })
 class TestElementComponent {
   isLoading = false
@@ -49,14 +37,7 @@ class TestElementComponent {
   selector: 'ocx-test-small-loader',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
-  template: `
-    <div 
-      [ocxLoadingIndicator]="isLoading" 
-      [overlayFullPage]="false"
-      [isLoaderSmall]="true">
-      Content
-    </div>
-  `,
+  template: ` <div [ocxLoadingIndicator]="isLoading" [overlayFullPage]="false" [isLoaderSmall]="true">Content</div> `,
 })
 class TestSmallLoaderComponent {
   isLoading = false
@@ -66,11 +47,7 @@ class TestSmallLoaderComponent {
   selector: 'ocx-test-default',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
-  template: `
-    <div [ocxLoadingIndicator]="isLoading">
-      Content
-    </div>
-  `,
+  template: ` <div [ocxLoadingIndicator]="isLoading">Content</div> `,
 })
 class TestDefaultComponent {
   isLoading = false
@@ -176,7 +153,7 @@ describe('LoadingIndicatorDirective', () => {
       const nativeElement: HTMLElement = directiveElement.nativeElement
 
       expect(nativeElement.classList.contains('element-overlay')).toBe(true)
-      
+
       const loaderElement = nativeElement.querySelector('.loader')
       expect(loaderElement).toBeTruthy()
     })
@@ -396,7 +373,11 @@ describe('LoadingIndicatorDirective', () => {
 
     it('should handle translation errors and keep announcing afterwards', async () => {
       const translate = TestBed.inject(TranslateService)
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const directive = a11yFixture.debugElement
+        .query(By.directive(LoadingIndicatorDirective))!
+        .injector.get(LoadingIndicatorDirective)
+      const { logger } = directive as unknown as { logger: { warn: (...args: unknown[]) => void } }
+      const warnSpy = jest.spyOn(logger, 'warn').mockImplementation(() => undefined)
       jest.spyOn(translate, 'get').mockReturnValueOnce(throwError(() => new Error('translation failed')))
 
       await setLoading(true)

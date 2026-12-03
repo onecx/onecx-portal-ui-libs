@@ -13,6 +13,7 @@ import {
 import { TranslateService } from '@ngx-translate/core'
 import { firstValueFrom } from 'rxjs'
 import { LoadingIndicatorComponent } from '../components/loading-indicator/loading-indicator.component'
+import { createLogger } from '../utils/logger.utils'
 
 @Directive({
   selector: '[ocxLoadingIndicator]',
@@ -24,6 +25,7 @@ export class LoadingIndicatorDirective {
   private readonly renderer = inject(Renderer2)
   private readonly liveAnnouncer = inject(LiveAnnouncer)
   private readonly translate = inject(TranslateService)
+  private readonly logger = createLogger('LoadingIndicatorDirective')
 
   ocxLoadingIndicator = input<boolean>(false)
   overlayFullPage = input<boolean>(false)
@@ -169,6 +171,6 @@ export class LoadingIndicatorDirective {
           this.liveAnnouncer.announce(text, 'polite')
         }
       })
-      .catch((error: unknown) => console.warn('Failed to announce loading state', error))
+      .catch((error: unknown) => this.logger.warn('Failed to announce loading state', error))
   }
 }
