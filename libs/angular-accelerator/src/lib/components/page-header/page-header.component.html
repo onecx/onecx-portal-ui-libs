@@ -1,13 +1,72 @@
 <div class="onecx-page-header mb-4" name="ocx-page-header-wrapper">
   @if (showBreadcrumbs()) { @if (breadcrumbs$ | async ; as items) {
+  @let homeAriaLabel = (home$ | async)?.page
+    ? ('OCX_PAGE_HEADER.HOME_ARIA_LABEL' | translate: { page: (home$ | async)?.page})
+    : ('OCX_PAGE_HEADER.HOME_DEFAULT_ARIA_LABEL' | translate);
   <p-breadcrumb
-    #breadcrumbRef
     id="pageHeaderBreadcrumb"
     [model]="items"
     [home]="(home$ | async)?.menuItem ?? {}"
-    [homeAriaLabel]="(home$ | async)?.page ? ('OCX_PAGE_HEADER.HOME_ARIA_LABEL' | translate: { page: (home$ | async)?.page}) : ('OCX_PAGE_HEADER.HOME_DEFAULT_ARIA_LABEL' | translate)"
+    [homeAriaLabel]="homeAriaLabel"
     [attr.manual]="manualBreadcrumbs()"
-  ></p-breadcrumb>
+  >
+    <!-- PrimeNG's own breadcrumb anchor leaves `ariaCurrentWhenActive` unset, so it never exposes
+         the current page. A custom #item template (shared by the home crumb and each model item)
+         reuses PrimeNG's own class names so the app's PrimeNG theming still applies; it only owns
+         the <a>, never the <nav>/<ol>/<li>/separator that PrimeNG renders. The last crumb is the
+         current page, so `routerLinkActive` uses `paths: 'exact'` to avoid marking ancestor crumbs
+         (the home and product crumbs). A text crumb's visible label is its accessible name
+         (WCAG 4.1.2), so no aria-label is set there — only the label-less home crumb gets one. -->
+    <ng-template #item let-item>
+      <!-- A disabled crumb renders without routerLink: RouterLink's own host click listener
+           navigates regardless of preventDefault(), so the only way to keep a disabled crumb
+           non-navigable is to not attach the directive. It then falls to the plain-anchor branch,
+           where onCrumbClick() is the sole click handler. -->
+      @if (item.routerLink && !item.disabled) {
+      <a
+        [routerLink]="item.routerLink"
+        routerLinkActive="p-menuitem-link-active"
+        [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored' }"
+        ariaCurrentWhenActive="page"
+        class="p-breadcrumb-item-link"
+        (click)="onCrumbClick($event, item)"
+        [attr.title]="item.title"
+        [attr.aria-label]="item.label ? null : homeAriaLabel"
+        [target]="item.target"
+        [attr.tabindex]="item.disabled ? null : item.tabindex || '0'"
+        [queryParams]="item.queryParams"
+        [fragment]="item.fragment"
+        [queryParamsHandling]="item.queryParamsHandling"
+        [preserveFragment]="item.preserveFragment"
+        [skipLocationChange]="item.skipLocationChange"
+        [replaceUrl]="item.replaceUrl"
+        [state]="item.state"
+      >
+        @if (item.icon) {
+        <span class="p-breadcrumb-item-icon {{ item.icon }}"></span>
+        } @if (item.label) {
+        <span class="p-breadcrumb-item-label">{{ item.label }}</span>
+        }
+      </a>
+      } @else {
+      <a
+        [attr.href]="item.url"
+        class="p-breadcrumb-item-link"
+        (click)="onCrumbClick($event, item)"
+        [attr.title]="item.title"
+        [attr.aria-label]="item.label ? null : homeAriaLabel"
+        [attr.target]="item.target"
+        [attr.tabindex]="item.disabled ? null : item.tabindex || '0'"
+      >
+        @if (item.icon) {
+        <span class="p-breadcrumb-item-icon {{ item.icon }}"></span>
+        } @if (item.label) {
+        <span class="p-breadcrumb-item-label">{{ item.label }}</span>
+        }
+      </a>
+      }
+    </ng-template>
+  </p-breadcrumb>
   } }
   <div class="title-bar flex flex-row md:justify-content-between align-items-center p-3">
     <div class="title-wrap">
@@ -18,7 +77,7 @@
           @if (figureImage() && !figureImageLoadError()) {
           <img
             [ocxSrc]="figureImage()"
-            alt="Figure Image"
+            alt=""
             class="w-full border-round-sm"
             (error)="handleImageError()"
           />
@@ -33,7 +92,7 @@
         @if (!!header()) {
         <h1 id="page-header">{{ header() }}</h1>
         } @if (!!subheader()) {
-        <div id="page-subheader" role="note" [attr.aria-label]="'OCX_PAGE_HEADER.SUBHEADER' | translate">
+        <div id="page-subheader">
           {{ subheader() }}
         </div>
         }
@@ -53,6 +112,8 @@
       0) {
       <div class="toolbar flex flex-wrap gap-1 sm:gap-2">
         @for (action of inlineActions; track action) {
+        @let visibleLabel = action.labelKey ? (action.labelKey | translate) : action.label;
+        @let inlineAriaLabel = visibleLabel ? null : ((action.ariaLabelKey ? (action.ariaLabelKey | translate) : null) || action.ariaLabel || (action.titleKey ? (action.titleKey | translate) : null) || action.title || null);
         <span
           [ocxTooltip]="action.disabled ? (action.disabledTooltipKey ? (action.disabledTooltipKey | translate) : action.disabledTooltip) : (action.titleKey ? (action.titleKey | translate) : action.title)"
           tooltipPosition="top"
@@ -68,8 +129,8 @@
             [ngClass]="action.btnClass"
             [routerLink]="action.routerLink"
             [attr.data-testid]="action.icon ? 'ocx-page-header-inline-action-icon-button' : 'ocx-page-header-inline-action-button'"
-            [attr.aria-label]=" (action.ariaLabelKey ? (action.ariaLabelKey | translate) : action.ariaLabel) || (action.titleKey ? (action.titleKey | translate) : action.title) || (action.labelKey ? (action.labelKey | translate) : action.label)"
-            >{{ action.labelKey ? (action.labelKey | translate) : action.label }}</a
+            [attr.aria-label]="inlineAriaLabel"
+            >{{ visibleLabel }}</a
           >
           } @else {
           <p-button
@@ -82,8 +143,8 @@
             [disabled]="action.disabled ? action.disabled : false"
             [loading]="action.loading ?? false"
             [attr.name]="action.icon ? 'ocx-page-header-inline-action-icon-button' : 'ocx-page-header-inline-action-button'"
-            [label]="action.labelKey ? (action.labelKey | translate) : action.label"
-            [ariaLabel]=" (action.ariaLabelKey ? (action.ariaLabelKey | translate) : action.ariaLabel) || (action.titleKey ? (action.titleKey | translate) : action.title) || (action.labelKey ? (action.labelKey | translate) : action.label)"
+            [label]="visibleLabel"
+            [ariaLabel]="inlineAriaLabel"
           ></p-button>
           }
         </span>
@@ -125,6 +186,9 @@
   <div class="object-panel" [ngClass]="objectPanelLayoutClasses()">
     @if (objectDetails()) { @for (item of objectDetails(); track item) {
     <div class="object-info" [ngClass]="objectInfoLayoutClasses()">
+      @let valueTooltip = item.valueTooltipKey ? ((typeof item.valueTooltipKey === 'string' ? item.valueTooltipKey : item.valueTooltipKey.key) | translate : (typeof item.valueTooltipKey === 'object' ? item.valueTooltipKey.parameters : undefined)) : undefined;
+      @let actionAria = item.actionItemAriaLabelKey ? ((typeof item.actionItemAriaLabelKey === 'string' ? item.actionItemAriaLabelKey : item.actionItemAriaLabelKey.key) | translate : (typeof item.actionItemAriaLabelKey === 'object' ? item.actionItemAriaLabelKey.parameters : undefined)) : undefined;
+      @let actionTooltip = item.actionItemTooltipKey ? ((typeof item.actionItemTooltipKey === 'string' ? item.actionItemTooltipKey : item.actionItemTooltipKey.key) | translate : (typeof item.actionItemTooltipKey === 'object' ? item.actionItemTooltipKey.parameters : undefined)) : undefined;
       <span
         class="flex font-medium text-600 object-info-grid-label"
         name="object-detail-label"
@@ -137,7 +201,7 @@
       @if (item.icon || item.value) {
       <span class="object-info-grid-value">
         <span
-          class="flex text-900 align-items-center gap-2 w-max"
+          class="object-detail-value flex text-900 align-items-center gap-2"
           [ngClass]="generateItemStyle(item)"
           name="object-detail-value"
         >
@@ -149,13 +213,15 @@
           >
             @if (item.icon) {
             <i [class]="item.icon + ' ' + (item.iconStyleClass ?? '')" name="object-detail-icon" aria-hidden="true"></i>
-            } {{ item.value | dynamicPipe:item.valuePipe:item.valuePipeArgs}}
+            } {{ item.value | dynamicPipe:item.valuePipe:item.valuePipeArgs}} @if (item.icon && !item.value) {
+            <span class="sr-only">{{ valueTooltip }}</span>
+            }
           </span>
           @if (item.actionItemIcon && item.actionItemCallback) {
           <p-button
             [icon]="item.actionItemIcon"
-            styleClass="p-button-text p-0 w-full"
-            [ariaLabel]="item.actionItemAriaLabelKey ? ((typeof item.actionItemAriaLabelKey === 'string' ? item.actionItemAriaLabelKey : item.actionItemAriaLabelKey.key) | translate : (typeof item.actionItemAriaLabelKey === 'object' ? item.actionItemAriaLabelKey.parameters : undefined)) : 'button for ' + item.actionItemIcon"
+            styleClass="p-button-text p-0 w-full object-info-action-button"
+            [ariaLabel]="resolveActionItemAria(item, actionAria, actionTooltip)"
             [ocxTooltip]="item.actionItemTooltipKey ? ((typeof item.actionItemTooltipKey === 'string' ? item.actionItemTooltipKey : item.actionItemTooltipKey.key) | translate : (typeof item.actionItemTooltipKey === 'object' ? item.actionItemTooltipKey.parameters : undefined)) : ''"
             tooltipPosition="top"
             tooltipEvent="hover"
