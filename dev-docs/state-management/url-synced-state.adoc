@@ -33,10 +33,10 @@ where `reducer` is a plain `(state, action) => state` the App supplies. The effe
 . filters `actions$` to the given `actionType` with `ofType(actionType)`;
 . pairs each action with the latest `activatedRoute.fragment` via `concatLatestFrom(() => activatedRoute.fragment)`;
 . in a `tap`, if there is no fragment yet it does nothing; otherwise it
-.. attempts to compute `fragmentPrefix = fragment.split('?')[0] + '?'`: intended as the part of the fragment before any `?` (a named anchor like `#myAnchor`) plus the `?`; however the implementation does not strip a named-anchor prefix when parsing;
-.. parses the fragment parameters by calling `new URLSearchParams(fragment)` (i.e. it passes the full fragment string) to build the param set;
-.. runs the App's `reducer` over those params to produce the *next* set of parameters;
-.. serialises them back to a query string with a small `getUrlParams` helper (when serialising arrays it emits repeated parameter keys; `undefined`/`null` become empty strings);
+.. splits the fragment at the first `?` only (via `fragment.indexOf('?')`), so a `?` inside a value is kept intact. The part before the `?` is the prefix (re-emitted as `prefix + '?'`); if there is no `?` the whole fragment is the prefix and the params are empty;
+.. parses the part after the first `?` with `Object.fromEntries(new URLSearchParams(query))` into a plain `Record<string, string>` (when the same key repeats, only its last value is kept);
+.. runs the App's `reducer` over that record to produce the *next* set of parameters;
+.. serialises them back to a query string with a small `getUrlParams` helper (when serialising arrays it emits repeated parameter keys; values of `undefined`/`null` are omitted rather than written as empty `key=`);
 .. calls `router.navigate([], { relativeTo: activatedRoute, fragment: fragmentPrefix + formattedFragmentParams, replaceUrl: true, onSameUrlNavigation: 'reload' })`.
 
 The effect is registered with `{ dispatch: false }`, so it only *writes the URL* and does not re-enter the action stream. `replaceUrl: true` updates the URL without a new history entry: the fragment mirrors the store rather than being a navigation of its own. `onSameUrlNavigation: 'reload'` makes the router still run when the fragment alone changes, so the read side (see below) fires.
@@ -89,11 +89,11 @@ All of this is Angular: the helpers are built on `@angular/router` (`Router`, `A
 
 == Edge cases & pitfalls
 
-* *The fragment needs a `?` to carry parameters.* `createFragmentParamsEffect` builds `fragmentPrefix` as `fragment.split('?')[0] + '?'`, but it parses the full fragment via `new URLSearchParams(fragment)` without stripping a named-anchor prefix. Fragments that include a named anchor are therefore not reliably handled by the reader/writer pair. Namespacing fragment parameter keys avoids collisions between MFEs, but it does not make named-anchor fragments work; avoid anchors until the writer strips them before parsing.
+* *The fragment needs a `?` to carry parameters.* `createFragmentParamsEffect` splits the fragment at the first `?` and parses only what follows, so a named-anchor prefix (e.g. `#myAnchor?sort=asc`) is stripped before parsing and re-emitted as `myAnchor?…`. A fragment without a `?` is treated as a prefix with no parameters.
 * *`replaceUrl: true` means no history entry.* The writer updates the fragment without a new history entry. Back/forward therefore does not step through intermediate store states that only changed the fragment: it steps through real navigations. Combine with `filterOutOnlyFragmentParamsChanged` so a back/forward that changes only the fragment does not also fire the "real navigation" effects.
 * *An empty fragment is skipped.* If `activatedRoute.fragment` is `null`/`undefined`, `createFragmentParamsEffect` does nothing. An App that wants to write "no parameters" must still pass a non-null fragment.
 * *The schema in the filter is a gate.* `filterOutFragmentParamsHaveNotChanged` drops the action when *either* the previous or the current fragment params fail the Zod `safeParse`. A fragment that the schema does not accept is silently ignored, not an error.
-* *Multiple MFEs and one URL.* Two MFEs writing to the same URL is a conflict. The fragment is shared too, so fragment parameter keys need namespacing when multiple MFEs use them. The libraries do not namespace fragments per MFE, and per-MFE anchor segments do not make named-anchor fragments parse correctly.
+* *Multiple MFEs and one URL.* Two MFEs writing to the same URL is a conflict. The fragment is shared too, so fragment parameter keys need namespacing when multiple MFEs use them. The libraries do not namespace fragments per MFE.
 * *`onSameUrlNavigation: 'reload'`.* The writer forces the router to run when the URL does not otherwise change, which is what makes the read side fire. If an App sets a different `onSameUrlNavigation` on its router, the write→read loop can break.
 
 == Debugging
@@ -104,7 +104,7 @@ All of this is Angular: the helpers are built on `@angular/router` (`Router`, `A
 
 == Known issues
 
-* *The fragment-params helpers are not exported from the package public API.* The three recommended fragment variants, `createFragmentParamsEffect` (`create-fragment-params-effect.ts`), `filterOutFragmentParamsHaveNotChanged` (`filter-for-fragment-params-changed.ts`) and `filterOutOnlyFragmentParamsChanged` (`filter-for-only-fragment-params-changed.ts`), are **not** re-exported by link:{libs}/ngrx-accelerator/src/index.ts[`src/index.ts`]. The public barrel still exports only the *deprecated* query-params helpers (`create-query-params-effect`, `filter-for-only-query-params-changed`, `filter-for-query-params-changed`), `filter-for-navigated-to`, the child-selector helper and the two `localStorage` helpers. The deprecation JSDoc on the query-params helpers points at the fragment variants as the replacement, but a consumer importing from the package root cannot import the replacement; the only way to reach it today is a deep import of the source file. The fragment helpers landed in commit `84c808ed` ("chore: create effect to manage uri params (#1205)"), which added the files and the deprecation notes but left `src/index.ts` unchanged. A follow-up should add the three fragment exports to `src/index.ts` (and then remove the deprecated query-params exports in a major). Fixing this is out of scope for this documentation ticket.
+* *Repeated keys do not round-trip.* The writer's `getUrlParams` serialises an array value as repeated parameter keys (`ids=1&ids=2`), but the reader side collapses them: `createFragmentParamsEffect` builds its input record with `Object.fromEntries(new URLSearchParams(query))` and `filterOutFragmentParamsHaveNotChanged`'s `getFragmentParams` does the same, both of which keep only the *last* value for a repeated key. So an array stored in the URL fragment reads back as its single last element; the store and URL can silently disagree for repeated keys. If a value must survive the round-trip as a list, encode it (e.g. `ids=1,2`) and split it in the reducer, rather than relying on repeated keys.
 
 == Related Units
 
@@ -124,6 +124,6 @@ Code::
 * link:{libs}/ngrx-accelerator/src/lib/utils/effects/create-query-params-effect.ts[`createQueryParamsEffect`]: deprecated.
 * link:{libs}/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts[`filterOutQueryParamsHaveNotChanged`]: deprecated.
 * link:{libs}/ngrx-accelerator/src/lib/utils/effects/filter-for-only-query-params-changed.ts[`filterOutOnlyQueryParamsChanged`]: deprecated.
-* link:{libs}/ngrx-accelerator/src/index.ts[`@onecx/ngrx-accelerator` public API]: the barrel that (currently) omits the fragment exports.
+* link:{libs}/ngrx-accelerator/src/index.ts[`@onecx/ngrx-accelerator` public API]: the barrel that exports the fragment and (deprecated) query-params effect utilities, `filterForNavigatedTo`, the child-selector helper and the two `localStorage` helpers.
 * link:{libs}/ngrx-accelerator[`@onecx/ngrx-accelerator` package root]
 * link:{shell}/src/app/app.module.ts[`app.module.ts`] (Shell): the Shell's URL wiring (see Area 7).
