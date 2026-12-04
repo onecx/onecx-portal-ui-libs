@@ -27,7 +27,14 @@ describe('BreadcrumbService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateTestingService({
-          en: { PRODUCT: 'Product', PAGE: 'Page', MATCHED: 'Matched', GROUP: { CHILD: 'Child' }, MLBL: 'Menu label', MTTL: 'Menu title' },
+          en: {
+            PRODUCT: 'Product',
+            PAGE: 'Page',
+            MATCHED: 'Matched',
+            GROUP: { CHILD: 'Child' },
+            MLBL: 'Menu label',
+            MTTL: 'Menu title',
+          },
           de: { PRODUCT: 'Produkt', PAGE: 'Seite' },
         }),
         {
@@ -76,11 +83,7 @@ describe('BreadcrumbService', () => {
     // root, so a language change before the first NavigationEnd does not collapse the trail to the route
     // the service was instantiated under.
     const route = snapshot({ breadcrumb: 'PAGE' }, ['page'])
-    const root = snapshot(
-      { mfeInfo: { productName: 'PRODUCT', baseHref: '/prod' } },
-      ['prod'],
-      route
-    )
+    const root = snapshot({ mfeInfo: { productName: 'PRODUCT', baseHref: '/prod' } }, ['prod'], route)
     TestBed.configureTestingModule({
       providers: [
         provideTranslateTestingService({
@@ -268,13 +271,7 @@ describe('BreadcrumbService', () => {
     // creating its own crumb (the falsy routeConfig.path branch) but still descend.
     const page = snapshot({ breadcrumb: 'PAGE' }, ['page'])
     const nameless = { ...snapshot({}, ['seg']), routeConfig: null, firstChild: page }
-    setup(
-      snapshot(
-        { mfeInfo: { productName: 'PRODUCT', baseHref: '/prod' } },
-        ['prod'],
-        nameless
-      )
-    )
+    setup(snapshot({ mfeInfo: { productName: 'PRODUCT', baseHref: '/prod' } }, ['prod'], nameless))
 
     expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Product', 'Page'])
   })
@@ -283,7 +280,10 @@ describe('BreadcrumbService', () => {
     // One crumb has a real key (so translateLabels enters the get() path) and one has an empty label, which
     // must fall through to the untouched-label branch inside the mapping rather than being dropped.
     const labels = firstValueFrom(
-      (service as any).translateLabels([{ label: 'PAGE', routerLink: '/p' }, { label: '', routerLink: '/x' }])
+      (service as any).translateLabels([
+        { label: 'PAGE', routerLink: '/p' },
+        { label: '', routerLink: '/x' },
+      ])
     ).then((items: any[]) => items.map((i) => i.label))
 
     return expect(labels).resolves.toEqual(['Page', ''])
@@ -299,10 +299,7 @@ describe('BreadcrumbService', () => {
     const publishSpy = jest.spyOn(topic, 'publish')
 
     // Mixed items exercise every branch: keys present vs. absent, and the nullish-coalescing fallbacks.
-    service.setItems([
-      { labelKey: 'MLBL', titleKey: 'MTTL', id: 'a' },
-      { id: 'b' },
-    ] as any)
+    service.setItems([{ labelKey: 'MLBL', titleKey: 'MTTL', id: 'a' }, { id: 'b' }] as any)
 
     expect(publishSpy).toHaveBeenCalledWith({
       menuItems: [
@@ -350,5 +347,39 @@ describe('BreadcrumbService', () => {
 
     // itemsHandler is never read, so the topic is not instantiated; destroy must not throw.
     expect(() => service.ngOnDestroy()).not.toThrow()
+  })
+
+  it('labels the first crumb with the application display name', () => {
+    setup(
+      snapshot(
+        { mfeInfo: { productName: 'onecx-technical-name', displayName: 'My Application', baseHref: '/prod' } },
+        ['prod'],
+        snapshot({ breadcrumb: 'PAGE' }, ['page'])
+      )
+    )
+
+    expect(service.generatedItemsSource.value).toEqual([
+      { label: 'My Application', routerLink: '/prod' },
+      expect.objectContaining({ label: 'Page' }),
+    ])
+  })
+
+  it('translates the display name', () => {
+    setup(
+      snapshot({ mfeInfo: { productName: 'onecx-technical-name', displayName: 'PRODUCT', baseHref: '/prod' } }, [
+        'prod',
+      ])
+    )
+
+    expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Product'])
+  })
+
+  it.each([
+    ['empty', ''],
+    ['undefined', undefined],
+  ])('falls back to the product name when the display name is %s', (_, displayName) => {
+    setup(snapshot({ mfeInfo: { productName: 'PRODUCT', displayName, baseHref: '/prod' } }, ['prod']))
+
+    expect(service.generatedItemsSource.value.map((i) => i.label)).toEqual(['Product'])
   })
 })
