@@ -4,5 +4,3 @@
 .angular
 
 .nx/self-healing
-
-libs/*/assets/tailwind.css
