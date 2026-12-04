@@ -5,7 +5,9 @@
 
 [#overview]
 == Overview
-The `OcxTooltipDirective` (`ocxTooltip`) from `@onecx/angular-accelerator` extends the Optimus UI tooltip (`@openng/optimus-ui/tooltip`). It shows the tooltip on hover and focus, links the tooltip to its host via `aria-describedby` and closes the tooltip with the `Escape` key. All inputs of the Optimus UI tooltip, e.g. `tooltipPosition` or `tooltipOptions`, can be used as well.
+The `OcxTooltipDirective` (`ocxTooltip`) from `@onecx/angular-accelerator` extends the Optimus UI tooltip (`@openng/optimus-ui/tooltip`). It shows the tooltip on hover and on keyboard focus (Tab), and makes it accessible to screen readers: while the tooltip is shown, its id is added to the host's `aria-describedby` (any existing values are preserved and the link is removed again when the tooltip hides), so the description always resolves to an element in the DOM. The tooltip can be closed with the `Escape` key.
+
+By default the tooltip is *hoverable* and does not auto-hide (`autoHide: false` inherited into the base), so the pointer can move onto the tooltip body without it disappearing. Set the Optimus `autoHide` input to `true` to opt out. All inputs of the Optimus UI tooltip, e.g. `tooltipPosition`, `autoHide` or `tooltipOptions`, can be used as well.
 
 [source, html]
 ----

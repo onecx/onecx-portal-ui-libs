@@ -1061,6 +1061,50 @@ describe('PageHeaderComponent', () => {
       expect(wrappers[1].hasAttribute('tabindex')).toBe(false)
       expect(wrappers[1].hasAttribute('aria-disabled')).toBe(false)
     })
+
+    it('should name the wrapper of an icon-only disabled action with no title or label by the disabled reason', async () => {
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'd2',
+          icon: 'pi pi-lock',
+          disabledTooltip: 'No permission',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers.length).toBeGreaterThan(0)
+      // the focusable wrapper must not be an unnamed role=button (WCAG 4.1.2): fall back to the reason
+      expect(wrappers[0].getAttribute('tabindex')).toBe('0')
+      expect(wrappers[0].getAttribute('role')).toBe('button')
+      expect(wrappers[0].getAttribute('aria-disabled')).toBe('true')
+      expect(wrappers[0].getAttribute('aria-label')).toBe('No permission')
+    })
+
+    it('should translate the disabled-reason name for an icon-only disabled action via disabledTooltipKey', async () => {
+      TestBed.inject(TranslateService).setTranslation('en', { NO_PERMISSION: 'No permission' }, true)
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'd3',
+          icon: 'pi pi-lock',
+          disabledTooltipKey: 'NO_PERMISSION',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers.length).toBeGreaterThan(0)
+      expect(wrappers[0].getAttribute('role')).toBe('button')
+      expect(wrappers[0].getAttribute('aria-label')).toBe('No permission')
+    })
   })
 })
 

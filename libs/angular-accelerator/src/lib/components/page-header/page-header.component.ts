@@ -256,6 +256,21 @@ export class PageHeaderComponent implements OnInit {
   }
 
   /**
+   * Accessible name source for the keyboard-focusable wrapper of a disabled inline action.
+   * It reuses the action's own accessible name; when the action is icon-only and has no name of its own
+   * (no label, ariaLabel or title) it falls back to the disabled reason, so the focusable wrapper
+   * (role=button) is never left without an accessible name (WCAG 4.1.2).
+   */
+  getInlineActionWrapperAriaLabel(action: Action): NameSource | undefined {
+    if (!this.hasDisabledReason(action)) return undefined
+    return (
+      this.getInlineActionAriaLabel(action) ??
+      this.toNameSource(action.disabledTooltipKey) ??
+      (action.disabledTooltip ? { text: action.disabledTooltip } : undefined)
+    )
+  }
+
+  /**
    * Accessible name source of the object detail action button:
    * actionItemAriaLabelKey, actionItemAriaLabel, actionItemTooltipKey, object detail label.
    */

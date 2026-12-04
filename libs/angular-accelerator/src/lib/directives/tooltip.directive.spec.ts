@@ -184,8 +184,7 @@ describe('OcxTooltip', () => {
     it('should show tooltip on focus and hide on Escape', fakeAsync(async () => {
       const tooltip = await loader.getHarness(OcxTooltipHarness.withHostSelector(HOST_SELECTOR_1))
       const host = await tooltip.host()
-      const debugElement = fixture.debugElement.query(By.css(HOST_SELECTOR_1))
-      const directive = debugElement.injector.get(OcxTooltipDirective) as any
+      const hostElement = fixture.debugElement.query(By.css(HOST_SELECTOR_1)).nativeElement as HTMLElement
 
       for (const key of ['Escape', 'Esc']) {
         pressTab()
@@ -196,7 +195,9 @@ describe('OcxTooltip', () => {
 
         expect(await tooltip.getTooltipText()).toBe(TOOLTIP_TEXT)
 
-        directive.container?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+        // Dispatch on the focused host element so the keydown bubbles up to the document, where the
+        // Optimus base registers its `keydown.escape` listener — the real keyboard path a user takes.
+        hostElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
         tick(500)
         fixture.detectChanges()
 
