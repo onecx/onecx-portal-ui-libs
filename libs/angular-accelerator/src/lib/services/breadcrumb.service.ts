@@ -85,7 +85,8 @@ export class BreadcrumbService implements OnDestroy {
   private generateBreadcrumbs(route: ActivatedRouteSnapshot | null) {
     if (route?.data['mfeInfo']) {
       const breadcrumbs: MenuItem[] = []
-      const productLabel = this.toLabel(route.data['mfeInfo'].productName)
+      const mfeInfo = route.data['mfeInfo']
+      const productLabel = this.toLabel(mfeInfo.displayName || mfeInfo.productName)
       if (productLabel) {
         breadcrumbs.push({ label: productLabel, routerLink: route.data['mfeInfo'].baseHref })
       }
