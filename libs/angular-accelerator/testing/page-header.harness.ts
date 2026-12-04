@@ -1,4 +1,10 @@
-import { BaseHarnessFilters, ComponentHarness, ContentContainerComponentHarness, HarnessPredicate } from '@angular/cdk/testing'
+import { instanceScopedIdSelector } from './instance-scoped-id'
+import {
+  BaseHarnessFilters,
+  ComponentHarness,
+  ContentContainerComponentHarness,
+  HarnessPredicate,
+} from '@angular/cdk/testing'
 import {
   ListItemHarness,
   MenuItemHarness,
@@ -69,11 +75,11 @@ export class PageHeaderHarness extends ComponentHarness {
   }
 
   async getHeaderText(): Promise<string | undefined> {
-    return await (await this.locatorForOptional('#page-header')())?.text()
+    return await (await this.locatorForOptional(instanceScopedIdSelector('page-header'))())?.text()
   }
 
   async getSubheaderText(): Promise<string | undefined> {
-    return await (await this.locatorForOptional('#page-subheader')())?.text()
+    return await (await this.locatorForOptional(instanceScopedIdSelector('page-subheader'))())?.text()
   }
 }
 
@@ -125,17 +131,15 @@ class ObjectDetailItemHarness extends ContentContainerComponentHarness {
   }
 
   async getActionItemTooltipContent(): Promise<string | null> {
-    return this.getTooltipFromElement(
-      await this.locatorForOptional('[name="object-detail-value"] p-button')()
-    )
+    return this.getTooltipFromElement(await this.locatorForOptional('[name="object-detail-value"] p-button')())
   }
 
   private async getTooltipFromElement(element: any): Promise<string | null> {
     if (!element) return null
-    
+
     await element.hover()
     await this.forceStabilize()
-    
+
     const rootLocator = this.documentRootLocatorFactory()
     const tooltipEl = await rootLocator.locatorForOptional('.p-tooltip .p-tooltip-text')()
     if (tooltipEl) {
@@ -144,7 +148,7 @@ class ObjectDetailItemHarness extends ContentContainerComponentHarness {
       await this.forceStabilize()
       return text
     }
-    
+
     return null
   }
 }
