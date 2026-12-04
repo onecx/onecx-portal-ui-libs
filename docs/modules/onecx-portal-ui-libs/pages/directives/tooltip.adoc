@@ -9,9 +9,15 @@ The `OcxTooltipDirective` (`ocxTooltip`) from `@onecx/angular-accelerator` exten
 
 By default the tooltip is *hoverable* and does not auto-hide (`autoHide: false` inherited into the base), so the pointer can move onto the tooltip body without it disappearing. Set the Optimus `autoHide` input to `true` to opt out. All inputs of the Optimus UI tooltip, e.g. `tooltipPosition`, `autoHide` or `tooltipOptions`, can be used as well.
 
+NOTE: This is a change from the previous version of the library. Before this change, `ocxTooltip` inherited the Optimus default of `autoHide: true`, so the tooltip hid as soon as the pointer left the host and the tooltip body. It now stays visible until it is dismissed, so that keyboard and assistive-technology users — and users with a fine motor impairment — can move the pointer onto the tooltip body to interact with its content (WCAG 1.4.13). No code change is required for existing usages. To restore the previous behavior for a specific tooltip, set the Optimus `autoHide` input to `true`.
+
 [source, html]
 ----
+<!-- Default: the tooltip stays visible until it is dismissed -->
 <button type="button" [ocxTooltip]="'Save the changes'" tooltipPosition="top">Save</button>
+
+<!-- Opt out: restore the previous auto-hide behavior for this tooltip -->
+<button type="button" [ocxTooltip]="'Save the changes'" tooltipPosition="top" [autoHide]="true">Save</button>
 ----
 
 [#inputs]
