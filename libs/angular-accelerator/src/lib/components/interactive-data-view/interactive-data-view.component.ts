@@ -101,6 +101,8 @@ export class InteractiveDataViewComponent implements OnInit {
   /** Field used to name a row/item in accessible names of its buttons (e.g. "Edit: Product A"). */
   rowLabelField = input<string | undefined>(undefined)
   titleLineId = input<string | undefined>(undefined)
+  /** Heading level (1-6) of the item titles. Defaults to 2. */
+  itemTitleHeadingLevel = input<number>(2)
   subtitleLineIds = input<string[] | undefined>(undefined)
   supportedViewLayouts = input<ViewLayout[]>(['grid', 'list', 'table'])
   draggableColumnGroupSelectorDialog = input<boolean>(true)
