@@ -1105,6 +1105,20 @@ describe('PageHeaderComponent', () => {
       expect(wrappers[0].getAttribute('role')).toBe('button')
       expect(wrappers[0].getAttribute('aria-label')).toBe('No permission')
     })
+
+    it('should only report a disabled reason for disabled actions that have a tooltip or tooltip key', () => {
+      const base = { id: 'x', show: 'always' as const, actionCallback: () => undefined }
+      expect(component.hasDisabledReason({ ...base, disabledTooltip: 'Nope' })).toBe(false)
+      expect(component.hasDisabledReason({ ...base, disabled: true })).toBe(false)
+      expect(component.hasDisabledReason({ ...base, disabled: true, disabledTooltip: 'Nope' })).toBe(true)
+      expect(component.hasDisabledReason({ ...base, disabled: true, disabledTooltipKey: 'KEY' })).toBe(true)
+    })
+
+    it('should not name a wrapper without a disabled reason', () => {
+      const base = { id: 'x', show: 'always' as const, actionCallback: () => undefined }
+      expect(component.getInlineActionWrapperAriaLabel({ ...base, title: 'Edit' })).toBeUndefined()
+      expect(component.getInlineActionWrapperAriaLabel({ ...base, title: 'Edit', disabled: true })).toBeUndefined()
+    })
   })
 })
 

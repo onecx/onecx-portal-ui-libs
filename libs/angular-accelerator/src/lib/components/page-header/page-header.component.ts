@@ -265,8 +265,7 @@ export class PageHeaderComponent implements OnInit {
     if (!this.hasDisabledReason(action)) return undefined
     return (
       this.getInlineActionAriaLabel(action) ??
-      this.toNameSource(action.disabledTooltipKey) ??
-      (action.disabledTooltip ? { text: action.disabledTooltip } : undefined)
+      this.toNameSource(action.disabledTooltipKey) ?? { text: action.disabledTooltip }
     )
   }
 
