@@ -50,10 +50,7 @@ import { DisplayedResultsAnnouncer } from '../../services/results-announcement.s
 import { InteractiveExpandedRows } from '../../model/view-layout.model'
 import { planRowGroups, RowGroupPlan } from '../../utils/row-grouping-planner'
 import type { RowGroup } from '../../utils/row-grouping-planner'
-import type {
-  DataTableGroupCellContext,
-  DataTableRowGroupingConfig,
-} from '../../model/data-table-row-grouping.model'
+import type { DataTableGroupCellContext, DataTableRowGroupingConfig } from '../../model/data-table-row-grouping.model'
 
 export type Primitive = number | string | boolean | bigint | Date
 export type Row = {
@@ -96,7 +93,7 @@ export interface DataTableComponentState {
       useFactory: (parentService: DataViewStateService | null) => parentService ?? new DataViewStateService(),
       deps: [[new Optional(), new SkipSelf(), DataViewStateService]],
     },
-  ]
+  ],
 })
 export class DataTableComponent extends DataSortBase implements OnInit {
   private readonly router = inject(Router)
@@ -110,12 +107,12 @@ export class DataTableComponent extends DataSortBase implements OnInit {
 
   rows = model<Row[]>([])
   previousRows = computedPrevious(this.rows)
-  
+
   @Input()
   set selectedRows(value: Row[]) {
     this.stateService.selectedRows.set(value)
   }
-  
+
   selectedIds = signal<Array<string | number>>([])
 
   @Input()
@@ -123,12 +120,12 @@ export class DataTableComponent extends DataSortBase implements OnInit {
     this.stateService.filters.set(value)
   }
   previousFilters = computedPrevious(() => this.stateService.filters())
-  
+
   @Input()
   set sortDirection(value: DataSortDirection) {
     this.stateService.sortDirection.set(value)
   }
-  
+
   @Input()
   set sortColumn(value: string) {
     this.stateService.sortColumn.set(value)
@@ -462,13 +459,8 @@ export class DataTableComponent extends DataSortBase implements OnInit {
 
       if (currentFilterColumn.columnType === ColumnType.DATE) {
         const uniqueValues = [
-          ...new Map(
-            columnValues.map(value => [
-              new Date(value as any).getTime(),
-              value,
-            ])
-          ).values(),
-        ];
+          ...new Map(columnValues.map((value) => [new Date(value as any).getTime(), value])).values(),
+        ]
 
         return of({
           options: uniqueValues.map(
@@ -848,7 +840,8 @@ export class DataTableComponent extends DataSortBase implements OnInit {
   }
 
   onMultiselectFilterChange(column: DataTableColumn, event: any) {
-    const filters = this.stateService.filters()
+    const filters = this.stateService
+      .filters()
       .filter((filter) => filter.columnId !== column.id)
       .concat(
         event.value.map((value: Primitive) => ({
@@ -1018,8 +1011,6 @@ export class DataTableComponent extends DataSortBase implements OnInit {
   }
 
   getColumnTypeTemplate(templates: PrimeTemplate[], columnType: ColumnType, templateType: TemplateType) {
-    let template: TemplateRef<any> | undefined
-
     switch (templateType) {
       case TemplateType.HEADER:
         return (
@@ -1028,49 +1019,58 @@ export class DataTableComponent extends DataSortBase implements OnInit {
           null
         )
       case TemplateType.CELL:
-        switch (columnType) {
-          case ColumnType.DATE:
-            template = this.dateCell()
-            break
-          case ColumnType.NUMBER:
-            template = this.numberCell()
-            break
-          case ColumnType.RELATIVE_DATE:
-            template = this.relativeDateCell()
-            break
-          case ColumnType.TRANSLATION_KEY:
-            template = this.translationKeyCell()
-            break
-          default:
-            template = this.stringCell()
-        }
-        break
+        return this.getCellTypeTemplate(templates, columnType)
       case TemplateType.FILTERCELL:
-        switch (columnType) {
-          case ColumnType.DATE:
-            template = this.dateFilterCell()
-            break
-          case ColumnType.NUMBER:
-            template = this.numberFilterCell()
-            break
-          case ColumnType.RELATIVE_DATE:
-            template = this.relativeDateFilterCell()
-            break
-          case ColumnType.TRANSLATION_KEY:
-            template = this.translationKeyFilterCell()
-            break
-          default:
-            template = this.stringFilterCell()
-        }
+        return this.getFilterCellTypeTemplate(templates, columnType)
+    }
+  }
+
+  private getCellTypeTemplate(templates: PrimeTemplate[], columnType: ColumnType): TemplateRef<any> | null {
+    let template: TemplateRef<any> | undefined
+
+    switch (columnType) {
+      case ColumnType.DATE:
+        template = this.dateCell()
         break
+      case ColumnType.NUMBER:
+        template = this.numberCell()
+        break
+      case ColumnType.RELATIVE_DATE:
+        template = this.relativeDateCell()
+        break
+      case ColumnType.TRANSLATION_KEY:
+        template = this.translationKeyCell()
+        break
+      default:
+        template = this.stringCell()
     }
 
-    const templateNames = this.templatesDataMap[templateType].templateNames as Record<ColumnType, string[]>
-    return (
-      template ??
-      findTemplate(templates, templateNames[columnType])?.template ??
-      null
-    )
+    const templateNames = this.templatesDataMap[TemplateType.CELL].templateNames as Record<ColumnType, string[]>
+    return template ?? findTemplate(templates, templateNames[columnType])?.template ?? null
+  }
+
+  private getFilterCellTypeTemplate(templates: PrimeTemplate[], columnType: ColumnType): TemplateRef<any> | null {
+    let template: TemplateRef<any> | undefined
+
+    switch (columnType) {
+      case ColumnType.DATE:
+        template = this.dateFilterCell()
+        break
+      case ColumnType.NUMBER:
+        template = this.numberFilterCell()
+        break
+      case ColumnType.RELATIVE_DATE:
+        template = this.relativeDateFilterCell()
+        break
+      case ColumnType.TRANSLATION_KEY:
+        template = this.translationKeyFilterCell()
+        break
+      default:
+        template = this.stringFilterCell()
+    }
+
+    const templateNames = this.templatesDataMap[TemplateType.FILTERCELL].templateNames as Record<ColumnType, string[]>
+    return template ?? findTemplate(templates, templateNames[columnType])?.template ?? null
   }
 
   getTemplate(column: DataTableColumn, templateType: TemplateType): Observable<TemplateRef<any> | null> {
@@ -1134,17 +1134,14 @@ export class DataTableComponent extends DataSortBase implements OnInit {
   private createMenuItemCommand(action: DataAction, row: any): () => void {
     return () => handleActionSync(this.router, action, row)
   }
-  
+
   getRowSummary(rowObject: any): string {
     let summary = ''
     const columns = Object.entries(rowObject)
     columns.forEach(([key, value], index) => {
       summary += `${key}: ${value}${index < columns.length - 1 ? ',' : ''}`
     })
-    
+
     return summary.trim()
   }
 }
-
-
-

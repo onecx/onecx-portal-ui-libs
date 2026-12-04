@@ -33,8 +33,7 @@ import { ResultsAnnouncementService } from '../../services/results-announcement.
 // raise the test/hook ceiling to keep the assertions deterministic rather than timing-flaky.
 jest.setTimeout(60000)
 
-@Component({ standalone: false, changeDetection: ChangeDetectionStrategy.Eager,
- template: '' })
+@Component({ standalone: false, changeDetection: ChangeDetectionStrategy.Eager, template: '' })
 class TestRouteComponent {}
 
 @Component({
@@ -73,10 +72,14 @@ class GroupingHostComponent {
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <ocx-data-table [rows]="rows" [columns]="columns" [rowGrouping]="rowGrouping">
-      <ng-template #groupCell let-groupKey="groupKey" let-memberCount="memberCount" let-rowObject="rowObject" let-column="column">
-        <span data-testid="custom-group">
-          CUSTOM:[{{ groupKey }}] members={{ memberCount }}
-        </span>
+      <ng-template
+        #groupCell
+        let-groupKey="groupKey"
+        let-memberCount="memberCount"
+        let-rowObject="rowObject"
+        let-column="column"
+      >
+        <span data-testid="custom-group"> CUSTOM:[{{ groupKey }}] members={{ memberCount }} </span>
       </ng-template>
     </ocx-data-table>
   `,
@@ -307,7 +310,7 @@ describe('DataTableComponent', () => {
     fixture = TestBed.createComponent(DataTableComponent)
     component = fixture.componentInstance
     component.rows.set(mockData as any)
-    component.columns = (mockColumns as any)
+    component.columns = mockColumns as any
     fixture.componentRef.setInput('paginator', true)
     translateService = TestBed.inject(TranslateService)
     translateService.use('en')
@@ -429,7 +432,9 @@ describe('DataTableComponent', () => {
       hostFixture.detectChanges()
 
       const user = userEvent.setup()
-      const th = (hostFixture.nativeElement as HTMLElement).querySelector('.custom-header')?.closest('th') as HTMLElement
+      const th = (hostFixture.nativeElement as HTMLElement)
+        .querySelector('.custom-header')
+        ?.closest('th') as HTMLElement
       expect(th).toBeTruthy()
       expect(th.hasAttribute('aria-sort')).toBe(false)
       await user.click(th.querySelector('.sortButton') as HTMLElement)
@@ -492,7 +497,8 @@ describe('DataTableComponent', () => {
       translateService.setTranslation('en', { COLUMN_HEADER_NAME: { NAME: 'Name' } }, true)
     })
 
-    const getLabel = (): HTMLElement => fixture.nativeElement.querySelector('th[scope="col"] span[tooltipposition="top"]')
+    const getLabel = (): HTMLElement =>
+      fixture.nativeElement.querySelector('th[scope="col"] span[tooltipposition="top"]')
 
     const getTooltipText = (label: HTMLElement) =>
       document.getElementById(label.getAttribute('aria-describedby') ?? '')?.querySelector('.p-tooltip-text')
@@ -726,13 +732,13 @@ describe('DataTableComponent', () => {
         }
       })
     )
-    component.columns = ([
+    component.columns = [
       {
         columnType: ColumnType.NUMBER,
         id: 'name',
         nameKey: 'COLUMN_HEADER_NAME.NAME',
       },
-    ])
+    ]
     fixture.componentRef.setInput('paginator', true)
     fixture.detectChanges()
 
@@ -870,14 +876,14 @@ describe('DataTableComponent', () => {
   })
 
   const setUpActionButtonMockData = async () => {
-    component.columns = ([
+    component.columns = [
       ...mockColumns,
       {
         columnType: ColumnType.STRING,
         id: 'ready',
         nameKey: 'Ready',
       },
-    ] as any)
+    ] as any
 
     component.rows.set([
       {
@@ -1105,7 +1111,7 @@ describe('DataTableComponent', () => {
     })
 
     it('should assign id to additional action button', async () => {
-      component.additionalActions = ([
+      component.additionalActions = [
         {
           permission: 'VIEW',
           callback: () => {
@@ -1113,7 +1119,7 @@ describe('DataTableComponent', () => {
           },
           id: 'actionId',
         },
-      ])
+      ]
       fixture.detectChanges()
       await fixture.whenStable()
 
@@ -1154,7 +1160,7 @@ describe('DataTableComponent', () => {
       fixture.componentRef.setInput('viewPermission', 'TABLE#VIEW')
       fixture.componentRef.setInput('editPermission', 'TABLE#EDIT')
       fixture.componentRef.setInput('deletePermission', 'TABLE#DELETE')
-      component.additionalActions = ([])
+      component.additionalActions = []
 
       fixture.detectChanges()
 
@@ -1180,7 +1186,7 @@ describe('DataTableComponent', () => {
     it('should show custom inline actions if user has permission', async () => {
       userService.permissionsTopic$.publish(['ADDITIONAL#VIEW'])
 
-      component.additionalActions = ([
+      component.additionalActions = [
         {
           permission: 'ADDITIONAL#VIEW',
           callback: () => {
@@ -1188,7 +1194,7 @@ describe('DataTableComponent', () => {
           },
           id: 'actionId',
         },
-      ])
+      ]
       fixture.detectChanges()
 
       const tableActions = await dataTable.getActionButtons()
@@ -1205,7 +1211,7 @@ describe('DataTableComponent', () => {
     it('should show overflow menu when user has permission for at least one action', async () => {
       userService.permissionsTopic$.publish(['OVERFLOW#VIEW'])
 
-      component.additionalActions = ([
+      component.additionalActions = [
         {
           permission: 'OVERFLOW#VIEW',
           callback: () => {
@@ -1215,7 +1221,7 @@ describe('DataTableComponent', () => {
           labelKey: 'Label',
           showAsOverflow: true,
         },
-      ])
+      ]
       fixture.detectChanges()
 
       await (await dataTable.getOverflowActionMenuButton())?.click()
@@ -1235,7 +1241,7 @@ describe('DataTableComponent', () => {
     it('should display action buttons based on multiple permissions', async () => {
       userService.permissionsTopic$.publish(['ADDITIONAL#VIEW1', 'ADDITIONAL#VIEW2', 'OVERFLOW#VIEW', 'OVERFLOW#VIEW2'])
 
-      component.additionalActions = ([
+      component.additionalActions = [
         {
           permission: ['ADDITIONAL#VIEW1', 'ADDITIONAL#VIEW2'],
           callback: () => {
@@ -1252,7 +1258,7 @@ describe('DataTableComponent', () => {
           labelKey: 'Label',
           showAsOverflow: true,
         },
-      ])
+      ]
       fixture.detectChanges()
 
       const tableActions = await dataTable.getActionButtons()
@@ -1291,17 +1297,17 @@ describe('DataTableComponent', () => {
             ready: false,
           },
         ] as any)
-        component.additionalActions = ([])
+        component.additionalActions = []
       })
       it('should render inline action button with routerLink', async () => {
         jest.spyOn(console, 'log')
-        component.additionalActions = ([
+        component.additionalActions = [
           {
             id: 'routerLinkAction',
             routerLink: '/inline',
             permission: 'VIEW',
           },
-        ])
+        ]
         fixture.detectChanges()
         await fixture.whenStable()
 
@@ -1317,14 +1323,14 @@ describe('DataTableComponent', () => {
       it('should render overflow action button with routerLink', async () => {
         jest.spyOn(console, 'log')
 
-        component.additionalActions = ([
+        component.additionalActions = [
           {
             id: 'routerLinkAction',
             routerLink: '/overflow',
             permission: 'VIEW',
             showAsOverflow: true,
           },
-        ])
+        ]
 
         const overflowButton = await dataTable.getOverflowActionMenuButton()
         await overflowButton?.click()
@@ -1343,13 +1349,13 @@ describe('DataTableComponent', () => {
         const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
         const routerLinkFunction = jest.fn(() => '/function-link')
 
-        component.additionalActions = ([
+        component.additionalActions = [
           {
             id: 'functionRouterLink',
             routerLink: routerLinkFunction,
             permission: 'VIEW',
           },
-        ])
+        ]
 
         const tableActions = await dataTable.getActionButtons()
         await tableActions[0].click()
@@ -1362,13 +1368,13 @@ describe('DataTableComponent', () => {
         const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
         const routerLinkPromiseFunction = jest.fn(() => Promise.resolve('/promise-function-link'))
 
-        component.additionalActions = ([
+        component.additionalActions = [
           {
             id: 'promiseFunctionRouterLink',
             routerLink: routerLinkPromiseFunction,
             permission: 'VIEW',
           },
-        ])
+        ]
 
         const tableActions = await dataTable.getActionButtons()
         await tableActions[0].click()
@@ -1380,13 +1386,13 @@ describe('DataTableComponent', () => {
       it('should handle routerLink as Promise<string>', async () => {
         const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
 
-        component.additionalActions = ([
+        component.additionalActions = [
           {
             id: 'promiseRouterLink',
             routerLink: Promise.resolve('/promise-link'),
             permission: 'VIEW',
           },
-        ])
+        ]
 
         const tableActions = await dataTable.getActionButtons()
         await tableActions[0].click()
@@ -1398,14 +1404,14 @@ describe('DataTableComponent', () => {
         const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
         const routerLinkFunction = jest.fn(() => '/overflow-function')
 
-        component.additionalActions = ([
+        component.additionalActions = [
           {
             id: 'overflowFunctionRouterLink',
             routerLink: routerLinkFunction,
             permission: 'VIEW',
             showAsOverflow: true,
           },
-        ])
+        ]
 
         const overflowButton = await dataTable.getOverflowActionMenuButton()
         await overflowButton?.click()
@@ -1421,14 +1427,14 @@ describe('DataTableComponent', () => {
       it('should prioritize routerLink over actionCallback when both are provided', async () => {
         const callbackSpy = jest.fn()
 
-        component.additionalActions = ([
+        component.additionalActions = [
           {
             id: 'routerLinkWithCallback',
             callback: callbackSpy,
             routerLink: '/prioritized-link',
             permission: 'VIEW',
           },
-        ])
+        ]
 
         const tableActions = await dataTable.getActionButtons()
         await tableActions[0].click()
@@ -1441,7 +1447,7 @@ describe('DataTableComponent', () => {
       it('should prioritize routerLink over actionCallback in overflow menu when both are provided', async () => {
         const callbackSpy = jest.fn()
 
-        component.additionalActions = ([
+        component.additionalActions = [
           {
             id: 'overflowRouterLinkWithCallback',
             callback: callbackSpy,
@@ -1449,7 +1455,7 @@ describe('DataTableComponent', () => {
             permission: 'VIEW',
             showAsOverflow: true,
           },
-        ])
+        ]
 
         const overflowButton = await dataTable.getOverflowActionMenuButton()
         await overflowButton?.click()
@@ -1464,19 +1470,17 @@ describe('DataTableComponent', () => {
         expect(callbackSpy).not.toHaveBeenCalled()
       })
 
-
-
       it('should execute actionCallback when no routerLink is provided', async () => {
         const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
         const callbackSpy = jest.fn()
 
-        component.additionalActions = ([
+        component.additionalActions = [
           {
             id: 'callbackOnlyAction',
             callback: callbackSpy,
             permission: 'VIEW',
           },
-        ])
+        ]
 
         const tableActions = await dataTable.getActionButtons()
         await tableActions[0].click()
@@ -1741,7 +1745,9 @@ describe('DataTableComponent', () => {
     it('should return item id', () => {
       const item = { id: 'abc-123' } as Row
       const callRowTrackBy = (c: DataTableComponent, i: any) =>
-        (c.rowTrackByFunction as any).length >= 2 ? (c.rowTrackByFunction as any)(0, i) : (c.rowTrackByFunction as any)(i)
+        (c.rowTrackByFunction as any).length >= 2
+          ? (c.rowTrackByFunction as any)(0, i)
+          : (c.rowTrackByFunction as any)(i)
 
       const result = callRowTrackBy(component, item)
 
@@ -1809,7 +1815,6 @@ describe('DataTableComponent', () => {
     })
 
     it('onPageChange should update page and pageSize in service', () => {
-
       component.onPageChange({ first: 20, rows: 10 })
 
       fixture.detectChanges()
@@ -1846,6 +1851,179 @@ describe('DataTableComponent', () => {
     it('getRowObjectFromMultiselectItem should map label to column id', () => {
       const result = component.getRowObjectFromMultiselectItem({ label: 'X' } as any, { id: 'name' } as any)
       expect(result).toEqual({ name: 'X' })
+    })
+
+    describe('getColumnTypeTemplate', () => {
+      const marker = (name: string) => `__${name}__` as unknown as TemplateRef<any>
+      const makeTemplate = (name: string) => ({ name, template: marker(name) })
+
+      // Distinct marker per injected cell and filter-cell type so a selection
+      // picking the wrong template is observable.
+      const injected: Record<ColumnType, { cell: string; filter: string }> = {
+        [ColumnType.DATE]: { cell: 'dateCell()', filter: 'dateFilterCell()' },
+        [ColumnType.NUMBER]: { cell: 'numberCell()', filter: 'numberFilterCell()' },
+        [ColumnType.RELATIVE_DATE]: { cell: 'relativeDateCell()', filter: 'relativeDateFilterCell()' },
+        [ColumnType.TRANSLATION_KEY]: { cell: 'translationKeyCell()', filter: 'translationKeyFilterCell()' },
+        [ColumnType.STRING]: { cell: 'stringCell()', filter: 'stringFilterCell()' },
+      }
+      const inputBase: Record<ColumnType, string> = {
+        [ColumnType.DATE]: 'date',
+        [ColumnType.NUMBER]: 'number',
+        [ColumnType.RELATIVE_DATE]: 'relativeDate',
+        [ColumnType.TRANSLATION_KEY]: 'translationKey',
+        [ColumnType.STRING]: 'string',
+      }
+      const injectTemplate = (type: 'cell' | 'filter', columnType: ColumnType) =>
+        fixture.componentRef.setInput(
+          `${inputBase[columnType]}${type === 'filter' ? 'Filter' : ''}CellTemplate`,
+          marker(injected[columnType][type])
+        )
+
+      it('given a custom columnHeader template, when the header type is requested, then it is returned', () => {
+        const custom = marker('custom-header')
+        fixture.componentRef.setInput('columnHeaderTemplate', custom)
+
+        expect(component.getColumnTypeTemplate([], ColumnType.STRING, component.TemplateType.HEADER)).toBe(custom)
+      })
+
+      it('given no custom header, when the header type is requested with a named columnHeader, then the named one is returned', () => {
+        const templates: PrimeTemplate[] = [
+          makeTemplate('other'),
+          { name: 'columnHeader', template: marker('named-header') },
+        ]
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.STRING, component.TemplateType.HEADER)).toBe(
+          marker('named-header')
+        )
+      })
+
+      it('given no header template at all, when the header type is requested, then null is returned', () => {
+        expect(component.getColumnTypeTemplate([], ColumnType.STRING, component.TemplateType.HEADER)).toBeNull()
+      })
+
+      it.each(Object.values(ColumnType).filter((type) => type !== ColumnType.STRING))(
+        'given a %s column with no custom cell templates, when the cell type is requested, then the injected %s template is returned',
+        (columnType: ColumnType) => {
+          injectTemplate('cell', columnType)
+
+          expect(component.getColumnTypeTemplate([], columnType, component.TemplateType.CELL)).toBe(
+            marker(injected[columnType].cell)
+          )
+        }
+      )
+
+      it.each(Object.values(ColumnType).filter((type) => type !== ColumnType.STRING))(
+        'given a %s column with no custom filter templates, when the filter type is requested, then the injected %s filter template is returned',
+        (columnType: ColumnType) => {
+          injectTemplate('filter', columnType)
+
+          expect(component.getColumnTypeTemplate([], columnType, component.TemplateType.FILTERCELL)).toBe(
+            marker(injected[columnType].filter)
+          )
+        }
+      )
+
+      // Named-template fallback order, mirroring the component's per-type templateNames.
+      const cellNamed: Record<ColumnType, string[]> = {
+        [ColumnType.DATE]: ['dateCell', 'dateTableCell', 'defaultDateCell'],
+        [ColumnType.NUMBER]: ['numberCell', 'numberTableCell', 'defaultNumberCell'],
+        [ColumnType.RELATIVE_DATE]: ['relativeDateCell', 'relativeDateTableCell', 'defaultRelativeDateCell'],
+        [ColumnType.TRANSLATION_KEY]: ['translationKeyCell', 'translationKeyTableCell', 'defaultTranslationKeyCell'],
+        [ColumnType.STRING]: ['stringCell', 'stringTableCell', 'defaultStringCell'],
+      }
+      const filterNamed: Record<ColumnType, string[]> = {
+        [ColumnType.DATE]: ['dateFilterCell', 'dateTableFilterCell', 'dateCell', 'dateTableCell', 'defaultDateCell'],
+        [ColumnType.NUMBER]: [
+          'numberFilterCell',
+          'numberTableFilterCell',
+          'numberCell',
+          'numberTableCell',
+          'defaultNumberCell',
+        ],
+        [ColumnType.RELATIVE_DATE]: [
+          'relativeDateFilterCell',
+          'relativeDateTableFilterCell',
+          'relativeDateCell',
+          'relativeDateTableCell',
+          'defaultRelativeDateCell',
+        ],
+        [ColumnType.TRANSLATION_KEY]: [
+          'translationKeyFilterCell',
+          'translationKeyTableFilterCell',
+          'defaultTranslationKeyCell',
+          'translationKeyCell',
+          'translationKeyTableCell',
+        ],
+        [ColumnType.STRING]: [
+          'stringFilterCell',
+          'stringTableFilterCell',
+          'stringCell',
+          'stringTableCell',
+          'defaultStringCell',
+        ],
+      }
+      const firstNamed = (names: string[], label: string) =>
+        ({ name: names[0], template: marker(label) }) as unknown as PrimeTemplate
+
+      it.each(Object.values(ColumnType))(
+        'given a %s column with no custom cell template, when the cell type is requested, then its first named cell template is returned',
+        (columnType: ColumnType) => {
+          const templates: PrimeTemplate[] = [firstNamed(cellNamed[columnType], cellNamed[columnType][0])]
+
+          expect(component.getColumnTypeTemplate(templates, columnType, component.TemplateType.CELL)).toBe(
+            marker(cellNamed[columnType][0])
+          )
+        }
+      )
+
+      it.each(Object.values(ColumnType))(
+        'given a %s column with no custom filter template, when the filter type is requested, then its first named filter template is returned',
+        (columnType: ColumnType) => {
+          const templates: PrimeTemplate[] = [firstNamed(filterNamed[columnType], filterNamed[columnType][0])]
+
+          expect(component.getColumnTypeTemplate(templates, columnType, component.TemplateType.FILTERCELL)).toBe(
+            marker(filterNamed[columnType][0])
+          )
+        }
+      )
+
+      it('given a DATE column and no date cell template, when the cell type is requested, then a named string cell template is not used', () => {
+        const templates: PrimeTemplate[] = [{ name: 'stringCell', template: marker('stringCell()') }]
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.DATE, component.TemplateType.CELL)).toBeNull()
+      })
+
+      it('given a STRING column and no string cell template, when the cell type is requested, then a named date cell template is not used', () => {
+        const templates: PrimeTemplate[] = [{ name: 'dateCell', template: marker('dateCell()') }]
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.STRING, component.TemplateType.CELL)).toBeNull()
+      })
+
+      it('given no cell template and no matching named cell template, when the cell type is requested, then null is returned', () => {
+        const templates: PrimeTemplate[] = [makeTemplate('unrelated')]
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.NUMBER, component.TemplateType.CELL)).toBeNull()
+      })
+
+      it('given a custom cell template and a named filter template, when the cell type is requested, then only the cell selection is used', () => {
+        const customCell = marker('custom-cell')
+        const templates: PrimeTemplate[] = [{ name: 'stringFilterCell', template: marker('stringFilterCell()') }]
+        fixture.componentRef.setInput('stringCellTemplate', customCell)
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.STRING, component.TemplateType.CELL)).toBe(
+          customCell
+        )
+      })
+
+      it('given a custom filter template and a named cell template, when the filter type is requested, then only the filter selection is used', () => {
+        const customFilter = marker('custom-filter')
+        const templates: PrimeTemplate[] = [{ name: 'stringCell', template: marker('stringCell()') }]
+        fixture.componentRef.setInput('stringFilterCellTemplate', customFilter)
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.STRING, component.TemplateType.FILTERCELL)).toBe(
+          customFilter
+        )
+      })
     })
   })
 
@@ -2016,11 +2194,11 @@ describe('DataTableComponent', () => {
 
   describe('ngOnInit derived streams (class logic)', () => {
     beforeEach(() => {
-      component.columns = ([
+      component.columns = [
         { id: 'status', columnType: ColumnType.STRING } as any,
         { id: 'tr', columnType: ColumnType.TRANSLATION_KEY } as any,
         { id: 'date', columnType: ColumnType.DATE, dateFormat: 'yyyy-MM-dd' } as any,
-      ])
+      ]
       component.ngOnInit()
     })
 
@@ -2078,7 +2256,7 @@ describe('DataTableComponent', () => {
       const translateService = TestBed.inject(TranslateService)
       jest.spyOn(translateService, 'get').mockReturnValue(of({ 'BOOK_GENRE.FICTION': 'Fiction' } as any))
 
-      component.columns = ([{ id: 'status', columnType: ColumnType.TRANSLATION_KEY } as any])
+      component.columns = [{ id: 'status', columnType: ColumnType.TRANSLATION_KEY } as any]
       component.stateService.filters.set([{ columnId: 'status', value: 'BOOK_GENRE.FICTION' } as any])
       component.rows.set([])
       component.currentFilterColumn.set({ id: 'status', columnType: ColumnType.TRANSLATION_KEY } as any)
@@ -2093,7 +2271,7 @@ describe('DataTableComponent', () => {
     })
 
     it('currentEqualFilterOptions$ should include a selected filter that has no matching row (non-TRANSLATION_KEY, empty table)', async () => {
-      component.columns = ([{ id: 'status', columnType: ColumnType.STRING } as any])
+      component.columns = [{ id: 'status', columnType: ColumnType.STRING } as any]
       component.stateService.filters.set([{ columnId: 'status', value: 'PENDING' } as any])
       component.rows.set([])
       component.currentFilterColumn.set({ id: 'status', columnType: ColumnType.STRING } as any)
@@ -2159,7 +2337,7 @@ describe('DataTableComponent', () => {
       const hasPermissionChecker = TestBed.inject(HAS_PERMISSION_CHECKER) as any
       jest.spyOn(hasPermissionChecker, 'getPermissions').mockReturnValue(of(['P']))
 
-      component.additionalActions = ([
+      component.additionalActions = [
         {
           showAsOverflow: true,
           permission: 'P',
@@ -2167,7 +2345,7 @@ describe('DataTableComponent', () => {
           actionVisibleField: 'visible',
           callback: jest.fn(),
         } as DataAction,
-      ])
+      ]
 
       fixture.detectChanges()
 
@@ -2179,7 +2357,7 @@ describe('DataTableComponent', () => {
       const hasPermissionChecker = TestBed.inject(HAS_PERMISSION_CHECKER) as any
       jest.spyOn(hasPermissionChecker, 'getPermissions').mockReturnValue(of(['P']))
 
-      component.additionalActions = ([
+      component.additionalActions = [
         {
           showAsOverflow: true,
           permission: 'P',
@@ -2187,7 +2365,7 @@ describe('DataTableComponent', () => {
           actionVisibleField: 'visible',
           callback: jest.fn(),
         } as DataAction,
-      ])
+      ]
 
       const row: Row = { id: 1, visible: false }
       await expect(firstValueFrom(component.hasVisibleOverflowMenuItems(row))).resolves.toBe(false)
@@ -2210,7 +2388,7 @@ describe('DataTableComponent', () => {
       expect(component.stateService.additionalActions()).toEqual([])
 
       const actions = [{ labelKey: 'X' } as any]
-      component.additionalActions = (actions)
+      component.additionalActions = actions
       expect(component.stateService.additionalActions()).toBe(actions)
     })
 
@@ -2223,7 +2401,7 @@ describe('DataTableComponent', () => {
     })
 
     it('currentEqualFilterOptions$ should return non-TRANSLATION_KEY options with de-duplication and include currentFilters', async () => {
-      component.columns = ([{ id: 'status', columnType: ColumnType.STRING } as any])
+      component.columns = [{ id: 'status', columnType: ColumnType.STRING } as any]
       component.rows.set([
         { id: '1', status: 'A' } as any,
         { id: '2', status: 'A' } as any,
@@ -2244,7 +2422,7 @@ describe('DataTableComponent', () => {
     })
 
     it('overflowMenuItems$ should return [] when there are no permitted actions', async () => {
-      component.additionalActions = ([{ showAsOverflow: true, permission: 'P1' } as any])
+      component.additionalActions = [{ showAsOverflow: true, permission: 'P1' } as any]
       component.currentMenuRow.set({ id: 'r1' } as any)
 
       fixture.detectChanges()
@@ -2260,7 +2438,7 @@ describe('DataTableComponent', () => {
       const row = { id: 'r1', enabled: true, visible: true } as any
       const callback = jest.fn()
 
-      component.additionalActions = ([
+      component.additionalActions = [
         {
           showAsOverflow: true,
           permission: 'P1',
@@ -2271,7 +2449,7 @@ describe('DataTableComponent', () => {
           actionVisibleField: 'visible',
           callback,
         } as any,
-      ])
+      ]
       component.currentMenuRow.set(row)
       const hasPermissionChecker = TestBed.inject(HAS_PERMISSION_CHECKER) as any
       jest.spyOn(hasPermissionChecker, 'getPermissions').mockReturnValue(of(['P1'] as any))
@@ -2470,7 +2648,7 @@ describe('DataTableComponent', () => {
     })
 
     it('hasVisibleOverflowMenuItems should be false when there are no actions', async () => {
-      component.additionalActions = ([])
+      component.additionalActions = []
 
       const result = await firstValueFrom(component.hasVisibleOverflowMenuItems({}))
       expect(result).toBe(false)
@@ -2514,7 +2692,7 @@ describe('DataTableComponent', () => {
 
     describe('expandedRows model', () => {
       it('should set expandedRowIds and expandedRowKeys from Row objects', () => {
-        component.expandedRows = ([row1, row2])
+        component.expandedRows = [row1, row2]
         fixture.detectChanges()
 
         expect(component.expandedRowIds()).toEqual([row1.id, row2.id])
@@ -2522,7 +2700,7 @@ describe('DataTableComponent', () => {
       })
 
       it('should set expandedRowIds and expandedRowKeys from string ids', () => {
-        component.expandedRows = ([row1.id, row2.id])
+        component.expandedRows = [row1.id, row2.id]
         fixture.detectChanges()
 
         expect(component.expandedRowIds()).toEqual([row1.id, row2.id])
@@ -2530,13 +2708,13 @@ describe('DataTableComponent', () => {
       })
 
       it('should overwrite previously expanded rows', () => {
-        component.expandedRows = ([row1])
+        component.expandedRows = [row1]
         fixture.detectChanges()
 
         expect(component.expandedRowIds()).toEqual([row1.id])
         expect(component.expandedRowKeys()).toEqual({ [row1.id]: true })
 
-        component.expandedRows = ([row2])
+        component.expandedRows = [row2]
         fixture.detectChanges()
 
         expect(component.expandedRowIds()).toEqual([row2.id])
@@ -2544,9 +2722,9 @@ describe('DataTableComponent', () => {
       })
 
       it('should clear expandedRowIds and expandedRowKeys when empty array is passed', () => {
-        component.expandedRows = ([row1])
+        component.expandedRows = [row1]
         fixture.detectChanges()
-        component.expandedRows = ([])
+        component.expandedRows = []
         fixture.detectChanges()
 
         expect(component.expandedRowIds()).toEqual([])
@@ -2554,7 +2732,7 @@ describe('DataTableComponent', () => {
       })
 
       it('should treat null as an empty array and clear expanded state', () => {
-        component.expandedRows = ([row1])
+        component.expandedRows = [row1]
         fixture.detectChanges()
         component.expandedRows = null as any
         fixture.detectChanges()
@@ -2564,7 +2742,7 @@ describe('DataTableComponent', () => {
       })
 
       it('should treat undefined as an empty array and clear expanded state', () => {
-        component.expandedRows = ([row1])
+        component.expandedRows = [row1]
         fixture.detectChanges()
         component.expandedRows = undefined as any
         fixture.detectChanges()
@@ -2574,7 +2752,7 @@ describe('DataTableComponent', () => {
       })
 
       it('should filter out null entries inside the array', () => {
-        component.expandedRows = ([row1, null as any, row2])
+        component.expandedRows = [row1, null as any, row2]
         fixture.detectChanges()
 
         expect(component.expandedRowIds()).toEqual([row1.id, row2.id])
@@ -2582,7 +2760,7 @@ describe('DataTableComponent', () => {
       })
 
       it('should filter out undefined entries inside the array', () => {
-        component.expandedRows = ([row1, undefined as any, row2])
+        component.expandedRows = [row1, undefined as any, row2]
         fixture.detectChanges()
 
         expect(component.expandedRowIds()).toEqual([row1.id, row2.id])
@@ -2592,21 +2770,21 @@ describe('DataTableComponent', () => {
 
     describe('isRowExpanded', () => {
       it('should return true when row is expanded', () => {
-        component.expandedRows = ([row1])
+        component.expandedRows = [row1]
         fixture.detectChanges()
 
         expect(component.isRowExpanded(row1)).toBe(true)
       })
 
       it('should return false when row is not expanded', () => {
-        component.expandedRows = ([row1])
+        component.expandedRows = [row1]
         fixture.detectChanges()
 
         expect(component.isRowExpanded(row2)).toBe(false)
       })
 
       it('should return false when no rows are expanded', () => {
-        component.expandedRows = ([])
+        component.expandedRows = []
         fixture.detectChanges()
 
         expect(component.isRowExpanded(row1)).toBe(false)
@@ -2615,7 +2793,7 @@ describe('DataTableComponent', () => {
 
     describe('onRowExpand', () => {
       it('should add row id to expandedRowIds if not already present', () => {
-        component.expandedRows = ([])
+        component.expandedRows = []
         fixture.detectChanges()
         component.onRowExpand({ data: row1 })
 
@@ -2623,7 +2801,7 @@ describe('DataTableComponent', () => {
       })
 
       it('should not add duplicate row id to expandedRowIds', () => {
-        component.expandedRows = ([row1])
+        component.expandedRows = [row1]
         fixture.detectChanges()
         component.onRowExpand({ data: row1 })
 
@@ -2658,7 +2836,7 @@ describe('DataTableComponent', () => {
 
     describe('onRowCollapse', () => {
       beforeEach(() => {
-        component.expandedRows = ([row1, row2])
+        component.expandedRows = [row1, row2]
         fixture.detectChanges()
       })
 
@@ -2693,7 +2871,7 @@ describe('DataTableComponent', () => {
       })
 
       it('should remove a primitive id when expandedRows contains primitive ids', () => {
-        component.expandedRows = ([row1.id, row2.id])
+        component.expandedRows = [row1.id, row2.id]
         fixture.detectChanges()
         component.onRowCollapse({ data: row1 })
 
@@ -2704,7 +2882,7 @@ describe('DataTableComponent', () => {
 
     describe('toggleRowExpansion', () => {
       it('should expand a collapsed row', () => {
-        component.expandedRows = ([])
+        component.expandedRows = []
         fixture.detectChanges()
         component.toggleRowExpansion(row1)
 
@@ -2713,7 +2891,7 @@ describe('DataTableComponent', () => {
       })
 
       it('should collapse an expanded row', () => {
-        component.expandedRows = ([row1])
+        component.expandedRows = [row1]
         fixture.detectChanges()
         component.toggleRowExpansion(row1)
 
@@ -2775,27 +2953,27 @@ describe('DataTableComponent', () => {
     })
 
     it('should return true when additionalActions is non-empty', () => {
-      component.additionalActions = ([
+      component.additionalActions = [
         {
           permission: 'VIEW',
           callback: () => {
             // empty callback for testing
           },
         },
-      ])
+      ]
       expect(component.actionColumnVisible).toBe(true)
     })
 
     it('should return false when additionalActions becomes empty', () => {
-      component.additionalActions = ([
+      component.additionalActions = [
         {
           permission: 'VIEW',
           callback: () => {
             // empty callback for testing
           },
         },
-      ])
-      component.additionalActions = ([])
+      ]
+      component.additionalActions = []
       expect(component.actionColumnVisible).toBe(false)
     })
   })
@@ -2843,9 +3021,9 @@ describe('DataTableComponent', () => {
   })
 
   it('should return row summary for object entries when getRowSummary is called', () => {
-      const summary = component.getRowSummary({ id: '1', name: 'Alice', active: true })
+    const summary = component.getRowSummary({ id: '1', name: 'Alice', active: true })
 
-      expect(summary).toBe('id: 1,name: Alice,active: true')
+    expect(summary).toBe('id: 1,name: Alice,active: true')
   })
 
   describe('accessibility semantics', () => {
@@ -3036,11 +3214,7 @@ describe('DataTableComponent', () => {
         { id: 'r3', name: 'A', status: 'one' },
         { id: 'r4', name: 'D', status: 'excluded' },
       ]
-      const { fixture, child, harness } = await createGroupingHost(
-        GroupingHostComponent,
-        rows,
-        [groupColumns[0]]
-      )
+      const { fixture, child, harness } = await createGroupingHost(GroupingHostComponent, rows, [groupColumns[0]])
       child.sortColumn = 'name'
       child.sortDirection = DataSortDirection.ASCENDING
       child.filters = [
@@ -3052,9 +3226,9 @@ describe('DataTableComponent', () => {
       expect(await harness.getGroupCellLabels()).toEqual([])
       expect(child.rowGroupPlan()).toBeNull()
       expect(child.groupedRows().map((row) => row.id)).toEqual(['r3', 'r2', 'r1'])
-      expect(await Promise.all((await harness.getRows()).map(async (row) =>
-        (await row.host()).getAttribute('id')
-      ))).toEqual(['ocx-data-row-r3', 'ocx-data-row-r2', 'ocx-data-row-r1'])
+      expect(
+        await Promise.all((await harness.getRows()).map(async (row) => (await row.host()).getAttribute('id')))
+      ).toEqual(['ocx-data-row-r3', 'ocx-data-row-r2', 'ocx-data-row-r1'])
       expect(child.isRowGroupStart(rows[0])).toBe(false)
       expect(child.getGroupContext(rows[0])).toBeUndefined()
     })
@@ -3075,9 +3249,9 @@ describe('DataTableComponent', () => {
       expect(await harness.getGroupCellLabels()).toEqual([])
       expect(child.rowGroupPlan()).toBeNull()
       expect(child.groupedRows().map((row) => row.id)).toEqual(['A1', 'B1', 'A2'])
-      expect(await Promise.all((await harness.getRows()).map(async (row) =>
-        (await row.host()).getAttribute('id')
-      ))).toEqual(['ocx-data-row-A1', 'ocx-data-row-B1', 'ocx-data-row-A2'])
+      expect(
+        await Promise.all((await harness.getRows()).map(async (row) => (await row.host()).getAttribute('id')))
+      ).toEqual(['ocx-data-row-A1', 'ocx-data-row-B1', 'ocx-data-row-A2'])
 
       fixture.componentInstance.columns = groupColumns
       fixture.detectChanges()
