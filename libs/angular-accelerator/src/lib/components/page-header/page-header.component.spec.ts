@@ -20,10 +20,12 @@ import { AngularAcceleratorModule } from '../../angular-accelerator.module'
 import { DynamicPipe } from '../../pipes/dynamic.pipe'
 import { Action, ObjectDetailItem, PageHeaderComponent } from './page-header.component'
 import { provideRouter, Router } from '@angular/router'
-import { BehaviorSubject, of } from 'rxjs'
+import { BehaviorSubject, firstValueFrom, of } from 'rxjs'
 import { BreadcrumbService } from '../../services/breadcrumb.service'
 import { Component, Injectable, ChangeDetectionStrategy } from '@angular/core'
 import { By } from '@angular/platform-browser'
+import { expectNoAxeViolations } from '@onecx/angular-testing'
+import { expectInstanceScopedIds } from '../../../../testing/instance-scoped-id'
 
 export function provideBreadcrumbServiceMock() {
   return [BreadcrumbServiceMock, { provide: BreadcrumbService, useExisting: BreadcrumbServiceMock }]
@@ -134,6 +136,10 @@ describe('PageHeaderComponent', () => {
     fixture.detectChanges()
     pageHeaderHarness = await TestbedHarnessEnvironment.harnessForFixture(fixture, PageHeaderHarness)
     jest.restoreAllMocks()
+  })
+
+  it('should have no axe violations', async () => {
+    await expectNoAxeViolations(fixture.nativeElement)
   })
 
   it('should create', async () => {
@@ -1035,6 +1041,83 @@ describe('PageHeaderComponent', () => {
       fixture.detectChanges()
       expect(fixture.nativeElement.querySelector('[name="object-detail-value"] .sr-only').textContent).toBe('Confirmed')
     })
+  })
+
+  describe('disabled action reason', () => {
+    it('should make the wrapper of a disabled action with a reason keyboard-focusable', async () => {
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'd1',
+          icon: 'pi pi-lock',
+          title: 'Edit',
+          disabledTooltip: 'No permission',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+        { id: 'e1', icon: 'pi pi-lock', title: 'Enabled', show: 'always', actionCallback: () => undefined },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers[0].getAttribute('tabindex')).toBe('0')
+      expect(wrappers[0].getAttribute('aria-disabled')).toBe('true')
+      expect(wrappers[0].getAttribute('aria-label')).toBe('Edit')
+      expect(wrappers[1].hasAttribute('tabindex')).toBe(false)
+      expect(wrappers[1].hasAttribute('aria-disabled')).toBe(false)
+    })
+  })
+
+  describe('ObjectDetailItem type (v9: required actionItemAriaLabelKey)', () => {
+    it('should require actionItemAriaLabelKey for an object detail with an action button', () => {
+      const withAction: ObjectDetailItem = {
+        label: 'Venue',
+        actionItemIcon: OpenngIcons.COPY,
+        actionItemCallback: () => undefined,
+        actionItemAriaLabelKey: 'COPY_VENUE',
+      }
+      // @ts-expect-error actionItemAriaLabelKey is required as soon as actionItemCallback is set
+      const withoutName: ObjectDetailItem = {
+        label: 'Venue',
+        actionItemIcon: OpenngIcons.COPY,
+        actionItemCallback: () => undefined,
+      }
+      const withoutAction: ObjectDetailItem = { label: 'Status', value: 'Confirmed' }
+      // @ts-expect-error actionItemAriaLabelKey is only allowed together with actionItemCallback
+      const nameWithoutAction: ObjectDetailItem = { label: 'Status', actionItemAriaLabelKey: 'UNUSED' }
+
+      expect([withAction, withoutName, withoutAction, nameWithoutAction].map((item) => item.label)).toEqual([
+        'Venue',
+        'Venue',
+        'Status',
+        'Status',
+      ])
+    })
+  })
+
+  it('should scope action ids per instance', async () => {
+    const actionsWithIds: Action[] = [
+      { id: 'inlineAction', label: 'Inline', show: 'always', actionCallback: () => undefined },
+      { id: 'overflowAction', label: 'Overflow', show: 'asOverflow', actionCallback: () => undefined },
+      { label: 'Overflow without id', show: 'asOverflow', actionCallback: () => undefined },
+    ]
+    const second = TestBed.createComponent(PageHeaderComponent)
+    for (const f of [fixture, second]) {
+      f.componentRef.setInput('actions', actionsWithIds)
+      f.detectChanges()
+      await f.whenStable()
+      f.detectChanges()
+    }
+
+    expect(component.scopedActionId(undefined)).toBeUndefined()
+    expect(fixture.nativeElement.querySelector('#inlineAction')).not.toBeNull()
+    expect(second.nativeElement.querySelector('#inlineAction-1')).not.toBeNull()
+    expect(second.nativeElement.querySelector('#inlineAction')).toBeNull()
+    const secondOverflowItems = await firstValueFrom(second.componentInstance.overflowActions$)
+    expect(secondOverflowItems.map((item) => item.id)).toEqual(['overflowAction-1', undefined])
+    expect((await firstValueFrom(component.overflowActions$))[0].id).toBe('overflowAction')
+    expectInstanceScopedIds([fixture.nativeElement, second.nativeElement])
   })
 })
 
