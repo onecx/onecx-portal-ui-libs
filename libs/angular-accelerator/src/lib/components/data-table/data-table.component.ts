@@ -744,7 +744,7 @@ export class DataTableComponent extends DataSortBase implements OnInit {
   }
 
   ngOnInit(): void {
-    this.name.set(this.name() || this.router.url.replace(/[^A-Za-z0-9]/, '_'))
+    this.name.set(this.name() || this.router.url.replace(/[^A-Za-z0-9]/g, '_'))
   }
 
   translateColumnValues(columnValues: string[]): Observable<any> {

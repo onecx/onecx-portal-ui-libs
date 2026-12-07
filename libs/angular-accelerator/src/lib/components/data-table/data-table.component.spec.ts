@@ -1,6 +1,8 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing'
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations'
+import { OcxTooltipDirective } from '../../directives/tooltip.directive'
+import { DebugElement } from '@angular/core'
 import { TranslateService } from '@ngx-translate/core'
 import { provideUserServiceMock, UserServiceMock } from '@onecx/angular-integration-interface/mocks'
 import { PTableCheckboxHarness } from '@onecx/angular-testing'
@@ -500,9 +502,30 @@ describe('DataTableComponent', () => {
     const getLabel = (): HTMLElement =>
       fixture.nativeElement.querySelector('th[scope="col"] span[tooltipposition="top"]')
 
-    const getTooltipText = (label: HTMLElement) =>
-      document.getElementById(label.getAttribute('aria-describedby') ?? '')?.querySelector('.p-tooltip-text')
-        ?.textContent ?? null
+    // a non-focusable header label is not referenced via aria-describedby, so look the rendered tooltip up
+    // directly. Scope it to this label's own directive id (stamped onto the tooltip container) so a leftover
+    // tooltip from a different element is never read instead of the one belonging to the hovered header.
+    const directiveForLabel = (root: DebugElement, label: HTMLElement): OcxTooltipDirective | null => {
+      for (const de of root.children) {
+        if (de.nativeElement === label && de.injector.get(OcxTooltipDirective, null)) {
+          return de.injector.get(OcxTooltipDirective) as OcxTooltipDirective
+        }
+      }
+      return root.children.reduce<OcxTooltipDirective | null>((found, de) => {
+        if (!found) return directiveForLabel(de, label) ?? null
+        return found
+      }, null)
+    }
+
+    const getTooltipText = (label: HTMLElement) => {
+      expect(label).toBeTruthy()
+      const directive = directiveForLabel(fixture.debugElement, label)
+      expect(directive).toBeTruthy()
+      const resolvedId = (directive as any).resolvedId as string
+      expect(resolvedId).toBeTruthy()
+      const tooltip = document.getElementById(resolvedId)
+      return tooltip?.querySelector('.p-tooltip-text')?.textContent ?? null
+    }
 
     const trigger = (label: HTMLElement, event: string) => {
       label.dispatchEvent(new Event(event))
@@ -2003,6 +2026,22 @@ describe('DataTableComponent', () => {
         const templates: PrimeTemplate[] = [makeTemplate('unrelated')]
 
         expect(component.getColumnTypeTemplate(templates, ColumnType.NUMBER, component.TemplateType.CELL)).toBeNull()
+      })
+
+      it('given no filter cell template and no matching named filter template, when the filter type is requested, then null is returned', () => {
+        const templates: PrimeTemplate[] = [makeTemplate('unrelated')]
+
+        expect(
+          component.getColumnTypeTemplate(templates, ColumnType.NUMBER, component.TemplateType.FILTERCELL)
+        ).toBeNull()
+      })
+
+      it('given a DATE column and only a named string filter template, when the filter type is requested, then null is returned', () => {
+        const templates: PrimeTemplate[] = [{ name: 'stringFilterCell', template: marker('stringFilterCell()') }]
+
+        expect(
+          component.getColumnTypeTemplate(templates, ColumnType.DATE, component.TemplateType.FILTERCELL)
+        ).toBeNull()
       })
 
       it('given a custom cell template and a named filter template, when the cell type is requested, then only the cell selection is used', () => {
