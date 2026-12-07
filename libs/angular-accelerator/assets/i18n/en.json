@@ -68,7 +68,12 @@
       "DESCENDING_TOOLTIP": "Sort Descending",
       "DEFAULT_TOOLTIP": "Default Sort"
     },
-    "SORTING_BUTTON_ARIA_LABEL": "Current Sorting direction: {{currentDirection}}. Toggle sorting direction to {{nextDirection}}"
+    "DIRECTION": {
+      "ASCENDING": "Ascending",
+      "DESCENDING": "Descending",
+      "NONE": "None"
+    },
+    "SORTING_BUTTON_ARIA_LABEL": "Current sorting direction: {{currentDirection}}. Toggle sorting direction to {{nextDirection}}"
   },
   "OCX_DATA_TABLE": {
     "SEARCH_RESULTS_FOUND": "{{results}} Results Found",
@@ -207,9 +212,12 @@
     "CONTROLS": {
       "ARIA_LABEL": "Search controls"
     },
+    "CRITERIA": {
+      "ARIA_LABEL": "Search criteria"
+    },
     "ANNOUNCEMENTS": {
       "NO_RESULTS": "No results found",
-      "RESULTS_FOUND": "{{count}} results found" 
+      "RESULTS_FOUND": "{{count}} results found"
     }
   },
   "OCX_PAGE_HEADER": {
@@ -250,6 +258,10 @@
     "MINUTES_AGO": "{{minutes}} minutes ago",
     "MONTHS_AGO": "{{months}} months ago",
     "YEARS_AGO": "{{years}} years ago"
+  },
+  "OCX_GLOBAL_ERROR": {
+    "TITLE": "Error",
+    "TRY_AGAIN": "Try again"
   },
   "OCX_DATA_LOADING_ERROR": {
     "TITLE": "The data could not be loaded.",

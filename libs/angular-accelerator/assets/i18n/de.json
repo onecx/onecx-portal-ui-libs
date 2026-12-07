@@ -68,6 +68,11 @@
       "DESCENDING_TOOLTIP": "Absteigend sortieren",
       "DEFAULT_TOOLTIP": "Standardsortierung"
     },
+    "DIRECTION": {
+      "ASCENDING": "Aufsteigend",
+      "DESCENDING": "Absteigend",
+      "NONE": "Keine"
+    },
     "SORTING_BUTTON_ARIA_LABEL": "Aktuelle Sortierrichtung: {{currentDirection}}. Sortierrichtung auf {{nextDirection}} ändern"
   },
   "OCX_DATA_TABLE": {
@@ -147,7 +152,6 @@
       "ARIA_LABEL": "Aktive Filter verwalten",
       "DETAIL": "Aktive Filter verwalten",
       "DISABLED_DETAIL": "Keine aktiven Filter zum Verwalten"
-
     },
     "TABLE": {
       "COLUMN_NAME": "Spaltenname",
@@ -208,6 +212,9 @@
     "CONTROLS": {
       "ARIA_LABEL": "Suchsteuerungen"
     },
+    "CRITERIA": {
+      "ARIA_LABEL": "Suchkriterien"
+    },
     "ANNOUNCEMENTS": {
       "NO_RESULTS": "Keine Ergebnisse gefunden",
       "RESULTS_FOUND": "{{count}} Ergebnisse gefunden"
@@ -251,6 +258,10 @@
     "MINUTES_AGO": "vor {{minutes}} Minuten",
     "MONTHS_AGO": "vor {{months}} Monaten",
     "YEARS_AGO": "vor {{years}} Jahren"
+  },
+  "OCX_GLOBAL_ERROR": {
+    "TITLE": "Fehler",
+    "TRY_AGAIN": "Erneut versuchen"
   },
   "OCX_DATA_LOADING_ERROR": {
     "TITLE": "Die Daten konnten nicht geladen werden.",
