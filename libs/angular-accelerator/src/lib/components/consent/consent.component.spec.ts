@@ -99,7 +99,7 @@ describe('OcxConsentComponent', () => {
 
   it('should have no axe violations', async () => {
     fixture.detectChanges()
-    // Known violation: the consent component renders an icon-only button without an accessible name.
+    // Known violation of button-name, tracked in onecx/internal-tasks#1118: the consent component renders an icon-only button without an accessible name.
     // The check fails once this is fixed, so remove the entry together with the fix.
     await expectNoAxeViolations(fixture.nativeElement, { allow: ['button-name'] })
   })

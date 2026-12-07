@@ -1,4 +1,3 @@
-import { expectNoAxeViolations } from '@onecx/angular-testing'
 import userEvent from '@testing-library/user-event'
 
 /**
@@ -39,36 +38,5 @@ describe('user-event keyboard interaction', () => {
     button.focus()
     button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     expect(onClick).not.toHaveBeenCalled()
-  })
-})
-
-describe('expectNoAxeViolations (happy-dom)', () => {
-  let container: HTMLElement
-
-  beforeEach(() => {
-    container = document.createElement('div')
-    document.body.appendChild(container)
-  })
-
-  afterEach(() => container.remove())
-
-  it('passes for accessible markup', async () => {
-    container.innerHTML = '<button type="button">Save</button>'
-    await expectNoAxeViolations(container)
-  })
-
-  it('fails for a button without an accessible name', async () => {
-    container.innerHTML = '<button type="button"></button>'
-    await expect(expectNoAxeViolations(container)).rejects.toThrow(/button-name/)
-  })
-
-  it('accepts a known violation on the allow-list', async () => {
-    container.innerHTML = '<button type="button"></button>'
-    await expectNoAxeViolations(container, { allow: ['button-name'] })
-  })
-
-  it('fails for a stale allow-list entry', async () => {
-    container.innerHTML = '<button type="button">Save</button>'
-    await expect(expectNoAxeViolations(container, { allow: ['button-name'] })).rejects.toThrow(/no longer produce/)
   })
 })

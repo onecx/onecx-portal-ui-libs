@@ -1,4 +1,5 @@
-import * as axe from 'axe-core'
+import type * as axe from 'axe-core'
+import { loadAxeCore } from './load-axe-core'
 
 /**
  * Axe rules that are enforced by {@link expectNoAxeViolations}. Only these rules run, which keeps the
@@ -65,7 +66,7 @@ export async function expectNoAxeViolations(
   const allow = new Set(options.allow ?? [])
   const rules = options.rules ?? [...ENFORCED_AXE_RULES]
   const runOnly = { type: 'rule' as const, values: Array.from(new Set([...rules, ...allow])) }
-  const results = await axe.run(element as axe.ElementContext, { runOnly, resultTypes: ['violations'] })
+  const results = await loadAxeCore().run(element as axe.ElementContext, { runOnly, resultTypes: ['violations'] })
 
   const violations = results.violations.filter((violation) => !allow.has(violation.id))
   if (violations.length > 0) {

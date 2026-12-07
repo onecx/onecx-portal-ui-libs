@@ -42,11 +42,11 @@ To re-run the measurement:
 . Serve `<dir>` and, for every story in `<dir>/index.json` (entries of type `story`), open `iframe.html?id=<id>&viewMode=story` in a browser (for example with Playwright).
 . Inject `node_modules/axe-core/axe.min.js` and run `axe.run(document.querySelector('#storybook-root'), { runOnly: { type: 'rule', values: [<the four rules>] } })`. The Storybook a11y addon also runs axe on the page; retry when axe reports that it is already running.
 
-The unit tests use the same rules through `expectNoAxeViolations` (see link:./a11y-testing.adoc[Accessibility testing]).
+The four rules measured here are a subset of the rules the unit tests enforce through `expectNoAxeViolations` (`button-name`, `aria-allowed-attr`, `aria-prohibited-attr`, `label`, `duplicate-id-aria`, `aria-input-field-name`, `aria-dialog-name`, `heading-order` and `label-content-name-mismatch`); see link:./a11y-testing.adoc[Accessibility testing].
 
-== Remaining violations outside libs
+== Remaining violations
 
-The following sources are known from the audit (T-23, T-38) on the dev system, where the apps run libs v6 with PrimeNG 19. They are not produced by libs code on `main`.
+The following sources are known from the audit (T-23, T-38) on the dev system, where the apps run libs v6 with PrimeNG 19. Several rows are owned by libs; the others come from PrimeNG 19, the fork, or the apps.
 
 [cols="2,2,1,3", options="header"]
 |===
