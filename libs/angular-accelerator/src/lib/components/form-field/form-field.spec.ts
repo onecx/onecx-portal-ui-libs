@@ -6,6 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http'
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import { HarnessLoader } from '@angular/cdk/testing'
 import type * as AxeCore from 'axe-core'
+import { ensureMutationObserverMockExists } from '@onecx/angular-testing'
 import { Observable, catchError, map, of, throwError } from 'rxjs'
 import {
   OcxFormErrorSummaryHarness,
@@ -140,24 +141,13 @@ describe('form field accessibility pattern', () => {
 
   beforeAll(() => {
     // axe-core observes DOM mutations when it is loaded; the test DOM has no complete MutationObserver
-    if (typeof MutationObserver === 'undefined' || typeof MutationObserver.prototype.observe !== 'function') {
-      Object.defineProperty(globalThis, 'MutationObserver', {
-        configurable: true,
-        writable: true,
-        value: class {
-          observe() {
-            /* no-op */
-          }
-          disconnect() {
-            /* no-op */
-          }
-          takeRecords() {
-            return []
-          }
-        },
-      })
-    }
+    ensureMutationObserverMockExists()
     axe = require('axe-core')
+  })
+
+  afterAll(() => {
+    // the stub is a global, so it must not leak into the suites that run after this file
+    Reflect.deleteProperty(globalThis, 'MutationObserver')
   })
 
   beforeEach(async () => {

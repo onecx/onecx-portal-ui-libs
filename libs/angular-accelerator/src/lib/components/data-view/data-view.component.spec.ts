@@ -5,7 +5,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router'
 import { DataViewModule } from '@openng/optimus-ui/dataview'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { DataListGridHarness, DataTableHarness, DataViewHarness } from '../../../../testing'
-import { provideTranslateTestingService } from '@onecx/angular-testing'
+import { ensureMutationObserverMockExists, provideTranslateTestingService } from '@onecx/angular-testing'
 import {
   provideAppStateServiceMock,
   provideUserServiceMock,
@@ -20,17 +20,9 @@ import { DataTableComponent } from '../data-table/data-table.component'
 import { DataViewComponent } from './data-view.component'
 import { DataViewStateService } from '../../services/data-view-state.service'
 
-describe('DataViewComponent', () => {
-  const mutationObserverMock = jest.fn(function MutationObserver(callback) {
-    this.observe = jest.fn()
-    this.disconnect = jest.fn()
-    this.trigger = (mockedMutationsList: any) => {
-      callback(mockedMutationsList, this)
-    }
-    return this
-  })
-  globalThis.MutationObserver = mutationObserverMock
+ensureMutationObserverMockExists()
 
+describe('DataViewComponent', () => {
   let component: DataViewComponent
   let fixture: ComponentFixture<DataViewComponent>
   let dataViewHarness: DataViewHarness
@@ -388,7 +380,7 @@ describe('DataViewComponent', () => {
 
       const actions = [
         { id: 'a1', label: 'Action 1' },
-        { id: 'a2', label: 'Action 2' }
+        { id: 'a2', label: 'Action 2' },
       ] as any
 
       fixture.componentRef.setInput('additionalActions', actions)
@@ -408,14 +400,12 @@ describe('DataViewComponent', () => {
       expect(tableSpy).toHaveBeenCalledWith(true)
     })
   })
-  
+
   describe('Filters', () => {
     it('should delegate filters setter to DataViewStateService', () => {
       const setFiltersSpy = jest.spyOn(stateService.filters, 'set')
 
-      const filters = [
-        { columnId: 'name', value: 'abc', filterType: 'stringContains' },
-      ] as any
+      const filters = [{ columnId: 'name', value: 'abc', filterType: 'stringContains' }] as any
 
       component.filters = filters
       TestBed.tick()
@@ -425,7 +415,7 @@ describe('DataViewComponent', () => {
   })
 
   describe('ListGridPaginator', () => {
-    it('should delegate listGridPaginator setter to DataViewStateService', () => {    
+    it('should delegate listGridPaginator setter to DataViewStateService', () => {
       component.listGridPaginator = false
 
       expect(stateService.listGridPaginator()).toBe(false)

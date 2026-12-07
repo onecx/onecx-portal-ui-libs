@@ -86,6 +86,20 @@ The preset defines one focus ring for the whole platform (WCAG 2.4.7, 1.4.11, 2.
 |Form fields show the ring in addition to the border colour change (references the shared tokens, offset `0`).
 |===
 
+[#error-colour-token]
+==== Error colour token
+
+`semantic.extend.onecx.errorColor` becomes `--p-onecx-error-color`, the same way the focus ring tokens above are named. The preset sets it to `#b00020`, and the form validation components use it for their error text, falling back to `--text-color` when no theme is applied.
+
+[cols="2,2,3"]
+|===
+|Preset key |CSS variable |Meaning
+
+|`semantic.extend.onecx.errorColor`
+|`--p-onecx-error-color`
+|Colour of invalid input, e.g. the error text of `ocx-form-field-error` and `ocx-form-error-summary`. PrimeNG uses the same value for `formField.invalidBorderColor` and `invalidPlaceholderColor`.
+|===
+
 The colours are resolved from the theme by `resolveFocusRingColors` (`focus-ring.ts`): start at the primary colour (inverse: white) and mix towards black or white until the 3:1 contrast against the backgrounds is reached. `ThemeConfig.getConfig()` runs it for the active theme (`general.primary-color`, `general.content-bg-color`, `general.body-bg-color`, `topbar.topbar-bg-color`). A theme author who wants a different ring colour sets the token via a theme override and is responsible for the contrast.
 
 Components must not hide `overflow` around focusable elements without leaving room for the ring (2px width + 2px offset), see the page header, which inherits its border radius on the first and last child instead of using `overflow: hidden`.

@@ -57,7 +57,8 @@ export class OcxFormFieldDirective implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    // The control is only available after the NgControl has been set up; react to touched/status changes
+    // The control is only available after the NgControl has been set up. `events` is the unified control state
+    // change stream (value, status, pristine, touched), so it covers `showError`, which reads `touched` as well.
     this.ngControl.control?.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cdr.markForCheck())
     this.submittable?.ngSubmit.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cdr.markForCheck())
   }

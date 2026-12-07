@@ -194,6 +194,7 @@ The kinds of failure, where each one ends up, and how the user is informed.
 . link:./errors-feedback/app-load-failures-and-global-errors.adoc[App load failures & global errors]
 . link:./errors-feedback/global-loading.adoc[Global loading]
 . link:./errors-feedback/portal-messages-and-notifications.adoc[Portal Messages & Notifications (incl. the Shell's toast Remote Component, which shows only when assigned to a Slot)]
+. link:./errors-feedback/form-validation.adoc[Accessible form validation]
 ====
 
 [#state-management]

@@ -15,13 +15,23 @@ const DEFAULT_ERROR_KEYS: Record<string, string> = {
 const FALLBACK_ERROR_KEY = 'OCX_FORM_FIELD.ERROR.INVALID'
 
 /**
+ * Translation parameters of an error value. Only an error object (`{ requiredLength: 3 }`) carries parameters;
+ * a string value, e.g. set by the server, is the message itself and the `translate` pipe would try to parse it
+ * as JSON parameters and fail.
+ */
+function parameters(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined
+}
+
+/**
  * Shows the error text of a field next to it. The element is a polite live region that is always present,
  * so that the text is announced by screen readers when the error appears, and it carries the id that
  * {@link OcxFormFieldDirective} references with `aria-describedby`.
  *
  * `messages` maps validation error keys (e.g. `required`) to translation keys or texts. Errors without
  * an entry fall back to a default translation (`OCX_FORM_FIELD.ERROR.*`). Error values (e.g. `requiredLength`)
- * are passed as translation parameters.
+ * are passed as translation parameters; a string error value is shown as the message itself, since it is
+ * the text the producer (often the server) wants to be seen.
  */
 @Component({
   selector: 'ocx-form-field-error',
@@ -50,11 +60,11 @@ export class FormFieldErrorComponent {
     const keys = Object.keys(errors)
     const configured = keys.find((k) => this.messages()[k])
     if (configured) {
-      return { key: this.messages()[configured], params: errors[configured] }
+      return { key: this.messages()[configured], params: parameters(errors[configured]) }
     }
     const defaulted = keys.find((k) => DEFAULT_ERROR_KEYS[k])
     if (defaulted) {
-      return { key: DEFAULT_ERROR_KEYS[defaulted], params: errors[defaulted] }
+      return { key: DEFAULT_ERROR_KEYS[defaulted], params: parameters(errors[defaulted]) }
     }
     // e.g. error set by the server: { server: 'Name already exists' }
     const text = keys.map((k) => errors[k]).find((v) => typeof v === 'string')

@@ -1,85 +1,107 @@
-= Accessible Form Validation
+= Accessible form validation
 :idprefix:
 :idseparator: -
+:libs: ../../libs
+:shell: https://github.com/onecx/onecx-shell-ui/blob/main
 
-== Problem
+== Question answered
 
-Required, invalid and error state of a form field must not only be visible. Assistive technology needs the label, the required and invalid state and the error text as programmatic information (WCAG 1.3.1, 3.3.1, 3.3.2, 3.3.3, 4.1.2). A failed save that is only shown as a toast disappears before it can be read and is not tied to the dialog the user is working in.
+How does a form tell assistive technology which field is required, which one is invalid and what the error says, and where does a failed save get reported?
 
-== Building blocks
+== Why it exists
 
-All building blocks are exported by `@onecx/angular-accelerator` (and by `AngularAcceleratorModule`).
+Native browser validation answers this for sighted mouse users and not much else. The required marker is a red asterisk with no machine-readable counterpart, `aria-invalid` is never set, and the error text sits in the markup with nothing pointing at it from the input. A screen reader user tabbing through a form hears the label and nothing about the problem (WCAG 1.3.1, 3.3.1, 3.3.2, 3.3.3, 4.1.2).
 
-[cols="1,3"]
-|===
-|`ocxForm` (`OcxFormDirective`)
-|On a `<form>` with `[formGroup]` or `ngForm`. On submit of an invalid form it marks all controls as touched and moves focus to the first invalid field. `validate()` does the same on demand and returns whether the form is valid.
+Two further constraints shape the libraries' answer. First, the pieces must be opt-in: they are added to the public API of `angular-accelerator`, so nothing may change the behaviour of an existing form. Second, the common place where this is hardest to get right is a dialog. The dialog buttons live in the footer, outside the `<form>`, so they do not submit it, and no native submit path runs. A save that is rejected by the server is often shown as a toast, which disappears before it can be read and is not tied to the dialog the user is still working in.
 
-|`ocxFormField` (`OcxFormFieldDirective`)
-|On the input (anything with an `NgControl`). Sets `aria-required` (required validator or `required` attribute), `aria-invalid` (invalid and touched, or form submitted) and `aria-describedby` (id of the error text while an error is shown; an existing `aria-describedby` is kept).
+== How it works
 
-|`<ocx-form-field-error>`
-|The error text next to a field. A polite live region, so the text is announced when it appears. `messages` maps validation error keys to translation keys or texts; `required`, `email`, `minlength`, `maxlength`, `min`, `max` and `pattern` have default translations (`OCX_FORM_FIELD.ERROR.*`).
+Validation state is a set of facts about a form control that are already computable, and the mechanism exposes each of them as an ARIA state on the input element itself, plus the error text in a place the input points at.
 
-|`<ocx-form-error-summary>`
-|An `role="alert"` region for form-level failures, e.g. a rejected save. Entries with a `fieldId` link to and focus the field. `focus()` moves focus to the region.
-|===
+. *Required.* Derived from the control, not from markup: the directive runs the control's validator against an empty control and reads the `required` flag back. That covers `Validators.required`, the `required` directive of reactive forms and the native `required` attribute, without the template repeating the information. The result becomes `aria-required="true"`.
+. *Invalid and shown.* A control being invalid is not enough to announce: an untouched empty required field is not an error the user caused yet. The error becomes visible once the control was touched, or once the form was submitted. That state becomes `aria-invalid="true"`.
+. *Association.* While an error is shown, `aria-describedby` on the input carries the id of the element holding the error text. An `aria-describedby` the template already set is kept and the error id is appended, so a hint is not overwritten.
+. *Announcement.* The error element is a live region that is present in the DOM at all times and only its content changes. A region that appears together with its text is not reliably announced, because the AT has nothing to observe yet.
+. *Ordering on submit.* When an invalid form is submitted, every control is marked touched, and focus moves to the first invalid field in document order. Moving focus is what makes the newly-announced error reachable; without it the user stays on the field they came from and never hears which one is wrong.
 
-The label association stays in the template: every field needs a visible `<label for="...">`.
-
-== Pattern
-
-[source,html]
+[source,mermaid]
 ----
-<form [formGroup]="form" ocxForm (ngSubmit)="save()">
-  <ocx-form-error-summary [errors]="errors"></ocx-form-error-summary>
+sequenceDiagram
+  participant U as User
+  participant F as form[ocxForm]
+  participant C as FormControl
+  participant D as [ocxFormField]
+  participant E as ocx-form-field-error
 
-  <label for="name">Name *</label>
-  <input id="name" formControlName="name" ocxFormField #name="ocxFormField" />
-  <ocx-form-field-error [field]="name" [messages]="{ required: 'MY_APP.NAME_REQUIRED' }"></ocx-form-field-error>
-</form>
-----
-
-Submitting an empty form shows the error next to every invalid field and focuses the first one.
-
-`ngSubmit` is emitted for invalid forms as well, so `save()` must check the validity itself before sending anything:
-
-[source,typescript]
-----
-save() {
-  this.errors = []
-  if (!this.form.valid) return // ocxForm shows the field errors and focuses the first invalid field
-  this.api.save(this.form.value).subscribe({
-    error: () => (this.errors = [{ message: 'MY_APP.SAVE_FAILED' }]),
-  })
-}
+  U->>F: submit
+  F->>C: markAllAsTouched()
+  C-->>D: control state change
+  D->>D: aria-invalid, aria-describedby
+  D-->>E: error text becomes visible
+  F->>U: focus first invalid field
 ----
 
-== Forms in dialogs
+The message itself is resolved in a fixed priority order, which is what lets one component serve both client-side validators and server responses: a key the template configured for that error, then a default translation for the well-known validator errors, then a string error value as the message itself (the case of `setErrors({ server: '…' })` from a rejected save), then a generic fallback. Only an object error value carries translation parameters (`{ requiredLength: 3 }` for `minlength`); a string value is the message, not a parameter set.
 
-The dialog buttons are rendered by the dialog footer and do not submit the form. Implement `DialogButtonClicked`, call `validate()` and return `false` to keep the dialog open. A failed request (HTTP 400) must be caught and mapped to `false` as well, with the failure written to the summary inside the dialog. The component instance stays alive while the dialog is open, so the user's input is preserved.
+Form-level failures, as opposed to per-field ones, get their own region: an always-present `role="alert"` element whose entries can link to a field and move focus to it.
 
-[source,typescript]
-----
-ocxDialogButtonClicked(state: DialogState<unknown>) {
-  if (state.button !== 'primary') return true
-  this.errors = []
-  if (!this.ocxForm.validate()) return false // field errors are shown, first invalid field is focused
-  return this.api.save(this.form.value).pipe(
-    map(() => true),
-    catchError(() => {
-      this.errors = [{ message: 'MY_APP.SAVE_FAILED' }]
-      setTimeout(() => this.summary.focus()) // after the summary was rendered
-      return of(false) // dialog stays open
-    })
-  )
-}
-----
+== Libs side / Shell side
 
-Server-side errors for a single field can be set with `control.setErrors({ server: 'MY_APP.NAME_TAKEN' })`; `<ocx-form-field-error>` shows string error values as the message.
+=== Libs side
 
-== Testing
+Everything is in `libs/angular-accelerator`, exported from link:{libs}/angular-accelerator/src/index.ts[`src/index.ts`] and re-exported by link:{libs}/angular-accelerator/src/lib/angular-accelerator.module.ts[`AngularAcceleratorModule`], so an App that imports the module gets the declarations without a new import.
 
-`OcxFormFieldHarness`, `OcxFormFieldErrorHarness` and `OcxFormErrorSummaryHarness` are available from `@onecx/angular-accelerator/testing`. The accessibility rules `label` and `aria-required-attr` of axe-core are checked in `form-field.spec.ts`; the story is `Accessibility/FormField`.
+* link:{libs}/angular-accelerator/src/lib/components/form-field/form-field.directive.ts[`OcxFormFieldDirective`] (`[ocxFormField]`, `exportAs: 'ocxFormField'`): reads the `NgControl` of the host element and exposes `aria-required`, `aria-invalid` and `aria-describedby` through host bindings. It generates an id for the host element when it has none, derives `errorId` from it, and marks itself for check on control state changes and on form submit, so the ARIA state is refreshed without the App doing anything.
+* link:{libs}/angular-accelerator/src/lib/components/form-field/form.directive.ts[`OcxFormDirective`] (`form[ocxForm]`): registers the fields of its form, reacts to `ngSubmit` (which Angular emits for invalid forms too) and offers `validate()`, the same behaviour on demand for forms that have no submit button, and `focusFirstInvalid()`.
+* link:{libs}/angular-accelerator/src/lib/components/form-field/form-field-error.component.ts[`FormFieldErrorComponent`] (`<ocx-form-field-error>`): the per-field error text, `aria-live="polite"`, carrying the id `OcxFormFieldDirective` references. link:{libs}/angular-accelerator/src/lib/components/form-field/form-field-error.component.scss[`form-field-error.component.scss`] adds a warning sign in front of the text, so the error is not conveyed by colour alone (WCAG 1.3.1).
+* link:{libs}/angular-accelerator/src/lib/components/form-field/form-error-summary.component.ts[`FormErrorSummaryComponent`] (`<ocx-form-error-summary>`) and its `FormErrorSummaryItem`: the form-level `role="alert"` region. `focus()` moves focus to it, an entry with a `fieldId` links to that field.
+* The default messages: link:{libs}/angular-accelerator/assets/i18n/en.json[`en.json`] and link:{libs}/angular-accelerator/assets/i18n/de.json[`de.json`] hold `OCX_FORM_FIELD.ERROR.*` and `OCX_FORM_FIELD.SUMMARY.TITLE`.
+* The test harnesses link:{libs}/angular-accelerator/testing/form-field.harness.ts[`OcxFormFieldHarness`], link:{libs}/angular-accelerator/testing/form-field-error.harness.ts[`OcxFormFieldErrorHarness`] and link:{libs}/angular-accelerator/testing/form-error-summary.harness.ts[`OcxFormErrorSummaryHarness`] expose the ARIA state to tests instead of selector strings.
+* The colour is a theme token: `--p-onecx-error-color` from link:{libs}/angular-utils/theme/optimus/src/preset/preset-variables.ts[`preset-variables.ts`], used with a `--text-color` fallback so the text stays readable without a theme. The token is documented in link:../theming/theme-to-primeng-tokens.adoc[Theme → PrimeNG tokens].
 
-Note: the directives read the control state during change detection and mark the view for check on control events and form submit.
+=== Shell side
+
+The Shell does not take part. It neither renders nor hosts any of these selectors: they are used inside App components and inside dialog content that an App opens through link:{libs}/angular-accelerator/src/lib/services/portal-dialog.service.ts[`PortalDialogService`], which the Shell renders. This is the only reason the Shell side is small: the validation pattern lives entirely in the App's own DOM subtree.
+
+The one place the Shell and the pattern meet is the *decision* about whether a dialog closes. link:{libs}/angular-accelerator/src/lib/components/dialog/dialog-content/dialog-content.component.ts[`DialogContentComponent`] asks the dialog content whether it wants to close, through the `DialogButtonClicked` interface of link:{libs}/angular-accelerator/src/lib/services/portal-dialog.service.ts[`portal-dialog.service.ts`], and keeps the dialog open when the content returns `false`. That is the hook a form uses: `validate()` shows the field errors and keeps the dialog open, a rejected request is mapped to `false` as well, with the failure written to the summary inside the dialog instead of to a toast. The component instance survives while the dialog is open, so the user's input is preserved.
+
+== Angular / React
+
+Angular-only. The directives are built on `NgControl`, `FormGroupDirective`/`NgForm` and Angular control state (`touched`, `invalid`, `submitted`), and the live region relies on Angular's change detection to update its content. The ARIA contract itself, required state derived from the control, invalid only once the field is touched or submitted, error text in an always-present region linked by `aria-describedby`, translates to React, but there is no React implementation of it.
+
+== Edge cases & pitfalls
+
+* *The label stays the template's job.* None of these pieces associate a label. Every field needs a visible `<label for="…">`; the axe rules `label` and `aria-required-attr` are asserted in link:{libs}/angular-accelerator/src/lib/components/form-field/form-field.spec.ts[`form-field.spec.ts`], and a field without a label fails them.
+* *`ngSubmit` fires for invalid forms.* Angular emits it regardless of validity, so a submit handler must check validity before sending anything, otherwise an invalid form is sent to the server. `ocxForm` subscribes to the same event to show the errors; the App's handler runs independently.
+* *`aria-describedby` is composed, not taken over.* The directive captures the attribute value it was constructed with and appends the error id to it. A consumer who binds `[attr.aria-describedby]` dynamically on the same element conflicts with that: the binding wins for the whole attribute and the error id disappears while an error is shown.
+* *The ids are fixed in the constructor.* `fieldId` and `errorId` are read once. An input with `[id]` bound has no id yet, so the directive generates one and the binding then overwrites it, which breaks the `aria-describedby` association and the summary's `fieldId` links. A static `id` is required.
+* *`validate()` on a PENDING form.* While an async validator is still running, `valid` is `false`, so `validate()` returns `false`, marks everything touched and looks for a field to focus. No field is invalid yet, so nothing is focused and the caller sees a `false` with no visible reason. The caller has to distinguish "invalid" from "not yet known", for example by disabling the save button while the request runs.
+* *The focus on submit is scheduled after the next render,* so that `aria-invalid` and `aria-describedby` are already in the DOM when the field is announced. If nothing schedules a render, `afterNextRender` does not run and the focus is silently skipped.
+* *Server error strings are rendered as text.* A string error value is shown as the message and is not passed to the `translate` pipe as a parameter set, which would make it parse the string as JSON. Angular interpolation escapes it, so a server-supplied message cannot inject markup.
+
+== Related Units
+
+* link:./portal-messages-and-notifications.adoc[Portal Messages & Notifications]: the toast a failed save is often (wrongly) reported with instead of the in-dialog summary.
+* link:./failure-taxonomy.adoc[Failure taxonomy map]: where a validation failure sits among the other kinds of failure this Area describes.
+* link:./README.adoc[Errors, Loading & User Feedback]: the Area overview.
+
+== Sources
+
+Code::
+* link:{libs}/angular-accelerator/src/lib/components/form-field/form-field.directive.ts[`form-field.directive.ts` (`OcxFormFieldDirective`)]
+* link:{libs}/angular-accelerator/src/lib/components/form-field/form.directive.ts[`form.directive.ts` (`OcxFormDirective`)]
+* link:{libs}/angular-accelerator/src/lib/components/form-field/form-field-error.component.ts[`form-field-error.component.ts` (`FormFieldErrorComponent`)]
+* link:{libs}/angular-accelerator/src/lib/components/form-field/form-field-error.component.scss[`form-field-error.component.scss`]
+* link:{libs}/angular-accelerator/src/lib/components/form-field/form-error-summary.component.ts[`form-error-summary.component.ts` (`FormErrorSummaryComponent`)]
+* link:{libs}/angular-accelerator/src/lib/angular-accelerator.module.ts[`angular-accelerator.module.ts`]
+* link:{libs}/angular-accelerator/src/index.ts[`src/index.ts`]
+* link:{libs}/angular-accelerator/assets/i18n/en.json[`assets/i18n/en.json`]
+* link:{libs}/angular-accelerator/assets/i18n/de.json[`assets/i18n/de.json`]
+* link:{libs}/angular-accelerator/testing/form-field.harness.ts[`testing/form-field.harness.ts`]
+* link:{libs}/angular-accelerator/testing/form-field-error.harness.ts[`testing/form-field-error.harness.ts`]
+* link:{libs}/angular-accelerator/testing/form-error-summary.harness.ts[`testing/form-error-summary.harness.ts`]
+* link:{libs}/angular-accelerator/src/lib/services/portal-dialog.service.ts[`portal-dialog.service.ts` (`PortalDialogService`, `DialogButtonClicked`)]
+* link:{libs}/angular-accelerator/src/lib/components/dialog/dialog-content/dialog-content.component.ts[`dialog-content.component.ts` (`DialogContentComponent`)]
+* link:{libs}/angular-accelerator/src/lib/components/form-field/form-field.spec.ts[`form-field.spec.ts`]
+* link:{libs}/angular-utils/theme/optimus/src/preset/preset-variables.ts[`preset-variables.ts`]
+* link:../theming/theme-to-primeng-tokens.adoc[`theme-to-primeng-tokens.adoc`]
