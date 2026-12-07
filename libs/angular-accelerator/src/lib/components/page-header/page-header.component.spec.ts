@@ -1119,6 +1119,29 @@ describe('PageHeaderComponent', () => {
       expect(component.getInlineActionWrapperAriaLabel({ ...base, title: 'Edit' })).toBeUndefined()
       expect(component.getInlineActionWrapperAriaLabel({ ...base, title: 'Edit', disabled: true })).toBeUndefined()
     })
+
+    it('should hide only the dead button of a disabled action with a reason from the a11y tree', async () => {
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'h1',
+          icon: 'pi pi-lock',
+          disabledTooltip: 'No permission',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+        { id: 'h2', icon: 'pi pi-lock', title: 'Enabled', show: 'always', actionCallback: () => undefined },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      // the wrapper is the focusable, named role=button, so the dead button inside must be kept
+      // out of the accessibility tree (axe button-name); inert hides the subtree without hiding
+      // the named wrapper itself
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers[0].getAttribute('inert')).toBe('true')
+      expect(wrappers[1].hasAttribute('inert')).toBe(false)
+    })
   })
 })
 

@@ -1,10 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
 import { SelectModule } from '@openng/optimus-ui/select'
 import { FloatLabelModule } from '@openng/optimus-ui/floatlabel'
 import { TranslateModule } from '@ngx-translate/core'
 import { provideTranslateTestingService } from '@onecx/angular-testing'
+import { ColumnGroupSelectionHarness } from '../../../../testing/column-group-selection.harness'
 import { ColumnGroupSelectionComponent } from './column-group-selection.component'
 import type { DataTableColumn } from '../../model/data-table-column.model'
 import { DataViewStateService } from '../../services/data-view-state.service'
@@ -105,7 +107,7 @@ describe('ColumnGroupSelectionComponent', () => {
 
     it('should filter displayedColumns by input selectedGroupKey when specified', () => {
       const componentStateChangedSpy = jest.spyOn(component.componentStateChanged, 'emit')
-      
+
       fixture.componentRef.setInput('defaultGroupKey', 'def')
       fixture.componentRef.setInput('customGroupKey', 'custom')
 
@@ -117,7 +119,7 @@ describe('ColumnGroupSelectionComponent', () => {
       ]
       fixture.componentRef.setInput('columns', testColumns)
       fixture.componentRef.setInput('selectedGroupKey', 'g1')
-      
+
       fixture.detectChanges()
 
       expect(componentStateChangedSpy).toHaveBeenCalledWith({
@@ -131,7 +133,7 @@ describe('ColumnGroupSelectionComponent', () => {
     it('should return early and not emit when selecting customGroupKey', () => {
       fixture.componentRef.setInput('customGroupKey', 'custom')
       fixture.componentRef.setInput('columns', [makeColumn({ predefinedGroupKeys: ['g1'] })])
-      
+
       const groupChangedSpy = jest.spyOn(component.groupSelectionChanged, 'emit')
       const stateSpy = jest.spyOn(component.componentStateChanged, 'emit')
       component.changeGroupSelection({ value: 'custom' })
@@ -200,6 +202,23 @@ describe('ColumnGroupSelectionComponent', () => {
       const input = fixture.nativeElement.querySelector('#columnGroupSelectionDropdown')
       expect(input).toBeTruthy()
       expect(input.hasAttribute('autofocus')).toBe(false)
+    })
+
+    it('should render the active column group key from stateService in the select label', async () => {
+      fixture.componentRef.setInput('columns', [
+        makeColumn({ id: 'c1', predefinedGroupKeys: ['g1', 'g2'] }),
+        makeColumn({ id: 'c2', predefinedGroupKeys: ['g2', 'g3'] }),
+      ])
+      // the input and the state disagree on purpose: only the state must win
+      fixture.componentRef.setInput('selectedGroupKey', 'g1')
+      component.stateService.activeColumnGroupKey.set('g3')
+
+      fixture.detectChanges()
+
+      const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, ColumnGroupSelectionHarness)
+      const select = await harness.getPSelect()
+
+      expect(await select.getSelectedText()).toBe('g3')
     })
   })
 

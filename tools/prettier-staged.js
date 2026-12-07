@@ -2,7 +2,9 @@ const { execFileSync } = require('node:child_process')
 const { stagedFiles: stagedFilesList } = require('./staged-files.js')
 
 async function checkStagedFiles() {
-  const stagedFiles = stagedFilesList()
+  const mergeInProgress = isMergeInProgress()
+  const files = stagedFilesList()
+  const stagedFiles = mergeInProgress ? files.filter((file) => !isTakenUnchangedFromMerge(file)) : files
 
   if (stagedFiles.length === 0) {
     return
@@ -29,6 +31,29 @@ async function checkStagedFiles() {
   }
 
   process.exitCode = failed ? 1 : 0
+}
+
+// Probed once per run, so the usual (non-merge) commit costs a single `git rev-parse` instead of one per staged file.
+function isMergeInProgress() {
+  return objectId('MERGE_HEAD') !== undefined
+}
+
+function objectId(revision) {
+  try {
+    return execFileSync('git', ['rev-parse', '--quiet', '--verify', revision], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+  } catch {
+    return undefined
+  }
+}
+
+// During a merge, files that are staged exactly as on the merged branch were checked there. Only the files changed or
+// resolved in the merge itself are checked.
+function isTakenUnchangedFromMerge(file) {
+  const mergedVersion = objectId(`MERGE_HEAD:${file}`)
+  return mergedVersion !== undefined && mergedVersion === objectId(`:${file}`)
 }
 
 checkStagedFiles().catch((error) => {

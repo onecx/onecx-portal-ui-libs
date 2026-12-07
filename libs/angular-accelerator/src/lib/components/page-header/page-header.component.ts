@@ -270,6 +270,14 @@ export class PageHeaderComponent implements OnInit {
   }
 
   /**
+   * The wrapper of a disabled action with a reason is the focusable, named role=button (WCAG 4.1.2), so the
+   * dead button inside it is hidden from the accessibility tree along with the whole wrapper subtree.
+   */
+  isInlineActionButtonHidden(action: Action): boolean {
+    return this.hasDisabledReason(action)
+  }
+
+  /**
    * Accessible name source of the object detail action button:
    * actionItemAriaLabelKey, actionItemAriaLabel, actionItemTooltipKey, object detail label.
    */
