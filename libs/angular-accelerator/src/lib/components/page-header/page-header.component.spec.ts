@@ -1041,6 +1041,90 @@ describe('PageHeaderComponent', () => {
       expect(fixture.nativeElement.querySelector('[name="object-detail-value"] .sr-only').textContent).toBe('Confirmed')
     })
   })
+
+  describe('disabled action reason', () => {
+    it('should make the wrapper of a disabled action with a reason keyboard-focusable', async () => {
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'd1',
+          icon: 'pi pi-lock',
+          title: 'Edit',
+          disabledTooltip: 'No permission',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+        { id: 'e1', icon: 'pi pi-lock', title: 'Enabled', show: 'always', actionCallback: () => undefined },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers[0].getAttribute('tabindex')).toBe('0')
+      expect(wrappers[0].getAttribute('aria-disabled')).toBe('true')
+      expect(wrappers[0].getAttribute('aria-label')).toBe('Edit')
+      expect(wrappers[1].hasAttribute('tabindex')).toBe(false)
+      expect(wrappers[1].hasAttribute('aria-disabled')).toBe(false)
+    })
+
+    it('should name the wrapper of an icon-only disabled action with no title or label by the disabled reason', async () => {
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'd2',
+          icon: 'pi pi-lock',
+          disabledTooltip: 'No permission',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers.length).toBeGreaterThan(0)
+      // the focusable wrapper must not be an unnamed role=button (WCAG 4.1.2): fall back to the reason
+      expect(wrappers[0].getAttribute('tabindex')).toBe('0')
+      expect(wrappers[0].getAttribute('role')).toBe('button')
+      expect(wrappers[0].getAttribute('aria-disabled')).toBe('true')
+      expect(wrappers[0].getAttribute('aria-label')).toBe('No permission')
+    })
+
+    it('should translate the disabled-reason name for an icon-only disabled action via disabledTooltipKey', async () => {
+      TestBed.inject(TranslateService).setTranslation('en', { NO_PERMISSION: 'No permission' }, true)
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'd3',
+          icon: 'pi pi-lock',
+          disabledTooltipKey: 'NO_PERMISSION',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers.length).toBeGreaterThan(0)
+      expect(wrappers[0].getAttribute('role')).toBe('button')
+      expect(wrappers[0].getAttribute('aria-label')).toBe('No permission')
+    })
+
+    it('should only report a disabled reason for disabled actions that have a tooltip or tooltip key', () => {
+      const base = { id: 'x', show: 'always' as const, actionCallback: () => undefined }
+      expect(component.hasDisabledReason({ ...base, disabledTooltip: 'Nope' })).toBe(false)
+      expect(component.hasDisabledReason({ ...base, disabled: true })).toBe(false)
+      expect(component.hasDisabledReason({ ...base, disabled: true, disabledTooltip: 'Nope' })).toBe(true)
+      expect(component.hasDisabledReason({ ...base, disabled: true, disabledTooltipKey: 'KEY' })).toBe(true)
+    })
+
+    it('should not name a wrapper without a disabled reason', () => {
+      const base = { id: 'x', show: 'always' as const, actionCallback: () => undefined }
+      expect(component.getInlineActionWrapperAriaLabel({ ...base, title: 'Edit' })).toBeUndefined()
+      expect(component.getInlineActionWrapperAriaLabel({ ...base, title: 'Edit', disabled: true })).toBeUndefined()
+    })
+  })
 })
 
 describe('PageHeaderComponent permission provider fallback', () => {
