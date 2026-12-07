@@ -21,8 +21,7 @@ describe('CustomGroupColumnSelectorComponent aria labels', () => {
       SAVE_KEY: 'Saved columns key label',
       CANCEL_KEY: 'Discard key label',
       OCX_CUSTOM_GROUP_COLUMN_SELECTOR: {
-        SAVE_BUTTON_ARIA_LABEL: 'Default save aria label',
-        CANCEL_BUTTON_ARIA_LABEL: 'Default cancel aria label',
+        SAVE_BUTTON_LABEL: 'Default save label',
         CANCEL_BUTTON_LABEL: 'Default cancel label',
       },
     },
@@ -85,10 +84,10 @@ describe('CustomGroupColumnSelectorComponent aria labels', () => {
       expect(saveAriaLabel()).toBe('Saved columns key label')
     })
 
-    it('given no aria input is set when the dialog is open then the aria-label is the translated default', () => {
+    it('given no aria input is set when the dialog is open then the aria-label matches the visible label', () => {
       openDialog()
 
-      expect(saveAriaLabel()).toBe('Default save aria label')
+      expect(saveAriaLabel()).toBe('Default save label')
     })
   })
 
@@ -109,10 +108,10 @@ describe('CustomGroupColumnSelectorComponent aria labels', () => {
       expect(cancelAriaLabel()).toBe('Discard key label')
     })
 
-    it('given no aria input is set when the dialog is open then the aria-label is the translated default', () => {
+    it('given no aria input is set when the dialog is open then the aria-label matches the visible label', () => {
       openDialog()
 
-      expect(cancelAriaLabel()).toBe('Default cancel aria label')
+      expect(cancelAriaLabel()).toBe('Default cancel label')
     })
 
     it('given both the aria text and the label are set when the dialog is open then the label is shown and the aria-label is the text', () => {
