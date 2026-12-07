@@ -1,6 +1,8 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing'
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations'
+import { OcxTooltipDirective } from '../../directives/tooltip.directive'
+import { DebugElement } from '@angular/core'
 import { TranslateService } from '@ngx-translate/core'
 import { provideUserServiceMock, UserServiceMock } from '@onecx/angular-integration-interface/mocks'
 import { PTableCheckboxHarness } from '@onecx/angular-testing'
@@ -432,7 +434,9 @@ describe('DataTableComponent', () => {
       hostFixture.detectChanges()
 
       const user = userEvent.setup()
-      const th = (hostFixture.nativeElement as HTMLElement).querySelector('.custom-header')?.closest('th') as HTMLElement
+      const th = (hostFixture.nativeElement as HTMLElement)
+        .querySelector('.custom-header')
+        ?.closest('th') as HTMLElement
       expect(th).toBeTruthy()
       expect(th.hasAttribute('aria-sort')).toBe(false)
       await user.click(th.querySelector('.sortButton') as HTMLElement)
@@ -498,9 +502,30 @@ describe('DataTableComponent', () => {
     const getLabel = (): HTMLElement =>
       fixture.nativeElement.querySelector('th[scope="col"] span[tooltipposition="top"]')
 
-    const getTooltipText = (label: HTMLElement) =>
-      document.getElementById(label.getAttribute('aria-describedby') ?? '')?.querySelector('.p-tooltip-text')
-        ?.textContent ?? null
+    // a non-focusable header label is not referenced via aria-describedby, so look the rendered tooltip up
+    // directly. Scope it to this label's own directive id (stamped onto the tooltip container) so a leftover
+    // tooltip from a different element is never read instead of the one belonging to the hovered header.
+    const directiveForLabel = (root: DebugElement, label: HTMLElement): OcxTooltipDirective | null => {
+      for (const de of root.children) {
+        if (de.nativeElement === label && de.injector.get(OcxTooltipDirective, null)) {
+          return de.injector.get(OcxTooltipDirective) as OcxTooltipDirective
+        }
+      }
+      return root.children.reduce<OcxTooltipDirective | null>((found, de) => {
+        if (!found) return directiveForLabel(de, label) ?? null
+        return found
+      }, null)
+    }
+
+    const getTooltipText = (label: HTMLElement) => {
+      expect(label).toBeTruthy()
+      const directive = directiveForLabel(fixture.debugElement, label)
+      expect(directive).toBeTruthy()
+      const resolvedId = (directive as any).resolvedId as string
+      expect(resolvedId).toBeTruthy()
+      const tooltip = document.getElementById(resolvedId)
+      return tooltip?.querySelector('.p-tooltip-text')?.textContent ?? null
+    }
 
     const trigger = (label: HTMLElement, event: string) => {
       label.dispatchEvent(new Event(event))
