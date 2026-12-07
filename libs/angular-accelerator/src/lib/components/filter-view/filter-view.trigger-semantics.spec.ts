@@ -1,56 +1,20 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing'
-import { CommonModule } from '@angular/common'
-import { FormsModule } from '@angular/forms'
-import { TranslateModule } from '@ngx-translate/core'
-import { provideTranslateTestingService } from '@onecx/angular-testing'
-import { of } from 'rxjs'
-import { ButtonModule } from '@openng/optimus-ui/button'
 import { By } from '@angular/platform-browser'
-import { Popover, PopoverModule } from '@openng/optimus-ui/popover'
-import { TooltipModule } from '@openng/optimus-ui/tooltip'
-import { OcxTooltipDirective } from '../../directives/tooltip.directive'
+import { Popover } from '@openng/optimus-ui/popover'
 import { FilterViewComponent } from './filter-view.component'
-import { ColumnType } from '../../model/column-type.model'
-import type { DataTableColumn } from '../../model/data-table-column.model'
-import { DataViewStateService } from '../../services/data-view-state.service'
-import { PortalDialogService } from '../../services/portal-dialog.service'
+import { settle, setupFilterView, triggerButton } from './filter-view.spec-setup'
 
 describe('FilterViewComponent popup trigger semantics', () => {
   let fixture: ComponentFixture<FilterViewComponent>
   let host: HTMLElement
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [FilterViewComponent],
-      imports: [
-        CommonModule,
-        FormsModule,
-        TranslateModule.forRoot(),
-        ButtonModule,
-        PopoverModule,
-        TooltipModule,
-        OcxTooltipDirective,
-      ],
-      providers: [
-        provideTranslateTestingService({}),
-        DataViewStateService,
-        { provide: PortalDialogService, useValue: { openDialog: jest.fn().mockReturnValue(of(null)) } },
-      ],
-    }).compileComponents()
-
-    fixture = TestBed.createComponent(FilterViewComponent)
-    fixture.componentRef.setInput('columns', [
-      { id: 'c1', nameKey: 'c1', columnType: ColumnType.STRING, filterable: true } as DataTableColumn,
-    ])
-    fixture.componentRef.setInput('filters', [])
-    fixture.componentRef.setInput('templates', undefined)
-    fixture.detectChanges()
-    await fixture.whenStable()
-    fixture.detectChanges()
+    fixture = await setupFilterView()
     host = fixture.nativeElement as HTMLElement
   })
 
-  const innerButton = () => host.querySelector('#ocxFilterViewManage button') as HTMLButtonElement
+  const innerButton = () => triggerButton(fixture)
+  const popover = () => fixture.debugElement.query(By.directive(Popover)).componentInstance as Popover
 
   it('has exactly one tab stop on the manage button: the inner button, not the p-button host', () => {
     const pButton = host.querySelector('#ocxFilterViewManage') as HTMLElement
@@ -76,21 +40,19 @@ describe('FilterViewComponent popup trigger semantics', () => {
     expect(innerButton().getAttribute('aria-expanded')).toBe('false')
     expect(innerButton().hasAttribute('aria-controls')).toBe(false)
 
-    const popover = fixture.debugElement.query(By.directive(Popover)).componentInstance
-    popover.onShow.emit({})
+    popover().onShow.emit({})
     fixture.detectChanges()
     expect(innerButton().getAttribute('aria-expanded')).toBe('true')
     expect(innerButton().getAttribute('aria-controls')).toBe(fixture.componentInstance.panelId)
 
-    popover.onHide.emit({})
+    popover().onHide.emit({})
     fixture.detectChanges()
     expect(innerButton().getAttribute('aria-expanded')).toBe('false')
     expect(innerButton().hasAttribute('aria-controls')).toBe(false)
   })
 
   it('gives the p-popover an accessible name from the panel title', () => {
-    const popover = fixture.debugElement.query(By.directive(Popover)).componentInstance
-    expect(popover.ariaLabel).toBe('OCX_FILTER_VIEW.PANEL_TITLE')
+    expect(popover().ariaLabel).toBe('OCX_FILTER_VIEW.PANEL_TITLE')
   })
 
   it('uses a unique panel id per instance', () => {
@@ -99,15 +61,12 @@ describe('FilterViewComponent popup trigger semantics', () => {
   })
 
   it('resets aria-expanded when the popover goes away while open', async () => {
-    const popover = fixture.debugElement.query(By.directive(Popover)).componentInstance
-    popover.onShow.emit({})
+    popover().onShow.emit({})
     fixture.detectChanges()
     expect(innerButton().getAttribute('aria-expanded')).toBe('true')
 
     fixture.componentRef.setInput('columns', [])
-    fixture.detectChanges()
-    await fixture.whenStable()
-    fixture.detectChanges()
+    await settle(fixture)
     expect(fixture.componentInstance.panelOpen()).toBe(false)
   })
 })

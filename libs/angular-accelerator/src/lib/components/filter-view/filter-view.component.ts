@@ -9,9 +9,10 @@ import {
   output,
   signal,
   TemplateRef,
+  WritableSignal,
   viewChild,
   viewChildren,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core'
 import { normalizeHeadingLevel } from '../../utils/heading-level.utils'
 import { Filter, FilterType } from '../../model/filter.model'
@@ -61,7 +62,7 @@ export class FilterViewComponent {
   readonly translateService = inject(TranslateService)
   readonly liveAnnouncer = inject(LiveAnnouncer)
   private readonly destroyRef = inject(DestroyRef)
-  
+
   ColumnType = ColumnType
   FilterType = FilterType
 
@@ -215,27 +216,17 @@ export class FilterViewComponent {
   }
   private readonly tableTemplates: Record<string, Observable<TemplateRef<any> | null>> = {}
 
-  constructor() {    
-    // the popover is destroyed while open (template switch): onHide never fires, so reset the trigger state
+  constructor() {
+    // a replaced or gone panel is a template switch: onHide never fires, so reset the trigger state
+    let shown: Popover | undefined
     effect(() => {
-      if (!this.panel()) this.panelOpen.set(false)
+      const panel = this.panel()
+      if (panel === shown) return
+      shown = panel
+      this.panelOpen.set(false)
     })
     effect(() => {
-      const t = this.templates()
-
-      t?.forEach((item) => {
-        switch (item.getType()) {
-          case 'filterViewNoSelection':
-            this.filterViewNoSelection.set(item.template)
-            break
-          case 'filterViewChipContent':
-            this.filterViewChipContent.set(item.template)
-            break
-          case 'filterViewShowMoreChip':
-            this.filterViewShowMoreChip.set(item.template)
-            break
-        }
-      })
+      for (const item of this.templates() ?? []) this.applyTemplate(item)
     })
 
     effect(() => {
@@ -274,6 +265,15 @@ export class FilterViewComponent {
     })
   }
 
+  private applyTemplate(item: PrimeTemplate) {
+    const signals: Record<string, WritableSignal<TemplateRef<any> | undefined>> = {
+      filterViewNoSelection: this.filterViewNoSelection,
+      filterViewChipContent: this.filterViewChipContent,
+      filterViewShowMoreChip: this.filterViewShowMoreChip,
+    }
+    signals[item.getType()]?.set(item.template)
+  }
+
   getTemplate(
     column: DataTableColumn,
     templateNames: Record<ColumnType, Array<string>>,
@@ -310,7 +310,9 @@ export class FilterViewComponent {
   }
 
   onFilterDelete(row: Row) {
-    const filters = this.stateService.filters().filter((f) => !(f.columnId === row['valueColumnId'] && f.value === row['value']))
+    const filters = this.stateService
+      .filters()
+      .filter((f) => !(f.columnId === row['valueColumnId'] && f.value === row['value']))
     this.stateService.filters.set(filters)
   }
 
@@ -369,10 +371,7 @@ export class FilterViewComponent {
     const currentFilters = this.stateService.filters()
     const editedColumns = new Set(newFilters.map((f) => f.columnId))
 
-    this.stateService.filters.set([
-      ...currentFilters.filter((f) => !editedColumns.has(f.columnId)),
-      ...newFilters,
-    ])
+    this.stateService.filters.set([...currentFilters.filter((f) => !editedColumns.has(f.columnId)), ...newFilters])
   }
 
   focusTrigger() {
