@@ -9,7 +9,7 @@
 *** xref:onecx-portal-ui-libs:libraries/build-utils.adoc[build-utils]
 
 ** xref:onecx-portal-ui-libs:onecx-compatibility.adoc[Compatibility]
-** xref:onecx-portal-ui-libs:browser-logging.adoc[Browser Logging]
+** xref:documentation:docs-guides-ui:development/browser-logging.adoc[Browser Logging]
 
 ** Migrations
 *** xref:onecx-portal-ui-libs:migrations/angular-22/index.adoc[Migrate App to Angular 22]

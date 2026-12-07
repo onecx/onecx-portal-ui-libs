@@ -3,7 +3,7 @@
 :idseparator: -
 :libs: ../../libs
 :shell: https://github.com/onecx/onecx-shell-ui/blob/main
-:browser-logging: ../../docs/modules/onecx-portal-ui-libs/pages/browser-logging.adoc
+:browser-logging: https://github.com/onecx/docs-guides-ui/blob/main/docs/modules/docs-guides-ui/pages/development/browser-logging.adoc
 
 == Question answered
 
@@ -160,7 +160,7 @@ For the high-volume Topic and Gatherer traffic, enable those dedicated namespace
 
 == Known issues
 
-* The user-facing {browser-logging}[Browser Logging] page's "Library namespaces" list is written against an older snapshot of the code and is *incomplete*: it omits the `@onecx/react-*` and `@onecx/shell-auth` namespaces that exist in current code. Filtering by the page's list will not surface React-app or Shell-auth logs. The complete list is reproduced in this Unit (Libs side) from the current code.
+* The user-facing {browser-logging}[Browser Logging] page carries its own copy of the namespace list, maintained separately from this repository. The list in this Unit (Libs side) is taken from the current code and is the one to filter against.
 
 == Related Units
 
