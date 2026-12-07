@@ -1,5 +1,5 @@
 <p-button
-  id="customGroupColumnSelectorButton"
+  [id]="'customGroupColumnSelectorButton' + idSuffix"
   type="button"
   (onClick)="onOpenCustomGroupColumnSelectionDialogClick()"
   [ocxTooltip]="openButtonTitle() || (openButtonTitleKey() | translate) || ('OCX_CUSTOM_GROUP_COLUMN_SELECTOR.OPEN_BUTTON_DETAIL' | translate)"
@@ -7,13 +7,12 @@
   icon="pi pi-cog"
   styleClass="p-button"
   [ariaLabel]="(openButtonAriaLabelKey() ? (openButtonAriaLabelKey() | translate) : openButtonAriaLabel()) || openButtonTitle() || ('OCX_CUSTOM_GROUP_COLUMN_SELECTOR.OPEN_BUTTON_DETAIL' | translate)"
-  [attr.aria-controls]="visible() ? 'customGroupColumnSelectorDialog' : null"
-  [attr.aria-expanded]="visible() ? true : false"
+  [pt]="openButtonPt()"
 ></p-button>
 
 <p-dialog
   #dialog
-  id="customGroupColumnSelectorDialog"
+  [id]="'customGroupColumnSelectorDialog' + idSuffix"
   [(visible)]="visible"
   [style]="{ width: '70%' }"
   [breakpoints]="{ '640px': '95vw' }"
@@ -108,7 +107,7 @@
     } }
     <div class="flex flex-wrap gap-6 px-3">
       <div>
-        <p id="frozenActionColumnLabel" class="mb-1">
+        <p [id]="'frozenActionColumnLabel' + idSuffix" class="mb-1">
           {{'OCX_CUSTOM_GROUP_COLUMN_SELECTOR.CONFIGURE_ACTION_COLUMN.FREEZE' | translate}}
         </p>
         <p-selectbutton
@@ -116,17 +115,17 @@
           [(ngModel)]="frozenActionColumnModel"
           optionLabel="label"
           optionValue="value"
-          id="frozenActionColumn"
+          [id]="'frozenActionColumn' + idSuffix"
           name="frozen-action-column-select-button"
           autofocus="false"
           [allowEmpty]="false"
-          ariaLabelledBy="frozenActionColumnLabel"
+          [ariaLabelledBy]="'frozenActionColumnLabel' + idSuffix"
         >
           <ng-template #item let-option> {{option.label | translate}} </ng-template>
         </p-selectbutton>
       </div>
       <div>
-        <p id="actionColumnPositionLabel" class="mb-1">
+        <p [id]="'actionColumnPositionLabel' + idSuffix" class="mb-1">
           {{'OCX_CUSTOM_GROUP_COLUMN_SELECTOR.CONFIGURE_ACTION_COLUMN.POSITION' | translate}}
         </p>
         <p-selectbutton
@@ -134,11 +133,11 @@
           [(ngModel)]="actionColumnPositionModel"
           optionLabel="label"
           optionValue="value"
-          id="actionColumnPosition"
+          [id]="'actionColumnPosition' + idSuffix"
           name="action-column-position-select-button"
           autofocus="false"
           [allowEmpty]="false"
-          ariaLabelledBy="actionColumnPositionLabel"
+          [ariaLabelledBy]="'actionColumnPositionLabel' + idSuffix"
         >
           <ng-template #item let-option> {{option.label | translate}} </ng-template>
         </p-selectbutton>
@@ -150,14 +149,14 @@
     @let cancelLabel = cancelButtonLabel() || (cancelButtonLabelKey() | translate) || ('OCX_CUSTOM_GROUP_COLUMN_SELECTOR.CANCEL_BUTTON_LABEL' | translate);
     @let saveLabel = saveButtonLabel() || (saveButtonLabelKey() | translate) || ('OCX_CUSTOM_GROUP_COLUMN_SELECTOR.SAVE_BUTTON_LABEL' | translate);
     <p-button
-      id="cancelButton"
+      [id]="'cancelButton' + idSuffix"
       (onClick)="onCancelClick()"
       [label]="cancelLabel"
       styleClass="p-button"
       [ariaLabel]="cancelButtonAriaLabel() || (cancelButtonAriaLabelKey() | translate) || cancelLabel"
     ></p-button>
     <p-button
-      id="saveButton"
+      [id]="'saveButton' + idSuffix"
       (onClick)="onSaveClick()"
       [label]="saveLabel"
       [ariaLabel]="saveButtonAriaLabel() || (saveButtonAriaLabelKey() | translate) || saveLabel"
