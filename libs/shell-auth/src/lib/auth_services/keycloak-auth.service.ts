@@ -4,6 +4,7 @@ import Keycloak, { KeycloakServerConfig } from 'keycloak-js'
 import { AuthService } from '../auth.service'
 import { createLogger } from '../utils/logger.utils'
 import { getRefreshTokenExp, isStoredRefreshTokenExpired, formatStoredRefreshTokenExpiry } from './refresh-token.utils'
+import { registerKeycloakEvents } from './keycloak-events.utils'
 import Semaphore from 'ts-semaphore'
 
 const KC_REFRESH_TOKEN_LS = 'onecx_kc_refreshToken'
@@ -21,33 +22,8 @@ export class KeycloakAuthService implements AuthService {
 
   public async init(config?: Record<string, unknown>): Promise<boolean> {
     this.config = config
-    let token = localStorage.getItem(KC_TOKEN_LS)
-    let idToken = localStorage.getItem(KC_ID_TOKEN_LS)
-    let refreshToken = localStorage.getItem(KC_REFRESH_TOKEN_LS)
-    if (token && refreshToken) {
-      const refreshTokenExp = getRefreshTokenExp(refreshToken)
-      if (isStoredRefreshTokenExpired(refreshTokenExp, Date.now())) {
-        this.logger.info(
-          `[KC init] 1 Stored refresh token expired or undecodable at ${formatStoredRefreshTokenExpiry(refreshTokenExp)}, clearing stored tokens`
-        )
-        token = refreshToken = idToken = null
-        this.clearKCStateFromLocalstorage()
-      } else {
-        this.logger.info(
-          `[KC init] 1 Stored refresh token valid until ${formatStoredRefreshTokenExpiry(refreshTokenExp)}, will attempt to reuse`
-        )
-      }
-    } else {
-      this.logger.info('[KC init] 1 No stored tokens found, will require fresh login')
-    }
-
-    let kcConfig: KeycloakServerConfig | string
-    const validKCConfig = await this.getValidKCConfig()
-    kcConfig = { ...validKCConfig, ...(config ?? {}) }
-
-    if (!kcConfig.clientId || !kcConfig.realm || !kcConfig.url) {
-      kcConfig = './assets/keycloak.json'
-    }
+    const stored = this.readReusableStoredTokens()
+    const kcConfig = await this.resolveKCConfig(config)
 
     const enableSilentSSOCheck =
       (await this.configService.getProperty(CONFIG_KEY.KEYCLOAK_ENABLE_SILENT_SSO)) === 'true'
@@ -56,36 +32,22 @@ export class KeycloakAuthService implements AuthService {
     this.logger.info(`[KC init] Config: `, {
       timeSkew,
       silentSSO: enableSilentSSOCheck,
-      hasStoredToken: !!token,
-      hasStoredRefreshToken: !!refreshToken,
+      hasStoredToken: !!stored.token,
+      hasStoredRefreshToken: !!stored.refreshToken,
       kcConfig,
     })
 
-    try {
-      await import('keycloak-js').then(({ default: Keycloak }) => {
-        this.keycloak = new Keycloak(kcConfig)
-      })
-    } catch (err) {
-      const errorMessage =
-        'Keycloak initialization failed! Could not load keycloak-js library which is required in the current environment.'
-      this.logger.error(errorMessage, err)
-      throw new Error(errorMessage)
-    }
-
-    if (!this.keycloak) {
-      throw new Error('Keycloak initialization failed!')
-    }
-
+    await this.createKeycloak(kcConfig)
     await this.setupEventListener()
 
     return this.keycloak
-      .init({
+      ?.init({
         onLoad: 'check-sso',
         checkLoginIframe: false,
         silentCheckSsoRedirectUri: enableSilentSSOCheck ? this.getSilentSSOUrl() : undefined,
-        idToken: idToken || undefined,
-        refreshToken: refreshToken || undefined,
-        token: token || undefined,
+        idToken: stored.idToken || undefined,
+        refreshToken: stored.refreshToken || undefined,
+        token: stored.token || undefined,
         timeSkew: timeSkew,
       })
       .catch((err: unknown) => {
@@ -105,7 +67,65 @@ export class KeycloakAuthService implements AuthService {
       .catch((err: unknown) => {
         this.logger.error(`KC ERROR ${err} as json ${JSON.stringify(err)}`)
         throw err
+      }) as Promise<boolean>
+  }
+
+  /**
+   * Returns the tokens of the previous session, or none when the stored refresh token is expired or
+   * cannot be decoded. A refresh token that cannot be read is never worth a silent re-login, so the
+   * whole stored session is dropped and keycloak is asked for a fresh login instead.
+   */
+  private readReusableStoredTokens(): { token: string | null; idToken: string | null; refreshToken: string | null } {
+    let token = localStorage.getItem(KC_TOKEN_LS)
+    let idToken = localStorage.getItem(KC_ID_TOKEN_LS)
+    let refreshToken = localStorage.getItem(KC_REFRESH_TOKEN_LS)
+    if (!token || !refreshToken) {
+      this.logger.info('[KC init] 1 No stored tokens found, will require fresh login')
+      return { token, idToken, refreshToken }
+    }
+
+    const refreshTokenExp = getRefreshTokenExp(refreshToken)
+    if (!isStoredRefreshTokenExpired(refreshTokenExp, Date.now())) {
+      this.logger.info(
+        `[KC init] 1 Stored refresh token valid until ${formatStoredRefreshTokenExpiry(refreshTokenExp)}, will attempt to reuse`
+      )
+      return { token, idToken, refreshToken }
+    }
+
+    this.logger.info(
+      `[KC init] 1 Stored refresh token expired or undecodable at ${formatStoredRefreshTokenExpiry(refreshTokenExp)}, clearing stored tokens`
+    )
+    token = null
+    idToken = null
+    refreshToken = null
+    this.clearKCStateFromLocalstorage()
+    return { token, idToken, refreshToken }
+  }
+
+  private async resolveKCConfig(config: Record<string, unknown> | undefined): Promise<KeycloakServerConfig | string> {
+    const baseConfig = await this.getValidKCConfig()
+    let kcConfig: KeycloakServerConfig | string = { ...baseConfig, ...config }
+    if (!kcConfig.clientId || !kcConfig.realm || !kcConfig.url) {
+      kcConfig = './assets/keycloak.json'
+    }
+    return kcConfig
+  }
+
+  private async createKeycloak(kcConfig: KeycloakServerConfig | string): Promise<void> {
+    try {
+      await import('keycloak-js').then(({ default: Keycloak }) => {
+        this.keycloak = new Keycloak(kcConfig)
       })
+    } catch (err) {
+      const errorMessage =
+        'Keycloak initialization failed! Could not load keycloak-js library which is required in the current environment.'
+      this.logger.error(errorMessage, err)
+      throw new Error(errorMessage)
+    }
+
+    if (!this.keycloak) {
+      throw new Error('Keycloak initialization failed!')
+    }
   }
 
   protected async getValidKCConfig(): Promise<KeycloakServerConfig> {
@@ -126,86 +146,27 @@ export class KeycloakAuthService implements AuthService {
   }
 
   private async setupEventListener() {
-    if (this.keycloak) {
-      const onTokenExpiredEnabled =
-        (await this.configService.getProperty(CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED)) === 'true'
+    await registerKeycloakEvents({
+      logger: this.logger,
+      configService: this.configService,
+      keycloak: () => this.keycloak,
+      config: () => this.config,
+      clearStoredTokens: () => this.clearKCStateFromLocalstorage(),
+      persistTokens: () => this.updateLocalStorage(),
+      refresh: (keycloak) => this.proactiveTokenRefresh(keycloak),
+    })
+  }
 
-      const onAuthRefreshErrorEnabled =
-        (await this.configService.getProperty(CONFIG_KEY.KEYCLOAK_ON_AUTH_REFRESH_ERROR_ENABLED)) === 'true'
-
-      this.logger.info(`[KC events] 1 setupEventListener() `, { onTokenExpiredEnabled, onAuthRefreshErrorEnabled })
-
-      const keycloak = this.keycloak
-      const loginAndLogFailure = () => {
-        keycloak.login(this.config).catch((err: unknown) => {
-          this.logger.error('[KC event] login redirect failed', { err })
-        })
-      }
-
-      this.keycloak.onAuthError = (errorData: unknown) => {
-        this.logger.error(`[KC event] 2.1 onAuthError:`, { errorData })
-        this.updateLocalStorage()
-      }
-      this.keycloak.onAuthLogout = () => {
-        this.logger.info('[KC event] 2.2 onAuthLogout - SSO session ended, navigating to login')
-        this.clearKCStateFromLocalstorage()
-        loginAndLogFailure()
-      }
-      this.keycloak.onAuthRefreshSuccess = () => {
-        this.updateLocalStorage()
-        const expiry = this.keycloak?.tokenParsed?.exp
-        this.logger.info(`[KC event] 2.3 onAuthRefreshSuccess - token silently refreshed, new expiry: `, {
-          expiry: expiry ? new Date(expiry * 1000).toISOString() : 'unknown',
-        })
-      }
-      this.keycloak.onAuthRefreshError = () => {
-        this.logger.warn(`[KC event] 2.4.1           onAuthRefreshError - refresh token or SSO session has expired`, {
-          onAuthRefreshErrorEnabled,
-        })
-        this.updateLocalStorage()
-        if (onAuthRefreshErrorEnabled) {
-          this.logger.info('[KC event] 2.4.1           onAuthRefreshError - initiating re-login')
-          loginAndLogFailure()
-        }
-      }
-      this.keycloak.onAuthSuccess = () => {
-        this.updateLocalStorage()
-        const expiry = this.keycloak?.tokenParsed?.exp
-        this.logger.info(`[KC event] 2.5 onAuthSuccess - authenticated, token expires: `, {
-          expiry: expiry ? new Date(expiry * 1000).toISOString() : 'unknown',
-        })
-      }
-      this.keycloak.onTokenExpired = () => {
-        const expiry = this.keycloak?.tokenParsed?.exp
-        this.logger.info(`[KC event] 2.6 onTokenExpired at ${new Date().toISOString()} ,`, {
-          expiry: expiry ? new Date(expiry * 1000).toISOString() : 'unknown',
-          onTokenExpiredEnabled,
-        })
-        this.updateLocalStorage()
-        if (onTokenExpiredEnabled) {
-          // A semaphore is used to prevent executing multiple updateToken calls in parallel.
-          void this.updateTokenSemaphore.use(async () => {
-            this.logger.info('[KC event] 2.6           onTokenExpired - proactively calling updateToken()')
-            try {
-              await keycloak.updateToken()
-            } catch (err) {
-              this.logger.warn('[KC event] 2.6           onTokenExpired - updateToken() failed', { err })
-            }
-          })
-        } else {
-          this.logger.info(
-            '[KC event] 2.6            onTokenExpired - proactive refresh disabled, token will stay expired until next API call triggers updateTokenIfNeeded()'
-          )
-        }
-      }
-      this.keycloak.onActionUpdate = (state: 'success' | 'cancelled' | 'error') => {
-        this.logger.info(`[KC event] 2.7 onActionUpdate`, { state })
-        this.updateLocalStorage()
-      }
-      this.keycloak.onReady = (authenticated: boolean | undefined) => {
-        this.updateLocalStorage()
-        this.logger.info(`[KC event] 2.8 onReady `, { authenticated })
-      }
+  /**
+   * Refreshes the token after keycloak reported it expired. A semaphore is used to prevent
+   * executing multiple updateToken calls in parallel.
+   */
+  private async proactiveTokenRefresh(keycloak: Keycloak): Promise<void> {
+    this.logger.info('[KC event] 2.6           onTokenExpired - proactively calling updateToken()')
+    try {
+      await keycloak.updateToken()
+    } catch (err) {
+      this.logger.warn('[KC event] 2.6           onTokenExpired - updateToken() failed', { err })
     }
   }
 

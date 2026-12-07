@@ -9,8 +9,24 @@
  */
 
 /**
+ * Decodes one base64url encoded JWT segment and parses it as JSON. Anything that is not standard
+ * base64 or not JSON throws; the caller treats that as an undecodable token.
+ */
+function decodeJwtSegment(segment: string): unknown {
+  const base64 = segment.replaceAll('-', '+').replaceAll('_', '/')
+  const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=')
+  return JSON.parse(atob(padded))
+}
+
+function isJsonObject(decoded: unknown): decoded is Record<string, unknown> {
+  return typeof decoded === 'object' && decoded !== null
+}
+
+/**
  * Decodes the payload of a stored refresh token and returns its `exp` claim in seconds, or
- * `undefined` when the token is not a decodable JWT or its `exp` is not a number.
+ * `undefined` when the token is not a decodable JWT or its `exp` is not a number. Both the header
+ * and the payload have to be JSON objects, so a dot-separated string that merely carries a numeric
+ * `exp` is not trusted as a JWT.
  */
 export function getRefreshTokenExp(refreshToken: string): number | undefined {
   const segments = refreshToken.split('.')
@@ -18,10 +34,12 @@ export function getRefreshTokenExp(refreshToken: string): number | undefined {
     return undefined
   }
   try {
-    const base64 = segments[1].replaceAll('-', '+').replaceAll('_', '/')
-    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=')
-    const payload = JSON.parse(atob(padded)) as { exp?: unknown }
-    return typeof payload.exp === 'number' ? payload.exp : undefined
+    if (!isJsonObject(decodeJwtSegment(segments[0]))) {
+      return undefined
+    }
+    const payload = decodeJwtSegment(segments[1])
+    const exp = isJsonObject(payload) ? payload['exp'] : undefined
+    return typeof exp === 'number' ? exp : undefined
   } catch {
     return undefined
   }
