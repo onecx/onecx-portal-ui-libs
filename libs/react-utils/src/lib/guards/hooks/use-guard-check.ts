@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
 import { useLocation } from 'react-router'
 import type { GuardsNavigationState } from '../model/guard-navigation.model'
 import type { GuardsGatherer } from '../services/guards-gatherer'
@@ -29,14 +30,19 @@ export function useGuardCheck(options: UseGuardCheckOptions = {}) {
   const wrapped = useWrappedGuards({ guardsNavigationState, guardsGatherer })
   const location = useLocation()
   const [lastResult, setLastResult] = useState<boolean | null>(null)
+  const onGuardCheckRef = useRef(onGuardCheck)
+
+  useEffect(() => {
+    onGuardCheckRef.current = onGuardCheck
+  })
 
   useEffect(() => {
     if (!enabled) {
       return
     }
 
-    return runGuardChecks(wrapped, setLastResult, onGuardCheck)
-  }, [enabled, wrapped, location.key, onGuardCheck])
+    return runGuardChecks(wrapped, setLastResult, onGuardCheckRef, location.key)
+  }, [enabled, wrapped, location.key])
 
   return {
     wrapped,
@@ -47,15 +53,16 @@ export function useGuardCheck(options: UseGuardCheckOptions = {}) {
 /**
  * Run the canMatch → canActivateChild → canActivate chain and resolve its boolean result.
  * @param wrapped - wrapped guard helpers to execute.
+ * @param locationKey - key of the location the check runs for, logged with a rejection.
  * @returns the check result, or undefined when a guard rejects (the rejection is logged).
  */
-function resolveGuardResult(wrapped: WrappedGuards): Promise<boolean | undefined> {
+function resolveGuardResult(wrapped: WrappedGuards, locationKey: string): Promise<boolean | undefined> {
   return wrapped
     .canMatch()
     .then((canMatchResult) => (canMatchResult ? wrapped.canActivateChild() : false))
     .then((canActivateChildResult) => (canActivateChildResult ? wrapped.canActivate() : false))
     .catch((error: unknown) => {
-      logger.error('Guard check failed', error)
+      logger.error('Guard check failed', error, { locationKey })
       return undefined
     })
 }
@@ -67,21 +74,23 @@ function resolveGuardResult(wrapped: WrappedGuards): Promise<boolean | undefined
  * failure classes are not conflated.
  * @param wrapped - wrapped guard helpers to execute.
  * @param setLastResult - state setter invoked with the check result while the check is still current.
- * @param onGuardCheck - optional callback invoked with the check result while the check is still current.
+ * @param onGuardCheckRef - ref read at settle time, so an unmemoised callback does not restart the check.
+ * @param locationKey - key of the location the check runs for.
  * @returns cleanup that marks the check as superseded.
  */
 function runGuardChecks(
   wrapped: WrappedGuards,
   setLastResult: (result: boolean) => void,
-  onGuardCheck?: (result: boolean) => void
+  onGuardCheckRef: RefObject<((result: boolean) => void) | undefined>,
+  locationKey: string
 ): () => void {
   let cancelled = false
 
-  void resolveGuardResult(wrapped).then((result) => {
+  void resolveGuardResult(wrapped, locationKey).then((result) => {
     if (result !== undefined && !cancelled) {
       setLastResult(result)
       try {
-        onGuardCheck?.(result)
+        onGuardCheckRef.current?.(result)
       } catch (error) {
         logger.error('onGuardCheck callback failed', error)
       }

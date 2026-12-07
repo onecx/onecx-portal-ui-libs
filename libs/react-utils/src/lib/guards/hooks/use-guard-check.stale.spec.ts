@@ -43,6 +43,24 @@ function makeWrapped(overrides: Partial<WrappedGuards> = {}): WrappedGuards {
   }
 }
 
+function recordGuardResults() {
+  const record = jest.fn()
+  return {
+    record,
+    seen: () => record.mock.calls.map(([guardResult]) => guardResult),
+  }
+}
+
+async function flushPendingChecks(): Promise<void> {
+  await act(async () => undefined)
+}
+
+async function resolveWithTrue(pending: { resolve: (value: boolean) => void }): Promise<void> {
+  await act(async () => {
+    pending.resolve(true)
+  })
+}
+
 function deferred(): { promise: Promise<boolean>; resolve: (value: boolean) => void } {
   let resolve!: (value: boolean) => void
   const promise = new Promise<boolean>((done) => {
@@ -51,10 +69,29 @@ function deferred(): { promise: Promise<boolean>; resolve: (value: boolean) => v
   return { promise, resolve }
 }
 
-function renderGuardCheck(wrapped: WrappedGuards, onGuardCheck?: jest.Mock) {
+function renderSlowCheck(pending: { promise: Promise<boolean>; resolve: (value: boolean) => void }) {
+  const wrapped = makeWrapped({ canMatch: () => pending.promise })
+  return { wrapped, pending }
+}
+
+function renderGuardCheck(wrapped: WrappedGuards, onGuardCheck?: (result: boolean) => void) {
   useLocation.mockReturnValue(locationA)
   ;(useWrappedGuards as jest.Mock).mockReturnValue(wrapped)
   return renderHook(() => useGuardCheck({ onGuardCheck }))
+}
+
+function moveToLocationBAndRerender(rerender: () => void): void {
+  useLocation.mockReturnValue(locationB)
+  ;(useWrappedGuards as jest.Mock).mockReturnValue(makeWrapped({ canMatch: jest.fn(async () => false) }))
+  rerender()
+}
+
+function expectRejectionLoggedWithLocationKey(): void {
+  expect(mockLogger.error).toHaveBeenCalledWith(
+    'Guard check failed',
+    expect.any(Error),
+    expect.objectContaining({ locationKey: 'a' })
+  )
 }
 
 describe('useGuardCheck', () => {
@@ -65,43 +102,34 @@ describe('useGuardCheck', () => {
   it('given the hook is used without options and the only guard check resolves true, when it completes, then lastResult is true', async () => {
     const { result } = renderGuardCheck(makeWrapped())
 
-    await act(async () => undefined)
+    await flushPendingChecks()
 
     expect(result.current.lastResult).toBe(true)
   })
 
   it('given a slow check for location A is pending and the location changes to B whose check finishes false, when the check for A resolves true later, then lastResult stays false and onGuardCheck is never called with true', async () => {
-    const pendingA = deferred()
-    const wrappedA = makeWrapped({ canMatch: () => pendingA.promise })
-    const wrappedB = makeWrapped({ canMatch: jest.fn(async () => false) })
-    const onGuardCheck = jest.fn()
+    const { wrapped: wrappedA, pending: pendingA } = renderSlowCheck(deferred())
+    const recorded = recordGuardResults()
+    const { result, rerender } = renderGuardCheck(wrappedA, recorded.record)
 
-    const { result, rerender } = renderGuardCheck(wrappedA, onGuardCheck)
-
-    useLocation.mockReturnValue(locationB)
-    ;(useWrappedGuards as jest.Mock).mockReturnValue(wrappedB)
-    rerender()
-
-    await act(async () => undefined)
-    await act(async () => {
-      pendingA.resolve(true)
-    })
+    moveToLocationBAndRerender(rerender)
+    await flushPendingChecks()
+    await resolveWithTrue(pendingA)
 
     expect(result.current.lastResult).toBe(false)
-    expect(onGuardCheck).toHaveBeenCalledTimes(1)
-    expect(onGuardCheck).not.toHaveBeenCalledWith(true)
+    expect(recorded.record).toHaveBeenCalledTimes(1)
+    expect(recorded.seen()).not.toContain(true)
   })
 
   it('given a guard check rejects, when the hook runs, then the error is logged and lastResult and onGuardCheck are not updated', async () => {
     const wrapped = makeWrapped({ canMatch: jest.fn(() => Promise.reject(new Error('guard failed'))) })
-    const onGuardCheck = jest.fn()
+    const recorded = recordGuardResults()
+    const { result } = renderGuardCheck(wrapped, recorded.record)
 
-    const { result } = renderGuardCheck(wrapped, onGuardCheck)
+    await flushPendingChecks()
 
-    await act(async () => undefined)
-
-    expect(mockLogger.error).toHaveBeenCalledWith('Guard check failed', expect.any(Error))
-    expect(onGuardCheck).not.toHaveBeenCalled()
+    expectRejectionLoggedWithLocationKey()
+    expect(recorded.record).not.toHaveBeenCalled()
     expect(result.current.lastResult).toBeNull()
   })
 
@@ -112,9 +140,21 @@ describe('useGuardCheck', () => {
 
     const { result } = renderGuardCheck(makeWrapped(), onGuardCheck)
 
-    await act(async () => undefined)
+    await flushPendingChecks()
 
     expect(mockLogger.error).toHaveBeenCalledWith('onGuardCheck callback failed', expect.any(Error))
     expect(result.current.lastResult).toBe(true)
+  })
+
+  it('given a pending check and a caller that re-renders with an inline onGuardCheck of fresh identity, when the pending check resolves, then the result is still reported through the callback and lastResult is set', async () => {
+    const { wrapped, pending } = renderSlowCheck(deferred())
+    const recorded = recordGuardResults()
+    const { result, rerender } = renderGuardCheck(wrapped, recorded.record)
+
+    rerender()
+    await resolveWithTrue(pending)
+
+    expect(result.current.lastResult).toBe(true)
+    expect(recorded.seen()).toEqual([true])
   })
 })
