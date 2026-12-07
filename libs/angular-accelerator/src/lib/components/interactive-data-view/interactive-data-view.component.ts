@@ -20,7 +20,7 @@ import {
   signal,
   untracked,
   viewChild,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core'
 import { SlotService } from '@onecx/angular-remote-components'
 import { PrimeTemplate } from '@openng/optimus-ui/api'
@@ -99,6 +99,8 @@ export class InteractiveDataViewComponent implements OnInit {
   tableAllowSelectAll = input<boolean>(true)
   name = input<string>('Data')
   titleLineId = input<string | undefined>(undefined)
+  /** Heading level (1-6) of the item titles. Defaults to 2. */
+  itemTitleHeadingLevel = input<number>(2)
   subtitleLineIds = input<string[] | undefined>(undefined)
   supportedViewLayouts = input<ViewLayout[]>(['grid', 'list', 'table'])
   draggableColumnGroupSelectorDialog = input<boolean>(true)
@@ -581,6 +583,11 @@ export class InteractiveDataViewComponent implements OnInit {
     this.stateService.activeColumnGroupKey.set(value)
   }
 
+  /** The currently selected column group key, as held in the data view state. */
+  get selectedGroupKey(): string | undefined {
+    return this.stateService.activeColumnGroupKey()
+  }
+
   @Input()
   set data(value: RowListGridData[]) {
     this.stateService.data.set(value)
@@ -609,9 +616,7 @@ export class InteractiveDataViewComponent implements OnInit {
     })
     this.destroyRef.onDestroy(() => subscription.unsubscribe())
 
-    effect(() => {
-      this.registerEventListenerForDataView()
-    })
+    effect(() => this.registerEventListenerForDataView())
 
     effect(() => {
       const filters = this.stateService.filters()
@@ -642,10 +647,7 @@ export class InteractiveDataViewComponent implements OnInit {
       this.pageSizeChanged.emit(pageSize)
     })
 
-    effect(() => {
-      const displayedColumnKeys = this.displayedColumnKeys()
-      this.displayedColumnKeysChange.emit(displayedColumnKeys)
-    })
+    effect(() => this.displayedColumnKeysChange.emit(this.displayedColumnKeys()))
 
     effect(() => {
       this.componentStateChanged.emit({
