@@ -116,18 +116,35 @@ describe('theme contrast guard', () => {
   })
 
   describe('preset tokens', () => {
-    const light = (CustomPreset as any).semantic.colorScheme.light
+    const preset = CustomPreset as any
+    const light = preset.semantic.colorScheme.light
+
+    const lookup = (root: any, path: string): unknown =>
+      path.split('.').reduce<any>((node, segment) => node?.[segment], root)
+
+    /** Resolves `{a.b.c}` references (light scheme first) until a color literal remains, see form-field-contrast.spec.ts */
+    const resolve = (value: unknown, depth = 0): string => {
+      if (typeof value !== 'string') throw new Error(`Token is not a string: ${String(value)}`)
+      if (depth > 10) throw new Error(`Circular token reference: ${value}`)
+      const reference = /^\{(.+)\}$/.exec(value)
+      if (!reference) return value
+      const target = lookup(light, reference[1]) ?? lookup(preset.semantic, reference[1])
+      if (target === undefined) throw new Error(`Unresolvable token reference: ${value}`)
+      return resolve(target, depth + 1)
+    }
 
     it('should keep form field icons, text and placeholders readable on the form field background', () => {
-      // resolved surface values, see form-field-contrast.spec.ts for the border
-      const surface = light.surface
-      const background = surface[0]
+      // resolve the actual background token instead of assuming a surface value
+      const background = resolve(lookup(light, 'form.field.background'))
+      expect(background).toMatch(/^#[0-9a-f]{6}$/i)
       expect(light.form.field.icon.color).toBe('{surface.400}')
-      expect(contrastRatio(surface[400], background)).toBeGreaterThanOrEqual(MIN_ICON_CONTRAST)
+      expect(contrastRatio(resolve(light.form.field.icon.color), background)).toBeGreaterThanOrEqual(MIN_ICON_CONTRAST)
       expect(light.form.field.placeholder.color).toBe('{surface.500}')
-      expect(contrastRatio(surface[500], background)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
+      expect(contrastRatio(resolve(light.form.field.placeholder.color), background)).toBeGreaterThanOrEqual(
+        MIN_TEXT_CONTRAST
+      )
       expect(light.form.field.color).toBe('{surface.700}')
-      expect(contrastRatio(surface[700], background)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
+      expect(contrastRatio(resolve(light.form.field.color), background)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
     })
   })
 })

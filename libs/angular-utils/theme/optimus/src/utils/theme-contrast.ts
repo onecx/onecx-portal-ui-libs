@@ -1,9 +1,14 @@
-import { contrastRatio, parseColor, toHex } from './focus-ring'
+import { contrastRatio, parseColorWithAlpha, toHex } from './focus-ring'
 
 /**
  * Contrast guard for theme variables (WCAG 1.4.3 text 4.5:1, 1.4.11 non-text / icons 3:1).
  *
  * Theme variables are kebab-case in the theme DB and camelCase in the default variables; both are accepted.
+ *
+ * Supported colour formats are the ones parseColorWithAlpha understands: #rgb, #rrggbb,
+ * #rrggbbaa and rgb()/rgba() with comma or slash syntax and number or percentage alpha.
+ * Everything else (named colours, var(), unresolved references) is skipped silently, so
+ * warnings only ever report pairs whose colours could actually be resolved.
  */
 export const MIN_TEXT_CONTRAST = 4.5
 export const MIN_ICON_CONTRAST = 3
@@ -172,29 +177,17 @@ function lookup(variables: ThemeVariablesInput, path: string, defaults?: ThemeVa
   return find(variables) ?? find(defaults)
 }
 
-function alphaOf(color: string): number {
-  const c = color.trim()
-  const parseAlpha = (v: string) => (v.endsWith('%') ? parseFloat(v) / 100 : Number(v))
-  const hex = /^#[0-9a-f]{6}([0-9a-f]{2})$/i.exec(c)
-  if (hex) return parseInt(hex[1], 16) / 255
-  const fn = /^rgba?\((.*)\)$/i.exec(c)
-  if (!fn) return 1
-  const parts = fn[1]
-    .trim()
-    .split(/[\s,/]+/)
-    .filter(Boolean)
-  const alpha = parts.length === 4 ? parseAlpha(parts[3]) : 1
-  return Number.isNaN(alpha) ? 1 : Math.min(1, Math.max(0, alpha))
-}
-
-/** Blends a possibly translucent colour over an opaque backdrop, returns an opaque hex colour. */
+/**
+ * Blends a possibly translucent colour over an opaque backdrop, returns an opaque hex colour.
+ * Returns undefined for colours {@link parseColorWithAlpha} does not support.
+ */
 function flatten(color: string, backdrop: string): string | undefined {
-  const rgb = parseColor(color)
-  if (!rgb) return undefined
-  const alpha = alphaOf(color)
-  const back = parseColor(backdrop)
+  const parsed = parseColorWithAlpha(color)
+  if (!parsed) return undefined
+  const { rgb, alpha } = parsed
+  const back = parseColorWithAlpha(backdrop)
   if (alpha >= 1 || !back) return toHex(rgb)
-  return toHex(rgb.map((v, i) => v * alpha + back[i] * (1 - alpha)) as [number, number, number])
+  return toHex(rgb.map((v, i) => v * alpha + back.rgb[i] * (1 - alpha)) as [number, number, number])
 }
 
 /**
