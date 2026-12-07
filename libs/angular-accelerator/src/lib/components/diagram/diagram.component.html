@@ -1,27 +1,47 @@
-@if (chartTitleKey() || chartDescriptionKey()) {
-  @if (chartTitleKey()) {
-    @switch (titleHeadingLevel()) {
-      @case (1) { <h1 class="diagram-title w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-title'">{{ chartTitleKey() | translate }}</h1> }
-      @case (3) { <h3 class="diagram-title w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-title'">{{ chartTitleKey() | translate }}</h3> }
-      @case (4) { <h4 class="diagram-title w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-title'">{{ chartTitleKey() | translate }}</h4> }
-      @case (5) { <h5 class="diagram-title w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-title'">{{ chartTitleKey() | translate }}</h5> }
-      @case (6) { <h6 class="diagram-title w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-title'">{{ chartTitleKey() | translate }}</h6> }
-      @default { <h2 class="diagram-title w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-title'">{{ chartTitleKey() | translate }}</h2> }
-    }
-  }
-  @if (chartDescriptionKey()) {
-    <p class="diagram-description  w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-description'">
-      {{chartDescriptionKey() | translate }}</p>
-  }
-}
-@if (data()) { @if (shownDiagramTypes().length > 1) {
+@if (chartTitleKey() || chartDescriptionKey()) { @if (chartTitleKey()) { @switch (titleHeadingLevelSafe()) { @case (1) {
+<h1 class="diagram-title w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-title'">
+  {{ chartTitleKey() | translate }}
+</h1>
+} @case (3) {
+<h3 class="diagram-title w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-title'">
+  {{ chartTitleKey() | translate }}
+</h3>
+} @case (4) {
+<h4 class="diagram-title w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-title'">
+  {{ chartTitleKey() | translate }}
+</h4>
+} @case (5) {
+<h5 class="diagram-title w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-title'">
+  {{ chartTitleKey() | translate }}
+</h5>
+} @case (6) {
+<h6 class="diagram-title w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-title'">
+  {{ chartTitleKey() | translate }}
+</h6>
+} @default {
+<h2 class="diagram-title w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-title'">
+  {{ chartTitleKey() | translate }}
+</h2>
+} } } @if (chartDescriptionKey()) {
+<p class="diagram-description w-full flex justify-center" [attr.id]="'ocx-' + uniqueInstanceId + '-description'">
+  {{chartDescriptionKey() | translate }}
+</p>
+} } @if (data()) { @if (shownDiagramTypes().length > 1) {
 <div class="flex justify-center pb-2">
-  <p-selectbutton [options]="shownDiagramTypes()" [ngModel]="selectedDiagramType()" optionLabel="id"
-    (onChange)="onDiagramTypeChanged($event)" name="diagram-type-select-button" [allowEmpty]="false"
-    [ariaLabel]="'OCX_DIAGRAM.SELECT_BUTTON.ARIA_LABEL' | translate">
+  <p-selectbutton
+    [options]="shownDiagramTypes()"
+    [ngModel]="selectedDiagramType()"
+    optionLabel="id"
+    (onChange)="onDiagramTypeChanged($event)"
+    name="diagram-type-select-button"
+    [allowEmpty]="false"
+    [ariaLabel]="'OCX_DIAGRAM.SELECT_BUTTON.ARIA_LABEL' | translate"
+  >
     <ng-template #item let-item>
       <i [class]="item.icon" [ocxTooltip]="item.tooltipKey | translate" tooltipPosition="top" tooltipEvent="hover"></i>
-      <span class="sr-only" [attr.id]="'ocx-' + uniqueInstanceId + '-' + item.id">{{item.label ? item.label : item.labelKey | translate}}</span>
+      <span class="sr-only" [attr.id]="'ocx-' + uniqueInstanceId + '-' + item.id"
+        >{{item.label ? item.label : item.labelKey | translate}}</span
+      >
     </ng-template>
   </p-selectbutton>
 </div>
@@ -33,8 +53,11 @@
     [type]="chartType()"
     [data]="chartData()"
     [responsive]="useFullHeight()"
-    [attr.data-automation-options]="chartOptions()" [options]="chartOptions()" (onDataSelect)="dataClicked($event)"
-    [ariaLabel]="(data() ? 'OCX_DIAGRAM.ARIA_LABEL' : 'OCX_DIAGRAM.EMPTY_ARIA_LABEL') | translate: {total: generateTotal(data() ?? []), valueString: generateDiagramValueString(data() ?? [])}"></p-chart>
+    [attr.data-automation-options]="chartOptions()"
+    [options]="chartOptions()"
+    (onDataSelect)="dataClicked($event)"
+    [ariaLabel]="(data() ? 'OCX_DIAGRAM.ARIA_LABEL' : 'OCX_DIAGRAM.EMPTY_ARIA_LABEL') | translate: {total: generateTotal(data() ?? []), valueString: generateDiagramValueString(data() ?? [])}"
+  ></p-chart>
   <ng-container [ngTemplateOutlet]="chartDetailsForSr"></ng-container>
 </div>
 <ng-container [ngTemplateOutlet]="legend"></ng-container>
@@ -49,14 +72,15 @@
 </div>
 }
 
-
 <!-- Table for screen readers -->
 <ng-template #chartDetailsForSr>
   @if (data()) {
   <div class="w-full flex justify-center sr-only" [attr.id]="'ocx-' + uniqueInstanceId + '-sr-only-diagram-details'">
     <table [attr.id]="'ocx-' + uniqueInstanceId + '-sr-only-table'">
       @if (chartTitleKey()) {
-      <caption [attr.id]="'ocx-' + uniqueInstanceId + '-table-caption'">{{ chartTitleKey() | translate }}</caption>
+      <caption [attr.id]="'ocx-' + uniqueInstanceId + '-table-caption'">
+        {{ chartTitleKey() | translate }}
+      </caption>
       }
       <thead>
         <tr>
@@ -78,7 +102,7 @@
       </tbody>
     </table>
   </div>
-}
+  }
 </ng-template>
 
 <ng-template #legend>
@@ -89,7 +113,8 @@
       <li>
         <button type="button" class="diagram-legend-item" (click)="selectData(i)">
           <span class="box" aria-hidden="true" [style.backgroundColor]="item.color"></span>
-          <span>{{ item.label }}</span><span class="sr-only">: {{ item.value }}</span>
+          <span>{{ item.label }}</span
+          ><span class="sr-only">: {{ 'OCX_DIAGRAM.LEGEND.COUNT' | translate }} {{ item.value }}</span>
         </button>
       </li>
       }

@@ -52,13 +52,12 @@ describe('diagram-contrast-utils', () => {
     })
 
     it('should stop after fully mixing when the contrast color cannot reach 3:1', () => {
-      expect(ensureGraphicsContrast('#ffffff', '#ffffff', '#eeeeee')).toBe('rgb(238, 238, 238)')
-    })
-
-    it('should return the color unchanged when a color cannot be parsed', () => {
-      expect(ensureGraphicsContrast('red', '#ffffff', '#000000')).toBe('red')
-      expect(ensureGraphicsContrast('#ffffff', '', '#000000')).toBe('#ffffff')
-      expect(ensureGraphicsContrast('#ffffff', '#ffffff', '')).toBe('#ffffff')
+      const bg = '#ffffff'
+      const mixed = (empty: string, towards: string) => parseColor(ensureGraphicsContrast(bg, empty, towards)) as Rgb
+      expect(ensureGraphicsContrast(bg, bg, '#eeeeee')).toBe('rgb(238, 238, 238)')
+      expect(ensureGraphicsContrast('red', bg, '#000000')).toBe('red')
+      const ratios = [mixed('', '#000000'), mixed(bg, '')].map((c) => contrastRatio(c, [255, 255, 255]))
+      expect(ratios.every((r) => r >= MIN_GRAPHICS_CONTRAST)).toBe(true)
     })
   })
 

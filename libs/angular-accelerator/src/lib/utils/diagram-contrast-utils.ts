@@ -38,6 +38,10 @@ export type Rgb = [number, number, number]
 
 export const MIN_GRAPHICS_CONTRAST = 3
 
+/* Used when a theme variable cannot be parsed, so the contrast guarantee never silently drops. */
+const FALLBACK_BACKGROUND: Rgb = [255, 255, 255]
+const FALLBACK_TARGET: Rgb = [0, 0, 0]
+
 export function parseColor(color: string): Rgb | undefined {
   const hex = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.exec(color)
   if (hex) {
@@ -64,9 +68,10 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
 /* Mixes the color towards `towards` in 10% steps until it reaches 3:1 against the background, so the hue is preserved as far as possible. */
 export function ensureGraphicsContrast(color: string, background: string, towards: string): string {
   const original = parseColor(color)
-  const bg = parseColor(background)
-  const target = parseColor(towards)
-  if (!original || !bg || !target) return color
+  if (!original) return color
+  /* Fall back to safe theme defaults when a theme variable is empty, so the contrast guarantee never silently drops. */
+  const bg = parseColor(background) ?? FALLBACK_BACKGROUND
+  const target = parseColor(towards) ?? FALLBACK_TARGET
   let mixed = original
   let step = 0
   while (contrastRatio(mixed, bg) < MIN_GRAPHICS_CONTRAST && step < 10) {

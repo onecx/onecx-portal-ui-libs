@@ -399,7 +399,8 @@ describe('DiagramComponent', () => {
 
       expect(legendItems.length).toBe(diagramData.length)
       expect(await legendItems[1].getAttribute('type')).toBe('button')
-      expect(await legendItems[1].text()).toBe('test1: 2')
+      // the count label itself is covered in diagram-legend-a11y.spec.ts
+      expect((await legendItems[1].text()).trimEnd()).toBe('test1: Count 2')
       expect(component.chartOptions().plugins?.legend?.display).toBe(false)
     })
 

@@ -233,7 +233,8 @@
     "SUM": "Gesamtanzahl",
     "NO_DATA": "Es sind keine Daten vorhanden",
     "LEGEND": {
-      "ARIA_LABEL": "Diagrammlegende"
+      "ARIA_LABEL": "Diagrammlegende",
+      "COUNT": "Anzahl"
     },
     "SELECT_BUTTON": {
       "ARIA_LABEL": "Diagrammtyp auswählen"

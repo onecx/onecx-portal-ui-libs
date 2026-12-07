@@ -1,4 +1,14 @@
-import { Component, computed, effect, input, model, output, signal, OnDestroy, ChangeDetectionStrategy } from '@angular/core'
+import {
+  Component,
+  computed,
+  effect,
+  input,
+  model,
+  output,
+  signal,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core'
 import { ChartData, ChartOptions } from 'chart.js'
 import * as d3 from 'd3-scale-chromatic'
 import { OpenngIcons } from '@openng/optimus-ui/api'
@@ -99,20 +109,21 @@ export class DiagramComponent implements OnDestroy {
 
   selectedDiagramType = computed(() => allDiagramTypes.find((v) => v.layout === this.diagramType()))
   chartType = computed(() => this.diagramTypeToChartType(this.diagramType()))
+  // A non-integer or out-of-range level falls back to the default heading level 2.
+  titleHeadingLevelSafe = computed(() => {
+    const level = this.titleHeadingLevel()
+    return Number.isInteger(level) && level >= 1 && level <= 6 ? level : 2
+  })
   dataSelected = output<DiagramDataSelectedEvent>()
   diagramTypeChanged = output<DiagramType>()
   componentStateChanged = output<DiagramComponentState>()
   chartOptions = signal<ChartOptions>({})
   chartData = signal<ChartData | undefined>(undefined)
   amountOfData = signal<number | undefined | null>(undefined)
-  shownDiagramTypes = computed(() => 
-    allDiagramTypes.filter((vl) => this.supportedDiagramTypes().includes(vl.layout))
-  )
+  shownDiagramTypes = computed(() => allDiagramTypes.filter((vl) => this.supportedDiagramTypes().includes(vl.layout)))
   highContrast = signal(false)
   // enabled for only pie chart as it contains legends which are hidden
-  useFullHeight = computed(() =>
-    this.diagramType() === DiagramType.PIE && this.fullHeight()
-  )
+  useFullHeight = computed(() => this.diagramType() === DiagramType.PIE && this.fullHeight())
   // Changing the colorRangeInfo, will change the range of the color palette of the diagram.
   private colorRangeInfo = {
     colorStart: 0,
@@ -122,13 +133,13 @@ export class DiagramComponent implements OnDestroy {
   // Changing the colorScale, will change the thematic color appearance of the diagram.
   private colorScale = d3.interpolateCool
 
-  private static nextUniqueId = 0;
-  uniqueInstanceId: number;
+  private static nextUniqueId = 0
+  uniqueInstanceId: number
   legendItems: DiagramLegendItem[] = []
 
   constructor() {
     this.refreshTheme()
-    this.uniqueInstanceId = DiagramComponent.nextUniqueId++;
+    this.uniqueInstanceId = DiagramComponent.nextUniqueId++
     addHighContrastListener(this.refreshTheme)
     effect(() => {
       this.generateChart(this.colorScale, this.colorRangeInfo)
@@ -184,7 +195,7 @@ export class DiagramComponent implements OnDestroy {
       ...(this.diagramType() === DiagramType.HORIZONTAL_BAR && {
         indexAxis: 'y',
         scales: { x: { ticks: { precision: 0, color: labelColor } }, y: { ticks: { color: labelColor } } },
-      })
+      }),
     })
   }
 
