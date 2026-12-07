@@ -151,6 +151,10 @@ describe('KeycloakAuthService', () => {
       kc().token = 'tok'
       kc().idToken = 'idt'
       kc().refreshToken = 'ref'
+      expect(() => {
+        kc().onAuthRefreshSuccess()
+        kc().onAuthSuccess()
+      }).not.toThrow()
       kc().tokenParsed = { exp: 2000000000 }
       kc().onAuthError({})
       expect(localStorage.getItem(TOKEN)).toBe('tok')
