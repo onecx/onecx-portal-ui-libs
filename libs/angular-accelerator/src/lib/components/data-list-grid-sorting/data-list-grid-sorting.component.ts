@@ -80,14 +80,31 @@ export class DataListGridSortingComponent {
     return this.sortDirectionToTitle(this.nextSortDirection())
   }
 
+  sortDirectionToLabel(sortDirection: DataSortDirection): string {
+    return this.sortDirectionKeys(sortDirection).label
+  }
+
   sortDirectionToTitle(sortDirection: DataSortDirection): string {
+    return this.sortDirectionKeys(sortDirection).title
+  }
+
+  private sortDirectionKeys(sortDirection: DataSortDirection): { label: string; title: string } {
     switch (sortDirection) {
       case DataSortDirection.ASCENDING:
-        return 'OCX_LIST_GRID_SORT.TOGGLE_BUTTON.ASCENDING_TOOLTIP'
+        return {
+          label: 'OCX_LIST_GRID_SORT.DIRECTION.ASCENDING',
+          title: 'OCX_LIST_GRID_SORT.TOGGLE_BUTTON.ASCENDING_TOOLTIP',
+        }
       case DataSortDirection.DESCENDING:
-        return 'OCX_LIST_GRID_SORT.TOGGLE_BUTTON.DESCENDING_TOOLTIP'
+        return {
+          label: 'OCX_LIST_GRID_SORT.DIRECTION.DESCENDING',
+          title: 'OCX_LIST_GRID_SORT.TOGGLE_BUTTON.DESCENDING_TOOLTIP',
+        }
       default:
-        return 'OCX_LIST_GRID_SORT.TOGGLE_BUTTON.DEFAULT_TOOLTIP'
+        return {
+          label: 'OCX_LIST_GRID_SORT.DIRECTION.NONE',
+          title: 'OCX_LIST_GRID_SORT.TOGGLE_BUTTON.DEFAULT_TOOLTIP',
+        }
     }
   }
 }
