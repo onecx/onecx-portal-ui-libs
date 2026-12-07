@@ -7,7 +7,7 @@ import { DiagramHarness } from '../../../../testing'
 import { ColumnType } from '../../model/column-type.model'
 import { DiagramType } from '../../model/diagram-type'
 import { GroupByCountDiagramComponent } from './group-by-count-diagram.component'
-import { setupGroupByCountDiagram } from './testing/group-by-count-diagram-test-setup'
+import { setupGroupByCountDiagram } from './testing/group-by-count-diagram-test-setup.harness'
 
 describe('GroupByCountDiagramComponent', () => {
   let translateService: TranslateService

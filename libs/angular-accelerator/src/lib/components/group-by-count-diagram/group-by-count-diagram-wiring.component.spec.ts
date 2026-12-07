@@ -1,7 +1,7 @@
 import { By } from '@angular/platform-browser'
 import 'jest-canvas-mock'
 import { ColumnType } from '../../model/column-type.model'
-import { setupGroupByCountDiagram } from './testing/group-by-count-diagram-test-setup'
+import { setupGroupByCountDiagram } from './testing/group-by-count-diagram-test-setup.harness'
 
 describe('GroupByCountDiagramComponent wiring', () => {
   const sourceData = [{ testNumber: 'test0' }, { testNumber: 'test1' }]
