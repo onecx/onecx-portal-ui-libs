@@ -506,6 +506,65 @@ export const ObjectDetailsIconOnlyWithTooltip = {
   },
 }
 
+// A11y: keyboard reachability of disabled inline actions (WCAG 4.1.2 / 2.1.1).
+// A disabled action that supplies a reason (disabledTooltip/disabledTooltipKey) is wrapped in a
+// keyboard-focusable role=button that announces the reason; a disabled action with no reason stays
+// a plain, non-focusable dead button. Tab through the three cases to feel the difference.
+const disabledActionReachability: Action[] = [
+  {
+    // 1) reachable + already named: disabled WITH a reason, and has a label of its own.
+    id: 'disabled-with-reason',
+    label: 'Delete',
+    icon: OpenngIcons.TRASH,
+    disabled: true,
+    disabledTooltip: 'You do not have permission to delete',
+    show: 'always',
+    actionCallback: () => undefined,
+  },
+  {
+    // 2) reachable + named by the reason (the WCAG 4.1.2 fallback): icon-only, no label/ariaLabel/title,
+    //    so the focusable wrapper falls back to the disabled reason as its accessible name.
+    id: 'icon-only-disabled-with-reason',
+    icon: OpenngIcons.LOCK,
+    disabled: true,
+    disabledTooltip: 'Locked until an approver reviews it',
+    show: 'always',
+    actionCallback: () => undefined,
+  },
+  {
+    // 3) NOT reachable: disabled with NO reason. No focusable wrapper — a plain, dead disabled button.
+    id: 'disabled-without-reason',
+    label: 'Archive',
+    icon: OpenngIcons.BRIEFCASE,
+    disabled: true,
+    show: 'always',
+    actionCallback: () => undefined,
+  },
+]
+
+export const DisabledActionReachability = {
+  render: Template,
+
+  args: {
+    header: 'Disabled inline actions',
+    subheader:
+      'A disabled action with a reason is keyboard-reachable and announces why; a disabled action without a reason is a plain dead button',
+    loading: false,
+    actions: disabledActionReachability,
+    disableDefaultActions: true,
+    showBreadcrumbs: false,
+  },
+
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Tab through the toolbar. The first two actions are disabled **with** a reason, so each is wrapped in a focusable `role="button"` (`tabindex=0`, `aria-disabled=true`) that a keyboard user can reach and that a screen reader announces — including the reason. The second is icon-only with no label/title/ariaLabel, so its accessible name falls back to the disabled reason (WCAG 4.1.2). The third action is disabled **without** a reason, so it is left as a plain disabled button: not in the Tab order and not announced.',
+      },
+    },
+  },
+}
+
 export const DefaultLayout = {
   render: Template,
 

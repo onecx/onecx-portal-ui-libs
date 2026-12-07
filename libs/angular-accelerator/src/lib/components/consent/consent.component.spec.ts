@@ -38,6 +38,7 @@ class FakeTranslateLoader implements TranslateLoader {
       [url]="url()"
       [purpose]="purpose()"
       [titleKey]="titleKey()"
+      [titleHeadingLevel]="titleHeadingLevel()"
       [messageKey]="messageKey()"
       [agreeKey]="agreeKey()"
       [withdrawKey]="withdrawKey()"
@@ -60,6 +61,7 @@ class HostComponent {
   showInfo = signal<boolean>(false)
 
   titleKey = signal<string | undefined>(undefined)
+  titleHeadingLevel = signal<number>(2)
   messageKey = signal<string | undefined>(undefined)
   agreeKey = signal<string | undefined>(undefined)
   withdrawKey = signal<string | undefined>(undefined)
@@ -341,6 +343,16 @@ describe('OcxConsentComponent', () => {
     fixture.detectChanges()
 
     expect(await harness.isConsentMessageVisible()).toBe(true)
+  })
+
+  it('should expose the title as a level 2 heading by default and allow configuring the level', () => {
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('h2')).not.toBeNull()
+
+    fixture.componentInstance.titleHeadingLevel.set(4)
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('h2')).toBeNull()
+    expect(fixture.nativeElement.querySelector('h4')).not.toBeNull()
   })
 
   describe('withdraw control accessibility', () => {
