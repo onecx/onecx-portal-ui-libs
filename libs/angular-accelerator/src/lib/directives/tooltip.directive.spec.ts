@@ -8,7 +8,6 @@ import { OcxTooltipDirective } from './tooltip.directive'
 import { OcxTooltipHarness } from '@onecx/angular-accelerator/testing'
 
 @Component({
-  // eslint-disable-next-line @angular-eslint/prefer-standalone
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
@@ -29,7 +28,6 @@ class TestHostComponent {
 }
 
 @Component({
-  // eslint-disable-next-line @angular-eslint/prefer-standalone
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
@@ -50,7 +48,6 @@ class TestHostComponentNoID {
 }
 
 @Component({
-  // eslint-disable-next-line @angular-eslint/prefer-standalone
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
@@ -66,7 +63,6 @@ class TestHostComponentNull {
 const pressTab = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
 
 @Component({
-  // eslint-disable-next-line @angular-eslint/prefer-standalone
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
@@ -94,24 +90,24 @@ class TemplatesHostComponent {
 }
 
 @Component({
-	// eslint-disable-next-line @angular-eslint/prefer-standalone
-	standalone: false,
-	changeDetection: ChangeDetectionStrategy.Eager,
-	template: `
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
     <span
       class="ocx-tooltip-host ocx-tooltip-host-cursor"
       [style.cursor]="hostCursor"
       [ocxTooltip]="tooltipText"
       [ocxTooltipCursor]="cursor"
-      tooltipPosition="top">
+      tooltipPosition="top"
+    >
       Cursor
     </span>
-  `
+  `,
 })
 class TestHostComponentCursor {
-	tooltipText: string | undefined = 'Tooltip with cursor'
-	cursor: string | null | undefined = 'default'
-	hostCursor: string | undefined = undefined
+  tooltipText: string | undefined = 'Tooltip with cursor'
+  cursor: string | null | undefined = 'default'
+  hostCursor: string | undefined = undefined
 }
 
 describe('OcxTooltip', () => {
@@ -127,7 +123,13 @@ describe('OcxTooltip', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [TestHostComponent, TestHostComponentNoID, TestHostComponentNull, TemplatesHostComponent, TestHostComponentCursor],
+      declarations: [
+        TestHostComponent,
+        TestHostComponentNoID,
+        TestHostComponentNull,
+        TemplatesHostComponent,
+        TestHostComponentCursor,
+      ],
       imports: [NoopAnimationsModule, OcxTooltipDirective],
     }).compileComponents()
 
@@ -182,8 +184,7 @@ describe('OcxTooltip', () => {
     it('should show tooltip on focus and hide on Escape', fakeAsync(async () => {
       const tooltip = await loader.getHarness(OcxTooltipHarness.withHostSelector(HOST_SELECTOR_1))
       const host = await tooltip.host()
-      const debugElement = fixture.debugElement.query(By.css(HOST_SELECTOR_1))
-      const directive = debugElement.injector.get(OcxTooltipDirective) as any
+      const hostElement = fixture.debugElement.query(By.css(HOST_SELECTOR_1)).nativeElement as HTMLElement
 
       for (const key of ['Escape', 'Esc']) {
         pressTab()
@@ -194,7 +195,9 @@ describe('OcxTooltip', () => {
 
         expect(await tooltip.getTooltipText()).toBe(TOOLTIP_TEXT)
 
-        directive.container?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+        // Dispatch on the focused host element so the keydown bubbles up to the document, where the
+        // Optimus base registers its `keydown.escape` listener — the real keyboard path a user takes.
+        hostElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
         tick(500)
         fixture.detectChanges()
 
@@ -709,7 +712,6 @@ describe('OcxTooltip', () => {
       expect(spy).not.toHaveBeenCalledWith(directive.container, 'id', '')
     })
   })
-
   describe('Cursor', () => {
     const HOST_SELECTOR_CURSOR = '.ocx-tooltip-host-cursor'
 
@@ -742,7 +744,9 @@ describe('OcxTooltip', () => {
     it('should expose the configured cursor', () => {
       const defaultDirective = fixture.debugElement.query(By.css(HOST_SELECTOR_1)).injector.get(OcxTooltipDirective)
       const { cursorFixture } = setup({ cursor: 'default' })
-      const cursorDirective = cursorFixture.debugElement.query(By.css(HOST_SELECTOR_CURSOR)).injector.get(OcxTooltipDirective)
+      const cursorDirective = cursorFixture.debugElement
+        .query(By.css(HOST_SELECTOR_CURSOR))
+        .injector.get(OcxTooltipDirective)
 
       expect(defaultDirective.ocxTooltipCursor()).toBe('pointer')
       expect(cursorDirective.ocxTooltipCursor()).toBe('default')

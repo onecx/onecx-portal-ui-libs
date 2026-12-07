@@ -44,7 +44,8 @@
       } @if (!loading()) { @if( inlineActions$ | async; as inlineActions) { @if (inlineActions && inlineActions.length >
       0) {
       <div class="toolbar flex flex-wrap gap-1 sm:gap-2">
-        @for (action of inlineActions; track action) { @let ariaSource = getInlineActionAriaLabel(action);
+        @for (action of inlineActions; track action) { @let ariaSource = getInlineActionAriaLabel(action); @let
+        wrapperName = getInlineActionWrapperAriaLabel(action);
         <span
           [ocxTooltip]="action.disabled ? (action.disabledTooltipKey ? (action.disabledTooltipKey | translate) : action.disabledTooltip) : (action.titleKey ? (action.titleKey | translate) : action.title)"
           tooltipPosition="top"
@@ -52,7 +53,7 @@
           [attr.tabindex]="hasDisabledReason(action) ? 0 : null"
           [attr.role]="hasDisabledReason(action) ? 'button' : null"
           [attr.aria-disabled]="hasDisabledReason(action) ? 'true' : null"
-          [attr.aria-label]="hasDisabledReason(action) && ariaSource ? (ariaSource.key ? (ariaSource.key | translate: ariaSource.parameters) : ariaSource.text) : null"
+          [attr.aria-label]="wrapperName ? (wrapperName.key ? (wrapperName.key | translate: wrapperName.parameters) : wrapperName.text) : null"
         >
           @if (typeof action.routerLink === 'string' && !action.disabled) {
           <a

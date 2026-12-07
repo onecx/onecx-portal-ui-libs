@@ -97,7 +97,6 @@ export class OcxTooltipDirective extends Tooltip implements AfterViewInit, OnCha
   private describedTarget: HTMLElement | undefined
   private focusedElement: HTMLElement | undefined
   private autoHideExplicit = false
-
   private cursorApplied = false
   private hostCursor = ''
 
