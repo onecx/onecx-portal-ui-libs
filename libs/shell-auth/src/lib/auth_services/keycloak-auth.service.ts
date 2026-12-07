@@ -136,13 +136,6 @@ export class KeycloakAuthService implements AuthService {
 
       this.logger.info(`[KC events] 1 setupEventListener() `, { onTokenExpiredEnabled, onAuthRefreshErrorEnabled })
 
-      const keycloak = this.keycloak
-      const loginAndLogFailure = () => {
-        keycloak.login(this.config).catch((err: unknown) => {
-          this.logger.error('[KC event] login redirect failed', { err })
-        })
-      }
-
       this.keycloak.onAuthError = (errorData) => {
         this.logger.error(`[KC event] 2.1 onAuthError:`, { errorData })
         this.updateLocalStorage()
@@ -150,7 +143,7 @@ export class KeycloakAuthService implements AuthService {
       this.keycloak.onAuthLogout = () => {
         this.logger.info('[KC event] 2.2 onAuthLogout - SSO session ended, navigating to login')
         this.clearKCStateFromLocalstorage()
-        loginAndLogFailure()
+        this.keycloak?.login(this.config)
       }
       this.keycloak.onAuthRefreshSuccess = () => {
         this.updateLocalStorage()
@@ -166,7 +159,7 @@ export class KeycloakAuthService implements AuthService {
         this.updateLocalStorage()
         if (onAuthRefreshErrorEnabled) {
           this.logger.info('[KC event] 2.4.1           onAuthRefreshError - initiating re-login')
-          loginAndLogFailure()
+          this.keycloak?.login(this.config)
         }
       }
       this.keycloak.onAuthSuccess = () => {
@@ -185,13 +178,9 @@ export class KeycloakAuthService implements AuthService {
         this.updateLocalStorage()
         if (onTokenExpiredEnabled) {
           // A semaphore is used to prevent executing multiple updateToken calls in parallel.
-          void this.updateTokenSemaphore.use(async () => {
+          this.updateTokenSemaphore.use(async () => {
             this.logger.info('[KC event] 2.6           onTokenExpired - proactively calling updateToken()')
-            try {
-              await keycloak.updateToken()
-            } catch (err) {
-              this.logger.warn('[KC event] 2.6           onTokenExpired - updateToken() failed', { err })
-            }
+            this.keycloak?.updateToken()
           })
         } else {
           this.logger.info(
@@ -237,9 +226,14 @@ export class KeycloakAuthService implements AuthService {
   }
 
   private getSilentSSOUrl() {
-    // document.baseURI is the document URL when there is no <base>, and URL resolution
-    // never produces a double slash the way string concatenation of base.href can.
-    return new URL('assets/silent-check-sso.html', document.baseURI).href
+    const base = document.getElementsByTagName('base')[0]?.href
+    if (base === undefined) {
+      return new URL('assets/silent-check-sso.html', document.baseURI).href
+    }
+    // A base without a trailing slash names a path whose last segment is replaced by URL
+    // resolution, so append the slash to keep the base's full path as the redirect prefix.
+    const normalizedBase = base.endsWith('/') ? base : `${base}/`
+    return new URL('assets/silent-check-sso.html', normalizedBase).href
   }
 
   getIdToken(): string | null {

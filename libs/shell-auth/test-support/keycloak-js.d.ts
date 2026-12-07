@@ -1,5 +1,6 @@
 // keycloak-js ships its type declarations only through a package.json "exports" map, which the spec tsconfig's
-// node module resolution cannot read, so the members the auth service uses are declared here for the test program.
+// node module resolution cannot read. This declaration lives outside src/ (excluded from tsconfig.lib.json) and is
+// part of the test program via the tsconfig.spec.json include, so it never shadows the real typings in the library build.
 declare module 'keycloak-js' {
   export interface KeycloakServerConfig {
     url: string

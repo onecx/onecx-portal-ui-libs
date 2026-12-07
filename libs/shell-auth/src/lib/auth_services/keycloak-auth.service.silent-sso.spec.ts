@@ -79,6 +79,14 @@ describe('KeycloakAuthService silent SSO redirect URI', () => {
     expect(redirectUri()).toBe(`${origin}/app/assets/silent-check-sso.html`)
   })
 
+  it('given a base href without a trailing slash and silent SSO enabled, when init runs, then the redirect URI keeps the base path segment', async () => {
+    insertBaseElement('/app')
+    const config = { ...baseConfig(), [CONFIG_KEY.KEYCLOAK_ENABLE_SILENT_SSO]: 'true' }
+    const service = buildService(config)
+    await service.init(config)
+    expect(redirectUri()).toBe(`${origin}/app/assets/silent-check-sso.html`)
+  })
+
   it('given no base element and silent SSO enabled, when init runs, then the redirect URI resolves against the document URL', async () => {
     const config = { ...baseConfig(), [CONFIG_KEY.KEYCLOAK_ENABLE_SILENT_SSO]: 'true' }
     const service = buildService(config)
