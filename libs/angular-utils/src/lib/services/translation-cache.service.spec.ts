@@ -17,7 +17,7 @@ describe('TranslationCacheService', () => {
   });
 
   afterEach(() => {
-    window['onecxTranslations'] = {};
+    globalThis.onecxTranslations = {};
   });
 
   it('should be created', () => {
@@ -27,7 +27,7 @@ describe('TranslationCacheService', () => {
   describe('getTranslationFile', () => {
     it('should return cached translation if available', (done) => {
 
-      window['onecxTranslations'] = { 'testUrl': { key: 'cachedValue' } };
+      globalThis.onecxTranslations = { 'testUrl': { key: 'cachedValue' } };
       translationCache.getTranslationFile('testUrl', () => of({ key: 'value' })).subscribe((result) => {
         expect(result).toEqual({ key: 'cachedValue' });
         done();
@@ -57,7 +57,7 @@ describe('TranslationCacheService', () => {
       const subject = new ReplaySubject<any>(1);
       translationCache.getTranslationFile('testUrl', () => subject).subscribe((result) => {
         expect(result).toEqual({});
-        expect(window['onecxTranslations']['testUrl']).toEqual({ __onecxTranslationLoadFailed: true });
+        expect(globalThis.onecxTranslations['testUrl']).toEqual({ __onecxTranslationLoadFailed: true });
         done();
       });
 
@@ -91,7 +91,7 @@ describe('TranslationCacheService', () => {
 
       let cacheMissCalls = 0;
       // Simulate another app on the page having recorded the failure
-      window['onecxTranslations'] = { 'testUrl': { __onecxTranslationLoadFailed: true } };
+      globalThis.onecxTranslations = { 'testUrl': { __onecxTranslationLoadFailed: true } };
       translationCache.getTranslationFile('testUrl', () => {
         cacheMissCalls++;
         return of({ key: 'value' });
@@ -131,7 +131,7 @@ describe('TranslationCacheService', () => {
 
     it('should give an empty translation set to a waiting caller if the entry is still null', (done) => {
 
-      window['onecxTranslations'] = { 'testUrl': null };
+      globalThis.onecxTranslations = { 'testUrl': null };
       translationCache.getTranslationFile('testUrl', () => of({ key: 'value' })).subscribe((result) => {
         expect(result).toEqual({});
         done();
