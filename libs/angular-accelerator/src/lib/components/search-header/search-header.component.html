@@ -26,6 +26,7 @@
 </ng-template>
 
 <ocx-page-header
+  [idSuffix]="idSuffix"
   [header]="header() || ('OCX_SEARCH_HEADER.HEADER' | translate)"
   [subheader]="subheader()"
   [manualBreadcrumbs]="manualBreadcrumbs()"
@@ -66,20 +67,16 @@
       [ngClass]="'flex-row'"
       [attr.aria-label]="'OCX_SEARCH_HEADER.CONTROLS.ARIA_LABEL' | translate"
     >
-      @let searchButtonsReversed = (searchButtonsReversed$ | async);
-      @if (searchButtonsReversed !== null) {
-        @if (searchButtonsReversed) {
-          <ng-container [ngTemplateOutlet]="searchBtn"></ng-container>
-          @if (resetted.observed()) {
-            <ng-container [ngTemplateOutlet]="resetBtn"></ng-container>
-          }
-        } @else {
-          @if (resetted.observed()) {
-            <ng-container [ngTemplateOutlet]="resetBtn"></ng-container>
-          }
-          <ng-container [ngTemplateOutlet]="searchBtn"></ng-container>
-        }
+      @let searchButtonsReversed = (searchButtonsReversed$ | async); @if (searchButtonsReversed !== null) { @if
+      (searchButtonsReversed) {
+      <ng-container [ngTemplateOutlet]="searchBtn"></ng-container>
+      @if (resetted.observed()) {
+      <ng-container [ngTemplateOutlet]="resetBtn"></ng-container>
+      } } @else { @if (resetted.observed()) {
+      <ng-container [ngTemplateOutlet]="resetBtn"></ng-container>
       }
+      <ng-container [ngTemplateOutlet]="searchBtn"></ng-container>
+      } }
     </section>
   </div>
 </ocx-page-header>

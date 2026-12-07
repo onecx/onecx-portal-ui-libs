@@ -14,7 +14,7 @@ These ids are now unique per component instance.
 * The numbering is kept per copy of `@onecx/angular-accelerator` in the browser. Two microfrontends that bundle their own copy number their instances independently, so their ids can still collide. The numbering is not meant for server-side rendering.
 * All `for`/`aria-*` references inside a component use the same suffix, so they always point into their own instance.
 
-Pages with one instance of a component are therefore unchanged.
+Pages with one instance of a component therefore keep every id they had before. Other parts of a page did change; see <<instance-scoped-ids-migration-accessible-names>>.
 
 [#instance-scoped-ids-components]
 == Affected components and ids
@@ -51,7 +51,7 @@ Pages with one instance of a component are therefore unchanged.
 |`ocx-data-layout-selection-list`, `ocx-data-layout-selection-grid`, `ocx-data-layout-selection-table`
 
 |`ocx-data-table`
-|`dataTable_<name>`, `<rowId>-viewButton`, `<rowId>-editButton`, `<rowId>-deleteButton`, `<rowId>-<actionId>ActionButton`, `<rowId>-inlineActionButton`, `<columnId>-header-name`, `ocx-expanded-row-<rowId>`
+|`dataTable_<name>`, `ocx-data-row-<rowId>`, `ocx-expanded-row-<rowId>`, `<rowId>-viewButton`, `<rowId>-editButton`, `<rowId>-deleteButton`, `<rowId>-<actionId>ActionButton`, `<rowId>-inlineActionButton`, `<columnId>-header-name` (the `aria-controls` of the row expansion toggle points at `ocx-expanded-row-<rowId>`, and the `aria-controls` of the overflow action button points at the generated id of the popup `p-menu`, which is per row and not suffixed)
 
 |`ocx-data-list-grid`
 |`dataListGrid_<name>`, `<rowId>-viewButton`, `<rowId>-editButton`, `<rowId>-deleteButton`, `<rowId>-<actionId>ActionButton`, `<rowId>-inlineActionButton`
@@ -66,7 +66,40 @@ Pages with one instance of a component are therefore unchanged.
 [#instance-scoped-ids-migration]
 == Migration
 
-Nothing changes for pages that render each component once.
+Pages that render each component once keep the legacy ids. The accessible names and the DOM of several components changed anyway, whatever the number of instances.
+
+[#instance-scoped-ids-migration-accessible-names]
+=== Accessible names, translation keys and inputs
+
+* Row buttons of `ocx-data-table` and `ocx-data-list-grid` are named per row now: the accessible name of the edit button of a row is `Edit: <row>` instead of `Edit`, where `<row>` is the row label. Tests and page objects that select these buttons by their accessible name (`getByRole('button', { name: 'Edit' })`) no longer match.
+* An action without `labelKey` gets the default label `Action` (`OCX_DATA_TABLE.ACTIONS.DEFAULT` for the table, `OCX_DATA_LIST_GRID.MENU.DEFAULT` for the list/grid), so such a button is no longer unnamed.
+* New translation keys must be added to an application that overrides the translations of `OCX_DATA_TABLE`, `OCX_DATA_LIST_GRID` or `OCX_FILTER_VIEW`: `OCX_DATA_TABLE.ROW_ACTION_ARIA_LABEL`, `OCX_DATA_TABLE.EXPAND_ROW_ARIA_LABEL`, `OCX_DATA_TABLE.ACTIONS.DEFAULT`, `OCX_DATA_LIST_GRID.ROW_ACTION_ARIA_LABEL`, `OCX_DATA_LIST_GRID.MENU.DEFAULT`, `OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_ROW_ARIA_LABEL` and `OCX_FILTER_VIEW.SHOW_MORE.SR_TEXT`.
+* `ocx-data-view`, `ocx-data-table`, `ocx-interactive-data-view` and `ocx-data-list-grid` accept the new public input `rowLabelField` to choose the field that names a row. Set it where the first displayed column is not a suitable row name; otherwise the first displayed text or number column is used, falling back to the row id.
+* `DataViewStateService` logs a `console.warn` in development mode for every action without a `labelKey`: `Row action "<id>" has no labelKey. A generic fallback label is used for its accessible name; please provide a labelKey.` (the `"<id>"` part is omitted for an action without id). Provide a `labelKey` instead of silencing the warning.
+
+[#instance-scoped-ids-migration-filter-view]
+=== Filter view DOM
+
+The "add filter" chip (`#ocxFilterViewAddFilterChip`) and the "+N more filters" chip (`#ocxFilterViewShowMore`) of `ocx-filter-view` are native `<button type="button">` elements now, no longer `p-chip` hosts with `role="button"` and `tabindex="0"`. They no longer carry an `aria-label` and are named by their visible text.
+
+* The add chip keeps the class `ocx-filter-view-add-filter-chip` and gains `ocx-filter-view-chip-button`; `cursor-pointer` is gone, the new class supplies the chip look from the theme's chip tokens.
+* Its "no filterable columns" state is `aria-disabled="true"` on a still focusable button (which then does nothing) instead of the `disabled` attribute of a `p-chip`; the reason is added to its name as visually hidden text.
+* The "+N more filters" button gained `ocx-filter-view-chip-button` and lost `cursor-pointer` and `.p-chip-text` on its count; the count is followed by the screen-reader text `more filters` (`OCX_FILTER_VIEW.SHOW_MORE.SR_TEXT`). Its `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` (pointing at `ocxFilterViewPanel`) are unchanged, but the panel popover is no longer rendered inside the chip.
+
+The remove control of a removable chip is a native `<button class="p-chip-remove-icon ocx-filter-view-chip-remove">` now instead of the PrimeNG remove icon with `role="button"` and the generic name `Remove`. It is named `Remove filter: <column>: <value>` through `aria-labelledby` referencing the new `ocxFilterViewChipRemoveLabel` and `ocxFilterViewChipText-<index>` ids. After a removal the focus moves to the next remove button, or to the add chip when no chip is left.
+
+The tab order is the add chip, then one tab stop per removable chip, then the "+N more filters" button; the `p-chip` hosts themselves are no longer focusable. Consumers' CSS that targets `p-chip`, `.p-chip-text` or the PrimeNG remove icon, and e2e selectors that target `p-chip#ocxFilterViewAddFilterChip`, `p-chip#ocxFilterViewShowMore` or the chip remove icon, must be updated.
+
+[#instance-scoped-ids-migration-testing]
+=== Testing API
+
+`FilterViewHarness` of `@onecx/angular-accelerator/testing` changed with the filter view DOM:
+
+* `getNoFiltersMessage` is removed. Its element (`span#ocxFilterViewNoFilters`) had already been deleted from the template; use `OCX_FILTER_VIEW.NO_FILTERS` through the results announcement instead.
+* `getChips` now matches only the removable chips, because the add-filter and the "+N more" chips are no longer `p-chip`. Use the new `getAddFilterChip`, `getShowMoreChip` and `isAddFilterChipDisabled` for them.
+
+[#instance-scoped-ids-migration-several-instances]
+=== Several instances on one page
 
 If a page renders a component more than once at the same time (for example two search headers, two interactive data views, or a dialog opened on top of another dialog), e2e tests and page objects that address the second instance by id must use the suffixed id, or match the id with a prefix:
 
@@ -82,7 +115,7 @@ WARNING: The suffix depends on the order in which instances are created and dest
 
 The component harnesses of `@onecx/angular-accelerator/testing` match the legacy id and its suffixed variants, so harness-based tests work for every instance. For own harnesses, `@onecx/angular-accelerator/testing` exports:
 
-* `instanceScopedId(id)`: a `RegExp` for the `id` option of harness predicates (the `id` option of `ButtonHarness`, `DivHarness`, `PButtonHarness`, `PButtonDirectiveHarness`, `PSelectHarness`, `PMultiSelectHarness` and `DataTableHarness` accepts `string | RegExp`).
+* `instanceScopedId(id)`: a `RegExp` for the `id` option of harness predicates (the `id` option of `ButtonHarness`, `DivHarness`, `PButtonHarness`, `PButtonDirectiveHarness`, `PSelectHarness`, `PMultiSelectHarness` and `DataTableHarness` accepts `string | RegExp`). The pattern is `^<id>(-\d+)?$`, so it also matches an id of the application that merely ends in a number: `instanceScopedId('btn')` matches an unrelated app-provided `btn-1`. `instanceScopedIdSelector(id)` has the same limitation, because it matches by prefix. Where an app-provided id could collide with a suffixed variant, match the exact id instead.
 * `instanceScopedIdSelector(id)`: a CSS selector for `locatorFor`. It matches by prefix (`[id="<id>"], [id^="<id>-"]`), so `instanceScopedIdSelector('page-header')` also matches other ids that start with `page-header-`. Use `instanceScopedId(id)`, which only accepts a numeric suffix, where that matters.
 * `expectInstanceScopedIds(roots)` and `INSTANCE_ID_AXE_RULES`: test helpers that check that several instances on one page do not share ids and that no `for`/`aria-*` reference points into another instance.
 

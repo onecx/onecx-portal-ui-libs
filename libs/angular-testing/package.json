@@ -14,6 +14,11 @@
     "rxjs": "^7.8.2",
     "@openng/optimus-ui": "^2.0.2"
   },
+  "peerDependenciesMeta": {
+    "axe-core": {
+      "optional": true
+    }
+  },
   "dependencies": {},
   "publishConfig": {
     "access": "public"

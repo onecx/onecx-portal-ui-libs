@@ -104,8 +104,12 @@ export interface NameSource {
   encapsulation: ViewEncapsulation.None,
 })
 export class PageHeaderComponent implements OnInit {
-  /** Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}. */
-  readonly idSuffix = injectInstanceIdSuffix('ocx-page-header')
+  /**
+   * Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}.
+   * A parent that renders this component can pass its own suffix, so that every id of a composed header (e.g.
+   * inside `ocx-search-header`) is scoped by that parent instance instead of by this component's own instance.
+   */
+  readonly idSuffix = input(injectInstanceIdSuffix('ocx-page-header'))
   private readonly translateService = inject(TranslateService)
   private readonly appStateService = inject(AppStateService)
   private readonly userService = inject(UserService)
@@ -390,7 +394,7 @@ export class PageHeaderComponent implements OnInit {
    * @returns the instance-scoped id, or `undefined` when the action has no id
    */
   scopedActionId(id: string | undefined): string | undefined {
-    return id ? id + this.idSuffix : undefined
+    return id ? id + this.idSuffix() : undefined
   }
 
   async onActionClick(action: Action): Promise<void> {

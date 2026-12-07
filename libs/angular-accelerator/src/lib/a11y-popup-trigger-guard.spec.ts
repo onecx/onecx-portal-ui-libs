@@ -54,6 +54,18 @@ function attributeNames(tag: string): string[] {
 
 const forbiddenOnHost = /^(\[attr\.)?aria-|^\[?(attr\.)?tabindex\]?$|^\(key(down|up|press)(\.|\))/i
 
+/**
+ * True when a popup toggle announces its popup semantics: either `aria-haspopup` (direct or bound) is an
+ * attribute on the tag itself, or it is set inside a `pt` pass-through value such as
+ * `pt="{ root: { 'aria-haspopup': 'menu' } }"`. A `[pt]` that does not verifiably contain `aria-haspopup`
+ * (e.g. an opaque binding expression) is NOT exempt.
+ */
+function hasAriaHasPopup(tag: string): boolean {
+  if (attributeNames(tag).some((name) => /aria-haspopup/i.test(name))) return true
+  const pt = tag.match(/(?:^|\s)\(?\[?pt\]?\s*=\s*(?:"([^"]*)"|'([^']*)')/)
+  return !!pt && /aria-haspopup/i.test(pt[1] ?? pt[2] ?? '')
+}
+
 describe('popup trigger guard', () => {
   const files = htmlFiles(componentsDir)
 
@@ -89,7 +101,7 @@ describe('popup trigger guard', () => {
     const offenders = files.flatMap((file) => {
       const html = readFileSync(file, 'utf8')
       return [...openingTags(html, 'button'), ...openingTags(html, 'p-button')]
-        .filter((tag) => toggles.test(tag) && !/aria-haspopup=|\[?pt\]?=/.test(tag))
+        .filter((tag) => toggles.test(tag) && !hasAriaHasPopup(tag))
         .map((tag) => `${file.replace(componentsDir, '')}: ${tag.slice(0, 60)}`)
     })
     expect(offenders).toEqual([])

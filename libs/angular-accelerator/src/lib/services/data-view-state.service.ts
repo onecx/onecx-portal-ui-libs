@@ -12,10 +12,10 @@ export interface InteractiveDataView {
   layout?: ViewLayout
   activeColumnGroupKey?: string
   columns?: DataTableColumn[]
-  actionColumnConfig?: { frozen: boolean; position: 'left'|'right' }
+  actionColumnConfig?: { frozen: boolean; position: 'left' | 'right' }
   data?: Row[]
   additionalActions?: DataAction[]
-  sorting?: { sortColumn: string, sortDirection: DataSortDirection }
+  sorting?: { sortColumn: string; sortDirection: DataSortDirection }
   filters?: Filter[]
   selectedRows?: Row[]
   expandedRows?: InteractiveExpandedRows
@@ -46,7 +46,8 @@ export class DataViewStateService {
   tablePaginator = signal<boolean>(true)
 
   constructor() {
-    // Single place for the dev-mode warning, so it is logged once per change even if several views share this state
+    // Central place for the dev-mode warning. This service is provided per component, so the warning is logged
+    // again every time additionalActions re-emits, in each component's service instance separately.
     effect(() => warnOnActionsWithoutLabelKey(this.additionalActions()))
   }
 }

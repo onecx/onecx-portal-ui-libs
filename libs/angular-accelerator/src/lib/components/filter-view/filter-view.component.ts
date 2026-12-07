@@ -15,7 +15,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core'
 import { normalizeHeadingLevel } from '../../utils/heading-level.utils'
 import { Filter, FilterType } from '../../model/filter.model'
@@ -66,7 +66,7 @@ export class FilterViewComponent {
   readonly liveAnnouncer = inject(LiveAnnouncer)
   private readonly destroyRef = inject(DestroyRef)
   private readonly injector = inject(Injector)
-  
+
   ColumnType = ColumnType
   FilterType = FilterType
 
@@ -132,10 +132,7 @@ export class FilterViewComponent {
   readonly chipRemoveLabelId = `ocxFilterViewChipRemoveLabel${this.idSuffix}`
   readonly panelPt = { root: { id: this.panelId } }
   readonly panelOpen = signal(false)
-  /**
-   * ARIA state of the manage button. Set on the inner native button (pass-through of the root element),
-   * never on the p-button host, which has no role.
-   */
+  // ARIA state of the manage button, set on the inner native button (pass-through of the root element), never on the p-button host.
   readonly manageButtonPt = computed(() => ({
     root: {
       'aria-haspopup': 'dialog',
@@ -224,7 +221,7 @@ export class FilterViewComponent {
   }
   private readonly tableTemplates: Record<string, Observable<TemplateRef<any> | null>> = {}
 
-  constructor() {    
+  constructor() {
     // the popover is destroyed while open (template switch): onHide never fires, so reset the trigger state
     effect(() => {
       if (!this.panel()) this.panelOpen.set(false)
@@ -344,7 +341,9 @@ export class FilterViewComponent {
   }
 
   onFilterDelete(row: Row) {
-    const filters = this.stateService.filters().filter((f) => !(f.columnId === row['valueColumnId'] && f.value === row['value']))
+    const filters = this.stateService
+      .filters()
+      .filter((f) => !(f.columnId === row['valueColumnId'] && f.value === row['value']))
     this.stateService.filters.set(filters)
   }
 
@@ -403,20 +402,16 @@ export class FilterViewComponent {
     const currentFilters = this.stateService.filters()
     const editedColumns = new Set(newFilters.map((f) => f.columnId))
 
-    this.stateService.filters.set([
-      ...currentFilters.filter((f) => !editedColumns.has(f.columnId)),
-      ...newFilters,
-    ])
+    this.stateService.filters.set([...currentFilters.filter((f) => !editedColumns.has(f.columnId)), ...newFilters])
   }
 
   focusTrigger() {
     const trigger = this.trigger()
     const manageButton = this.manageButton()
-    if (trigger?.id === 'ocxFilterViewShowMore') {
+    if (trigger?.id === 'ocxFilterViewShowMore' + this.idSuffix) {
       trigger.focus()
       return
     }
-
     manageButton?.el.nativeElement.firstChild.focus()
   }
 

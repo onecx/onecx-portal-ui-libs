@@ -2,6 +2,8 @@
  * Matches an element id of an OneCX component regardless of the instance suffix.
  * The first instance of a component on a page keeps the legacy id (e.g. `searchButton`), further instances
  * get a suffix (`searchButton-1`, `searchButton-2`, ...) so that ids stay unique per page.
+ * Note: the pattern only accepts an optional `-\d+` suffix, so it also matches an app-provided id that
+ * merely ends in digits (e.g. `instanceScopedId('btn')` also matches an unrelated `btn-1`).
  *
  * @param id legacy id of the element
  * @returns a pattern matching the legacy id and its instance-scoped variants
@@ -15,6 +17,10 @@ export function instanceScopedId(id: string): RegExp {
 
 /**
  * CSS selector for an element id of an OneCX component regardless of the instance suffix.
+ *
+ * Note: the selector matches by prefix, so it also matches an app-provided id that merely ends in digits
+ * (e.g. `instanceScopedIdSelector('btn')` also matches an unrelated `btn-1`); the `(-\d+)?` variant of
+ * {@link instanceScopedId} has the same limitation.
  *
  * @param id legacy id of the element
  * @returns a selector matching `#<id>` and `[id^="<id>-"]`

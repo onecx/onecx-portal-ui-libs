@@ -1,7 +1,8 @@
 import { BaseHarnessFilters, ContentContainerComponentHarness, HarnessPredicate } from '@angular/cdk/testing'
 
 export interface PToggleButtonHarnessFilters extends BaseHarnessFilters {
-  onLabel?: string
+  /** The label, or a pattern matching it; a RegExp also matches the instance-suffixed accessible name. */
+  onLabel?: string | RegExp
   checked?: boolean
 }
 
@@ -10,7 +11,9 @@ export class PToggleButtonHarness extends ContentContainerComponentHarness {
 
   static with(options: PToggleButtonHarnessFilters = {}): HarnessPredicate<PToggleButtonHarness> {
     return new HarnessPredicate(PToggleButtonHarness, options)
-      .addOption('onLabel', options.onLabel, (harness, onLabel) => HarnessPredicate.stringMatches(harness.getOnLabel(), onLabel))
+      .addOption('onLabel', options.onLabel, (harness, onLabel) =>
+        HarnessPredicate.stringMatches(harness.getOnLabel(), onLabel)
+      )
       .addOption('checked', options.checked, async (harness, checked) => (await harness.isChecked()) === checked)
   }
 

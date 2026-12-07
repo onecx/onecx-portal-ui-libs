@@ -86,7 +86,10 @@ describe('FilterViewComponent (class logic)', () => {
   })
 
   it('should initialize columnFilterDataRows and display filters from service', () => {
-    fixture.componentRef.setInput('columns', [makeColumn({ id: 'c1', nameKey: 'C1' }), makeColumn({ id: 'c2', nameKey: 'C2' })])
+    fixture.componentRef.setInput('columns', [
+      makeColumn({ id: 'c1', nameKey: 'C1' }),
+      makeColumn({ id: 'c2', nameKey: 'C2' }),
+    ])
     fixture.componentRef.setInput('filters', [
       { columnId: 'c2', value: 'v2' } as Filter,
       { columnId: 'c1', value: 'v1' } as Filter,
@@ -392,15 +395,6 @@ describe('FilterViewComponent (class logic)', () => {
     expect(c1NotEmpty.map((f) => f.value)).toEqual([false])
     // other columns are untouched
     expect(result.some((f) => f.columnId === 'c2' && f.value === 'other')).toBe(true)
-  })
-
-  it('should focus trigger when trigger id is ocxFilterViewShowMore', () => {
-    const focusSpy = jest.fn()
-    component.trigger.set({ id: 'ocxFilterViewShowMore', focus: focusSpy } as any)
-
-    component.focusTrigger()
-
-    expect(focusSpy).toHaveBeenCalled()
   })
 
   it('should toggle panel and set trigger in showPanel', () => {
