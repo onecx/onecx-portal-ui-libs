@@ -56,6 +56,34 @@ await user.keyboard('{Enter}')
 
 NOTE: Storybook evaluates `a11y.test` only in the Vitest addon, which does not support Angular. As long as no Storybook test runner is wired up, the parameter only marks the stories; a failing CI check for stories still needs a test runner with axe (for example `@storybook/test-runner` and `axe-playwright`), which is tracked as a follow-up. The same jsdom limits as above do not apply there, because stories run in a real browser.
 
+== Accessible names of row selection and row actions
+
+=== Migration: the row-selection translation keys
+
+The row-selection checkbox of the data table used to be named with `OCX_DATA_TABLE.SELECT_ARIA_LABEL`, which interpolated the raw row id and a dump of the whole row. That key is removed. Two keys under `OCX_DATA_TABLE` replace it (see `libs/angular-accelerator/assets/i18n/en.json` and `de.json`):
+
+`OCX_DATA_TABLE.SELECT_ROW_ARIA_LABEL`:: `"Select row: {{row}}"` / `"Zeile auswählen: {{row}}"`, used when the row has a label.
+`OCX_DATA_TABLE.SELECT_ROW_FALLBACK_ARIA_LABEL`:: `"Select row"` / `"Zeile auswählen"`, used when no label column has a value.
+
+Apps that override `SELECT_ARIA_LABEL` in their own translations have to migrate to the two new keys. If they do not, neither key is translated and the raw key would be shown.
+
+`DataTableComponent.getRowSummary` was removed with it: the template did not use it any more and it dumped the whole row into the accessible name.
+
+The row used in accessible names comes only from the `rowLabelField` and from the displayed STRING and NUMBER columns, never from the internal row id, and it is truncated to 100 characters (`MAX_ROW_LABEL_LENGTH` in `libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts`).
+
+=== Accessible name of the expand-row toggle
+
+`OCX_DATA_TABLE.EXPAND_ROW_ARIA_LABEL` (`"Toggle row details: {{row}}"`) is built from the same no-id row label, so the internal row id never reaches it. When a row has no label, the toggle keeps the state names `OCX_DATA_TABLE.COLLAPSED_ROW` and `OCX_DATA_TABLE.EXPANDED_ROW`.
+
+=== Other behaviour changes of the row-selection story
+
+The release notes should cover these changes next to the selection checkbox name:
+
+* The remove button of a filter value gets a per-filter accessible name through `FilterViewComponent.removeFilterValue` (`libs/angular-accelerator/src/lib/components/filter-view/filter-view.component.ts`). It returns `undefined` for values that have no text representation, which keeps the generic name.
+* Row and item actions without a `labelKey` render a generic fallback name (`OCX_DATA_TABLE.ACTIONS.DEFAULT` / `OCX_DATA_LIST_GRID.MENU.DEFAULT`, both `"Action"`). The fallback shows up in tooltips, in overflow menu items and in aria-labels.
+* `DataViewStateService` (`libs/angular-accelerator/src/lib/services/data-view-state.service.ts`) logs a dev-mode console warning for actions without `labelKey`, via `warnOnActionsWithoutLabelKey` from `libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts`.
+* `DataListGridComponent.rowLabel` truncates its label the same way the data table does.
+
 == Lint
 
 The angular-eslint template rules `interactive-supports-focus`, `elements-content`, `click-events-have-key-events` and `alt-text` run as warnings in `angular-accelerator`. Fix warnings when you touch a template; they are not yet errors.

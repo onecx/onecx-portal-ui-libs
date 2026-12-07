@@ -19,7 +19,7 @@ import {
   signal,
   untracked,
   viewChildren,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core'
 import { normalizeHeadingLevel } from '../../utils/heading-level.utils'
 import { Router } from '@angular/router'
@@ -44,10 +44,25 @@ import { toObservable } from '@angular/core/rxjs-interop'
 import { computedPrevious } from 'ngxtension/computed-previous'
 import equal from 'fast-deep-equal'
 import { handleAction, handleActionSync } from '../../utils/action-router.utils'
-import { getLabelColumnIds, getRowLabel } from '../../utils/row-action-label.utils'
+import { getLabelColumnIds, getRowLabel, truncateLabel } from '../../utils/row-action-label.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
 import { RowListGridData } from '../../model/row-list-grid-data.model'
+
+interface DataListGridActionFields {
+  keys: { view: string; edit: string; delete: string }
+  [field: string]: unknown
+}
+
+interface DataListGridBuiltInAction extends Omit<MenuItem, 'visible' | 'automationId'> {
+  key: string
+  permission: PermissionInput
+  emitter: ObservableOutputEmitterRef<any>
+  visible: boolean
+}
+
+const GRID_ACTION_ID = 'data-grid-action-button'
+const GRID_ACTION_HIDDEN_ID = 'data-grid-action-button-hidden'
 
 export type ListGridData = {
   id: string | number
@@ -135,12 +150,12 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   emptyResultsMessage = input<string | undefined>(undefined)
   fallbackImage = input<string>('placeholder.png')
-  
+
   @Input()
   set layout(value: 'grid' | 'list') {
     this.stateService.layout.set(value)
   }
-  
+
   viewPermission = input<PermissionInput>(undefined)
   editPermission = input<PermissionInput>(undefined)
   deletePermission = input<PermissionInput>(undefined)
@@ -347,7 +362,10 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   selectedItem = signal<ListGridData | undefined>(undefined)
 
-  permittedAdditionalActions$ = combineLatest([this.permissions$, toObservable(this.stateService.additionalActions)]).pipe(
+  permittedAdditionalActions$ = combineLatest([
+    this.permissions$,
+    toObservable(this.stateService.additionalActions),
+  ]).pipe(
     map(([permissions, additionalActions]) => {
       return this.filterActionsBasedOnPermissions(additionalActions, permissions)
     })
@@ -429,26 +447,18 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
         params.selectedItem,
         params.translations,
         {
-          viewMenuItem: params.viewMenuItemKey,
-          editMenuItem: params.editMenuItemKey,
-          deleteMenuItem: params.deleteMenuItemKey,
-        },
-        {
           viewPermission: params.viewPermission,
           editPermission: params.editPermission,
           deletePermission: params.deletePermission,
         },
         {
-          visible: {
-            viewAction: params.viewActionVisibleField,
-            editAction: params.editActionVisibleField,
-            deleteAction: params.deleteActionVisibleField,
-          },
-          enabled: {
-            viewAction: params.viewActionEnabledField,
-            editAction: params.editActionEnabledField,
-            deleteAction: params.deleteActionEnabledField,
-          },
+          keys: { view: params.viewMenuItemKey, edit: params.editMenuItemKey, delete: params.deleteMenuItemKey },
+          viewAction: params.viewActionVisibleField,
+          editAction: params.editActionVisibleField,
+          deleteAction: params.deleteActionVisibleField,
+          viewEnabled: params.viewActionEnabledField,
+          editEnabled: params.editActionEnabledField,
+          deleteEnabled: params.deleteActionEnabledField,
         }
       )
     )
@@ -633,7 +643,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
   })
 
   rowLabel(item: any): string {
-    return getRowLabel(item, this.rowLabelFields())
+    return truncateLabel(getRowLabel(item, this.rowLabelFields()))
   }
 
   fieldIsTruthy(object: any, key: any) {
@@ -714,105 +724,98 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
     return this.templatesObservables[column.id]
   }
 
+  private rowActionState(selectedItem: ListGridData | undefined, actionFields: DataListGridActionFields) {
+    const enabledField = (action: string) => actionFields[action + 'Enabled'] as string | undefined
+    const visibleField = (action: string) => actionFields[action + 'Action'] as string | undefined
+    const enabledOf = (action: string) =>
+      !!enabledField(action) && !this.fieldIsTruthy(selectedItem, enabledField(action))
+    const visibleOf = (action: string) =>
+      !visibleField(action) || this.fieldIsTruthy(selectedItem, visibleField(action))
+    return {
+      viewDisabled: enabledOf('view'),
+      editDisabled: enabledOf('edit'),
+      deleteDisabled: enabledOf('delete'),
+      viewVisible: visibleOf('view'),
+      editVisible: visibleOf('edit'),
+      deleteVisible: visibleOf('delete'),
+    }
+  }
+
+  private builtInActionItem(action: DataListGridBuiltInAction): MenuItem {
+    return { ...action, automationId: action.visible ? GRID_ACTION_ID : GRID_ACTION_HIDDEN_ID }
+  }
+
   private mapGridMenuItems(
     permissions: string[],
     additionalActions: DataAction[],
     selectedItem: ListGridData | undefined,
     translations: Record<string, string>,
-    keys: {
-      viewMenuItem: string
-      editMenuItem: string
-      deleteMenuItem: string
-    },
     actionPermissions: {
       viewPermission: PermissionInput
       editPermission: PermissionInput
       deletePermission: PermissionInput
     },
-    actionFields: {
-      visible: {
-        viewAction?: string
-        editAction?: string
-        deleteAction?: string
-      }
-      enabled: {
-        viewAction?: string
-        editAction?: string
-        deleteAction?: string
-      }
-    }
+    actionFields: DataListGridActionFields
   ): MenuItem[] {
-    let deleteDisabled = false
-    let editDisabled = false
-    let viewDisabled = false
-
-    let deleteVisible = true
-    let editVisible = true
-    let viewVisible = true
-
-    if (selectedItem) {
-      viewDisabled =
-        !!actionFields.enabled.viewAction && !this.fieldIsTruthy(selectedItem, actionFields.enabled.viewAction)
-      editDisabled =
-        !!actionFields.enabled.editAction && !this.fieldIsTruthy(selectedItem, actionFields.enabled.editAction)
-      deleteDisabled =
-        !!actionFields.enabled.deleteAction && !this.fieldIsTruthy(selectedItem, actionFields.enabled.deleteAction)
-
-      viewVisible = !actionFields.visible.viewAction || this.fieldIsTruthy(selectedItem, actionFields.visible.viewAction)
-      editVisible = !actionFields.visible.editAction || this.fieldIsTruthy(selectedItem, actionFields.visible.editAction)
-      deleteVisible =
-        !actionFields.visible.deleteAction || this.fieldIsTruthy(selectedItem, actionFields.visible.deleteAction)
-    }
-
-    const menuItems: MenuItem[] = []
-    const automationId = 'data-grid-action-button'
-    const automationIdHidden = 'data-grid-action-button-hidden'
-    if (this.shouldDisplayAction(actionPermissions.viewPermission, this.viewItem, permissions)) {
-      menuItems.push({
-        label: translations[keys.viewMenuItem],
+    const state = this.rowActionState(selectedItem, actionFields)
+    const builtInActions: DataListGridBuiltInAction[] = [
+      {
+        key: 'view',
+        permission: actionPermissions.viewPermission,
+        emitter: this.viewItem,
         icon: OpenngIcons.EYE,
+        label: translations[actionFields.keys.view],
         command: () => this.viewItem.emit(selectedItem),
-        disabled: viewDisabled,
-        visible: viewVisible,
-        automationId: viewVisible ? automationId : automationIdHidden,
-      })
-    }
-    if (this.shouldDisplayAction(actionPermissions.editPermission, this.editItem, permissions)) {
-      menuItems.push({
-        label: translations[keys.editMenuItem],
+        disabled: state.viewDisabled,
+        visible: state.viewVisible,
+      },
+      {
+        key: 'edit',
+        permission: actionPermissions.editPermission,
+        emitter: this.editItem,
         icon: OpenngIcons.PENCIL,
+        label: translations[actionFields.keys.edit],
         command: () => this.editItem.emit(selectedItem),
-        disabled: editDisabled,
-        visible: editVisible,
-        automationId: editVisible ? automationId : automationIdHidden,
-      })
-    }
-    if (this.shouldDisplayAction(actionPermissions.deletePermission, this.deleteItem, permissions)) {
-      menuItems.push({
-        label: translations[keys.deleteMenuItem],
+        disabled: state.editDisabled,
+        visible: state.editVisible,
+      },
+      {
+        key: 'delete',
+        permission: actionPermissions.deletePermission,
+        emitter: this.deleteItem,
         icon: OpenngIcons.TRASH,
+        label: translations[actionFields.keys.delete],
         command: () => this.deleteItem.emit(selectedItem),
-        disabled: deleteDisabled,
-        visible: deleteVisible,
-        automationId: deleteVisible ? automationId : automationIdHidden,
-      })
+        disabled: state.deleteDisabled,
+        visible: state.deleteVisible,
+      },
+    ]
+
+    return builtInActions
+      .filter((action) => this.shouldDisplayAction(action.permission, action.emitter, permissions))
+      .map((action) => this.builtInActionItem(action))
+      .concat(additionalActions.map((a) => this.additionalActionItem(a, selectedItem, translations)))
+  }
+
+  private additionalActionItem(
+    action: DataAction,
+    selectedItem: ListGridData | undefined,
+    translations: Record<string, string>
+  ): MenuItem {
+    const isVisible = !action.actionVisibleField || this.fieldIsTruthy(selectedItem, action.actionVisibleField)
+    const isLink = typeof action.routerLink === 'string'
+    return {
+      label: translations[action.labelKey || DEFAULT_ACTION_LABEL_KEY],
+      icon: action.icon,
+      styleClass: (action.classes || []).join(' '),
+      disabled:
+        action.disabled ||
+        (!!action.actionEnabledField && !this.fieldIsTruthy(selectedItem, action.actionEnabledField)),
+      visible: isVisible,
+      routerLink: isLink ? action.routerLink : undefined,
+      command: isLink ? undefined : () => handleActionSync(this.router, action, selectedItem),
+      automationId: isVisible ? GRID_ACTION_ID : GRID_ACTION_HIDDEN_ID,
     }
-    const val = menuItems.concat(
-      additionalActions.map((a) => {
-        const isVisible = !a.actionVisibleField || this.fieldIsTruthy(selectedItem, a.actionVisibleField)
-        return {
-          label: translations[a.labelKey || DEFAULT_ACTION_LABEL_KEY],
-          icon: a.icon,
-          styleClass: (a.classes || []).join(' '),
-          disabled: a.disabled || (!!a.actionEnabledField && !this.fieldIsTruthy(selectedItem, a.actionEnabledField)),
-          visible: isVisible,
-          routerLink: typeof a.routerLink === 'string' ? a.routerLink : undefined,
-          command: typeof a.routerLink === 'string' ? undefined : () => handleActionSync(this.router, a, selectedItem),
-          automationId: isVisible ? automationId : automationIdHidden,
-        }
-      })
-    )
-    return val
   }
 
   private getGridActionsTranslations(

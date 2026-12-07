@@ -45,7 +45,12 @@ import { observableOutput } from '../../utils/observable-output.utils'
 import { toObservable, toSignal } from '@angular/core/rxjs-interop'
 import equal from 'fast-deep-equal'
 import { handleAction, handleActionSync } from '../../utils/action-router.utils'
-import { getLabelColumnIds, getRowLabel, getRowLabelFromFields, truncateLabel } from '../../utils/row-action-label.utils'
+import {
+  getLabelColumnIds,
+  getRowLabel,
+  getRowLabelFromFields,
+  truncateLabel,
+} from '../../utils/row-action-label.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
 import { InteractiveExpandedRows } from '../../model/view-layout.model'
@@ -1154,15 +1159,5 @@ export class DataTableComponent extends DataSortBase implements OnInit {
    */
   rowSelectionLabel(rowObject: any): string {
     return truncateLabel(getRowLabelFromFields(rowObject, this.rowLabelFields()))
-  }
-
-  getRowSummary(rowObject: any): string {
-    let summary = ''
-    const columns = Object.entries(rowObject)
-    columns.forEach(([key, value], index) => {
-      summary += `${key}: ${value}${index < columns.length - 1 ? ',' : ''}`
-    })
-
-    return summary.trim()
   }
 }

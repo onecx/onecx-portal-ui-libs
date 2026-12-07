@@ -5,7 +5,7 @@ import { DataTableColumn } from '../model/data-table-column.model'
 import { ObjectUtils } from './objectutils'
 
 function toLabel(value: unknown): string {
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+  if (typeof value === 'string' || typeof value === 'number') {
     return String(value).trim()
   }
   return ''
@@ -14,7 +14,7 @@ function toLabel(value: unknown): string {
 /**
  * Determines a human readable label for a row, used to build unique accessible names for
  * row-level buttons (e.g. "Edit: Product A").
- * The first candidate field that yields a non-empty primitive value wins; the row `id` is the last resort.
+ * The first candidate field that yields a non-empty string or number value wins; the row `id` is the last resort.
  *
  * @param row the row object
  * @param candidateFields field ids in order of preference (undefined/empty entries are skipped)
@@ -27,7 +27,7 @@ export function getRowLabel(row: any, candidateFields: (string | undefined | nul
 
 /**
  * Determines a human readable label for a row from the given candidate fields only (no fallback to the row id).
- * The first candidate field that yields a non-empty primitive value wins.
+ * The first candidate field that yields a non-empty string or number value wins.
  *
  * @param row the row object
  * @param candidateFields field ids in order of preference (undefined/empty entries are skipped)
