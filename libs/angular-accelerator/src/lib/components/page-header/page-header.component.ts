@@ -283,11 +283,6 @@ export class PageHeaderComponent implements OnInit {
     )
   }
 
-  /** A disabled action that explains why; its wrapper is made keyboard-focusable to expose the reason. */
-  hasDisabledReason(action: Action): boolean {
-    return !!action.disabled && !!(action.disabledTooltipKey || action.disabledTooltip)
-  }
-
   /**
    * Accessible name source for the keyboard-focusable wrapper of a disabled inline action.
    * It reuses the action's own accessible name; when the action is icon-only and has no name of its own
