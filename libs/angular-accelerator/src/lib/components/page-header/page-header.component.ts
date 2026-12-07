@@ -1,3 +1,4 @@
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import {
   Component,
   OnInit,
@@ -31,6 +32,10 @@ import { handleAction, handleActionSync } from '../../utils/action-router.utils'
  * Action definition.
  */
 export interface Action {
+  /**
+   * Element id of the action button or overflow menu item. The first `ocx-page-header` on a page uses it as is,
+   * further instances add the instance suffix (`<id>-1`, `<id>-2`, ...) so that ids stay unique per page.
+   */
   id?: string
   label?: string
   labelKey?: string
@@ -58,7 +63,7 @@ export interface Action {
   showCondition?: boolean
 }
 
-export interface ObjectDetailItem {
+interface ObjectDetailItemBase {
   label: string
   value?: string
   icon?: OptimusIcon
@@ -68,13 +73,34 @@ export interface ObjectDetailItem {
   valuePipeArgs?: string
   valueCssClass?: string
   actionItemIcon?: OptimusIcon
-  actionItemCallback?: () => void
   actionItemAriaLabel?: string
-  actionItemAriaLabelKey?: TranslationKey
   actionItemTooltipKey?: TranslationKey
   labelTooltipKey?: TranslationKey
   valueTooltipKey?: TranslationKey
 }
+
+/**
+ * Object detail without an action button.
+ */
+export interface ObjectDetailItemWithoutAction extends ObjectDetailItemBase {
+  actionItemCallback?: undefined
+  /** Only allowed together with `actionItemCallback`, see {@link ObjectDetailItemWithAction}. */
+  actionItemAriaLabelKey?: never
+}
+
+/**
+ * Object detail with an icon-only action button (rendered when `actionItemIcon` is set as well).
+ * The button has no visible text, so `actionItemAriaLabelKey` is required: it is the accessible name of the button.
+ */
+export interface ObjectDetailItemWithAction extends ObjectDetailItemBase {
+  actionItemCallback: () => void
+  actionItemAriaLabelKey: TranslationKey
+}
+
+/**
+ * Object detail shown in the page header. Setting `actionItemCallback` requires `actionItemAriaLabelKey`.
+ */
+export type ObjectDetailItem = ObjectDetailItemWithoutAction | ObjectDetailItemWithAction
 
 export interface HomeItem {
   menuItem: MenuItem
@@ -99,6 +125,8 @@ export interface NameSource {
   encapsulation: ViewEncapsulation.None,
 })
 export class PageHeaderComponent implements OnInit {
+  /** Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}. */
+  readonly idSuffix = injectInstanceIdSuffix('ocx-page-header')
   private readonly translateService = inject(TranslateService)
   private readonly appStateService = inject(AppStateService)
   private readonly userService = inject(UserService)
@@ -230,6 +258,11 @@ export class PageHeaderComponent implements OnInit {
 
   private readonly warnedItems = new Set<string>()
 
+  /** A disabled action that explains why; its wrapper is made keyboard-focusable to expose the reason. */
+  hasDisabledReason(action: Action): boolean {
+    return !!action.disabled && !!(action.disabledTooltipKey || action.disabledTooltip)
+  }
+
   private toNameSource(key: TranslationKey | undefined): NameSource | undefined {
     if (!key) return undefined
     return typeof key === 'string' ? { key } : { key: key.key, parameters: key.parameters }
@@ -248,11 +281,6 @@ export class PageHeaderComponent implements OnInit {
       this.toNameSource(action.titleKey) ||
       (action.title ? { text: action.title } : undefined)
     )
-  }
-
-  /** A disabled action that explains why; its wrapper is made keyboard-focusable to expose the reason. */
-  hasDisabledReason(action: Action): boolean {
-    return !!action.disabled && !!(action.disabledTooltipKey || action.disabledTooltip)
   }
 
   /**
@@ -361,7 +389,7 @@ export class PageHeaderComponent implements OnInit {
     ariaNames: Map<Action, string | undefined>
   ): MenuItem[] {
     return actions.map<MenuItem>((a) => ({
-      id: a.id,
+      id: this.scopedActionId(a.id),
       label: a.labelKey ? translations[a.labelKey] : a.label || ariaNames.get(a),
       icon: a.icon,
       tooltipOptions: {
@@ -373,6 +401,17 @@ export class PageHeaderComponent implements OnInit {
       command: typeof a.routerLink === 'string' ? undefined : () => handleActionSync(this.router, a),
       disabled: a.disabled,
     }))
+  }
+
+  /**
+   * Element id of an action button or overflow menu item: the `id` of the action plus the instance suffix,
+   * so the first page header keeps the given id and further instances get `<id>-1`, `<id>-2`, ...
+   *
+   * @param id the `id` of the action
+   * @returns the instance-scoped id, or `undefined` when the action has no id
+   */
+  scopedActionId(id: string | undefined): string | undefined {
+    return id ? id + this.idSuffix : undefined
   }
 
   async onActionClick(action: Action): Promise<void> {
