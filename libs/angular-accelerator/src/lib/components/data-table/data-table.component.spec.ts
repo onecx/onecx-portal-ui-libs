@@ -93,25 +93,6 @@ class GroupingGroupCellHostComponent {
   rowGrouping: any = undefined
 }
 
-@Component({
-  standalone: false,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  template: `
-    <ocx-data-table [rows]="rows" [columns]="columns">
-      <ng-template pTemplate="nameIdTableHeader" let-column="column" let-sortTemplate="sortTemplate">
-        <div class="custom-header">
-          <span>{{ column.id }}</span>
-          <ng-container [ngTemplateOutlet]="sortTemplate" [ngTemplateOutletContext]="{ column: column }"></ng-container>
-        </div>
-      </ng-template>
-    </ocx-data-table>
-  `,
-})
-class CustomHeaderHostComponent {
-  rows = [{ id: '1', name: 'a' }]
-  columns = [{ columnType: ColumnType.STRING, id: 'name', nameKey: 'COLUMN_HEADER_NAME.NAME', sortable: true }]
-}
-
 describe('DataTableComponent', () => {
   let fixture: ComponentFixture<DataTableComponent>
   let component: DataTableComponent
