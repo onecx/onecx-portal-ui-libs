@@ -86,7 +86,7 @@
         type="button"
         class="p-chip-remove-icon ocx-filter-view-chip-remove"
         [attr.aria-labelledby]="chipRemoveLabelId + ' ' + chipTextId($index)"
-        (click)="onChipRemoveClick(filter, $index)"
+        (click)="onChipRemoveClick(filter)"
       >
         <i class="pi pi-times-circle" aria-hidden="true"></i>
       </button>
@@ -152,26 +152,19 @@
           <div class="flex justify-between items-center mb-2">
             <div class="flex items-center gap-3">
               <ng-template #panelTitle>{{'OCX_FILTER_VIEW.PANEL_TITLE' | translate}}</ng-template>
-              @switch (panelTitleLevel()) {
-                @case (1) {
-                  <h1 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h1>
-                }
-                @case (2) {
-                  <h2 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h2>
-                }
-                @case (3) {
-                  <h3 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h3>
-                }
-                @case (4) {
-                  <h4 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h4>
-                }
-                @case (5) {
-                  <h5 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h5>
-                }
-                @case (6) {
-                  <h6 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h6>
-                }
-              }
+              @switch (panelTitleLevel()) { @case (1) {
+              <h1 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h1>
+              } @case (2) {
+              <h2 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h2>
+              } @case (3) {
+              <h3 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h3>
+              } @case (4) {
+              <h4 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h4>
+              } @case (5) {
+              <h5 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h5>
+              } @case (6) {
+              <h6 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h6>
+              } }
               <p-button
                 id="ocxFilterViewAddFilter"
                 pAutoFocus
@@ -213,7 +206,7 @@
           <ocx-data-table
             id="ocxFilterViewDataTable"
             [rows]="columnFilterDataRows()"
-            [columns]="columnFilterTableColumns()"
+            [columns]="columnFilterTableColumns"
             [emptyResultsMessage]="'OCX_FILTER_VIEW.NO_FILTERS' | translate"
             [paginator]="false"
             [tableStyle]="tableStyle()"

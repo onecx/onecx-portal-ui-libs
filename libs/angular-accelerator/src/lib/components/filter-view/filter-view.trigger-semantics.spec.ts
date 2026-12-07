@@ -1,73 +1,47 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing'
-import { CommonModule } from '@angular/common'
-import { FormsModule } from '@angular/forms'
-import { TranslateModule } from '@ngx-translate/core'
-import { provideTranslateTestingService } from '@onecx/angular-testing'
-import { of } from 'rxjs'
-import { ButtonModule } from '@openng/optimus-ui/button'
+import { ComponentFixture } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
-import { Popover, PopoverModule } from '@openng/optimus-ui/popover'
-import { TooltipModule } from '@openng/optimus-ui/tooltip'
-import { OcxTooltipDirective } from '../../directives/tooltip.directive'
+import { Popover } from '@openng/optimus-ui/popover'
+import {
+  configureFilterView,
+  configureFilterViewTestBed,
+  createFilterView,
+  filterColumn,
+  render,
+} from './filter-view-spec-support/filter-view-test-setup'
+import type { FilterViewUnderTest } from './filter-view-spec-support/filter-view-test-setup'
 import { FilterViewComponent } from './filter-view.component'
-import { ColumnType } from '../../model/column-type.model'
-import type { DataTableColumn } from '../../model/data-table-column.model'
-import { DataViewStateService } from '../../services/data-view-state.service'
-import { PortalDialogService } from '../../services/portal-dialog.service'
 
+/**
+ * The manage button opens the filter panel, so it has to behave like the trigger of a popup:
+ * one tab stop, the state on the control that is focusable, and a name for the panel it opens.
+ */
 describe('FilterViewComponent popup trigger semantics', () => {
+  let view: FilterViewUnderTest
   let fixture: ComponentFixture<FilterViewComponent>
-  let host: HTMLElement
+
+  const pButton = () => view.host.querySelector('#ocxFilterViewManage') as HTMLElement
+  const innerButton = () => pButton().querySelector('button') as HTMLButtonElement
+  const popover = () => fixture.debugElement.query(By.directive(Popover)).componentInstance
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [FilterViewComponent],
-      imports: [
-        CommonModule,
-        FormsModule,
-        TranslateModule.forRoot(),
-        ButtonModule,
-        PopoverModule,
-        TooltipModule,
-        OcxTooltipDirective,
-      ],
-      providers: [
-        provideTranslateTestingService({}),
-        DataViewStateService,
-        { provide: PortalDialogService, useValue: { openDialog: jest.fn().mockReturnValue(of(null)) } },
-      ],
-    }).compileComponents()
-
-    fixture = TestBed.createComponent(FilterViewComponent)
-    fixture.componentRef.setInput('columns', [
-      { id: 'c1', nameKey: 'c1', columnType: ColumnType.STRING, filterable: true } as DataTableColumn,
-    ])
-    fixture.componentRef.setInput('filters', [])
-    fixture.componentRef.setInput('templates', undefined)
-    fixture.detectChanges()
-    await fixture.whenStable()
-    fixture.detectChanges()
-    host = fixture.nativeElement as HTMLElement
+    view = await createFilterView({ columns: [filterColumn('c1')] })
+    fixture = view.fixture
   })
 
-  const innerButton = () => host.querySelector('#ocxFilterViewManage button') as HTMLButtonElement
-
   it('has exactly one tab stop on the manage button: the inner button, not the p-button host', () => {
-    const pButton = host.querySelector('#ocxFilterViewManage') as HTMLElement
-    expect(pButton).toBeTruthy()
-    expect(pButton.hasAttribute('tabindex')).toBe(false)
-    expect(innerButton()).toBeTruthy()
+    expect(pButton().hasAttribute('tabindex')).toBe(false)
     expect(innerButton().tabIndex).toBe(0)
-    const tabbables = Array.from(pButton.querySelectorAll('[tabindex],button')).filter(
+    const tabbables = Array.from(pButton().querySelectorAll('[tabindex],button')).filter(
       (el) => (el as HTMLElement).tabIndex >= 0
     )
     expect(tabbables).toEqual([innerButton()])
   })
 
   it('puts the popup state attributes on the inner button only, never on the p-button host', () => {
-    const pButton = host.querySelector('#ocxFilterViewManage') as HTMLElement
     // aria-describedby is a global attribute added by ocxTooltip and is out of scope here
-    const hostAria = pButton.getAttributeNames().filter((n) => n.startsWith('aria-') && n !== 'aria-describedby')
+    const hostAria = pButton()
+      .getAttributeNames()
+      .filter((n) => n.startsWith('aria-') && n !== 'aria-describedby')
     expect(hostAria).toEqual([])
     expect(innerButton().getAttribute('aria-haspopup')).toBe('dialog')
   })
@@ -76,38 +50,100 @@ describe('FilterViewComponent popup trigger semantics', () => {
     expect(innerButton().getAttribute('aria-expanded')).toBe('false')
     expect(innerButton().hasAttribute('aria-controls')).toBe(false)
 
-    const popover = fixture.debugElement.query(By.directive(Popover)).componentInstance
-    popover.onShow.emit({})
+    popover().onShow.emit({})
     fixture.detectChanges()
     expect(innerButton().getAttribute('aria-expanded')).toBe('true')
     expect(innerButton().getAttribute('aria-controls')).toBe(fixture.componentInstance.panelId)
 
-    popover.onHide.emit({})
+    popover().onHide.emit({})
     fixture.detectChanges()
     expect(innerButton().getAttribute('aria-expanded')).toBe('false')
     expect(innerButton().hasAttribute('aria-controls')).toBe(false)
   })
 
   it('gives the p-popover an accessible name from the panel title', () => {
-    const popover = fixture.debugElement.query(By.directive(Popover)).componentInstance
-    expect(popover.ariaLabel).toBe('OCX_FILTER_VIEW.PANEL_TITLE')
-  })
-
-  it('uses a unique panel id per instance', () => {
-    const other = TestBed.createComponent(FilterViewComponent)
-    expect(other.componentInstance.panelId).not.toBe(fixture.componentInstance.panelId)
+    expect(popover().ariaLabel).toBe('OCX_FILTER_VIEW.PANEL_TITLE')
   })
 
   it('resets aria-expanded when the popover goes away while open', async () => {
-    const popover = fixture.debugElement.query(By.directive(Popover)).componentInstance
-    popover.onShow.emit({})
+    popover().onShow.emit({})
     fixture.detectChanges()
     expect(innerButton().getAttribute('aria-expanded')).toBe('true')
 
     fixture.componentRef.setInput('columns', [])
-    fixture.detectChanges()
-    await fixture.whenStable()
-    fixture.detectChanges()
+    await render(fixture)
+
     expect(fixture.componentInstance.panelOpen()).toBe(false)
+  })
+})
+
+describe('FilterViewComponent uses a unique panel id per instance', () => {
+  let first: ComponentFixture<FilterViewComponent>
+  let second: ComponentFixture<FilterViewComponent>
+
+  beforeEach(async () => {
+    // both instances come from one test module, so they share the service that holds the filters
+    await configureFilterViewTestBed()
+    first = (await configureFilterView()).fixture
+    second = (await configureFilterView()).fixture
+  })
+
+  it('does not point one instance panel id at another instance', () => {
+    expect(second.componentInstance.panelId).not.toBe(first.componentInstance.panelId)
+    expect(first.componentInstance.panelId).toBeTruthy()
+  })
+})
+
+describe('FilterViewComponent focus when the open panel is destroyed', () => {
+  let view: FilterViewUnderTest
+  let fixture: ComponentFixture<FilterViewComponent>
+
+  const moreChip = () => view.host.querySelector('#ocxFilterViewShowMore') as HTMLButtonElement
+  const addChip = () => view.host.querySelector('#ocxFilterViewAddFilterChip') as HTMLButtonElement
+  const manageButton = () => view.host.querySelector('#ocxFilterViewManage button') as HTMLButtonElement
+
+  /** Opens the panel from a trigger that stays rendered, without appending the panel content. */
+  function openPanelFrom(trigger: HTMLElement): void {
+    const popover = fixture.debugElement.query(By.directive(Popover)).componentInstance
+    jest.spyOn(popover, 'toggle').mockImplementation(() => undefined)
+    fixture.componentInstance.showPanel({ currentTarget: trigger } as unknown as Event)
+    popover.onShow.emit({})
+    fixture.detectChanges()
+  }
+
+  beforeEach(async () => {
+    // only three of the four filters are shown, so the "+N more" chip and the panel are rendered
+    view = await createFilterView({
+      displayMode: 'chips',
+      columns: [filterColumn('c1')],
+      filters: ['a', 'b', 'c', 'd'].map((value) => ({ columnId: 'c1', value })),
+    })
+    fixture = view.fixture
+  })
+
+  it('moves focus to the add chip when the panel disappears while it is open', async () => {
+    openPanelFrom(moreChip())
+    expect(moreChip().getAttribute('aria-expanded')).toBe('true')
+
+    // nothing is hidden anymore, so the more chip and the panel with it are destroyed
+    fixture.componentInstance.onResetFilersClick()
+    await render(fixture)
+
+    expect(moreChip()).toBeNull()
+    expect(document.activeElement).toBe(addChip())
+  })
+
+  it('moves focus to the manage button when the panel disappears and no chip is shown anymore', async () => {
+    openPanelFrom(moreChip())
+    expect(moreChip().getAttribute('aria-expanded')).toBe('true')
+
+    // the host shows the manage button instead of the chips: the more chip, the add chip and the
+    // panel with it are destroyed, so only the manage button can take the focus back
+    fixture.componentRef.setInput('displayMode', 'button')
+    await render(fixture)
+
+    expect(addChip()).toBeNull()
+    expect(moreChip()).toBeNull()
+    expect(document.activeElement).toBe(manageButton())
   })
 })

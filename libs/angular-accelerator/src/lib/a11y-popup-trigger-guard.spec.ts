@@ -53,6 +53,27 @@ function attributeNames(tag: string): string[] {
 }
 
 const forbiddenOnHost = /^(\[attr\.)?aria-|^\[?(attr\.)?tabindex\]?$|^\(key(down|up|press)(\.|\))/i
+const popupToggle = /\((click|onClick)\)="[^"]*\b(menu|op|overlay|popover)\b/
+const ptBinding = /^\[?pt\]?(\.[\w-]+)?$/
+
+/**
+ * The buttons that toggle a popup through a template reference named menu, op, overlay or popover.
+ * A `pt` pass-through binding already puts the attribute on the inner native button, so it is the
+ * only thing that exempts a trigger.
+ */
+function popupToggleOffenders(files: string[]): string[] {
+  return files.flatMap((file) => {
+    const html = readFileSync(file, 'utf8')
+    return [...openingTags(html, 'button'), ...openingTags(html, 'p-button')]
+      .filter(
+        (tag) =>
+          popupToggle.test(tag) &&
+          !/aria-haspopup=/.test(tag) &&
+          !attributeNames(tag).some((name) => ptBinding.test(name))
+      )
+      .map((tag) => `${file.replace(componentsDir, '')}: ${tag.slice(0, 60)}`)
+  })
+}
 
 describe('popup trigger guard', () => {
   const files = htmlFiles(componentsDir)
@@ -85,13 +106,21 @@ describe('popup trigger guard', () => {
   })
 
   it('requires aria-haspopup on buttons that toggle a popup', () => {
-    const toggles = /\((click|onClick)\)="[^"]*\b(menu|op|overlay|popover)\b/
-    const offenders = files.flatMap((file) => {
-      const html = readFileSync(file, 'utf8')
-      return [...openingTags(html, 'button'), ...openingTags(html, 'p-button')]
-        .filter((tag) => toggles.test(tag) && !/aria-haspopup=|\[?pt\]?=/.test(tag))
-        .map((tag) => `${file.replace(componentsDir, '')}: ${tag.slice(0, 60)}`)
-    })
-    expect(offenders).toEqual([])
+    expect(popupToggleOffenders(files)).toEqual([])
+  })
+
+  it('only exempts a genuine pt pass-through binding (self-test of the exemption)', () => {
+    const isExempt = (attribute: string) => {
+      const tag = openingTags(`<button (click)="menu.toggle()" ${attribute}></button>`, 'button')[0]
+      return attributeNames(tag).filter((name) => ptBinding.test(name))
+    }
+
+    expect(isExempt('pt="rootPt()"')).toEqual(['pt'])
+    expect(isExempt('[pt]="rootPt()"')).toEqual(['[pt]'])
+    expect(isExempt('[pt].hidden="visible()"')).toEqual(['[pt].hidden'])
+    expect(isExempt('data-pt="x"')).toEqual([])
+    expect(isExempt('some-pt="x"')).toEqual([])
+    expect(isExempt('[data-pt]="x"')).toEqual([])
+    expect(isExempt('(output-pt)="x()"')).toEqual([])
   })
 })

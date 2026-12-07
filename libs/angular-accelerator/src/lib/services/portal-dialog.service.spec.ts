@@ -1348,8 +1348,7 @@ describe('PortalDialogService', () => {
         jest.useFakeTimers()
         try {
           fixture.componentInstance.show('title', CompleteDialogComponent, 'button1', 'button2')
-          await jest.advanceTimersByTimeAsync(300)
-
+          for (let waited = 0; waited < 300; waited += 50) await jest.advanceTimersByTimeAsync(50)
           expect(document.activeElement?.id).toBe('name')
         } finally {
           jest.useRealTimers()
