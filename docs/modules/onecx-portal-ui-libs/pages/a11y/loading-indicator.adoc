@@ -29,10 +29,24 @@ nor a screen reader can reach interactive content behind the spinner. Both attri
 loading ends.
 
 In **full-page** mode (the `overlayFullPage` input) the overlay covers the entire viewport, not just
-the host. To keep the whole page out of reach, the directive also sets `inert` on the page's top-level
-elements while loading and clears them again afterwards. The `aria-live` announcement region is
-deliberately *not* inerted: `inert` on an ancestor hides its descendants from assistive technology, so
-inerting that region would silence the very announcement described above.
+the host. To keep the rest of the page out of reach, the directive inertes the host's sibling elements
+at every ancestor level up to and including the children of `document.body` while loading, and clears
+them again afterwards. `document.body` itself is never inerted, and neither is the host's own ancestor
+chain (the app root, or the shell root in a micro-frontend): `inert` on an ancestor hides its
+descendants, which would take the host and its full-page overlay out of the accessibility tree.
+
+The following nodes are deliberately left alone while loading:
+
+* `document.body` and the host's ancestors, for the reason given above;
+* nodes that are already `inert`, so another modal or a second full-page indicator keeps the blocking it
+  set up; only the nodes this instance inerted are cleared again when its own loading ends;
+* the CDK overlay container (`div.cdk-overlay-container`), where dialogs and toasts live, and live
+  regions (`[aria-live]`, which covers the CDK `div.cdk-live-announcer-element`), so an open dialog or
+  a toast shown during loading stays usable and announced — inerting them would silence the very
+  announcements described above.
+
+Switching `overlayFullPage` while a load is in flight re-syncs the page-wide inert, so the page cannot
+stay blocked under an element-only spinner.
 
 [#loading-indicator-a11y-focus-restore]
 === Focus restoration
@@ -43,8 +57,10 @@ ends and the host becomes usable again, focus is returned:
 * to that remembered element, if it is still in the document and inside the host, or
 * to the host itself, if the remembered element was removed from the document in the meantime.
 
-If, while loading, the user has moved focus to a focusable element outside the host, focus is left where
-the user put it rather than being yanked back into the host.
+In **full-page** mode the rest of the page is inerted as well, so a focusable element outside the host
+is remembered too and focus is returned to it when loading ends. In **element** mode, if the user has
+moved focus to a focusable element outside the host while loading, focus is left where the user put it
+rather than being yanked back into the host.
 
 [#loading-indicator-a11y-spinner-hidden]
 === The spinner is hidden from the accessibility tree

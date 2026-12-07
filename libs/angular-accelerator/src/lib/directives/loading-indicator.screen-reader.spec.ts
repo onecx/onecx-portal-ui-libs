@@ -183,7 +183,8 @@ describe('LoadingIndicatorDirective (screen reader)', () => {
 
     // The host IS inert (focus can't enter the loading region itself)…
     expect(host.hasAttribute('inert')).toBe(true)
-    // …and so is the rest of the page covered by the full-screen overlay.
+    // …and so is the rest of the page covered by the full-screen overlay. The ancestor holding the
+    // host is left alone — inerting it would hide the host, its overlay and the live region too.
     expect(outside.hasAttribute('inert')).toBe(true)
 
     // When loading ends the whole page is made focusable again.
