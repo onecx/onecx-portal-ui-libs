@@ -89,7 +89,7 @@ function groupByLib(ranges) {
   const libs = {}
   for (const [file, fileRanges] of Object.entries(ranges)) {
     const lib = SOURCE_FILE.exec(file)?.[1]
-    if (lib) libs[lib] = { ...(libs[lib] ?? {}), [file]: fileRanges }
+    if (lib) (libs[lib] ??= {})[file] = fileRanges
   }
   return libs
 }

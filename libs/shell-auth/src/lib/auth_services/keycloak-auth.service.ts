@@ -118,13 +118,10 @@ export class KeycloakAuthService implements AuthService {
 
   private async setupEventListener() {
     if (this.keycloak) {
-      const onTokenExpiredEnabled =
-        (await this.configService.getProperty(CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED)) === 'true'
-
       const onAuthRefreshErrorEnabled =
         (await this.configService.getProperty(CONFIG_KEY.KEYCLOAK_ON_AUTH_REFRESH_ERROR_ENABLED)) === 'true'
 
-      this.logger.info(`[KC events] 1 setupEventListener() `, { onTokenExpiredEnabled, onAuthRefreshErrorEnabled })
+      this.logger.info(`[KC events] 1 setupEventListener() `, { onAuthRefreshErrorEnabled })
 
       this.keycloak.onAuthError = (errorData) => {
         this.logger.error(`[KC event] 2.1 onAuthError:`, { errorData })
@@ -173,12 +170,13 @@ export class KeycloakAuthService implements AuthService {
 
   private async handleTokenExpired(): Promise<void> {
     const expiry = this.keycloak?.tokenParsed?.exp
+    // Persist first, so the tokens are saved even when the flag read below rejects or is slow.
+    this.updateLocalStorage()
     const onTokenExpiredEnabled = await this.isTokenExpiredRefreshEnabled()
     this.logger.info(`[KC event] 2.6 onTokenExpired at ${new Date().toISOString()} ,`, {
       expiry: expiry ? new Date(expiry * 1000).toISOString() : 'unknown',
       onTokenExpiredEnabled,
     })
-    this.updateLocalStorage()
     if (onTokenExpiredEnabled) {
       // proactivelyRefreshToken catches and logs its own updateToken rejection, so the
       // onTokenExpired handler-failure catch only guards other failures here (e.g. token persistence).

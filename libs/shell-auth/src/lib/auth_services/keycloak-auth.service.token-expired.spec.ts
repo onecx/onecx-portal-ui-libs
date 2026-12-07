@@ -11,6 +11,7 @@ const KeycloakConstructor = (jest.requireMock('keycloak-js') as { default: jest.
 interface KeycloakLike {
   authenticated: boolean
   token: string
+  idToken: string
   tokenParsed: { exp: number }
   init: jest.Mock
   login: jest.Mock
@@ -64,6 +65,7 @@ const installKeycloak = (updateToken: jest.Mock): KeycloakLike => {
   keycloak = {
     authenticated: true,
     token: 'token',
+    idToken: 'id-token',
     tokenParsed: { exp: 9_999_999_999 },
     init: jest.fn(async () => true),
     login: jest.fn(),
@@ -84,35 +86,39 @@ const restoreTestDoubles = (): void => {
   KeycloakConstructor.mockClear()
 }
 
-const expectFailingPersistenceIsHandled = async (): Promise<void> => {
-  const listener = jest.fn()
-  const originalStorage = window.localStorage
-  const throwingStorage = {
-    getItem: () => null,
-    setItem: () => {
-      throw new Error('storage unavailable')
-    },
-    removeItem: () => undefined,
-  } as unknown as Storage
-  Object.defineProperty(window, 'localStorage', { value: throwingStorage, configurable: true })
-  process.on('unhandledRejection', listener)
-  try {
-    installKeycloak(jest.fn())
-    await service.init()
-    keycloak.onTokenExpired?.()
-    await flushMicrotasks()
-    expect(listener).not.toHaveBeenCalled()
-    expect(loggerError).toHaveBeenCalledWith(
-      '[KC event] 2.6 onTokenExpired - handler failed',
-      expect.objectContaining({ message: 'storage unavailable' })
-    )
-  } finally {
-    process.removeListener('unhandledRejection', listener)
-    Object.defineProperty(window, 'localStorage', { value: originalStorage, configurable: true })
-  }
+const fireTokenExpired = async (): Promise<void> => {
+  keycloak.onTokenExpired?.()
+  await flushMicrotasks()
 }
 
-describe('KeycloakAuthService', () => {
+const expectTokensPersisted = (): void => {
+  expect(localStorage.getItem('onecx_kc_token')).toBe('token')
+  expect(localStorage.getItem('onecx_kc_idToken')).toBe('id-token')
+}
+
+const failTokenExpiredConfigRead = (message: string): Error => {
+  const configFailure = new Error(message)
+  jest
+    .spyOn((service as unknown as { configService: ConfigurationService }).configService, 'getProperty')
+    .mockRejectedValue(configFailure)
+  return configFailure
+}
+
+const initAndFailConfigRead = async (): Promise<Error> => {
+  installKeycloak(jest.fn())
+  await service.init()
+  localStorage.clear()
+  return failTokenExpiredConfigRead('config unavailable')
+}
+
+const expectHandlerFailureLogged = (message: string): void => {
+  expect(loggerError).toHaveBeenCalledWith(
+    '[KC event] 2.6 onTokenExpired - handler failed',
+    expect.objectContaining({ message })
+  )
+}
+
+describe('KeycloakAuthService onTokenExpired', () => {
   beforeEach(setupTestDoubles)
   afterEach(restoreTestDoubles)
 
@@ -121,8 +127,8 @@ describe('KeycloakAuthService', () => {
       const deferred = createDeferred()
       installKeycloak(jest.fn(() => deferred.promise))
       await service.init()
-      keycloak.onTokenExpired?.()
-      await flushMicrotasks()
+      await fireTokenExpired()
+
       const pending = service.updateTokenIfNeeded()
       await flushMicrotasks()
       expect(keycloak.updateToken).toHaveBeenCalledTimes(1)
@@ -136,8 +142,7 @@ describe('KeycloakAuthService', () => {
     it('when onTokenExpired fires, then the error is logged and a later updateTokenIfNeeded still works', async () => {
       installKeycloak(jest.fn().mockRejectedValueOnce(new Error('refresh failed')).mockResolvedValueOnce(true))
       await service.init()
-      keycloak.onTokenExpired?.()
-      await flushMicrotasks()
+      await fireTokenExpired()
       expect(loggerError).toHaveBeenCalled()
       expect(keycloak.updateToken).toHaveBeenCalledTimes(1)
       await expect(service.updateTokenIfNeeded()).resolves.toBe(true)
@@ -150,15 +155,20 @@ describe('KeycloakAuthService', () => {
       installKeycloak(jest.fn())
       service = createService(undefined)
       await service.init()
-      keycloak.onTokenExpired?.()
-      await flushMicrotasks()
+      await fireTokenExpired()
       expect(keycloak.updateToken).not.toHaveBeenCalled()
     })
   })
 
-  describe('given the onTokenExpired handler fails while persisting tokens', () => {
-    it('when onTokenExpired fires, then the failure is logged and nothing is left unhandled', async () => {
-      await expectFailingPersistenceIsHandled()
+  describe('given the on-token-expired flag cannot be read', () => {
+    it('when onTokenExpired fires, then the tokens are persisted and the handler failure is logged', async () => {
+      const configFailure = await initAndFailConfigRead()
+
+      await fireTokenExpired()
+
+      expectTokensPersisted()
+      expect(keycloak.updateToken).not.toHaveBeenCalled()
+      expectHandlerFailureLogged(configFailure.message)
     })
   })
 })
