@@ -1,16 +1,16 @@
 $clr-neutral-100: #f7f7f7;
-$clr-neutral-500: #979797;
 $clr-neutral-700: #262626;
 
 // INFO: Sort and filter triggers in the column headers (WCAG 2.5.8, 2.4.7, 1.4.11):
 // at least 24x24 CSS px and a focus ring of at least 2px from the theme focus ring tokens.
+// Every var() carries a fallback so the ring stays visible if a theme does not define the tokens.
 $header-trigger-min-size: 24px;
 $header-trigger-min-focus-width: 2px;
 
 @mixin header-trigger-focus-ring {
-  outline: max(#{$header-trigger-min-focus-width}, var(--p-focus-ring-width)) var(--p-focus-ring-style)
-    var(--p-focus-ring-color);
-  outline-offset: var(--p-focus-ring-offset);
+  outline: max(#{$header-trigger-min-focus-width}, var(--p-focus-ring-width, #{$header-trigger-min-focus-width}))
+    var(--p-focus-ring-style, solid) var(--p-focus-ring-color, currentColor);
+  outline-offset: var(--p-focus-ring-offset, 0);
 }
 
 :host ::ng-deep .p-multiselect {
@@ -44,9 +44,13 @@ $header-trigger-min-focus-width: 2px;
     padding: 0;
   }
 
-  &.p-focus,
-  &:focus-within {
+  &.p-focus {
     box-shadow: none;
+  }
+
+  // The focused element is the <input> inside the trigger, so :focus-visible also matches after a
+  // click; a click opens the overlay, hence :not(.p-multiselect-open). Only keyboard focus shows the ring.
+  &:has(:focus-visible):not(.p-multiselect-open) {
     @include header-trigger-focus-ring;
   }
 }
@@ -61,13 +65,6 @@ $header-trigger-min-focus-width: 2px;
   &:focus-visible {
     @include header-trigger-focus-ring;
   }
-}
-
-// Restore a keyboard focus ring (the rule above removes the theme one). The focused element is an <input>,
-// so :focus-visible also matches after a click; a click opens the overlay, hence :not(.p-multiselect-open).
-:host ::ng-deep .filterMultiSelect:has(:focus-visible):not(.p-multiselect-open) {
-  outline: 2px solid $clr-neutral-700;
-  outline-offset: 1px;
 }
 
 .pi {

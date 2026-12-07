@@ -1,4 +1,4 @@
-import * as axe from 'axe-core'
+import type * as axe from 'axe-core'
 
 /**
  * Axe rules that are enforced by {@link expectNoAxeViolations}. Only these rules run, which keeps the
@@ -62,6 +62,9 @@ export async function expectNoAxeViolations(
   element: Element | Document,
   options: ExpectNoAxeViolationsOptions = {}
 ): Promise<void> {
+  // axe-core is loaded lazily so that importing the barrel does not require the optional peer dependency
+  // or load axe-core, which fails at import time under happy-dom with a patched MutationObserver.
+  const { default: axe } = await import('axe-core')
   const allow = new Set(options.allow ?? [])
   const rules = options.rules ?? [...ENFORCED_AXE_RULES]
   const runOnly = { type: 'rule' as const, values: Array.from(new Set([...rules, ...allow])) }

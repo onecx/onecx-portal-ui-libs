@@ -40,4 +40,10 @@ describe('expectNoAxeViolations', () => {
     await expect(expectNoAxeViolations(container, { rules: ['label'] })).rejects.toThrow(/\[label\]/)
     await expectNoAxeViolations(container, { rules: ['heading-order'] })
   })
+
+  it('does not load axe-core until the helper is called', () => {
+    jest.resetModules()
+    require('./expect-no-axe-violations')
+    expect(require.cache[require.resolve('axe-core')]).toBeUndefined()
+  })
 })

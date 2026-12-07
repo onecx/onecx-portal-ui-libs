@@ -4,7 +4,7 @@ This page describes how accessibility is checked automatically in `onecx-portal-
 
 == Unit tests: `expectNoAxeViolations`
 
-`@onecx/angular-testing` exports `expectNoAxeViolations`, a helper on top of https://github.com/dequelabs/axe-core[axe-core] (`axe-core` is a peer dependency of `@onecx/angular-testing`).
+`@onecx/angular-testing` exports `expectNoAxeViolations`, a helper on top of https://github.com/dequelabs/axe-core[axe-core]. `axe-core` is an _optional_ peer dependency of `@onecx/angular-testing`: only tests that call this helper need it installed. The helper loads `axe-core` lazily on its first call, so importing `@onecx/angular-testing` works without it; a missing `axe-core` fails the test that calls the helper, not the import.
 
 [source,typescript]
 ----
@@ -31,7 +31,9 @@ Every fix story removes its entry from the allow-list. The helper fails when an 
 
 === Test environment
 
-Spike result (happy-dom): `axe-core` runs on the `@happy-dom/jest-environment` used by `angular-accelerator`, no per-spec jsdom environment is needed. `jest-axe` is not used, the helper calls `axe-core` directly. One workaround is required: zone.js wraps `MutationObserver` and drops the methods of happy-dom's implementation, which makes axe-core fail on load (`observer.observe is not a function`). `libs/angular-accelerator/src/test-env-flags.ts` (jest `setupFiles`) sets `__Zone_disable_MutationObserver` before zone.js is loaded. As a consequence, MutationObserver callbacks run outside NgZone in these tests. Other libraries that use the helper on happy-dom need the same `setupFiles` entry.
+Spike result (happy-dom): `axe-core` runs on the `@happy-dom/jest-environment` used by `angular-accelerator`, no per-spec jsdom environment is needed. `jest-axe` is not used, the helper calls `axe-core` directly. One workaround is required: zone.js wraps `MutationObserver` and drops the methods of happy-dom's implementation, which makes axe-core fail on load (`observer.observe is not a function`). `libs/angular-accelerator/src/test-env-flags.ts` (jest `setupFiles`) sets `__Zone_disable_MutationObserver` before zone.js is loaded, which makes MutationObserver callbacks run outside NgZone in these tests. Other libraries that use the helper on happy-dom need the same `setupFiles` entry.
+
+The flag is set for all `angular-accelerator` specs, not only the axe ones, because jest `setupFiles` runs before any spec and the flag cannot be toggled per test. This is safe there: the flag only removes zone-awareness of MutationObserver callbacks, and no `angular-accelerator` unit test asserts that a mutation callback ran inside the Angular zone — happy-dom mutation callbacks are not part of the components' observable behaviour in these tests, and change detection in the specs is driven by explicit `fixture.detectChanges()` calls, not by zone-scheduled microtasks.
 
 === jsdom / happy-dom limits
 
