@@ -158,16 +158,19 @@ export class KeycloakAuthService implements AuthService {
   }
 
   /**
-   * Refreshes the token after keycloak reported it expired. A semaphore is used to prevent
-   * executing multiple updateToken calls in parallel.
+   * Refreshes the token after keycloak reported it expired. The refresh runs inside the same
+   * semaphore that guards updateTokenIfNeeded(), so a proactive refresh and an on-demand one never
+   * run in parallel.
    */
   private async proactiveTokenRefresh(keycloak: Keycloak): Promise<void> {
-    this.logger.info('[KC event] 2.6           onTokenExpired - proactively calling updateToken()')
-    try {
-      await keycloak.updateToken()
-    } catch (err) {
-      this.logger.warn('[KC event] 2.6           onTokenExpired - updateToken() failed', { err })
-    }
+    await this.updateTokenSemaphore.use(async () => {
+      this.logger.info('[KC event] 2.6           onTokenExpired - proactively calling updateToken()')
+      try {
+        await keycloak.updateToken()
+      } catch (err) {
+        this.logger.warn('[KC event] 2.6           onTokenExpired - updateToken() failed', { err })
+      }
+    })
   }
 
   private updateLocalStorage() {

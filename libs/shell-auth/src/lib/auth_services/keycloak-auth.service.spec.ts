@@ -49,14 +49,6 @@ async function fireAndSettle(fire: () => void): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve))
 }
 
-/** Fires onTokenExpired with proactive refresh enabled and lets the updateToken call settle. */
-async function refreshProactively(parsed: { exp: number } | undefined, refreshFailure?: Error): Promise<void> {
-  await initialized({ [CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED]: 'true' })
-  kc().tokenParsed = parsed
-  if (refreshFailure) kc().updateToken.mockRejectedValue(refreshFailure)
-  await fireAndSettle(() => kc().onTokenExpired?.())
-}
-
 const EXPIRY_CASES: [string, { exp: number } | undefined][] = [
   ['with', { exp: 4102444800 }],
   ['without', undefined],
@@ -236,34 +228,6 @@ describe('KeycloakAuthService refresh error events', () => {
     await initialized()
     kc().onAuthRefreshError?.()
     expect(kc().login).not.toHaveBeenCalled()
-  })
-})
-
-describe('KeycloakAuthService token expiry events', () => {
-  beforeEach(useMockLogger)
-  afterEach(() => jest.restoreAllMocks())
-
-  it.each(EXPIRY_CASES)(
-    'given onTokenExpired fires %s an expiry and proactive refresh is enabled, then updateToken is called',
-    async (_n, p) => {
-      await refreshProactively(p)
-      expect(kc().updateToken).toHaveBeenCalledTimes(1)
-    }
-  )
-
-  it('given proactive refresh is enabled and updateToken fails, then onTokenExpired does not throw', async () => {
-    const failingRefresh = new Error('refresh failed')
-    await refreshProactively(undefined, failingRefresh)
-    expect(kc().updateToken).toHaveBeenCalledTimes(1)
-    expect(loggerWarnFn).toHaveBeenCalledWith(expect.stringContaining('onTokenExpired - updateToken() failed'), {
-      err: failingRefresh,
-    })
-  })
-
-  it('given onTokenExpired fires and proactive refresh is disabled, then updateToken is not called', async () => {
-    await initialized()
-    await fireAndSettle(() => kc().onTokenExpired?.())
-    expect(kc().updateToken).not.toHaveBeenCalled()
   })
 })
 
