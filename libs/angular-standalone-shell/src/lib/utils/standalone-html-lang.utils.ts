@@ -5,9 +5,11 @@ import { TranslateService } from '@ngx-translate/core'
 import { UserService } from '@onecx/angular-integration-interface'
 
 /**
- * Language used when a translation is missing in the user language (WCAG 3.1.1).
- * Used as ngx-translate fallback language unless the app already configured one.
- * `en` is the proposed default, pending product-owner confirmation.
+ * Default ngx-translate fallback language, used unless the app already configured one.
+ * It only affects ngx-translate's default missing-translation handler: OneCX's
+ * `MultiLanguageMissingTranslationHandler` resolves missing keys from `profile.settings.locales`
+ * (or the browser locales) and ignores the fallback language. Setting it also fires
+ * `TranslateService.onFallbackLangChange`, which `TranslationConnectionService` observes.
  */
 export const STANDALONE_FALLBACK_LANGUAGE = 'en'
 
