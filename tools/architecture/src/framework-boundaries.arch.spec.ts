@@ -6,7 +6,7 @@ import { tsConfig } from './workspace'
 const importsPackage = (pattern: RegExp) => (file: { path: string }) =>
   dependenciesOf(file.path).packages.some((name) => pattern.test(name))
 const importsAngular = importsPackage(/^@(angular|ngrx)\//)
-const importsReact = importsPackage(/^react(-dom)?$/)
+const importsReact = importsPackage(/^react(-|$|\/)/)
 
 describe('Framework boundaries', () => {
   // accelerator and integration-interface are shared by the Angular and the React libraries.
@@ -23,7 +23,10 @@ describe('Framework boundaries', () => {
     const rule = projectFiles(tsConfig)
       .inPath(/^libs\/(accelerator|integration-interface)\//)
       .should()
-      .adhereTo((file) => !importsReact(file), 'must not import react or react-dom')
+      .adhereTo(
+        (file) => !importsReact(file),
+        'must not import any react package (react, react-dom, react-router, ...)'
+      )
 
     await expect(rule).toPassAsync()
   })
@@ -41,7 +44,10 @@ describe('Framework boundaries', () => {
     const rule = projectFiles(tsConfig)
       .inPath(/^libs\/(angular|ngrx)-/)
       .should()
-      .adhereTo((file) => !importsReact(file), 'must not import react or react-dom')
+      .adhereTo(
+        (file) => !importsReact(file),
+        'must not import any react package (react, react-dom, react-router, ...)'
+      )
 
     await expect(rule).toPassAsync()
   })

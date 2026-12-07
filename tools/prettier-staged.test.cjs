@@ -126,6 +126,33 @@ test('skips files taken unchanged from the merged branch during a merge', (t) =>
   assert.deepEqual(requests, [{ content: 'const resolved = 2', filepath: 'resolved.ts' }])
 })
 
+test('checks all staged files when no merge is in progress', (t) => {
+  const fixture = createFixture(t)
+  writeFileSync(path.join(fixture.repo, 'plain.ts'), 'const plain = 1')
+  writeFileSync(path.join(fixture.repo, 'incoming.ts'), 'const incoming=1')
+  execFileSync('git', ['add', 'plain.ts', 'incoming.ts'], { cwd: fixture.repo })
+
+  const result = runHelper(fixture)
+  const requests = JSON.parse(readFileSync(fixture.argsFile, 'utf8'))
+
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(requests.map((request) => request.filepath).sort(), ['incoming.ts', 'plain.ts'])
+  assert.deepEqual(
+    requests.find((request) => request.filepath === 'plain.ts'),
+    {
+      content: 'const plain = 1',
+      filepath: 'plain.ts',
+    }
+  )
+  assert.deepEqual(
+    requests.find((request) => request.filepath === 'incoming.ts'),
+    {
+      content: 'const incoming=1',
+      filepath: 'incoming.ts',
+    }
+  )
+})
+
 test('runs the prettier script, which is the staged check, from the pre-commit hook', (t) => {
   const fixture = createFixture(t)
   const bin = path.join(fixture.root, 'bin')

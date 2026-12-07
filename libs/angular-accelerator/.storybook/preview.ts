@@ -4,10 +4,12 @@ import { patchOptimusAutoFocus } from '../src/lib/utils/optimus-autofocus-patch.
 // Stories import Optimus modules directly (e.g. `optimus/table`), that applies the Optimus  AutoFocus patch does not run in the Storybook bundle.
 patchOptimusAutoFocus()
 
-// Resolves once the DOM had no mutations for `quietMs` (or after `timeoutMs`).
+// Resolves once the DOM had no mutations for `quietMs`, or fails after `timeoutMs` while it is still changing.
 // Translations are loaded asynchronously, so labels and aria attributes are filled in after the first render.
+// The timeout is a hard failure: axe would otherwise run on an unsettled DOM, so a slow story could pass or fail
+// non-deterministically. A story that cannot settle within the timeout must be fixed or opt out deliberately.
 function waitForDomToSettle(quietMs = 150, timeoutMs = 3000): Promise<void> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let quietTimer: ReturnType<typeof setTimeout>
     const done = () => {
       observer.disconnect()
@@ -19,7 +21,11 @@ function waitForDomToSettle(quietMs = 150, timeoutMs = 3000): Promise<void> {
       clearTimeout(quietTimer)
       quietTimer = setTimeout(done, quietMs)
     })
-    const timeoutTimer = setTimeout(done, timeoutMs)
+    const timeoutTimer = setTimeout(() => {
+      observer.disconnect()
+      clearTimeout(quietTimer)
+      reject(new Error(`DOM did not settle within ${timeoutMs}ms (still mutating after ${quietMs}ms of quiet time).`))
+    }, timeoutMs)
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })
     quietTimer = setTimeout(done, quietMs)
   })

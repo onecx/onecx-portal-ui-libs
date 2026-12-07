@@ -78,12 +78,18 @@ To enable translation support for your component's stories, add the `StorybookTr
 == Accessibility Tests
 Every story of the angular-accelerator Storybook is rendered in Chromium and checked with axe-core by `npm run test:a11y` (Storybook Vitest addon with the a11y addon). A violation fails the run, so each story should render the component in a realistic state (with data, labels and translations).
 
+NOTE: The a11y tests run a headless Chromium via the Vitest browser mode, so Playwright's Chromium browser has to be available first. Install it once per machine/checkout: `npx playwright install chromium`.
+
 If a story shows a known violation that cannot be fixed right away, disable only the affected rule or element for that story and explain why in a comment, e.g.
 
 [source,typescript]
 ----
-  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
-  parameters: { a11y: { context: { exclude: ['.p-tooltip'] } } },
+  parameters: {
+    a11y: {
+      config: { rules: [{ id: 'color-contrast', enabled: false }] }, // disable the affected rule
+      context: { exclude: ['.p-tooltip'] }, // exclude the affected element
+    },
+  },
 ----
 
 Avoid `a11y: { test: 'todo' }` or `'off'`, they disable all checks of the story.

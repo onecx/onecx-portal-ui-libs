@@ -1,14 +1,28 @@
+import { Component } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { OpenngIcons } from '@openng/optimus-ui/api'
 import { DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog'
 import { DialogFooterHarness, provideTranslateTestingService, TestbedHarnessEnvironment } from '../../../../../testing'
 import { AngularAcceleratorModule } from '../../../angular-accelerator.module'
+import { ButtonDialogConfig } from '../../../model/button-dialog'
 import {
   defaultDialogData,
   defaultPrimaryButtonDetails,
   defaultSecondaryButtonDetails,
   DialogFooterComponent,
 } from './dialog-footer.component'
+
+@Component({
+  standalone: false,
+  template: ` <ocx-dialog-footer [config]="footerConfig"></ocx-dialog-footer> `,
+})
+class TestHostWithConfigComponent {
+  footerConfig: ButtonDialogConfig = {
+    primaryButtonDetails: {
+      key: 'CUSTOM_PRI',
+    },
+  }
+}
 
 describe('DialogFooterComponent', () => {
   let component: DialogFooterComponent
@@ -28,7 +42,7 @@ describe('DialogFooterComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [DialogFooterComponent],
+      declarations: [DialogFooterComponent, TestHostWithConfigComponent],
       imports: [AngularAcceleratorModule],
       providers: [
         DynamicDialogConfig,
@@ -82,6 +96,46 @@ describe('DialogFooterComponent', () => {
     // expect no icon
     expect(await dialogFooterHarness.getPrimaryButtonIcon()).toBe(null)
     expect(await dialogFooterHarness.getSecondaryButtonIcon()).toBe(null)
+  })
+
+  it('should not share the config between independently created instances', async () => {
+    // a second, independently created fixture which is configured through the inline `config` input
+    const secondFixture = TestBed.createComponent(TestHostWithConfigComponent)
+    secondFixture.detectChanges()
+    await secondFixture.whenStable()
+    const secondComponent = secondFixture.debugElement.children[0].componentInstance as DialogFooterComponent
+    const secondDialogFooterHarness = await TestbedHarnessEnvironment.harnessForFixture(
+      secondFixture,
+      DialogFooterHarness
+    )
+
+    // the configured instance applies its own primary button details
+    expect(secondComponent.dialogData().config.primaryButtonDetails).toEqual({ key: 'CUSTOM_PRI' })
+    expect(await secondDialogFooterHarness.getPrimaryButtonLabel()).toBe(translations['CUSTOM_PRI'])
+
+    // the other instance keeps its own default config
+    expect(component.dialogData().config).not.toBe(secondComponent.dialogData().config)
+    expect(component.dialogData().config.primaryButtonDetails).toEqual(defaultPrimaryButtonDetails)
+    expect(await dialogFooterHarness.getPrimaryButtonLabel()).toBe('Confirm')
+
+    // the module level defaults are not modified by the instance above
+    expect(defaultDialogData.config.primaryButtonDetails).toEqual(defaultPrimaryButtonDetails)
+    expect(defaultDialogData.config.primaryButtonDetails).toBe(defaultPrimaryButtonDetails)
+
+    // ... which is observable on a third, unconfigured fixture: it still shows the default primary button
+    const thirdFixture: ComponentFixture<DialogFooterComponent> = TestBed.createComponent(DialogFooterComponent)
+    const thirdComponent = thirdFixture.componentInstance
+    thirdFixture.detectChanges()
+    await thirdFixture.whenStable()
+    const thirdDialogFooterHarness = await TestbedHarnessEnvironment.harnessForFixture(
+      thirdFixture,
+      DialogFooterHarness
+    )
+
+    expect(thirdComponent.dialogData().config).not.toBe(defaultDialogData.config)
+    expect(thirdComponent.dialogData().config.primaryButtonDetails).toEqual(defaultPrimaryButtonDetails)
+    expect(await thirdDialogFooterHarness.getPrimaryButtonLabel()).toBe('Confirm')
+    expect(await thirdDialogFooterHarness.getSecondaryButtonLabel()).toBe('Cancel')
   })
 
   it('should create customized button-dialog with passing config', async () => {
@@ -385,16 +439,9 @@ describe('DialogFooterComponent', () => {
     it('should render all Optimus severity values correctly on primary button', async () => {
       // Test a representative set of severities to verify the feature works
       // Optimus may not remove old severity classes when changing, so we test individually
-      const testSeverities: Array<'primary' | 'secondary' | 'success' | 'info' | 'warn' | 'help' | 'danger' | 'contrast'> = [
-        'primary',
-        'secondary',
-        'success',
-        'info',
-        'warn',
-        'help',
-        'danger',
-        'contrast',
-      ]
+      const testSeverities: Array<
+        'primary' | 'secondary' | 'success' | 'info' | 'warn' | 'help' | 'danger' | 'contrast'
+      > = ['primary', 'secondary', 'success', 'info', 'warn', 'help', 'danger', 'contrast']
 
       for (const severity of testSeverities) {
         // Create a fresh component instance for each severity to avoid Optimus class accumulation
@@ -422,16 +469,9 @@ describe('DialogFooterComponent', () => {
     })
 
     it('should render all Optimus severity values correctly on secondary button', async () => {
-      const testSeverities: Array<'primary' | 'secondary' | 'success' | 'info' | 'warn' | 'help' | 'danger' | 'contrast'> = [
-        'primary',
-        'secondary',
-        'success',
-        'info',
-        'warn',
-        'help',
-        'danger',
-        'contrast',
-      ]
+      const testSeverities: Array<
+        'primary' | 'secondary' | 'success' | 'info' | 'warn' | 'help' | 'danger' | 'contrast'
+      > = ['primary', 'secondary', 'success', 'info', 'warn', 'help', 'danger', 'contrast']
 
       for (const severity of testSeverities) {
         fixture.destroy()
@@ -461,16 +501,9 @@ describe('DialogFooterComponent', () => {
     })
 
     it('should render all Optimus severity values correctly on custom button', async () => {
-      const testSeverities: Array<'primary' | 'secondary' | 'success' | 'info' | 'warn' | 'help' | 'danger' | 'contrast'> = [
-        'primary',
-        'secondary',
-        'success',
-        'info',
-        'warn',
-        'help',
-        'danger',
-        'contrast',
-      ]
+      const testSeverities: Array<
+        'primary' | 'secondary' | 'success' | 'info' | 'warn' | 'help' | 'danger' | 'contrast'
+      > = ['primary', 'secondary', 'success', 'info', 'warn', 'help', 'danger', 'contrast']
 
       for (const severity of testSeverities) {
         fixture.destroy()

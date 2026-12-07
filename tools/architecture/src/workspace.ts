@@ -25,7 +25,7 @@ export const testCode: RegExp[] = [
   /\.harness\.ts$/,
   /\/test-setup\.ts$/,
   /\/jest\.config\.c?ts$/,
-  /storybook/,
+  /\/\.storybook\//,
   /\/mocks\//,
   /\/testing\//,
   /^libs\/angular-testing\//,

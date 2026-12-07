@@ -45,7 +45,8 @@
       0) {
       <div class="toolbar flex flex-wrap gap-1 sm:gap-2">
         @for (action of inlineActions; track action) { @let ariaSource = getInlineActionAriaLabel(action); @let
-        wrapperName = getInlineActionWrapperAriaLabel(action);
+        wrapperName = getInlineActionWrapperAriaLabel(action); @let deadButtonHidden =
+        isInlineActionButtonHidden(action);
         <span
           [ocxTooltip]="action.disabled ? (action.disabledTooltipKey ? (action.disabledTooltipKey | translate) : action.disabledTooltip) : (action.titleKey ? (action.titleKey | translate) : action.title)"
           tooltipPosition="top"
@@ -54,6 +55,7 @@
           [attr.role]="hasDisabledReason(action) ? 'button' : null"
           [attr.aria-disabled]="hasDisabledReason(action) ? 'true' : null"
           [attr.aria-label]="wrapperName ? (wrapperName.key ? (wrapperName.key | translate: wrapperName.parameters) : wrapperName.text) : null"
+          [attr.inert]="deadButtonHidden ? true : null"
         >
           @if (typeof action.routerLink === 'string' && !action.disabled) {
           <a

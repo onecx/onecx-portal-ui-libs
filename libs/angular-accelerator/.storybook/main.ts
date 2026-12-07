@@ -20,11 +20,16 @@ const config: StorybookConfig = {
     },
   },
   // lightningcss rejects `@media (max-width: var(--mobile-break-point))` in angular-utils portal-page.component.scss
-  // (var() is not valid in media queries, browsers drop the rule). Recover by dropping the rule as browsers do.
+  // (var() is not valid in media queries, browsers drop the rule). The dev/storybook server tolerates it by dropping
+  // the rule as browsers do, but a production build should surface CSS errors instead of hiding them, so the recovery
+  // is limited to `serve` (Vite's command for the dev server) and never applied to `build` (build-storybook).
   // Remove once the stylesheet is fixed.
   viteFinal: (config) => ({
     ...config,
-    css: { ...config.css, lightningcss: { ...config.css?.lightningcss, errorRecovery: true } },
+    css:
+      config.command === 'build'
+        ? config.css
+        : { ...config.css, lightningcss: { ...config.css?.lightningcss, errorRecovery: true } },
     // The library has its own package.json, so Vite only serves files below it. Allow the workspace root for the
     // assets of the root node_modules (e.g. the @openng/icons fonts).
     server: {

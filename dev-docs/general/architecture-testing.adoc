@@ -1,0 +1,123 @@
+= Architecture Testing
+:toc: macro
+:toc-title: Contents
+:toclevels: 2
+:idprefix:
+:idseparator: -
+:tools: ../../tools/architecture
+
+This page explains the architecture tests of this repository: which rules they enforce, how to run them and how to update their baselines when a change is intentional.
+
+toc::[]
+
+== Question answered
+
+How does this repository keep the dependency structure of its libraries intact (framework boundaries, public API, cycles, test code), and how do you work with the rules and their baselines?
+
+== Why it exists
+
+The libraries in `libs/` are published as a set of npm packages that must stay separable: the core libraries are framework independent, Angular and React code must never leak into each other, and consumers must only touch the documented public entry points. These constraints are easy to break by accident in a large monorepo, so they are encoded as executable rules instead of review checklists.
+
+== How it works
+
+The rules are https://github.com/jbilbao/archunit[ArchUnitTS] tests in an Nx project called `architecture` (`tools/architecture/`). Jest runs every file matching `src/**/*.arch.spec.ts` (see `tools/architecture/jest.config.ts`, which sets a 120 s timeout because building the import graph of the whole workspace takes a few seconds). The rules resolve imports with the path aliases of `tsconfig.base.json`, so `@onecx/<lib>` imports point at the real entry-point files.
+
+A small shared library supports the specs:
+
+* `+workspace.ts+` lists the library projects (folders in `libs/` with a `project.json`), the public entry points (the `@onecx/...` aliases in `tsconfig.base.json`) and which files count as test code.
+* `+dependency-graph.ts+` builds a cached graph of all file dependencies, including re-exports (`export ... from`) and dynamic `import()`, which ArchUnitTS does not follow on its own.
+
+=== The rules
+
+==== Framework boundaries (`framework-boundaries.arch.spec.ts`)
+
+* Files in `libs/accelerator/` and `libs/integration-interface/` must not import `@angular/*`, `@ngrx/*` or any React package. These two libraries are the framework-independent core.
+* Files in `libs/react-*/` must not import `@angular/*` or `@ngrx/*`.
+* Files in `libs/angular-*/` and `libs/ngrx-*/` must not import any React package.
+
+A violation looks like a failing rule in the test report: a file in a forbidden folder with an import that matches a forbidden package pattern, reported as e.g. _"must not import @angular/* or @ngrx/*"_.
+
+==== Public API (`public-api.arch.spec.ts`)
+
+* Each library may only import other libraries through their public entry points (`@onecx/<lib>` or a secondary entry point such as `@onecx/angular-utils/style`), never via deep paths like `@onecx/angular-utils/src/...` or relative paths across libraries. Deep imports bypass the package `exports` and break once the library is consumed as a published package.
+* Code behind an entry point must not import that entry point's own barrel (`@onecx/<lib>` or `../index`), because that creates import cycles through `index.ts`. A few known files in `angular-utils/style` are grandfathered in `knownOwnEntryPointImports` and should be removed from the list once their cycles are fixed.
+
+==== Library dependencies (`library-dependencies.arch.spec.ts`)
+
+* The allowed dependencies between Nx projects are declared in the hand-maintained PlantUML file `tools/architecture/src/library-dependencies.puml`. The rule compares Nx's project graph (external dependencies ignored) against that diagram; a dependency that is not listed there fails the test.
+* In addition, on file level: React libraries must never import files of Angular or NgRx libraries and vice versa. This is already covered by the diagram but kept explicit.
+
+The spec ensures the Nx project graph is fresh before comparing (it fails with an explicit error if the cached graph is missing, e.g. when Jest is started directly instead of via `nx run`).
+
+==== Import cycles (`cycles.arch.spec.ts`)
+
+For every library, the set of strongly connected components (groups of files that import each other) in its intra-library dependency graph must exactly match the `knownCycles` baseline. Libraries and groups not in the baseline must have no cycles. A new cycle, or a file joining a known group, fails the test with a diff between the expected and actual groups.
+
+==== Test code (`test-code.arch.spec.ts`)
+
+Production code must not import test code. Test code is defined by patterns in `workspace.ts`: `*.spec.ts`, `*.test.ts`, `*.stories.ts`, `*.harness.ts`, `test-setup.ts`, jest configs, `.storybook/` folders, `mocks/` folders, `testing/` folders and the whole `libs/angular-testing/` project. Specs, stories, harnesses and mocks must not end up in the runtime bundles of the published libraries (the `mocks/` and `testing/` entry points are published separately for consumers' tests, which is what the baseline below exempts).
+
+The `allowedTestCodeDependencies` baseline lists intentional exceptions per file. It currently contains one entry: `libs/accelerator/src/index.ts` re-exports `FakeTopic` and the `BroadcastChannel` mock, which are part of the public API of `@onecx/accelerator` and removing them would be a breaking change.
+
+==== Sanity checks of the test infrastructure (`dependency-graph.arch.spec.ts`, `workspace.arch.spec.ts`)
+
+These do not enforce architecture but protect the rules themselves:
+
+* The dependency graph must contain every library file that ArchUnitTS checks — a file missing from the graph would silently pass every rule. The graph must also count re-exports and resolve `@onecx/...` aliases.
+* The test-code classification must be correct for representative files: files in `.storybook/` and `*.stories.ts` are test code, while published files whose names merely start with `storybook-` (e.g. `storybook-translate.module.ts`) are not.
+
+== Running the tests
+
+Run the whole suite with:
+
+[source,bash]
+----
+npm run test:arch
+----
+
+which is an alias for the Nx target:
+
+[source,bash]
+----
+npx nx run architecture:test-arch
+----
+
+Use the `nx run` form when you want the Nx project graph cached correctly for the library-dependencies rule. The target is not cached by Nx (`"cache": false`), so it runs the rules fresh every time.
+
+== Updating the baselines
+
+All three baselines live in the spec files under `tools/architecture/src/` and are meant to shrink, not grow.
+
+=== `library-dependencies.puml`
+
+The file `tools/architecture/src/library-dependencies.puml` is hand-maintained — there is no generation command in this repository. Open the file and add the missing edge as a PlantUML arrow, e.g. `[angular-utils] --> [accelerator]`. The comments at the top state the rule: a library must only depend on libraries of the same or a lower layer, so add edges deliberately and in the layer order of the file.
+
+=== `knownCycles` in `cycles.arch.spec.ts`
+
+The baseline may only shrink. When you break up a cycle, remove the group (or the file from the group) from `knownCycles` — the test fails with a diff until you tighten the baseline, which forces the list to stay accurate. Never add a new cycle to the baseline; restructure the code instead.
+
+=== `allowedTestCodeDependencies` in `test-code.arch.spec.ts`
+
+The map only exists for intentional, API-visible exceptions (a public entry point that must re-export a mock or testing utility). A new entry is a design decision, not a way to make a failing test pass: adding a new import of test code from production code should be avoided, not baselined.
+
+== Edge cases & pitfalls
+
+* Running Jest directly (`npx jest -c tools/architecture/jest.config.ts`) may fail the library-dependencies rule because the Nx project graph cache is missing; the spec raises an explicit error explaining this. Use `npx nx run architecture:test-arch` or `npm run test:arch`.
+* The rules see the whole workspace graph, so a single bad import in any library fails the corresponding rule even when the rest of your change is fine. The failure message names the file and the rule text.
+* `isTestCode` classifies by path patterns: a production file placed under a `mocks/` or `testing/` folder counts as test code and cannot be imported by production code.
+
+== Sources
+
+Code::
+* link:{tools}/src/framework-boundaries.arch.spec.ts[`framework-boundaries.arch.spec.ts`]
+* link:{tools}/src/public-api.arch.spec.ts[`public-api.arch.spec.ts`]
+* link:{tools}/src/library-dependencies.arch.spec.ts[`library-dependencies.arch.spec.ts`]
+* link:{tools}/src/library-dependencies.puml[`library-dependencies.puml`]
+* link:{tools}/src/cycles.arch.spec.ts[`cycles.arch.spec.ts`]
+* link:{tools}/src/test-code.arch.spec.ts[`test-code.arch.spec.ts`]
+* link:{tools}/src/dependency-graph.arch.spec.ts[`dependency-graph.arch.spec.ts`]
+* link:{tools}/src/workspace.arch.spec.ts[`workspace.arch.spec.ts`]
+* link:{tools}/src/workspace.ts[`workspace.ts`]
+* link:{tools}/src/dependency-graph.ts[`dependency-graph.ts`]
+* link:{tools}/jest.config.ts[`jest.config.ts`]
+* link:{tools}/project.json[`project.json`]

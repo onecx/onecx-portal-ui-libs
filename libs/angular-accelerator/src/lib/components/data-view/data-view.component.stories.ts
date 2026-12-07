@@ -110,8 +110,7 @@ const defaultComponentArgs = {
   data: [
     {
       id: 1,
-      imagePath:
-        'https://images.unsplash.com/photo-1682686581427-7c80ab60e3f3?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDF8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      imagePath: '/assets/images/placeholder.png',
       product: 'Apples',
       amount: 2,
       available: 'No',
@@ -119,8 +118,7 @@ const defaultComponentArgs = {
     },
     {
       id: 2,
-      imagePath:
-        'https://images.unsplash.com/photo-1710092662335-065cdbfb9781?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      imagePath: '/assets/images/placeholder.png',
       product: 'Bananas',
       amount: 10,
       available: 'Yes',
@@ -128,8 +126,7 @@ const defaultComponentArgs = {
     },
     {
       id: 3,
-      imagePath:
-        'https://images.unsplash.com/photo-1682686581427-7c80ab60e3f3?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDF8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      imagePath: '/assets/images/placeholder.png',
       product: 'Strawberries',
       amount: 5,
       available: 'No',

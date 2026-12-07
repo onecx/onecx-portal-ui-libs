@@ -28,8 +28,9 @@ const GlobalErrorComponentSBConfig: Meta<GlobalErrorComponent> = {
     }),
   ],
   // Known contrast violations: the details text (1.62:1) and the text button sit directly on the primary background,
-  // .pages-panel.card gets no background in Storybook. Check against the portal styles and fix, all other rules apply.
-  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
+  // .pages-panel.card gets no background in Storybook. Excluded deliberately as a design choice, scoped to those two
+  // elements only - all other elements and all other rules are checked as usual.
+  parameters: { a11y: { context: { exclude: ['.pages-panel .pages-detail', '.pages-panel button.p-button-text'] } } },
 }
 
 const Template: StoryFn<GlobalErrorComponent> = (args) => ({

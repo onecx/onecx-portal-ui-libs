@@ -3,13 +3,21 @@ import { dependenciesOf } from './dependency-graph'
 import { isTestCode, testCode, tsConfig } from './workspace'
 
 /**
- * Test code that production code uses on purpose. FakeTopic and the BroadcastChannel mock are part of the public API of
- * @onecx/accelerator (consumers use them in their tests), removing the re-exports would be a breaking change.
+ * Test code that published code uses on purpose. FakeTopic and the BroadcastChannel mock are part of the public API of
+ * @onecx/accelerator (consumers use them in their tests), removing the re-exports would be a breaking change. The two
+ * storybook helper modules exist to wire translations, theme and mocks into the component stories; they live in the
+ * published source tree because the stories import them, but they must never be part of a runtime bundle.
  */
 const allowedTestCodeDependencies: Record<string, string[]> = {
   'libs/accelerator/src/index.ts': [
     'libs/accelerator/src/lib/topic/mocks/fake-topic.ts',
     'libs/accelerator/src/lib/topic/mocks/broadcast-channel.mock.ts',
+  ],
+  'libs/angular-accelerator/src/lib/storybook-translate.module.ts': [
+    'libs/angular-integration-interface/mocks/index.ts',
+  ],
+  'libs/angular-accelerator/src/lib/components/interactive-data-view/storybook-config.ts': [
+    'libs/angular-integration-interface/mocks/index.ts',
   ],
 }
 

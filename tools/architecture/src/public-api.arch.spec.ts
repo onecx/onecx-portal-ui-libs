@@ -52,4 +52,17 @@ describe('Public API', () => {
 
     await expect(rule).toPassAsync()
   })
+
+  // Every @onecx/... library is a path alias of this workspace, a specifier starting with '@onecx/' that stays
+  // unresolved is a deep import ('@onecx/<lib>/src/...', without a tsconfig path) or a package that is not a workspace
+  // library at all. Both bypass the public entry points and must not happen silently.
+  it('should not depend on any @onecx/ package that is not a workspace library', () => {
+    const offenders = [...dependencyGraph().entries()].flatMap(([file, { packages }]) =>
+      packages
+        .filter((packageName) => packageName.startsWith('@onecx/'))
+        .map((packageName) => `${file} -> ${packageName}`)
+    )
+
+    expect(offenders).toEqual([])
+  })
 })
