@@ -318,7 +318,6 @@ export class OcxTooltipDirective extends Tooltip implements AfterViewInit, OnCha
     this.removeDescription()
     this.focusCleanups.forEach((cleanup) => cleanup())
     this.focusCleanups = []
-    if (this.cursorApplied) this.restoreHostCursor()
     super.ngOnDestroy()
   }
 }
