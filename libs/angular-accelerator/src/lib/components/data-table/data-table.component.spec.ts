@@ -1529,7 +1529,10 @@ describe('DataTableComponent', () => {
             EXPAND_ROW_ARIA_LABEL: 'Toggle row details: {{row}}',
             MORE_ACTIONS: 'More actions',
             ACTIONS: { VIEW: 'View', EDIT: 'Edit', DELETE: 'Delete', DEFAULT: 'Action' },
+            EXPANDED_ROW: 'Toggle row details. Current state: Expanded',
+            COLLAPSED_ROW: 'Toggle row details. Current state: Collapsed',
           },
+          INLINE: { OPEN: 'Open' },
         },
         true
       )
@@ -1541,7 +1544,10 @@ describe('DataTableComponent', () => {
             EXPAND_ROW_ARIA_LABEL: 'Zeilendetails umschalten: {{row}}',
             MORE_ACTIONS: 'Weitere Aktionen',
             ACTIONS: { VIEW: 'Anzeigen', EDIT: 'Bearbeiten', DELETE: 'Löschen', DEFAULT: 'Aktion' },
+            EXPANDED_ROW: 'Zeilendetails umschalten. Aktueller Status: Ausgeklappt',
+            COLLAPSED_ROW: 'Zeilendetails umschalten. Aktueller Status: Eingeklappt',
           },
+          INLINE: { OPEN: 'Öffnen' },
         },
         true
       )
@@ -1639,7 +1645,7 @@ describe('DataTableComponent', () => {
       expect(labels).toEqual(['More actions: First row', 'More actions: Second row'])
     })
 
-    it('should name the expand toggle with the row label', () => {
+    it('should name the expand toggle with the row label and the current state', () => {
       fixture.componentRef.setInput('expandable', true)
       component.parentTemplates.set([{ getType: () => 'expansion' } as any])
       fixture.detectChanges()
@@ -1655,6 +1661,207 @@ describe('DataTableComponent', () => {
         'Zeilendetails umschalten: First row',
         'Zeilendetails umschalten: Second row',
       ])
+    })
+
+    it('should name the expand toggle with the current state when there is no row label', () => {
+      fixture.componentRef.setInput('expandable', true)
+      component.parentTemplates.set([{ getType: () => 'expansion' } as any])
+      component.columns = [{ id: 'empty', columnType: ColumnType.STRING, nameKey: 'E' }] as any
+      component.rows.set([{ empty: '' } as any])
+      fixture.detectChanges()
+
+      const toggle = buttons('td[name="expansion-column"] button')[0]
+      expect(toggle.getAttribute('aria-expanded')).toBe('false')
+      expect(toggle.getAttribute('aria-label')).toBe('Toggle row details. Current state: Collapsed')
+
+      toggle.click()
+      fixture.detectChanges()
+      expect(toggle.getAttribute('aria-expanded')).toBe('true')
+      expect(toggle.getAttribute('aria-label')).toBe('Toggle row details. Current state: Expanded')
+
+      translateService.use('de')
+      fixture.detectChanges()
+      expect(toggle.getAttribute('aria-label')).toBe('Zeilendetails umschalten. Aktueller Status: Ausgeklappt')
+    })
+
+    it('should name the expand toggle with the state only when no row label exists', () => {
+      component.columns = [{ id: 'name', columnType: ColumnType.STRING, nameKey: 'N' }] as any
+      fixture.componentRef.setInput('rowLabelField', undefined)
+      fixture.componentRef.setInput('expandable', true)
+      component.parentTemplates.set([{ getType: () => 'expansion' } as any])
+      component.rows.set([{} as any])
+      fixture.detectChanges()
+
+      const labels = buttons('td[name="expansion-column"] button').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toEqual(['Toggle row details. Current state: Collapsed'])
+
+      translateService.use('de')
+      fixture.detectChanges()
+      expect(buttons('td[name="expansion-column"] button').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Zeilendetails umschalten. Aktueller Status: Eingeklappt',
+      ])
+    })
+
+    it('should skip an explicit rowLabelField on a translation key or date column', () => {
+      component.columns = [
+        { id: 'status', columnType: ColumnType.TRANSLATION_KEY, nameKey: 'S' },
+        { id: 'startDate', columnType: ColumnType.DATE, nameKey: 'D' },
+        { id: 'modificationDate', columnType: ColumnType.RELATIVE_DATE, nameKey: 'M' },
+        { id: 'name', columnType: ColumnType.STRING, nameKey: 'N' },
+      ] as any
+
+      fixture.componentRef.setInput('rowLabelField', 'status')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'r1', status: 'STATUS.ACTIVE', name: 'Nice name' })).toBe('Nice name')
+      expect(component.rowLabel({ id: 'r1', status: 'STATUS.ACTIVE' })).toBe('r1')
+
+      fixture.componentRef.setInput('rowLabelField', 'startDate')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'r1', startDate: '2023-09-12T09:34:11Z', name: 'Nice name' })).toBe('Nice name')
+      expect(component.rowLabel({ id: 'r1', startDate: '2023-09-12T09:34:11Z' })).toBe('r1')
+
+      fixture.componentRef.setInput('rowLabelField', 'modificationDate')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'r1', modificationDate: '2023-09-12T09:34:11Z', name: 'Nice name' })).toBe(
+        'Nice name'
+      )
+    })
+
+    it('should keep an explicit rowLabelField on a string, number or undeclared column', () => {
+      component.columns = [
+        { id: 'status', columnType: ColumnType.TRANSLATION_KEY, nameKey: 'S' },
+        { id: 'name', columnType: ColumnType.STRING, nameKey: 'N' },
+        { id: 'testNumber', columnType: ColumnType.NUMBER, nameKey: 'TN' },
+      ] as any
+
+      fixture.componentRef.setInput('rowLabelField', 'testNumber')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'r1', testNumber: 42, name: 'Nice name' })).toBe('42')
+
+      fixture.componentRef.setInput('rowLabelField', 'code')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'r1', code: 'ABC-1', name: 'Nice name' })).toBe('ABC-1')
+    })
+
+    it('should keep the title of the built-in action buttons the bare action text', () => {
+      component.viewTableRow.subscribe(() => undefined)
+      component.editTableRow.subscribe(() => undefined)
+      component.deleteTableRow.subscribe(() => undefined)
+      fixture.componentRef.setInput('viewPermission', 'VIEW')
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      fixture.componentRef.setInput('deletePermission', 'DELETE')
+      fixture.detectChanges()
+
+      const actionButtons = buttons('[name="data-table-action-button"]')
+      expect(actionButtons.map((b) => b.getAttribute('title'))).toEqual([
+        'View',
+        'Edit',
+        'Delete',
+        'View',
+        'Edit',
+        'Delete',
+      ])
+      expect(actionButtons.map((b) => b.getAttribute('aria-label'))).toEqual([
+        'View: First row',
+        'Edit: First row',
+        'Delete: First row',
+        'View: Second row',
+        'Edit: Second row',
+        'Delete: Second row',
+      ])
+
+      translateService.use('de')
+      fixture.detectChanges()
+      expect(buttons('[name="data-table-action-button"]').map((b) => b.getAttribute('title'))).toEqual([
+        'Anzeigen',
+        'Bearbeiten',
+        'Löschen',
+        'Anzeigen',
+        'Bearbeiten',
+        'Löschen',
+      ])
+      expect(buttons('[name="data-table-action-button"]').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Anzeigen: First row',
+        'Bearbeiten: First row',
+        'Löschen: First row',
+        'Anzeigen: Second row',
+        'Bearbeiten: Second row',
+        'Löschen: Second row',
+      ])
+    })
+
+    it('should name the routerLink inline action with the row label and keep its title', () => {
+      userServiceMockPublish(['INLINE#VIEW'])
+      component.additionalActions = [
+        { id: 'inline', labelKey: 'INLINE.OPEN', routerLink: '/inline', permission: 'INLINE#VIEW' },
+      ]
+      fixture.detectChanges()
+
+      const link = buttons('a[data-testid="data-table-action-button"]')[0]
+      expect(link.getAttribute('title')).toBe('Open')
+      expect(link.getAttribute('aria-label')).toBe('Open: First row')
+
+      translateService.use('de')
+      fixture.detectChanges()
+      const germanLink = buttons('a[data-testid="data-table-action-button"]')[0]
+      expect(germanLink.getAttribute('title')).toBe('Öffnen')
+      expect(germanLink.getAttribute('aria-label')).toBe('Öffnen: First row')
+    })
+
+    it('should name the callback inline action with the row label and keep its title', () => {
+      userServiceMockPublish(['INLINE#VIEW'])
+      component.additionalActions = [
+        { id: 'inline', labelKey: 'INLINE.OPEN', callback: () => undefined, permission: 'INLINE#VIEW' },
+      ]
+      fixture.detectChanges()
+
+      const button = buttons('[name="data-table-action-button"]')[0]
+      expect(button.getAttribute('title')).toBe('Open')
+      expect(button.getAttribute('aria-label')).toBe('Open: First row')
+
+      translateService.use('de')
+      fixture.detectChanges()
+      const germanButton = buttons('[name="data-table-action-button"]')[0]
+      expect(germanButton.getAttribute('title')).toBe('Öffnen')
+      expect(germanButton.getAttribute('aria-label')).toBe('Öffnen: First row')
+    })
+
+    it('should name the overflow trigger with the row label and keep its title', () => {
+      userServiceMockPublish(['OVERFLOW#VIEW'])
+      component.additionalActions = [
+        { id: 'o', labelKey: 'L', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ]
+      fixture.detectChanges()
+
+      const triggers = buttons('[name="data-table-overflow-action-button"]')
+      expect(triggers.map((b) => b.getAttribute('title'))).toEqual(['More actions', 'More actions'])
+      expect(triggers.map((b) => b.getAttribute('aria-label'))).toEqual([
+        'More actions: First row',
+        'More actions: Second row',
+      ])
+
+      translateService.use('de')
+      fixture.detectChanges()
+      expect(buttons('[name="data-table-overflow-action-button"]').map((b) => b.getAttribute('title'))).toEqual([
+        'Weitere Aktionen',
+        'Weitere Aktionen',
+      ])
+      expect(buttons('[name="data-table-overflow-action-button"]').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Weitere Aktionen: First row',
+        'Weitere Aktionen: Second row',
+      ])
+    })
+
+    it('should warn about an action without labelKey when the input is set', () => {
+      warnSpy.mockClear()
+      component.additionalActions = [
+        { id: 'inline', permission: 'INLINE#VIEW', callback: () => undefined },
+        { id: 'withLabel', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
+      ]
+
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('has no labelKey'))
+      expect(warnSpy.mock.calls[0][0]).toContain('"inline"')
     })
 
     function userServiceMockPublish(permissions: string[]) {

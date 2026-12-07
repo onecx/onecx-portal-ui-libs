@@ -45,7 +45,12 @@ import { observableOutput } from '../../utils/observable-output.utils'
 import { toObservable, toSignal } from '@angular/core/rxjs-interop'
 import equal from 'fast-deep-equal'
 import { handleAction, handleActionSync } from '../../utils/action-router.utils'
-import { getLabelColumnIds, getRowLabel } from '../../utils/row-action-label.utils'
+import {
+  getLabelColumnIds,
+  getRowLabel,
+  isLabelField,
+  warnOnActionsWithoutLabelKey,
+} from '../../utils/row-action-label.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
 import { InteractiveExpandedRows } from '../../model/view-layout.model'
@@ -184,7 +189,14 @@ export class DataTableComponent extends DataSortBase implements OnInit {
   selectionEnabledField = input<string | undefined>(undefined)
   /**
    * Field of a row whose value is used to name the row in accessible names of row-level buttons (e.g. "Edit: Product A").
-   * If not set, the value of the first displayed column that has a value is used, falling back to the row id.
+   * The field is only used when it holds plain text or a number: columns of type translation key,
+   * date or relative date are skipped. If the field is not set, or is skipped, the value of the first
+   * displayed column that has a value is used, falling back to the row id.
+   *
+   * The resolved label is not necessarily unique: rows that share a value in that column, and rows
+   * whose only fallback is an id such as a UUID, still get identical or hard-to-use names like
+   * "Edit: 3f2b1c04-...". Set `rowLabelField` to a field that distinguishes the rows, for example a
+   * name or a code, when the default is not distinctive enough.
    */
   rowLabelField = input<string | undefined>(undefined)
   allowSelectAll = input<boolean>(true)
@@ -299,6 +311,7 @@ export class DataTableComponent extends DataSortBase implements OnInit {
 
   @Input()
   set additionalActions(value: DataAction[]) {
+    warnOnActionsWithoutLabelKey(value)
     this.stateService.additionalActions.set(value)
   }
 
@@ -1133,13 +1146,56 @@ export class DataTableComponent extends DataSortBase implements OnInit {
     return () => handleActionSync(this.router, action, row)
   }
 
-  private readonly rowLabelFields = computed(() => [
-    this.rowLabelField(),
-    ...getLabelColumnIds(this.stateService.columns()),
-  ])
+  private readonly rowLabelFields = computed(() => {
+    const columns = this.stateService.columns()
+    return [
+      isLabelField(this.rowLabelField(), columns) ? this.rowLabelField() : undefined,
+      ...getLabelColumnIds(columns),
+    ]
+  })
 
+  /**
+   * Accessible name of the row, built from the first candidate field that yields a value.
+   *
+   * @param rowObject the row to name
+   * @returns the row label or an empty string when no candidate could be resolved
+   */
   rowLabel(rowObject: any): string {
     return getRowLabel(rowObject, this.rowLabelFields())
+  }
+
+  /**
+   * Accessible name of a row-level button: the translated action name qualified with the row label
+   * while a row label exists, the plain action name otherwise.
+   *
+   * @param actionKey the translation key of the action, e.g. `OCX_DATA_TABLE.ACTIONS.EDIT`
+   * @param rowObject the row the button acts on
+   * @returns the accessible name of the button
+   */
+  rowActionName(actionKey: string, rowObject: any): string {
+    const action = this.translate(actionKey)
+    const rowLabel = this.rowLabel(rowObject)
+    return rowLabel ? this.translate('OCX_DATA_TABLE.ROW_ACTION_ARIA_LABEL', { action, row: rowLabel }) : action
+  }
+
+  /**
+   * Accessible name of the row expansion toggle: it names the row and states the current expansion
+   * state, so screen reader users learn both what the button acts on and what happens when it is pressed.
+   *
+   * @param rowObject the row whose details are expanded
+   * @returns the accessible name of the expansion toggle
+   */
+  expandToggleName(rowObject: any): string {
+    const stateKey = this.isRowExpanded(rowObject) ? 'OCX_DATA_TABLE.EXPANDED_ROW' : 'OCX_DATA_TABLE.COLLAPSED_ROW'
+    const rowLabel = this.rowLabel(rowObject)
+    return rowLabel
+      ? this.translate('OCX_DATA_TABLE.EXPAND_ROW_ARIA_LABEL', { row: rowLabel })
+      : this.translate(stateKey)
+  }
+
+  private translate(key: string, interpolateParams?: Record<string, unknown>): string {
+    const parsed = this.translateService.getParsedResult(key, interpolateParams)
+    return typeof parsed === 'string' ? parsed : key
   }
 
   getRowSummary(rowObject: any): string {

@@ -19,7 +19,7 @@ import {
   signal,
   untracked,
   viewChildren,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core'
 import { normalizeHeadingLevel } from '../../utils/heading-level.utils'
 import { Router } from '@angular/router'
@@ -44,7 +44,7 @@ import { toObservable } from '@angular/core/rxjs-interop'
 import { computedPrevious } from 'ngxtension/computed-previous'
 import equal from 'fast-deep-equal'
 import { handleAction, handleActionSync } from '../../utils/action-router.utils'
-import { getLabelColumnIds, getRowLabel } from '../../utils/row-action-label.utils'
+import { getRowLabel, isLabelField, warnOnActionsWithoutLabelKey } from '../../utils/row-action-label.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
 import { RowListGridData } from '../../model/row-list-grid-data.model'
@@ -98,7 +98,12 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
   subtitleLineIds = input<string[]>()
   /**
    * Field of an item whose value is used to name the item in accessible names of item-level buttons (e.g. "Edit: Product A").
-   * If not set, the title line, then the subtitle lines and finally the item id are used.
+   * It is validated against the column types like every other candidate, so a translation key, date or
+   * relative date column is skipped. Without a usable value the title line, then the subtitle lines and
+   * finally the item id are used.
+   * The resolved label is not guaranteed to be unique: items sharing a value, or items whose only
+   * fallback is an id such as a UUID, still get identical or hard-to-use names. Point this at a field
+   * that distinguishes the items.
    */
   rowLabelField = input<string | undefined>()
   clientSideSorting = input<boolean>(true)
@@ -135,12 +140,12 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   emptyResultsMessage = input<string | undefined>(undefined)
   fallbackImage = input<string>('placeholder.png')
-  
+
   @Input()
   set layout(value: 'grid' | 'list') {
     this.stateService.layout.set(value)
   }
-  
+
   viewPermission = input<PermissionInput>(undefined)
   editPermission = input<PermissionInput>(undefined)
   deletePermission = input<PermissionInput>(undefined)
@@ -274,6 +279,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   @Input()
   set additionalActions(value: DataAction[]) {
+    warnOnActionsWithoutLabelKey(value)
     this.stateService.additionalActions.set(value)
   }
 
@@ -347,7 +353,10 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   selectedItem = signal<ListGridData | undefined>(undefined)
 
-  permittedAdditionalActions$ = combineLatest([this.permissions$, toObservable(this.stateService.additionalActions)]).pipe(
+  permittedAdditionalActions$ = combineLatest([
+    this.permissions$,
+    toObservable(this.stateService.additionalActions),
+  ]).pipe(
     map(([permissions, additionalActions]) => {
       return this.filterActionsBasedOnPermissions(additionalActions, permissions)
     })
@@ -623,17 +632,37 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
   }
 
   private readonly rowLabelFields = computed(() => {
-    // title/subtitle lines may point at translation keys or dates, which make no sense as a label
-    const labelColumnIds = getLabelColumnIds(this.stateService.columns())
-    const isLabelField = (id: string | undefined) =>
-      !!id && (!this.stateService.columns().some((c) => c.id === id) || labelColumnIds.includes(id))
-    return [this.rowLabelField(), this.titleLineId(), ...(this.subtitleLineIds() ?? [])].map((id, i) =>
-      i === 0 || isLabelField(id) ? id : undefined
-    )
+    const columns = this.stateService.columns()
+    const candidates: (string | undefined)[] = [
+      this.rowLabelField(),
+      this.titleLineId(),
+      ...(this.subtitleLineIds() ?? []),
+    ]
+    return candidates.map((id) => (id && isLabelField(id, columns) ? id : undefined))
   })
 
   rowLabel(item: any): string {
     return getRowLabel(item, this.rowLabelFields())
+  }
+
+  /**
+   * Accessible name of an item-level action button: the translated action name, qualified with the
+   * label of the item when one could be determined (e.g. "Edit: Product A").
+   *
+   * @param actionKey the translation key of the action
+   * @param item the item the action belongs to
+   * @returns the accessible name of the action button
+   */
+  rowActionName(actionKey: string, item: any): string {
+    const action = this.translateText(actionKey)
+    const label = this.rowLabel(item)
+    if (!label) return action
+    return this.translateText('OCX_DATA_LIST_GRID.ROW_ACTION_ARIA_LABEL', { action, row: label })
+  }
+
+  private translateText(key: string, interpolateParams?: Record<string, unknown>): string {
+    const parsed = this.translateService.getParsedResult(key, interpolateParams)
+    return typeof parsed === 'string' ? parsed : key
   }
 
   fieldIsTruthy(object: any, key: any) {
@@ -758,8 +787,10 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
       deleteDisabled =
         !!actionFields.enabled.deleteAction && !this.fieldIsTruthy(selectedItem, actionFields.enabled.deleteAction)
 
-      viewVisible = !actionFields.visible.viewAction || this.fieldIsTruthy(selectedItem, actionFields.visible.viewAction)
-      editVisible = !actionFields.visible.editAction || this.fieldIsTruthy(selectedItem, actionFields.visible.editAction)
+      viewVisible =
+        !actionFields.visible.viewAction || this.fieldIsTruthy(selectedItem, actionFields.visible.viewAction)
+      editVisible =
+        !actionFields.visible.editAction || this.fieldIsTruthy(selectedItem, actionFields.visible.editAction)
       deleteVisible =
         !actionFields.visible.deleteAction || this.fieldIsTruthy(selectedItem, actionFields.visible.deleteAction)
     }

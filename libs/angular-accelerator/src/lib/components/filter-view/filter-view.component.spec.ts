@@ -16,6 +16,7 @@ import { ButtonModule } from '@openng/optimus-ui/button'
 import { PopoverModule } from '@openng/optimus-ui/popover'
 import { TooltipModule } from '@openng/optimus-ui/tooltip'
 import { LiveAnnouncer } from '@angular/cdk/a11y'
+import { formatFilterValueLabel } from '../../utils/filter.utils'
 
 const makeColumn = (overrides: Partial<DataTableColumn> = {}): DataTableColumn =>
   ({
@@ -81,7 +82,10 @@ describe('FilterViewComponent (class logic)', () => {
   })
 
   it('should initialize columnFilterDataRows and display filters from service', () => {
-    fixture.componentRef.setInput('columns', [makeColumn({ id: 'c1', nameKey: 'C1' }), makeColumn({ id: 'c2', nameKey: 'C2' })])
+    fixture.componentRef.setInput('columns', [
+      makeColumn({ id: 'c1', nameKey: 'C1' }),
+      makeColumn({ id: 'c2', nameKey: 'C2' }),
+    ])
     fixture.componentRef.setInput('filters', [
       { columnId: 'c2', value: 'v2' } as Filter,
       { columnId: 'c1', value: 'v1' } as Filter,
@@ -172,17 +176,55 @@ describe('FilterViewComponent (class logic)', () => {
   })
 
   describe('removeFilterValue (accessible name of the remove button)', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('columns', [
+        makeColumn({ id: 'c-string', columnType: ColumnType.STRING }),
+        makeColumn({ id: 'c-number', columnType: ColumnType.NUMBER }),
+      ])
+    })
+
+    const removeFilterValueOf = (columnId: string, value: unknown) =>
+      component.removeFilterValue({ id: 'r', valueColumnId: columnId, value } as any)
+
     it('should return printable strings and numbers', () => {
-      expect(component.removeFilterValue({ id: 'r', value: 'abc' } as any)).toBe('abc')
-      expect(component.removeFilterValue({ id: 'r', value: 42 } as any)).toBe('42')
+      expect(removeFilterValueOf('c-string', 'abc')).toBe('abc')
+      expect(removeFilterValueOf('c-number', 42)).toBe('42')
     })
 
     it('should return undefined for values that are not plain text so the generic name is used', () => {
-      expect(component.removeFilterValue({ id: 'r', value: true } as any)).toBeUndefined()
-      expect(component.removeFilterValue({ id: 'r', value: { a: 1 } } as any)).toBeUndefined()
-      expect(component.removeFilterValue({ id: 'r', value: new Date() } as any)).toBeUndefined()
-      expect(component.removeFilterValue({ id: 'r', value: '  ' } as any)).toBeUndefined()
+      expect(removeFilterValueOf('c-string', true)).toBeUndefined()
+      expect(removeFilterValueOf('c-string', { a: 1 })).toBeUndefined()
+      expect(removeFilterValueOf('c-string', new Date())).toBeUndefined()
+      expect(removeFilterValueOf('c-string', '  ')).toBeUndefined()
       expect(component.removeFilterValue({ id: 'r' } as any)).toBeUndefined()
+    })
+
+    it('should return undefined for a translation key column so the raw key cannot leak into the name', () => {
+      fixture.componentRef.setInput('columns', [makeColumn({ id: 'c-key', columnType: ColumnType.TRANSLATION_KEY })])
+
+      expect(removeFilterValueOf('c-key', 'STATUS.ACTIVE')).toBeUndefined()
+    })
+
+    it('should return undefined for a relative date column whose value is not plain text', () => {
+      fixture.componentRef.setInput('columns', [makeColumn({ id: 'c-relative', columnType: ColumnType.RELATIVE_DATE })])
+
+      expect(removeFilterValueOf('c-relative', 7)).toBeUndefined()
+    })
+
+    it('should format a number column value like the number pipe of the current locale', () => {
+      expect(removeFilterValueOf('c-number', 1234.5)).toBe('1,234.5')
+    })
+
+    it('should format a date column value like the formatted cell', () => {
+      const column = makeColumn({ id: 'c-date', columnType: ColumnType.DATE, dateFormat: 'shortDate' })
+      fixture.componentRef.setInput('columns', [column])
+      const value = '2024-05-17'
+
+      expect(removeFilterValueOf('c-date', value)).toBe(formatFilterValueLabel(column, value, 'en-US'))
+    })
+
+    it('should return undefined when the row does not reference a known column', () => {
+      expect(removeFilterValueOf('unknown-column', 'abc')).toBeUndefined()
     })
   })
 

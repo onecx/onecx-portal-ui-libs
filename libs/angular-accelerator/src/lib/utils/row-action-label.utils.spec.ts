@@ -1,5 +1,10 @@
+import { ColumnType } from '../model/column-type.model'
 import { DataAction } from '../model/data-action'
-import { getRowLabel, warnOnActionsWithoutLabelKey } from './row-action-label.utils'
+import { DataTableColumn } from '../model/data-table-column.model'
+import { getRowLabel, isLabelField, warnOnActionsWithoutLabelKey } from './row-action-label.utils'
+
+const makeColumn = (id: string, columnType?: ColumnType): DataTableColumn =>
+  ({ id, nameKey: 'KEY', columnType }) as DataTableColumn
 
 describe('row-action-label utils', () => {
   describe('getRowLabel', () => {
@@ -24,6 +29,39 @@ describe('row-action-label utils', () => {
     it('should return an empty string if nothing can be determined', () => {
       expect(getRowLabel({}, ['name'])).toBe('')
       expect(getRowLabel(undefined, ['name'])).toBe('')
+    })
+
+    it('should skip a boolean candidate in favour of the next candidate', () => {
+      expect(getRowLabel({ id: 'r1', flag: true, name: 'N' }, ['flag', 'name'])).toBe('N')
+    })
+
+    it('should fall back to the id when the only candidate is boolean', () => {
+      expect(getRowLabel({ id: 'r1', flag: true }, ['flag'])).toBe('r1')
+    })
+  })
+
+  describe('isLabelField', () => {
+    const columns = [makeColumn('name', ColumnType.STRING), makeColumn('amount', ColumnType.NUMBER)]
+
+    it('should keep an id that is not declared as a column', () => {
+      expect(isLabelField('mystery', columns)).toBe(true)
+    })
+
+    it('should keep string, number and untyped declared columns', () => {
+      expect(isLabelField('name', columns)).toBe(true)
+      expect(isLabelField('amount', columns)).toBe(true)
+      expect(isLabelField('legacy', [makeColumn('legacy')])).toBe(true)
+    })
+
+    it('should drop date, relative date and translation key columns', () => {
+      const typed = [
+        makeColumn('created', ColumnType.DATE),
+        makeColumn('createdAgo', ColumnType.RELATIVE_DATE),
+        makeColumn('statusKey', ColumnType.TRANSLATION_KEY),
+      ]
+      expect(isLabelField('created', typed)).toBe(false)
+      expect(isLabelField('createdAgo', typed)).toBe(false)
+      expect(isLabelField('statusKey', typed)).toBe(false)
     })
   })
 
