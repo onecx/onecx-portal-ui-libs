@@ -1,5 +1,6 @@
 import { Injector } from '@angular/core'
 import { CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
+import Keycloak from 'keycloak-js'
 import { KeycloakAuthService } from './keycloak-auth.service'
 
 jest.mock('keycloak-js', () => ({ __esModule: true, default: jest.fn() }))
@@ -8,18 +9,47 @@ const keycloakCtor = jest.requireMock('keycloak-js').default as jest.Mock
 
 const encodeRefreshToken = (exp: number) => `.${Buffer.from(JSON.stringify({ exp })).toString('base64')}`
 
+interface KeycloakStub {
+  init: jest.Mock
+  login: jest.Mock
+  updateToken: jest.Mock
+  token?: string
+  idToken?: string
+  refreshToken?: string
+  authenticated: boolean
+  tokenParsed?: { exp: number }
+  onAuthError: jest.Mock
+  onAuthLogout: jest.Mock
+  onAuthRefreshSuccess: jest.Mock
+  onAuthRefreshError: jest.Mock
+  onAuthSuccess: jest.Mock
+  onTokenExpired: jest.Mock
+  onActionUpdate: jest.Mock
+  onReady: jest.Mock
+}
+
+const createKeycloakStub = (): KeycloakStub => ({
+  init: jest.fn().mockResolvedValue(true),
+  login: jest.fn().mockResolvedValue(undefined),
+  updateToken: jest.fn().mockResolvedValue(true),
+  token: 'new-token',
+  idToken: 'new-id-token',
+  refreshToken: 'new-refresh-token',
+  authenticated: true,
+  tokenParsed: { exp: 2000000000 },
+  onAuthError: jest.fn(),
+  onAuthLogout: jest.fn(),
+  onAuthRefreshSuccess: jest.fn(),
+  onAuthRefreshError: jest.fn(),
+  onAuthSuccess: jest.fn(),
+  onTokenExpired: jest.fn(),
+  onActionUpdate: jest.fn(),
+  onReady: jest.fn(),
+})
+
 const createFixture = (properties: Record<string, string> = {}) => {
-  const keycloak: Record<string, any> = {
-    init: jest.fn().mockResolvedValue(true),
-    login: jest.fn().mockResolvedValue(undefined),
-    updateToken: jest.fn().mockResolvedValue(true),
-    token: 'new-token',
-    idToken: 'new-id-token',
-    refreshToken: 'new-refresh-token',
-    authenticated: true,
-    tokenParsed: { exp: 2000000000 },
-  }
-  keycloakCtor.mockImplementation(() => keycloak)
+  const keycloak = createKeycloakStub()
+  keycloakCtor.mockImplementation(() => keycloak as unknown as Keycloak)
   const configServiceStub = {
     getProperty: jest.fn(async (key: CONFIG_KEY) => {
       if (key === CONFIG_KEY.KEYCLOAK_CLIENT_ID) return 'client-id'
@@ -34,12 +64,12 @@ const createFixture = (properties: Record<string, string> = {}) => {
   return { keycloak, service }
 }
 
-describe('KeycloakAuthService, given an initialized service', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-    localStorage.clear()
-  })
+beforeEach(() => {
+  jest.clearAllMocks()
+  localStorage.clear()
+})
 
+describe('KeycloakAuthService.init, given an initialized service', () => {
   it('when a stored refresh token is expired, then stored tokens are cleared and not passed to init', async () => {
     localStorage.setItem('onecx_kc_token', 'old-token')
     localStorage.setItem('onecx_kc_idToken', 'old-id')
@@ -48,7 +78,7 @@ describe('KeycloakAuthService, given an initialized service', () => {
 
     await service.init()
 
-    expect(keycloak['init'].mock.calls[0][0]).toEqual(
+    expect(keycloak.init.mock.calls[0][0]).toEqual(
       expect.objectContaining({ token: undefined, idToken: undefined, refreshToken: undefined })
     )
     expect(localStorage.getItem('onecx_kc_refreshToken')).toBeNull()
@@ -62,36 +92,66 @@ describe('KeycloakAuthService, given an initialized service', () => {
 
     await expect(service.init()).rejects.toThrow('Could not load keycloak-js library')
   })
+})
 
-  it('when auth events fire, then tokens are persisted to local storage', async () => {
+describe('KeycloakAuthService, given an initialized service and rotated tokens', () => {
+  it('when the auth success events fire, then the tokens are persisted to local storage', async () => {
     const { keycloak, service } = createFixture()
     await service.init()
 
-    keycloak['onAuthSuccess']()
-    keycloak['onAuthRefreshSuccess']()
+    keycloak.onAuthSuccess()
+    keycloak.onAuthRefreshSuccess()
+
     expect(localStorage.getItem('onecx_kc_token')).toBe('new-token')
     expect(localStorage.getItem('onecx_kc_idToken')).toBe('new-id-token')
-
-    keycloak['tokenParsed'] = undefined
-    keycloak['onAuthRefreshSuccess']()
-    keycloak['onAuthSuccess']()
-    keycloak['onAuthError']({ error: 'x' })
-    keycloak['onActionUpdate']('SUCCESS')
-    keycloak['onReady'](true)
     expect(localStorage.getItem('onecx_kc_refreshToken')).toBe('new-refresh-token')
   })
 
+  it('when onAuthError fires, then the rotated tokens are persisted to local storage', async () => {
+    const { keycloak, service } = createFixture()
+    await service.init()
+    keycloak.token = 'rotated-token'
+
+    keycloak.onAuthError({ error: 'access_denied', error_description: 'denied' })
+
+    expect(localStorage.getItem('onecx_kc_token')).toBe('rotated-token')
+  })
+
+  it('when onActionUpdate fires, then the rotated tokens are persisted to local storage', async () => {
+    const { keycloak, service } = createFixture()
+    await service.init()
+    keycloak.token = 'rotated-token'
+
+    keycloak.onActionUpdate('success')
+
+    expect(localStorage.getItem('onecx_kc_token')).toBe('rotated-token')
+  })
+
+  it('when onReady fires, then the rotated tokens are persisted to local storage', async () => {
+    const { keycloak, service } = createFixture()
+    await service.init()
+    keycloak.token = 'rotated-token'
+
+    keycloak.onReady(true)
+
+    expect(localStorage.getItem('onecx_kc_token')).toBe('rotated-token')
+  })
+})
+
+describe('KeycloakAuthService, given an initialized service and a logout', () => {
   it('when logout event fires, then stored tokens are cleared and login is triggered', async () => {
     const { keycloak, service } = createFixture()
     await service.init()
     localStorage.setItem('onecx_kc_token', 'x')
 
-    keycloak['onAuthLogout']()
+    keycloak.onAuthLogout()
 
     expect(localStorage.getItem('onecx_kc_token')).toBeNull()
-    expect(keycloak['login']).toHaveBeenCalledTimes(1)
+    expect(keycloak.login).toHaveBeenCalledTimes(1)
   })
+})
 
+describe('KeycloakAuthService, given an initialized service and a refresh error', () => {
   it.each([
     ['enabled', 'true', 1],
     ['disabled', 'false', 0],
@@ -99,11 +159,13 @@ describe('KeycloakAuthService, given an initialized service', () => {
     const { keycloak, service } = createFixture({ [CONFIG_KEY.KEYCLOAK_ON_AUTH_REFRESH_ERROR_ENABLED]: value })
     await service.init()
 
-    keycloak['onAuthRefreshError']()
+    keycloak.onAuthRefreshError()
 
-    expect(keycloak['login']).toHaveBeenCalledTimes(calls)
+    expect(keycloak.login).toHaveBeenCalledTimes(calls)
   })
+})
 
+describe('KeycloakAuthService, given an initialized service and an expired token', () => {
   it.each([
     ['enabled', 'true', 1],
     ['disabled', 'false', 0],
@@ -113,32 +175,34 @@ describe('KeycloakAuthService, given an initialized service', () => {
       const { keycloak, service } = createFixture({ [CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED]: value })
       await service.init()
 
-      keycloak['onTokenExpired']()
-      keycloak['tokenParsed'] = undefined
-      keycloak['onTokenExpired']()
+      keycloak.onTokenExpired()
+      keycloak.tokenParsed = undefined
+      keycloak.onTokenExpired()
       await new Promise((resolve) => setTimeout(resolve, 0))
 
-      expect(keycloak['updateToken']).toHaveBeenCalledTimes(calls * 2)
+      expect(keycloak.updateToken).toHaveBeenCalledTimes(calls * 2)
     }
   )
+})
 
-  it('when updateTokenIfNeeded runs while authenticated, then it returns the refresh result using min validity', async () => {
+describe('KeycloakAuthService.updateTokenIfNeeded, given an initialized service', () => {
+  it('when it runs while authenticated, then it returns the refresh result using min validity', async () => {
     const { keycloak, service } = createFixture({ [CONFIG_KEY.KEYCLOAK_UPDATE_TOKEN_MIN_VALIDITY]: '30' })
     await service.init()
-    keycloak['updateToken'].mockResolvedValue(false)
+    keycloak.updateToken.mockResolvedValue(false)
 
     await expect(service.updateTokenIfNeeded()).resolves.toBe(false)
-    keycloak['tokenParsed'] = undefined
+    keycloak.tokenParsed = undefined
     await expect(service.updateTokenIfNeeded()).resolves.toBe(false)
-    expect(keycloak['updateToken']).toHaveBeenCalledWith(30)
+    expect(keycloak.updateToken).toHaveBeenCalledWith(30)
   })
 
-  it('when updateTokenIfNeeded runs while not authenticated, then login is called and false returned', async () => {
+  it('when it runs while not authenticated, then login is called and false returned', async () => {
     const { keycloak, service } = createFixture()
     await service.init()
-    keycloak['authenticated'] = false
+    keycloak.authenticated = false
 
     await expect(service.updateTokenIfNeeded()).resolves.toBe(false)
-    expect(keycloak['login']).toHaveBeenCalled()
+    expect(keycloak.login).toHaveBeenCalled()
   })
 })
