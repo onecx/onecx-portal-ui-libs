@@ -1,7 +1,7 @@
 import { ColumnType } from '../model/column-type.model'
 import { DataAction } from '../model/data-action'
 import { DataTableColumn } from '../model/data-table-column.model'
-import { getRowLabel, isLabelField, warnOnActionsWithoutLabelKey } from './row-action-label.utils'
+import { getRowLabel, isLabelField, resetWarnedActionIds, warnOnActionsWithoutLabelKey } from './row-action-label.utils'
 
 const makeColumn = (id: string, columnType?: ColumnType): DataTableColumn =>
   ({ id, nameKey: 'KEY', columnType }) as DataTableColumn
@@ -69,10 +69,14 @@ describe('row-action-label utils', () => {
     let warnSpy: jest.SpyInstance
 
     beforeEach(() => {
+      resetWarnedActionIds()
       warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
     })
 
-    afterEach(() => warnSpy.mockRestore())
+    afterEach(() => {
+      warnSpy.mockRestore()
+      resetWarnedActionIds()
+    })
 
     it('should warn for each action without labelKey', () => {
       const actions: DataAction[] = [
@@ -107,6 +111,29 @@ describe('row-action-label utils', () => {
     it('should not warn if all actions have a labelKey', () => {
       warnOnActionsWithoutLabelKey([{ labelKey: 'KEY', permission: 'P' }])
       expect(warnSpy).not.toHaveBeenCalled()
+    })
+
+    it('should warn only once per action id across repeated sets', () => {
+      const actions: DataAction[] = [{ id: 'a', permission: 'P' }]
+      warnOnActionsWithoutLabelKey(actions)
+      warnOnActionsWithoutLabelKey(actions)
+      warnOnActionsWithoutLabelKey([...actions, { id: 'b', permission: 'P' }])
+      expect(warnSpy).toHaveBeenCalledTimes(2)
+      expect(warnSpy.mock.calls[0][0]).toContain('"a"')
+      expect(warnSpy.mock.calls[1][0]).toContain('"b"')
+    })
+
+    it('should always warn for an action without id', () => {
+      warnOnActionsWithoutLabelKey([{ permission: 'P' }])
+      warnOnActionsWithoutLabelKey([{ permission: 'P' }])
+      expect(warnSpy).toHaveBeenCalledTimes(2)
+    })
+
+    it('should ignore a missing or non-array input', () => {
+      expect(() => warnOnActionsWithoutLabelKey(undefined as any)).not.toThrow()
+      expect(() => warnOnActionsWithoutLabelKey(null as any)).not.toThrow()
+      warnOnActionsWithoutLabelKey([{ id: 'a', permission: 'P' }])
+      expect(warnSpy).toHaveBeenCalledTimes(1)
     })
   })
 })

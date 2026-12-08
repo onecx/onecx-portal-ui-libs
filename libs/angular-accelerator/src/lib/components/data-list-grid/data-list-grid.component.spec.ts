@@ -6,6 +6,7 @@ import { Component, ChangeDetectionStrategy, DestroyRef } from '@angular/core'
 import { TranslateService } from '@ngx-translate/core'
 import { UserService } from '@onecx/angular-integration-interface'
 import { DataViewStateService } from '../../services/data-view-state.service'
+import { resetWarnedActionIds } from '../../utils/row-action-label.utils'
 import { ResultsAnnouncementService } from '../../services/results-announcement.service'
 import { FilterType } from '../../model/filter.model'
 import {
@@ -1363,6 +1364,7 @@ describe('DataListGridComponent', () => {
       Array.from(fixture.nativeElement.querySelectorAll(selector)) as HTMLElement[]
 
     beforeEach(() => {
+      resetWarnedActionIds()
       warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
       translateService.setTranslation(
         'en',
@@ -1396,7 +1398,10 @@ describe('DataListGridComponent', () => {
       fixture.componentRef.setInput('titleLineId', 'name')
     })
 
-    afterEach(() => warnSpy.mockRestore())
+    afterEach(() => {
+      warnSpy.mockRestore()
+      resetWarnedActionIds()
+    })
 
     async function render() {
       fixture.autoDetectChanges()

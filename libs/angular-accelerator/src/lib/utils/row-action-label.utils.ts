@@ -30,22 +30,38 @@ export function getRowLabel(row: any, candidateFields: (string | undefined | nul
   return toLabel(row['id'])
 }
 
+const warnedActionIds = new Set<unknown>()
+
 /**
  * Logs a warning (dev mode only) for every action that has no (non-empty) `labelKey`.
  * Such actions would otherwise render a button without an accessible name.
+ * Each action is warned about only once: repeated input sets (e.g. when a view is
+ * re-created on a layout switch) must not log the same warning again. Actions without
+ * an id are always warned about.
  *
- * @param actions the actions to check
+ * @param actions the actions to check; missing or non-array inputs are ignored
  */
 export function warnOnActionsWithoutLabelKey(actions: DataAction[]): void {
-  if (!isDevMode()) return
+  if (!isDevMode() || !Array.isArray(actions)) return
   actions
     .filter((action) => !action.labelKey)
     .forEach((action) => {
-      const actionName = action.id ? ` "${action.id}"` : ''
+      if (action.id != null) {
+        if (warnedActionIds.has(action.id)) return
+        warnedActionIds.add(action.id)
+      }
+      const actionName = action.id != null ? ` "${action.id}"` : ''
       console.warn(
         `Row action${actionName} has no labelKey. A generic fallback label is used for its accessible name; please provide a labelKey.`
       )
     })
+}
+
+/**
+ * Clears the memory of already warned actions. Only intended for tests.
+ */
+export function resetWarnedActionIds(): void {
+  warnedActionIds.clear()
 }
 
 function isLabelColumnType(column: DataTableColumn): boolean {

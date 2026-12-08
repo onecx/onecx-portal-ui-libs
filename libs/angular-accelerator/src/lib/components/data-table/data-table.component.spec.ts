@@ -26,6 +26,7 @@ import { DataViewStateService } from '../../services/data-view-state.service'
 import userEvent from '@testing-library/user-event'
 import { within } from '@testing-library/dom'
 import { planRowGroups } from '../../utils/row-grouping-planner'
+import { resetWarnedActionIds } from '../../utils/row-action-label.utils'
 import { DataTableColumn } from '../../model/data-table-column.model'
 import { DataTableRowGroupingConfig } from '../../model/data-table-row-grouping.model'
 import { ResultsAnnouncementService } from '../../services/results-announcement.service'
@@ -1520,6 +1521,7 @@ describe('DataTableComponent', () => {
       Array.from(fixture.nativeElement.querySelectorAll(selector)) as HTMLElement[]
 
     beforeEach(() => {
+      resetWarnedActionIds()
       warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
       translateService.setTranslation(
         'en',
@@ -1559,7 +1561,10 @@ describe('DataTableComponent', () => {
       fixture.componentRef.setInput('rowLabelField', 'name')
     })
 
-    afterEach(() => warnSpy.mockRestore())
+    afterEach(() => {
+      warnSpy.mockRestore()
+      resetWarnedActionIds()
+    })
 
     it('should name built-in action buttons with the row label and keep them unique', () => {
       component.editTableRow.subscribe(() => undefined)
