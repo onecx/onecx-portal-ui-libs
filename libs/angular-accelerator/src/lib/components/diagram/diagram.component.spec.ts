@@ -13,6 +13,7 @@ import { DiagramType } from '../../model/diagram-type'
 import { ColorUtils } from '../../utils/colorutils'
 import { DiagramComponent, DiagramLayouts } from './diagram.component'
 import { By } from '@angular/platform-browser'
+import { firstValueFrom } from 'rxjs'
 
 declare global {
   interface Window {
@@ -43,7 +44,13 @@ describe('DiagramComponent', () => {
     window.__setForcedColorsActive?.(false)
     await TestBed.configureTestingModule({
       declarations: [DiagramComponent],
-      imports: [NoopAnimationsModule, FormsModule, AngularAcceleratorOptimusModule, TranslateModule.forRoot(), OcxTooltipDirective],
+      imports: [
+        NoopAnimationsModule,
+        FormsModule,
+        AngularAcceleratorOptimusModule,
+        TranslateModule.forRoot(),
+        OcxTooltipDirective,
+      ],
       providers: [
         provideHttpClient(withInterceptorsFromDi()),
         provideHttpClientTesting(),
@@ -330,7 +337,7 @@ describe('DiagramComponent', () => {
     component.diagramType.set(DiagramType.PIE)
     expect(component.useFullHeight()).toBe(false)
   })
-  
+
   it('should emit data clicked event', async () => {
     const diagram = await TestbedHarnessEnvironment.harnessForFixture(fixture, DiagramHarness)
     const chartHarness = await diagram.getChart()
@@ -373,5 +380,100 @@ describe('DiagramComponent', () => {
       const expectedColor = getComputedStyle(document.documentElement).getPropertyValue('--text-color').trim()
       expect(component.chartOptions().plugins?.legend?.labels?.color).toEqual(expectedColor)
     })
+  })
+  describe('Reduced motion', () => {
+    const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
+    const originalMatchMedia = globalThis.matchMedia
+    let reducedMotionActive: boolean
+    let reducedMotionListeners: Set<() => void>
+    let reducedMotionMediaQuery: MediaQueryList
+
+    // The outer fixture was created before matchMedia was mocked, so replace it
+    // (destroying the old one) instead of keeping a second live component.
+    function createDiagram() {
+      fixture.destroy()
+      fixture = TestBed.createComponent(DiagramComponent)
+      fixture.componentRef.setInput('data', diagramData)
+      fixture.detectChanges()
+      return fixture
+    }
+
+    beforeEach(() => {
+      reducedMotionActive = false
+      reducedMotionListeners = new Set()
+      reducedMotionMediaQuery = {
+        media: reducedMotionQuery,
+        get matches() {
+          return reducedMotionActive
+        },
+        addEventListener: jest.fn((_type: string, listener: () => void) => reducedMotionListeners.add(listener)),
+        removeEventListener: jest.fn((_type: string, listener: () => void) => reducedMotionListeners.delete(listener)),
+      } as unknown as MediaQueryList
+      globalThis.matchMedia = jest.fn((query: string) =>
+        query === reducedMotionQuery ? reducedMotionMediaQuery : originalMatchMedia(query)
+      )
+    })
+
+    afterEach(() => {
+      globalThis.matchMedia = originalMatchMedia
+    })
+
+    it('should keep the default chart animation when reduced motion is not requested', () => {
+      const diagramFixture = createDiagram()
+
+      expect(diagramFixture.componentInstance.chartOptions().animation).toBeUndefined()
+    })
+
+    it('should disable the chart animation when reduced motion is requested', () => {
+      reducedMotionActive = true
+      const diagramFixture = createDiagram()
+
+      expect(diagramFixture.componentInstance.chartOptions().animation).toBe(false)
+    })
+
+    it('should update the chart animation when the reduced motion preference changes', () => {
+      const diagramFixture = createDiagram()
+      expect(reducedMotionMediaQuery.addEventListener).toHaveBeenCalledWith(
+        'change',
+        diagramFixture.componentInstance.refreshTheme
+      )
+
+      reducedMotionActive = true
+      reducedMotionListeners.forEach((listener) => listener())
+      expect(diagramFixture.componentInstance.chartOptions().animation).toBe(false)
+
+      reducedMotionActive = false
+      reducedMotionListeners.forEach((listener) => listener())
+      expect(diagramFixture.componentInstance.chartOptions().animation).toBeUndefined()
+    })
+
+    it('should remove the reduced motion listener on destroy', () => {
+      const diagramFixture = createDiagram()
+      const refreshTheme = diagramFixture.componentInstance.refreshTheme
+
+      diagramFixture.destroy()
+
+      expect(reducedMotionMediaQuery.removeEventListener).toHaveBeenCalledWith('change', refreshTheme)
+      expect(reducedMotionListeners.size).toBe(0)
+    })
+  })
+
+  describe('custom legends', () => {
+    it.each(['en', 'de'])(
+      'should not render untranslated English header text in the legends table (%s)',
+      async (lang) => {
+        await firstValueFrom(translateService.use(lang))
+        fixture.componentRef.setInput('customLegends', true)
+        fixture.componentRef.setInput('diagramType', DiagramType.PIE)
+        fixture.detectChanges()
+        await fixture.whenStable()
+        fixture.detectChanges()
+
+        const legendsTable = fixture.nativeElement.querySelector('.legends-table') as HTMLTableElement
+        expect(legendsTable).toBeTruthy()
+        expect(legendsTable.textContent).not.toContain('LEGEND COLUMN')
+        expect(legendsTable.textContent).toContain('test0')
+      }
+    )
   })
 })
