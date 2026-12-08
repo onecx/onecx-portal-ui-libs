@@ -38,9 +38,14 @@ export type Rgb = [number, number, number]
 
 export const MIN_GRAPHICS_CONTRAST = 3
 
-/* Used when a theme variable cannot be parsed, so the contrast guarantee never silently drops. */
+/* Used when a theme variable cannot be parsed, so the contrast guarantee never silently drops.
+The target is derived from the effective background instead of being a second constant, so a fallback on only
+one side can never mix towards the background and make the contrast target unreachable. */
 const FALLBACK_BACKGROUND: Rgb = [255, 255, 255]
-const FALLBACK_TARGET: Rgb = [0, 0, 0]
+
+function opposite(color: Rgb): Rgb {
+  return color.map((channel) => 255 - channel) as Rgb
+}
 
 export function parseColor(color: string): Rgb | undefined {
   const hex = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.exec(color)
@@ -69,9 +74,10 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
 export function ensureGraphicsContrast(color: string, background: string, towards: string): string {
   const original = parseColor(color)
   if (!original) return color
-  /* Fall back to safe theme defaults when a theme variable is empty, so the contrast guarantee never silently drops. */
+  /* Fall back to a safe default background and mix towards its opposite when a theme variable is empty,
+  so the contrast guarantee never silently drops. */
   const bg = parseColor(background) ?? FALLBACK_BACKGROUND
-  const target = parseColor(towards) ?? FALLBACK_TARGET
+  const target = parseColor(towards) ?? opposite(bg)
   let mixed = original
   let step = 0
   while (contrastRatio(mixed, bg) < MIN_GRAPHICS_CONTRAST && step < 10) {
