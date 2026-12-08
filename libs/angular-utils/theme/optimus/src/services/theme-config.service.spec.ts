@@ -163,17 +163,40 @@ describe('ThemeConfigService', () => {
       expect(setThemeConfigSpy).toHaveBeenCalled()
     }))
 
-    it('should warn again for a different theme', fakeAsync(() => {
+    // a second failing theme with a different id and different colour values
+    const otherLowContrastTheme: Theme = {
+      id: 'other-low-contrast-theme',
+      properties: {
+        general: { 'primary-color': '#274b5f', 'text-color': '#eeeeee', 'content-bg-color': '#fefefe' },
+      },
+    }
+
+    it('should warn again for a different failing theme', fakeAsync(() => {
       const service = TestBed.inject(ThemeConfigService)
       const spy = warnSpy(service)
 
       const themeService = TestBed.inject(ThemeService)
       themeService.currentTheme$.publish(lowContrastTheme)
       tick(500)
-      themeService.currentTheme$.publish({ ...theme, id: 'other-theme' })
+      themeService.currentTheme$.publish(otherLowContrastTheme)
       tick(500)
 
-      expect(spy).toHaveBeenCalledTimes(1)
+      expect(spy).toHaveBeenCalledTimes(2)
+    }))
+
+    it('should warn again for a theme that was clean in between (A, B, A)', fakeAsync(() => {
+      const service = TestBed.inject(ThemeConfigService)
+      const spy = warnSpy(service)
+
+      const themeService = TestBed.inject(ThemeService)
+      themeService.currentTheme$.publish(lowContrastTheme)
+      tick(500)
+      themeService.currentTheme$.publish({ ...theme, id: 'clean-theme' })
+      tick(500)
+      themeService.currentTheme$.publish(lowContrastTheme)
+      tick(500)
+
+      expect(spy).toHaveBeenCalledTimes(2)
     }))
 
     it('should not warn twice when the same theme is emitted twice', fakeAsync(() => {

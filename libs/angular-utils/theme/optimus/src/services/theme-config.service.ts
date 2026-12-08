@@ -85,7 +85,6 @@ export class ThemeConfigService {
       ? this.foldOverrides(this.parseOptimusOverridesValue(oldTheme.overrides))
       : {}
 
-    await this.warnOnLowContrast(oldTheme)
     const themeConfig = new ThemeConfig(oldThemeVariables)
     const preset = await (await import('../preset/custom-preset')).CustomPreset
     this.optimus.setThemeConfig({
@@ -94,6 +93,8 @@ export class ThemeConfigService {
         options: { darkModeSelector: false },
       },
     })
+    // the guard is advisory: it runs after the theme is applied and must never block or break it
+    void this.warnOnLowContrast(oldTheme).catch(() => undefined)
   }
 
   private async warnOnLowContrast(theme: OneCXTheme): Promise<void> {
@@ -109,7 +110,8 @@ export class ThemeConfigService {
     const themeKey = JSON.stringify(theme)
     if (themeKey === this.lastWarnedThemeKey) return
     const findings = guard.warn(theme.properties as ThemeVariablesInput)
-    // remember only warned themes: a clean theme re-check is cheap and must warn again if it becomes failing
-    if (findings.length > 0) this.lastWarnedThemeKey = themeKey
+    // remember only warned themes; reset the key when a theme is clean so a theme that
+    // becomes failing again warns again
+    this.lastWarnedThemeKey = findings.length > 0 ? themeKey : undefined
   }
 }
