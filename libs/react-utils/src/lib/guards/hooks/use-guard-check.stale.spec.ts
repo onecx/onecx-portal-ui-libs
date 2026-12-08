@@ -70,7 +70,7 @@ function deferred(): { promise: Promise<boolean>; resolve: (value: boolean) => v
 }
 
 function renderSlowCheck(pending: { promise: Promise<boolean>; resolve: (value: boolean) => void }) {
-  const wrapped = makeWrapped({ canMatch: () => pending.promise })
+  const wrapped = makeWrapped({ canMatch: jest.fn(() => pending.promise) })
   return { wrapped, pending }
 }
 
@@ -78,6 +78,21 @@ function renderGuardCheck(wrapped: WrappedGuards, onGuardCheck?: (result: boolea
   useLocation.mockReturnValue(locationA)
   ;(useWrappedGuards as jest.Mock).mockReturnValue(wrapped)
   return renderHook(() => useGuardCheck({ onGuardCheck }))
+}
+
+function renderGuardCheckWithInlineCallback(wrapped: WrappedGuards, onResult: (result: boolean) => void) {
+  useLocation.mockReturnValue(locationA)
+  ;(useWrappedGuards as jest.Mock).mockReturnValue(wrapped)
+  return renderHook(() => useGuardCheck({ onGuardCheck: (result) => onResult(result) }))
+}
+
+function renderGuardCheckWithCallbackProp(wrapped: WrappedGuards, onGuardCheck: (result: boolean) => void) {
+  useLocation.mockReturnValue(locationA)
+  ;(useWrappedGuards as jest.Mock).mockReturnValue(wrapped)
+  return renderHook(
+    (props: { onGuardCheck: (result: boolean) => void }) => useGuardCheck({ onGuardCheck: props.onGuardCheck }),
+    { initialProps: { onGuardCheck } }
+  )
 }
 
 function moveToLocationBAndRerender(rerender: () => void): void {
@@ -146,15 +161,30 @@ describe('useGuardCheck', () => {
     expect(result.current.lastResult).toBe(true)
   })
 
-  it('given a pending check and a caller that re-renders with an inline onGuardCheck of fresh identity, when the pending check resolves, then the result is still reported through the callback and lastResult is set', async () => {
+  it('given a pending check and a caller that re-renders with an inline onGuardCheck of fresh identity, when the pending check resolves, then the check was not restarted and the result is reported through the callback and lastResult is set', async () => {
     const { wrapped, pending } = renderSlowCheck(deferred())
     const recorded = recordGuardResults()
-    const { result, rerender } = renderGuardCheck(wrapped, recorded.record)
+    const { result, rerender } = renderGuardCheckWithInlineCallback(wrapped, recorded.record)
 
     rerender()
     await resolveWithTrue(pending)
 
+    expect(wrapped.canMatch).toHaveBeenCalledTimes(1)
     expect(result.current.lastResult).toBe(true)
     expect(recorded.seen()).toEqual([true])
+  })
+
+  it('given a pending check and a caller that re-renders with a different onGuardCheck, when the pending check resolves, then only the latest callback receives the result', async () => {
+    const { wrapped, pending } = renderSlowCheck(deferred())
+    const firstCallback = jest.fn()
+    const latestCallback = jest.fn()
+    const { rerender } = renderGuardCheckWithCallbackProp(wrapped, firstCallback)
+
+    rerender({ onGuardCheck: latestCallback })
+    await resolveWithTrue(pending)
+
+    expect(firstCallback).not.toHaveBeenCalled()
+    expect(latestCallback).toHaveBeenCalledTimes(1)
+    expect(latestCallback).toHaveBeenCalledWith(true)
   })
 })
