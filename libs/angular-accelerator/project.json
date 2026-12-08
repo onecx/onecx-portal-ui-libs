@@ -129,7 +129,7 @@
       "dependsOn": ["build-storybook"],
       "options": {
         "commands": [
-          "npx concurrently -k -s first -n \"SB,TEST\" \"npx http-server dist/storybook/angular-accelerator -p 6006 --silent -c-1\" \"npx wait-on tcp:127.0.0.1:6006 && npx test-storybook --config-dir libs/angular-accelerator/.storybook --url http://127.0.0.1:6006 --ci --disable-telemetry\""
+          "npx concurrently -k -s first -n \"SB,TEST\" \"npx http-server dist/storybook/angular-accelerator -p ${SB_PORT:-6006} --silent -c-1\" \"npx wait-on tcp:127.0.0.1:${SB_PORT:-6006} && npx test-storybook --config-dir libs/angular-accelerator/.storybook --url http://127.0.0.1:${SB_PORT:-6006} --ci --disable-telemetry\""
         ],
         "parallel": false
       }

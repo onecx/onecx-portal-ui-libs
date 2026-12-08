@@ -1,7 +1,7 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {},
-  "exclude": ["../**/*.spec.ts", "main.ts"],
+  "exclude": ["../**/*.spec.ts", "main.ts", "test-runner.ts"],
   "include": [
     "../src/**/*.stories.ts",
     "../src/**/*.stories.js",
