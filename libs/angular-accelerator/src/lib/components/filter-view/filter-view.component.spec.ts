@@ -215,6 +215,11 @@ describe('FilterViewComponent (class logic)', () => {
       expect(removeFilterValueOf('c-number', 1234.5)).toBe('1,234.5')
     })
 
+    it('should return undefined for a number column whose value is not a number', () => {
+      expect(removeFilterValueOf('c-number', 'not-a-number')).toBeUndefined()
+      expect(removeFilterValueOf('c-number', null)).toBeUndefined()
+    })
+
     it('should format a date column value like the formatted cell', () => {
       const column = makeColumn({ id: 'c-date', columnType: ColumnType.DATE, dateFormat: 'shortDate' })
       fixture.componentRef.setInput('columns', [column])

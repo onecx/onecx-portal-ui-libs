@@ -1596,6 +1596,43 @@ describe('DataListGridComponent', () => {
       nameSpy.mock.calls.forEach(([, , label]) => expect(label).toBeTruthy())
       nameSpy.mockRestore()
     })
+
+    it('should fall back to the key when the parsed translation is not a string', () => {
+      const spy = jest.spyOn(translateService, 'getParsedResult').mockReturnValue({} as any)
+
+      // With an item label the wrapper key itself must fall back, the raw action key cannot leak into the name.
+      expect(component.rowActionName('OCX_DATA_LIST_GRID.MENU.EDIT', { id: 'r1', name: 'First item' })).toBe(
+        'OCX_DATA_LIST_GRID.ROW_ACTION_ARIA_LABEL'
+      )
+      // Without an item label the plain action key is returned, so it must fall back to itself.
+      expect(component.rowActionName('OCX_DATA_LIST_GRID.MENU.EDIT', { id: 'r1', name: 'First item' }, '')).toBe(
+        'OCX_DATA_LIST_GRID.MENU.EDIT'
+      )
+
+      spy.mockRestore()
+    })
+
+    it('should reflect editActionVisibleField in the visibility of the edit menu item', async () => {
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['EDIT'])
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      fixture.componentRef.setInput('editMenuItemKey', 'GRID_EDIT_KEY')
+      fixture.componentRef.setInput('editActionVisibleField', 'ready')
+      component.editItem.subscribe(() => undefined)
+
+      component.setSelectedItem({ id: 'r1', name: 'no ready flag' } as any)
+      fixture.detectChanges()
+      await fixture.whenStable()
+
+      let items = await firstValueFrom(component.gridMenuItems$)
+      expect(items.find((item) => item.label === 'GRID_EDIT_KEY')?.visible).toBe(false)
+
+      component.setSelectedItem({ id: 'r2', name: 'ready item', ready: true } as any)
+      fixture.detectChanges()
+      await fixture.whenStable()
+
+      items = await firstValueFrom(component.gridMenuItems$)
+      expect(items.find((item) => item.label === 'GRID_EDIT_KEY')?.visible).toBe(true)
+    })
   })
 
   describe('LiveAnnouncer announcements', () => {

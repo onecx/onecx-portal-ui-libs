@@ -2900,6 +2900,22 @@ describe('DataTableComponent', () => {
       const result = await firstValueFrom(component.hasVisibleOverflowMenuItems({}))
       expect(result).toBe(false)
     })
+
+    it('translate should fall back to the key when the parsed translation is not a string', () => {
+      const spy = jest.spyOn(translateService, 'getParsedResult').mockReturnValue({} as any)
+
+      // With a row label the wrapper key itself must fall back, the raw action key cannot leak into the name.
+      expect(component.rowActionName('OCX_DATA_TABLE.ACTIONS.EDIT', { id: 'r1' })).toBe(
+        'OCX_DATA_TABLE.ROW_ACTION_ARIA_LABEL'
+      )
+      // Without a row label the plain action key is returned, so it must fall back to itself.
+      expect(component.rowActionName('OCX_DATA_TABLE.ACTIONS.EDIT', { id: 'r1' }, '')).toBe(
+        'OCX_DATA_TABLE.ACTIONS.EDIT'
+      )
+      expect(component.expandToggleName({ id: 'r1' }, '')).toBe('OCX_DATA_TABLE.COLLAPSED_ROW')
+
+      spy.mockRestore()
+    })
   })
 
   describe('Filters', () => {
