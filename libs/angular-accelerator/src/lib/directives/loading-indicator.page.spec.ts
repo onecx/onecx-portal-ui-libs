@@ -85,6 +85,29 @@ describe('LoadingIndicatorDirective (page elements it must leave alone)', () => 
     expect(other.hasAttribute('inert')).toBe(true)
   })
 
+  it('should never inert the body, which holds the host and the live region', async () => {
+    await startLoading(context)
+    expect(document.body.hasAttribute('inert')).toBe(false)
+    await stopLoading(context)
+    expect(document.body.hasAttribute('inert')).toBe(false)
+  })
+
+  it('should not remember a focus that is not an element', async () => {
+    // The host becomes inert while loading, so a document that has lost its active element must not
+    // be remembered as a focus target to restore.
+    const activeElement = document.activeElement
+    Object.defineProperty(document, 'activeElement', { configurable: true, get: () => null })
+    try {
+      await startLoading(context)
+    } finally {
+      Object.defineProperty(document, 'activeElement', { configurable: true, value: activeElement })
+    }
+    expect(context.host.hasAttribute('inert')).toBe(true)
+
+    await stopLoading(context)
+    expect(context.host.hasAttribute('inert')).toBe(false)
+  })
+
   it('should not inert overlay containers and live regions while loading full page', async () => {
     const overlay = appendToPage(divWithClass('cdk-overlay-container'))
     const liveRegion = appendToPage(divWithClass('cdk-live-announcer-element'))

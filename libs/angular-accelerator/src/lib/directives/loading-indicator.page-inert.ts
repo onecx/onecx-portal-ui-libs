@@ -57,6 +57,11 @@ export class LoadingIndicatorPageInert {
     return containers
   }
 
+  /**
+   * The siblings worth blocking. `!node.contains(host)` is what keeps the host's own ancestors out,
+   * `document.body` among them, so inerting the body - which would hide the host and the live region
+   * with it - is excluded here rather than again below.
+   */
   private blockableChildrenOf(container: HTMLElement, host: HTMLElement): HTMLElement[] {
     return Array.from(container.children).filter(
       (node): node is HTMLElement => !node.contains(host) && node instanceof HTMLElement && this.isInertable(node)
@@ -64,10 +69,6 @@ export class LoadingIndicatorPageInert {
   }
 
   private inert(node: HTMLElement) {
-    // Inerting the body would hide the host and the live region with it.
-    if (node === document.body || !this.isInertable(node) || this.inerted.includes(node)) {
-      return
-    }
     this.renderer.setAttribute(node, 'inert', '')
     this.inerted.push(node)
   }
