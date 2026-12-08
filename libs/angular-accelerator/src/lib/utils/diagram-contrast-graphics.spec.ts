@@ -22,10 +22,23 @@ describe('diagram-contrast-utils graphics contrast', () => {
   })
 
   it('should still reach 3:1 when only one theme color cannot be parsed', () => {
-    /* A background that needs darkening, and a dark background whose contrast color must not fall back to black. */
+    /* A background that needs darkening, a mid-tone background, and a dark background whose contrast color must not fall back to black. */
     const light = parseColor(ensureGraphicsContrast('#f8f9fa', '', '#212529')) as Rgb
+    const midTone = parseColor(ensureGraphicsContrast('#808080', '#808080', '')) as Rgb
     const dark = parseColor(ensureGraphicsContrast('#212529', '#212529', '')) as Rgb
     expect(contrastRatio(light, [255, 255, 255])).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST)
+    expect(contrastRatio(midTone, [128, 128, 128])).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST)
     expect(contrastRatio(dark, [33, 37, 41])).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST)
+  })
+
+  it('given a mid-tone background, when the contrast color cannot be parsed, then the colors stay distinguishable from it', () => {
+    /* The channel-wise inverse of #808080 is itself, so the fallback target must be black or white instead. */
+    const background = parseColor('#808080') as Rgb
+    const unparsableTowards = parseColor(ensureGraphicsContrast('#6b7280', '#808080', '')) as Rgb
+    const unparsableBackground = parseColor(ensureGraphicsContrast('#6b7280', '', '')) as Rgb
+
+    expect(unparsableTowards).not.toEqual(background)
+    expect(contrastRatio(unparsableTowards, background)).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST)
+    expect(contrastRatio(unparsableBackground, [255, 255, 255])).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST)
   })
 })
