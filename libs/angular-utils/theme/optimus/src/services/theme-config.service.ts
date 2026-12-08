@@ -93,8 +93,14 @@ export class ThemeConfigService {
         options: { darkModeSelector: false },
       },
     })
-    // the guard is advisory: it runs after the theme is applied and must never block or break it
-    void this.warnOnLowContrast(oldTheme).catch(() => undefined)
+    // the guard is advisory: it runs after the theme is applied and must never block or break it,
+    // so a failure is logged and the cached guard cleared for the next emission to retry
+    void this.warnOnLowContrast(oldTheme).catch((error) => this.handleGuardFailure(error))
+  }
+
+  private handleGuardFailure(error: unknown): void {
+    this.contrastGuard = undefined
+    this.logger.warn('Theme contrast guard failed, the theme is applied anyway:', error)
   }
 
   private async warnOnLowContrast(theme: OneCXTheme): Promise<void> {

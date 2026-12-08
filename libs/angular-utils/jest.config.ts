@@ -15,6 +15,7 @@ export default {
     '<rootDir>/theme/optimus/src/preset/**/*.spec.ts',
     '<rootDir>/theme/optimus/src/utils/**/*.spec.ts',
     '<rootDir>/theme/optimus/src/services/theme-config.service.spec.ts',
+    '<rootDir>/theme/optimus/src/services/theme-config.service.contrast-guard.spec.ts',
   ],
   setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
   moduleNameMapper: {
