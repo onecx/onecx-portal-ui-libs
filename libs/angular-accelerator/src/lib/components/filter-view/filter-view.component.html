@@ -36,8 +36,9 @@
       "
       [attr.aria-label]="'OCX_FILTER_VIEW.ADD_FILTER.ARIA_LABEL' | translate"
     >
-      <span class="p-chip-text flex flex-nowrap items-center gap-1">{{ 'OCX_FILTER_VIEW.ADD_FILTER.BUTTON' |
-      translate }} <i class="pi pi-plus" aria-hidden="true"></i> </span>
+      <span class="p-chip-text flex flex-nowrap items-center gap-1"
+        >{{ 'OCX_FILTER_VIEW.ADD_FILTER.BUTTON' | translate }} <i class="pi pi-plus" aria-hidden="true"></i>
+      </span>
     </p-chip>
     @if (filters.length <= 0) { @if (filterViewNoSelection()) {
     <ng-container [ngTemplateOutlet]="filterViewNoSelection()"> </ng-container>
@@ -131,26 +132,19 @@
           <div class="flex justify-between items-center mb-2">
             <div class="flex items-center gap-3">
               <ng-template #panelTitle>{{'OCX_FILTER_VIEW.PANEL_TITLE' | translate}}</ng-template>
-              @switch (panelTitleLevel()) {
-                @case (1) {
-                  <h1 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h1>
-                }
-                @case (2) {
-                  <h2 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h2>
-                }
-                @case (3) {
-                  <h3 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h3>
-                }
-                @case (4) {
-                  <h4 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h4>
-                }
-                @case (5) {
-                  <h5 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h5>
-                }
-                @case (6) {
-                  <h6 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h6>
-                }
-              }
+              @switch (panelTitleLevel()) { @case (1) {
+              <h1 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h1>
+              } @case (2) {
+              <h2 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h2>
+              } @case (3) {
+              <h3 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h3>
+              } @case (4) {
+              <h4 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h4>
+              } @case (5) {
+              <h5 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h5>
+              } @case (6) {
+              <h6 class="text-2xl font-medium m-0"><ng-container [ngTemplateOutlet]="panelTitle"></ng-container></h6>
+              } }
               <p-button
                 id="ocxFilterViewAddFilter"
                 pAutoFocus
@@ -230,15 +224,16 @@
               } }
             </ng-template>
             <ng-template pTemplate="actionsIdCell" let-rowObject="rowObject" let-column="column">
+              @let valueLabel = removeFilterValue(rowObject);
               <div>
                 <button
                   pButton
                   class="p-button-rounded p-button-danger p-button-text"
                   title="{{ 'OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_TITLE' | translate }}"
                   [attr.aria-label]="
-                    removeFilterValue(rowObject) !== undefined
+                    valueLabel !== undefined
                       ? ('OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_ROW_ARIA_LABEL'
-                        | translate: { column: (rowObject['column'] | translate), value: removeFilterValue(rowObject) })
+                        | translate: { column: (rowObject['column'] | translate), value: valueLabel })
                       : ('OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_ARIA_LABEL' | translate)
                   "
                   icon="pi pi-trash"
@@ -254,8 +249,6 @@
   </ng-template>
 </div>
 } }
-
-
 
 <ng-template #chipTemplate let-templates="templates" let-filter="filter" let-column="column">
   @if (templates[column.id]; as template) {

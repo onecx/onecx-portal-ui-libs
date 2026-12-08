@@ -402,12 +402,14 @@ export class FilterViewComponent {
     if (column.columnType === ColumnType.NUMBER) {
       return typeof value === 'number' ? (new DecimalPipe(this.locale).transform(value) as string) : undefined
     }
-    if (typeof value !== 'string') {
-      return undefined
+    if (column.columnType === ColumnType.DATE) {
+      // formatDate throws for an unparsable value, which would break rendering of the whole filter popover
+      if (typeof value !== 'string' && typeof value !== 'number') {
+        return undefined
+      }
+      return Number.isNaN(new Date(value).getTime()) ? undefined : formatFilterValueLabel(column, value, this.locale)
     }
-    return column.columnType === ColumnType.DATE
-      ? formatFilterValueLabel(column, value, this.locale)
-      : value.trim() || undefined
+    return typeof value === 'string' ? value.trim() || undefined : undefined
   }
 
   getRowObjectFromFiterData(filter: Filter): Record<string, unknown> {

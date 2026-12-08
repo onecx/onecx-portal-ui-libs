@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
-import { TranslateModule, TranslateService } from '@ngx-translate/core'
+import { TranslateModule } from '@ngx-translate/core'
 import { provideTranslateTestingService } from '@onecx/angular-testing'
 import { FilterViewComponent } from './filter-view.component'
 import { AddFilterDialogComponent } from './add-filter-dialog/add-filter-dialog.component'
@@ -11,12 +11,11 @@ import { DataViewStateService } from '../../services/data-view-state.service'
 import { PortalDialogService } from '../../services/portal-dialog.service'
 import type { Filter } from '../../model/filter.model'
 import { FilterType } from '../../model/filter.model'
-import { of, Subject, take } from 'rxjs'
+import { of, Subject } from 'rxjs'
 import { ButtonModule } from '@openng/optimus-ui/button'
 import { PopoverModule } from '@openng/optimus-ui/popover'
 import { TooltipModule } from '@openng/optimus-ui/tooltip'
 import { LiveAnnouncer } from '@angular/cdk/a11y'
-import { formatFilterValueLabel } from '../../utils/filter.utils'
 
 const makeColumn = (overrides: Partial<DataTableColumn> = {}): DataTableColumn =>
   ({
@@ -25,6 +24,7 @@ const makeColumn = (overrides: Partial<DataTableColumn> = {}): DataTableColumn =
     columnType: overrides.columnType ?? ColumnType.STRING,
     filterable: overrides.filterable ?? true,
     predefinedGroupKeys: overrides.predefinedGroupKeys,
+    dateFormat: overrides.dateFormat,
   }) as DataTableColumn
 
 describe('FilterViewComponent (class logic)', () => {
@@ -221,11 +221,25 @@ describe('FilterViewComponent (class logic)', () => {
     })
 
     it('should format a date column value like the formatted cell', () => {
-      const column = makeColumn({ id: 'c-date', columnType: ColumnType.DATE, dateFormat: 'shortDate' })
+      const column = makeColumn({ id: 'c-date', columnType: ColumnType.DATE, dateFormat: 'yyyy-MM-dd' })
       fixture.componentRef.setInput('columns', [column])
-      const value = '2024-05-17'
 
-      expect(removeFilterValueOf('c-date', value)).toBe(formatFilterValueLabel(column, value, 'en-US'))
+      expect(removeFilterValueOf('c-date', '2024-05-17T12:00:00.000Z')).toBe('2024-05-17')
+    })
+
+    it('should format a numeric timestamp of a date column like the date pipe of the cell', () => {
+      const column = makeColumn({ id: 'c-date', columnType: ColumnType.DATE, dateFormat: 'yyyy-MM-dd' })
+      fixture.componentRef.setInput('columns', [column])
+
+      expect(removeFilterValueOf('c-date', Date.UTC(2024, 4, 17, 12))).toBe('2024-05-17')
+    })
+
+    it('should return undefined for a date column whose value is not a parsable date', () => {
+      const column = makeColumn({ id: 'c-date', columnType: ColumnType.DATE, dateFormat: 'yyyy-MM-dd' })
+      fixture.componentRef.setInput('columns', [column])
+
+      expect(removeFilterValueOf('c-date', 'not-a-date')).toBeUndefined()
+      expect(removeFilterValueOf('c-date', true)).toBeUndefined()
     })
 
     it('should return undefined when the row does not reference a known column', () => {

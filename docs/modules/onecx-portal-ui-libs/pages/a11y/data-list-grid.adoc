@@ -53,14 +53,14 @@ NOTE: The resolved label is only as unique as the column behind it. Rows that sh
 [#a11y-row-action-without-label-key]
 === Actions without a `labelKey`
 
-An additional action without a `labelKey` gets the generic translated fallback "Action" ("Aktion") from `OCX_DATA_TABLE.ACTIONS.DEFAULT` / `OCX_DATA_LIST_GRID.MENU.DEFAULT` for its accessible name, tooltip and overflow menu item. In dev mode a `console.warn` is additionally logged for every such action, naming its `id`, when the `additionalActions` input is set on `ocx-data-table` or `ocx-data-list-grid`, so the missing `labelKey` is noticed without a screen reader.
+An additional action without a `labelKey` gets the generic translated fallback "Action" ("Aktion") from `OCX_DATA_TABLE.ACTIONS.DEFAULT` / `OCX_DATA_LIST_GRID.MENU.DEFAULT` for its accessible name, tooltip and overflow menu item. In dev mode a `console.warn` is additionally logged once per action per page session, naming its `id`, when the `additionalActions` input is set on `ocx-data-table` or `ocx-data-list-grid`, so the missing `labelKey` is noticed without a screen reader. Re-creating a view (e.g. on a layout switch) does not repeat the warning.
 
 [#a11y-row-action-filter-view]
 === Filter view remove button
 
 The remove button of a filter row in `ocx-filter-view` is named with the filtered column and value — "Remove filter: Name: Product A" (`OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_ROW_ARIA_LABEL`), "Remove filter: Order date: 1 Jan 2026" — formatted like the cell of the filtered column, so a `NUMBER` column is formatted for the current locale and a `DATE` column uses its `dateFormat`. When no plain-text name is available (an unknown or `TRANSLATION_KEY`/`RELATIVE_DATE` column, or a non-primitive value) the generic name "Remove filter" (`OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_ARIA_LABEL`) is used.
 
-NOTE: The row-qualified names apply to the `aria-label` only; the `title` of a row-level button keeps the bare action text. Tests or page objects that select by the `title` attribute (e.g. exactly "Edit") are unaffected, while those that select by `aria-label` must switch to the row-qualified name or to a stable selector such as `button[name=data-table-action-button]`.
+NOTE: The row-qualified names apply to the `aria-label` of row-level action buttons; the `title` of those buttons keeps the bare action text. The row expansion toggle is the exception: both its `aria-label` and `title` carry the row-qualified name (or fall back to the state-specific keys), so tests that select it by its old state-specific string should select it by its cell or by `aria-expanded` instead.
 
 [#data-table-a11y-overview]
 == Data Table Accessibility
