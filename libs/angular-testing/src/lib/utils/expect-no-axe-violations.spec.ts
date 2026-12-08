@@ -50,10 +50,16 @@ describe('expectNoAxeViolations', () => {
         ],
       }),
     }))
-    const { expectNoAxeViolations: loadWithMockedAxe } = await import('./expect-no-axe-violations')
-    await expect(loadWithMockedAxe(container)).rejects.toThrow(/\[fake-rule\] Fake help \(critical\)[\s\S]*#root.*main/)
-    jest.dontMock('axe-core')
-    jest.resetModules()
+    try {
+      const { expectNoAxeViolations: loadWithMockedAxe } = await import('./expect-no-axe-violations')
+      await expect(loadWithMockedAxe(container)).rejects.toThrow(
+        /\[fake-rule\] Fake help \(critical\)[\s\S]*#root.*main/
+      )
+    } finally {
+      // Cleanup must also run when the assertion fails, so the mock cannot leak into later tests.
+      jest.dontMock('axe-core')
+      jest.resetModules()
+    }
   })
 
   it('only runs the rules passed via the rules option', async () => {

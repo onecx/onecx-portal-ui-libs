@@ -97,7 +97,7 @@ export async function expectNoAxeViolations(
     )
   }
   // `element` is structurally a valid axe context (Element, Document or selector string). The cast
-  // uses axe's own declared `ElementContext` type via a namespace-qualified typeof reference, so it
+  // uses axe's own declared `ElementContext` type via a type-only `import('axe-core')` reference, so it
   // does not depend on which `axe.run` overload TypeScript picks, and no runtime value is imported.
   const results = await axe.run(element as unknown as import('axe-core').ElementContext, {
     runOnly,
