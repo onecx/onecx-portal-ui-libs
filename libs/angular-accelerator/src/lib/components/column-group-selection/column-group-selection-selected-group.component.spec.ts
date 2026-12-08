@@ -1,13 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
-import { SelectModule } from '@openng/optimus-ui/select'
-import { FloatLabelModule } from '@openng/optimus-ui/floatlabel'
+import { SelectModule } from 'primeng/select'
+import { FloatLabelModule } from 'primeng/floatlabel'
 import { TranslateModule } from '@ngx-translate/core'
 import { provideTranslateTestingService } from '@onecx/angular-testing'
 import { ColumnGroupSelectionComponent } from './column-group-selection.component'
 import type { DataTableColumn } from '../../model/data-table-column.model'
-import { DataViewStateService } from '../../services/data-view-state.service'
 
 describe('ColumnGroupSelectionComponent selected group display', () => {
   let fixture: ComponentFixture<ColumnGroupSelectionComponent>
@@ -29,7 +28,7 @@ describe('ColumnGroupSelectionComponent selected group display', () => {
     await TestBed.configureTestingModule({
       declarations: [ColumnGroupSelectionComponent],
       imports: [CommonModule, FormsModule, SelectModule, FloatLabelModule, TranslateModule.forRoot()],
-      providers: [provideTranslateTestingService({}), DataViewStateService],
+      providers: [provideTranslateTestingService({})],
     }).compileComponents()
 
     fixture = TestBed.createComponent(ColumnGroupSelectionComponent)
