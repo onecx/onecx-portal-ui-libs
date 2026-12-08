@@ -40,4 +40,14 @@ describe('expectNoAxeViolations', () => {
     await expect(expectNoAxeViolations(container, { rules: ['label'] })).rejects.toThrow(/\[label\]/)
     await expectNoAxeViolations(container, { rules: ['heading-order'] })
   })
+
+  it('fails with a descriptive error when axe-core cannot be loaded', async () => {
+    jest.resetModules()
+    jest.doMock('axe-core', () => {
+      throw new Error('Cannot find module "axe-core"')
+    })
+    const { expectNoAxeViolations: loadWithoutAxe } = await import('./expect-no-axe-violations')
+    await expect(loadWithoutAxe(document.createElement('div'))).rejects.toThrow(/Could not load axe-core/)
+    jest.resetModules()
+  })
 })

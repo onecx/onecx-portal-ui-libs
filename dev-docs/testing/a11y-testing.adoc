@@ -52,9 +52,9 @@ await user.keyboard('{Enter}')
 
 == Storybook a11y
 
-`@storybook/addon-a11y` is enabled in `libs/angular-accelerator/.storybook/main.ts`. Chosen stories set `parameters.a11y.test` to `'error'` (currently page-header and dialog-inline).
+`@storybook/addon-a11y` is enabled in `libs/angular-accelerator/.storybook/main.ts`. The gate is enforced in CI by `@storybook/test-runner` with `axe-playwright`: stories opt in via `parameters.a11y.test` (currently page-header and dialog-inline). `'error'` fails the run on violations, `'todo'` only warns. Run it locally with `nx run angular-accelerator:test-storybook-a11y`, it builds the static Storybook, serves it and runs axe on every story that opts in via `parameters.a11y.test`. The first run needs the Playwright browser once (`npx playwright install chromium`, CI does this in the workflow). In CI the check runs as the "Storybook A11y" workflow. The same jsdom limits as above do not apply in Storybook, because stories run in a real browser.
 
-NOTE: Storybook evaluates `a11y.test` only in the Vitest addon, which does not support Angular. As long as no Storybook test runner is wired up, the parameter only marks the stories; a failing CI check for stories still needs a test runner with axe (for example `@storybook/test-runner` and `axe-playwright`), which is tracked as a follow-up. The same jsdom limits as above do not apply there, because stories run in a real browser.
+NOTE: Official support for `@storybook/test-runner` ended in Storybook 11 (Storybook 10 is the last supported version), see the [test-runner README](https://github.com/storybookjs/test-runner); a migration to another runner will be needed then.
 
 == Lint
 

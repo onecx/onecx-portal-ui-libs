@@ -19,3 +19,7 @@ jobs:
   test:
     uses: ./.github/workflows/test.yml
     secrets: inherit
+
+  storybook-a11y:
+    uses: ./.github/workflows/storybook-a11y.yml
+    secrets: inherit
