@@ -1,3 +1,20 @@
+## [8.15.2](https://github.com/onecx/onecx-portal-ui-libs/compare/v8.15.1...v8.15.2) (2026-11-23)
+
+### Bug Fixes
+
+* **angular-accelerator:** show data table filter tooltip above the icon ([#1981](https://github.com/onecx/onecx-portal-ui-libs/issues/1981)) ([9f572ab](https://github.com/onecx/onecx-portal-ui-libs/commit/9f572ab6b256a2e2baa8304563230ad3752722c0))
+* **angular-accelerator:** use ocxTooltip for data table filter icon ([#1962](https://github.com/onecx/onecx-portal-ui-libs/issues/1962)) ([8c6323c](https://github.com/onecx/onecx-portal-ui-libs/commit/8c6323c2bd119bf9f9c364de593cf3e26a5d404c))
+* **angular-utils:** keep guard redirects during router sync (v8) ([#2010](https://github.com/onecx/onecx-portal-ui-libs/issues/2010)) ([76ca7ac](https://github.com/onecx/onecx-portal-ui-libs/commit/76ca7acea0bdc74b8f8aed3c52cdff651fc1ebcc))
+
+## [8.15.1](https://github.com/onecx/onecx-portal-ui-libs/compare/v8.15.0...v8.15.1) (2026-11-13)
+
+### Bug Fixes
+
+* **angular-accelerator:** report the search fields to the search config slot (v8) ([#1970](https://github.com/onecx/onecx-portal-ui-libs/issues/1970)) ([7c53347](https://github.com/onecx/onecx-portal-ui-libs/commit/7c533472c97e3f89181046dd98af087bb8d85b4c))
+* column-header getting focused ([#1949](https://github.com/onecx/onecx-portal-ui-libs/issues/1949)) ([c4a0574](https://github.com/onecx/onecx-portal-ui-libs/commit/c4a0574a0e30616172f56b807ddeb7764c2ceb8f))
+* fix data-table header spacing + overflow v8 ([#1974](https://github.com/onecx/onecx-portal-ui-libs/issues/1974)) ([277f623](https://github.com/onecx/onecx-portal-ui-libs/commit/277f6230c5fe1bf4f47a7650ecd2319415d7ce8b))
+* make OcxTooltipDirective host cursor configurable (v8) ([#1943](https://github.com/onecx/onecx-portal-ui-libs/issues/1943)) ([7847839](https://github.com/onecx/onecx-portal-ui-libs/commit/784783973484c0b6b0bc5776f743e9e864bb4f27)), closes [onecx/internal-tasks#1266](https://github.com/onecx/internal-tasks/issues/1266)
+
 ## [8.15.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v8.14.0...v8.15.0) (2026-11-03)
 
 ### Features
