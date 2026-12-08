@@ -35,6 +35,27 @@ describe('expectNoAxeViolations', () => {
     await expect(expectNoAxeViolations(container, { allow: ['button-name'] })).rejects.toThrow(/no longer produce/)
   })
 
+  it('formats structured node targets in the violation message', async () => {
+    jest.resetModules()
+    jest.doMock('axe-core', () => ({
+      run: jest.fn().mockResolvedValue({
+        violations: [
+          {
+            id: 'fake-rule',
+            help: 'Fake help',
+            helpUrl: 'https://example.com',
+            impact: 'critical',
+            nodes: [{ html: '<div data-x="1"></div>', target: [['#root', 'div[data-x="1"]'], 'main'] }],
+          },
+        ],
+      }),
+    }))
+    const { expectNoAxeViolations: loadWithMockedAxe } = await import('./expect-no-axe-violations')
+    await expect(loadWithMockedAxe(container)).rejects.toThrow(/\[fake-rule\] Fake help \(critical\)[\s\S]*#root.*main/)
+    jest.dontMock('axe-core')
+    jest.resetModules()
+  })
+
   it('only runs the rules passed via the rules option', async () => {
     container.innerHTML = '<button type="button"></button><input type="text" />'
     await expect(expectNoAxeViolations(container, { rules: ['label'] })).rejects.toThrow(/\[label\]/)

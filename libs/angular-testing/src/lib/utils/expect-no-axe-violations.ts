@@ -96,9 +96,13 @@ export async function expectNoAxeViolations(
       'Could not load axe-core, which is required by expectNoAxeViolations. Install it as a dev dependency (axe-core).'
     )
   }
-  // `element` is structurally a valid axe ElementContext (SelectorState | Element | include[]);
-  // the cast bridges the local structural type to axe's private ContextSpec without importing it.
-  const results = await axe.run(element as Parameters<typeof axe.run>[0], { runOnly, resultTypes: ['violations'] })
+  // `element` is structurally a valid axe context (Element, Document or selector string). The cast
+  // uses axe's own declared `ElementContext` type via a namespace-qualified typeof reference, so it
+  // does not depend on which `axe.run` overload TypeScript picks, and no runtime value is imported.
+  const results = await axe.run(element as unknown as import('axe-core').ElementContext, {
+    runOnly,
+    resultTypes: ['violations'],
+  })
 
   const violations = results.violations.filter((violation) => !allow.has(violation.id))
   if (violations.length > 0) {
