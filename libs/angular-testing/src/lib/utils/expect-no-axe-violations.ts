@@ -1,5 +1,3 @@
-import type { ElementContext, Result } from 'axe-core'
-
 /**
  * Axe rules that are enforced by {@link expectNoAxeViolations}. Only these rules run, which keeps the
  * unit test gate deterministic. Rules that need real layout or rendering (color-contrast, target-size,
@@ -17,6 +15,27 @@ export const ENFORCED_AXE_RULES: readonly string[] = [
   'label-content-name-mismatch',
 ]
 
+/**
+ * Minimal structural shape of an axe-core violation, declared locally on purpose.
+ *
+ * `axe-core` is only an optional peer dependency: referencing its `Result`/`ElementContext`
+ * types here would make the emitted `.d.ts` of `@onecx/angular-testing` import them, and
+ * consumers without `axe-core` installed (and without `skipLibCheck`) would get TS2307 even
+ * if they never call this helper. The local shape is structurally compatible with axe-core's
+ * `Result`, so real violations can be passed/inspected unchanged.
+ */
+export interface AxeViolation {
+  id: string
+  help: string
+  helpUrl: string
+  impact?: 'minor' | 'moderate' | 'serious' | 'critical' | null
+  tags?: string[]
+  nodes: Array<{
+    html: string
+    target: unknown[]
+  }>
+}
+
 export interface ExpectNoAxeViolationsOptions {
   /**
    * Rule ids that are known to be violated and tracked by a follow-up story. Violations of these rules are
@@ -30,18 +49,21 @@ export interface ExpectNoAxeViolationsOptions {
 export class AxeViolationsError extends Error {
   constructor(
     message: string,
-    readonly violations: Result[]
+    readonly violations: AxeViolation[]
   ) {
     super(message)
     this.name = 'AxeViolationsError'
   }
 }
 
-function formatViolations(violations: Result[]): string {
+function formatViolations(violations: AxeViolation[]): string {
   return violations
     .map((violation) => {
       const nodes = violation.nodes
-        .map((node) => `    - ${node.target.join(' ')}\n      ${node.html.replace(/\s+/g, ' ').slice(0, 200)}`)
+        .map(
+          (node) =>
+            `    - ${node.target.map((target) => (typeof target === 'string' ? target : JSON.stringify(target))).join(' ')}\n      ${node.html.replace(/\s+/g, ' ').slice(0, 200)}`
+        )
         .join('\n')
       return `[${violation.id}] ${violation.help} (${violation.impact})\n${nodes}`
     })
@@ -74,7 +96,9 @@ export async function expectNoAxeViolations(
       'Could not load axe-core, which is required by expectNoAxeViolations. Install it as a dev dependency (axe-core).'
     )
   }
-  const results = await axe.run(element as ElementContext, { runOnly, resultTypes: ['violations'] })
+  // `element` is structurally a valid axe ElementContext (SelectorState | Element | include[]);
+  // the cast bridges the local structural type to axe's private ContextSpec without importing it.
+  const results = await axe.run(element as Parameters<typeof axe.run>[0], { runOnly, resultTypes: ['violations'] })
 
   const violations = results.violations.filter((violation) => !allow.has(violation.id))
   if (violations.length > 0) {
