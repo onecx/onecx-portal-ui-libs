@@ -1568,6 +1568,29 @@ describe('DataListGridComponent', () => {
       const items = await firstValueFrom(component.overflowListMenuItems$)
       expect(items.map((i) => i.label)).toEqual(['Action'])
     })
+
+    it('should build the accessible name from the resolved or a passed item label', () => {
+      expect(component.rowActionName('OCX_DATA_LIST_GRID.MENU.EDIT', { id: 'r1', name: 'First item' })).toBe(
+        'Edit: First item'
+      )
+      expect(component.rowActionName('OCX_DATA_LIST_GRID.MENU.EDIT', { id: 'r1', name: 'First item' }, 'Custom')).toBe(
+        'Edit: Custom'
+      )
+      expect(component.rowActionName('OCX_DATA_LIST_GRID.MENU.EDIT', { id: 'r1', name: 'First item' }, '')).toBe('Edit')
+    })
+
+    it('should pass the pre-resolved item label to the accessible name helper', async () => {
+      component.editItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      fixture.detectChanges()
+      const nameSpy = jest.spyOn(component, 'rowActionName')
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      expect(nameSpy.mock.calls.length).toBeGreaterThan(0)
+      nameSpy.mock.calls.forEach(([, , label]) => expect(label).toBeTruthy())
+      nameSpy.mockRestore()
+    })
   })
 
   describe('LiveAnnouncer announcements', () => {

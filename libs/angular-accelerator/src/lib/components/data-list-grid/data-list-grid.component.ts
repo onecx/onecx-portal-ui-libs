@@ -651,11 +651,11 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
    *
    * @param actionKey the translation key of the action
    * @param item the item the action belongs to
+   * @param label the already resolved item label, so templates can resolve it once per item
    * @returns the accessible name of the action button
    */
-  rowActionName(actionKey: string, item: any): string {
+  rowActionName(actionKey: string, item: any, label = this.rowLabel(item)): string {
     const action = this.translateText(actionKey)
-    const label = this.rowLabel(item)
     if (!label) return action
     return this.translateText('OCX_DATA_LIST_GRID.ROW_ACTION_ARIA_LABEL', { action, row: label })
   }

@@ -1170,27 +1170,26 @@ export class DataTableComponent extends DataSortBase implements OnInit {
    *
    * @param actionKey the translation key of the action, e.g. `OCX_DATA_TABLE.ACTIONS.EDIT`
    * @param rowObject the row the button acts on
+   * @param label the already resolved row label, so templates can resolve it once per row
    * @returns the accessible name of the button
    */
-  rowActionName(actionKey: string, rowObject: any): string {
+  rowActionName(actionKey: string, rowObject: any, label = this.rowLabel(rowObject)): string {
     const action = this.translate(actionKey)
-    const rowLabel = this.rowLabel(rowObject)
-    return rowLabel ? this.translate('OCX_DATA_TABLE.ROW_ACTION_ARIA_LABEL', { action, row: rowLabel }) : action
+    return label ? this.translate('OCX_DATA_TABLE.ROW_ACTION_ARIA_LABEL', { action, row: label }) : action
   }
 
   /**
-   * Accessible name of the row expansion toggle: it names the row and states the current expansion
-   * state, so screen reader users learn both what the button acts on and what happens when it is pressed.
+   * Accessible name of the row expansion toggle: the row-label name ("Toggle row details: Product A")
+   * when a row label exists, otherwise the plain "Toggle row details" label without row context.
+   * The expansion state itself is conveyed by the `aria-expanded` attribute of the toggle.
    *
    * @param rowObject the row whose details are expanded
+   * @param label the already resolved row label, so templates can resolve it once per row
    * @returns the accessible name of the expansion toggle
    */
-  expandToggleName(rowObject: any): string {
+  expandToggleName(rowObject: any, label = this.rowLabel(rowObject)): string {
     const stateKey = this.isRowExpanded(rowObject) ? 'OCX_DATA_TABLE.EXPANDED_ROW' : 'OCX_DATA_TABLE.COLLAPSED_ROW'
-    const rowLabel = this.rowLabel(rowObject)
-    return rowLabel
-      ? this.translate('OCX_DATA_TABLE.EXPAND_ROW_ARIA_LABEL', { row: rowLabel })
-      : this.translate(stateKey)
+    return label ? this.translate('OCX_DATA_TABLE.EXPAND_ROW_ARIA_LABEL', { row: label }) : this.translate(stateKey)
   }
 
   private translate(key: string, interpolateParams?: Record<string, unknown>): string {

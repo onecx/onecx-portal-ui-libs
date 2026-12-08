@@ -1864,6 +1864,43 @@ describe('DataTableComponent', () => {
       expect(warnSpy.mock.calls[0][0]).toContain('"inline"')
     })
 
+    it('should build the accessible name from the resolved or a passed row label', () => {
+      expect(component.rowActionName('OCX_DATA_TABLE.ACTIONS.EDIT', { id: 'r1', name: 'First row' })).toBe(
+        'Edit: First row'
+      )
+      expect(component.rowActionName('OCX_DATA_TABLE.ACTIONS.EDIT', { id: 'r1', name: 'First row' }, 'Custom')).toBe(
+        'Edit: Custom'
+      )
+      expect(component.rowActionName('OCX_DATA_TABLE.ACTIONS.EDIT', { id: 'r1', name: 'First row' }, '')).toBe('Edit')
+    })
+
+    it('should name the expand toggle from the helper for label and state cases', () => {
+      expect(component.expandToggleName({ id: 'r1', name: 'First row' })).toBe('Toggle row details: First row')
+      expect(component.expandToggleName({ id: 'no-label' }, '')).toBe('Toggle row details. Current state: Collapsed')
+    })
+
+    it('should pass the pre-resolved row label to the accessible name helpers', () => {
+      fixture.componentRef.setInput('expandable', true)
+      component.parentTemplates.set([{ getType: () => 'expansion' } as any])
+      userServiceMockPublish(['INLINE#VIEW'])
+      component.additionalActions = [
+        { id: 'inline', labelKey: 'INLINE.OPEN', callback: () => undefined, permission: 'INLINE#VIEW' },
+      ]
+      const nameSpy = jest.spyOn(component, 'rowActionName')
+      const toggleSpy = jest.spyOn(component, 'expandToggleName')
+
+      // re-render so the template re-invokes the helpers with the @let row label
+      fixture.detectChanges()
+
+      // every helper call receives the label the template resolved once per row (@let)
+      expect(nameSpy.mock.calls.length).toBeGreaterThan(0)
+      nameSpy.mock.calls.forEach(([, , label]) => expect(label).toBeTruthy())
+      expect(toggleSpy.mock.calls.length).toBeGreaterThan(0)
+      toggleSpy.mock.calls.forEach(([, label]) => expect(label).toBeTruthy())
+      nameSpy.mockRestore()
+      toggleSpy.mockRestore()
+    })
+
     function userServiceMockPublish(permissions: string[]) {
       TestBed.inject(UserServiceMock).permissionsTopic$.publish(permissions)
     }

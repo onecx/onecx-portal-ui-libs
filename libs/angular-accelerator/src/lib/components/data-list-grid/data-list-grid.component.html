@@ -48,6 +48,7 @@
 }
 
 <ng-template #defaultGridItem let-item>
+  @let itemLabel = rowLabel(item);
   <div class="col-span-12 lg:col-span-6 xl:col-span-4 p-1 flex justify-center grid-border-divider" role="listitem">
     <div class="data-grid-item card flex flex-col justify-between w-full lg:w-11/12 mb-4 mt-4 self-stretch">
       <div class="flex justify-center mb-3">
@@ -104,7 +105,7 @@
             pButton
             (click)="setSelectedItem(item); menu.toggle($event)"
             icon="pi pi-ellipsis-v"
-            [attr.aria-label]="rowActionName('OCX_DATA_LIST_GRID.MORE_ACTIONS_ARIA_LABEL', item)"
+            [attr.aria-label]="rowActionName('OCX_DATA_LIST_GRID.MORE_ACTIONS_ARIA_LABEL', item, itemLabel)"
             class="more-actions-menu-button menu-btn"
             [attr.name]="'data-grid-item-menu-button'"
             [ocxTooltip]="'OCX_DATA_LIST_GRID.MORE_ACTIONS_TOOLTIP' | translate"
@@ -122,7 +123,7 @@
   }
 </ng-template>
 <ng-template #defaultListItem let-item="item" let-first="first" let-columnTemplates="columnTemplates">
-  @if (columnTemplates) {
+  @let itemLabel = rowLabel(item); @if (columnTemplates) {
   <div class="col-span-full" role="listitem">
     <div class="data-list-items p-1" [ngClass]="{ 'list-border-divider': !first }">
       <div class="item-name-row flex flex-row flex-wrap justify-between">
@@ -156,7 +157,7 @@
             [tooltipOptions]="{
               disabled: !!viewActionEnabledField() && !fieldIsTruthy(item, viewActionEnabledField())
             }"
-            [attr.aria-label]="rowActionName(viewMenuItemKey() || 'OCX_DATA_LIST_GRID.MENU.VIEW', item)"
+            [attr.aria-label]="rowActionName(viewMenuItemKey() || 'OCX_DATA_LIST_GRID.MENU.VIEW', item, itemLabel)"
             (click)="onViewRow(item)"
             *ocxIfPermission="viewPermission()"
             [disabled]="!!viewActionEnabledField() && !fieldIsTruthy(item, viewActionEnabledField())"
@@ -174,7 +175,7 @@
             [tooltipOptions]="{
               disabled: !!editActionEnabledField() && !fieldIsTruthy(item, editActionEnabledField())
             }"
-            [attr.aria-label]="rowActionName(editMenuItemKey() || 'OCX_DATA_LIST_GRID.MENU.EDIT', item)"
+            [attr.aria-label]="rowActionName(editMenuItemKey() || 'OCX_DATA_LIST_GRID.MENU.EDIT', item, itemLabel)"
             (click)="onEditRow(item)"
             *ocxIfPermission="editPermission()"
             [disabled]="!!editActionEnabledField() && !fieldIsTruthy(item, editActionEnabledField())"
@@ -193,7 +194,7 @@
             [tooltipOptions]="{
               disabled: !!deleteActionEnabledField() && !fieldIsTruthy(item, deleteActionEnabledField())
             }"
-            [attr.aria-label]="rowActionName(deleteMenuItemKey() || 'OCX_DATA_LIST_GRID.MENU.DELETE', item)"
+            [attr.aria-label]="rowActionName(deleteMenuItemKey() || 'OCX_DATA_LIST_GRID.MENU.DELETE', item, itemLabel)"
             (click)="onDeleteRow(item)"
             *ocxIfPermission="deletePermission()"
             [disabled]="!!deleteActionEnabledField() && !fieldIsTruthy(item, deleteActionEnabledField())"
@@ -212,7 +213,7 @@
             [routerLink]="action.routerLink"
             [ocxTooltip]="(action.labelKey || 'OCX_DATA_LIST_GRID.MENU.DEFAULT') | translate"
             tooltipPosition="top"
-            [attr.aria-label]="rowActionName(action.labelKey || 'OCX_DATA_LIST_GRID.MENU.DEFAULT', item)"
+            [attr.aria-label]="rowActionName(action.labelKey || 'OCX_DATA_LIST_GRID.MENU.DEFAULT', item, itemLabel)"
             [attr.data-testid]="'data-list-action-button'"
           ></a>
           } @else {
@@ -229,7 +230,7 @@
             [tooltipOptions]="{
               disabled: action.disabled || (!!action.actionEnabledField && !fieldIsTruthy(item, action.actionEnabledField))
             }"
-            [attr.aria-label]="rowActionName(action.labelKey || 'OCX_DATA_LIST_GRID.MENU.DEFAULT', item)"
+            [attr.aria-label]="rowActionName(action.labelKey || 'OCX_DATA_LIST_GRID.MENU.DEFAULT', item, itemLabel)"
             [disabled]="action.disabled || (!!action.actionEnabledField && !fieldIsTruthy(item, action.actionEnabledField))"
             [attr.name]="'data-list-action-button'"
           ></button>
@@ -240,7 +241,7 @@
             class="p-button-rounded p-button-text"
             [icon]="'pi pi-ellipsis-v'"
             (click)="toggleOverflowMenu($event, menu, item)"
-            [attr.aria-label]="rowActionName('OCX_DATA_LIST_GRID.MORE_ACTIONS_ARIA_LABEL', item)"
+            [attr.aria-label]="rowActionName('OCX_DATA_LIST_GRID.MORE_ACTIONS_ARIA_LABEL', item, itemLabel)"
             [ocxTooltip]="'OCX_DATA_LIST_GRID.MORE_ACTIONS_TOOLTIP' | translate"
             tooltipPosition="top"
             [attr.name]="'data-list-overflow-item-menu-button'"
