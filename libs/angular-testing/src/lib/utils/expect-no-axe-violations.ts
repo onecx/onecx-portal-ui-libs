@@ -1,4 +1,4 @@
-import * as axe from 'axe-core'
+import type { ElementContext, Result } from 'axe-core'
 
 /**
  * Axe rules that are enforced by {@link expectNoAxeViolations}. Only these rules run, which keeps the
@@ -30,14 +30,14 @@ export interface ExpectNoAxeViolationsOptions {
 export class AxeViolationsError extends Error {
   constructor(
     message: string,
-    readonly violations: axe.Result[]
+    readonly violations: Result[]
   ) {
     super(message)
     this.name = 'AxeViolationsError'
   }
 }
 
-function formatViolations(violations: axe.Result[]): string {
+function formatViolations(violations: Result[]): string {
   return violations
     .map((violation) => {
       const nodes = violation.nodes
@@ -65,7 +65,16 @@ export async function expectNoAxeViolations(
   const allow = new Set(options.allow ?? [])
   const rules = options.rules ?? [...ENFORCED_AXE_RULES]
   const runOnly = { type: 'rule' as const, values: Array.from(new Set([...rules, ...allow])) }
-  const results = await axe.run(element as axe.ElementContext, { runOnly, resultTypes: ['violations'] })
+  // Lazy load: axe-core is an optional peer dependency, so only consumers that call this helper need it installed.
+  let axe: typeof import('axe-core')
+  try {
+    axe = await import('axe-core')
+  } catch {
+    throw new Error(
+      'Could not load axe-core, which is required by expectNoAxeViolations. Install it as a dev dependency (axe-core).'
+    )
+  }
+  const results = await axe.run(element as ElementContext, { runOnly, resultTypes: ['violations'] })
 
   const violations = results.violations.filter((violation) => !allow.has(violation.id))
   if (violations.length > 0) {

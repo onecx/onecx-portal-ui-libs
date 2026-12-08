@@ -4,7 +4,7 @@ This page describes how accessibility is checked automatically in `onecx-portal-
 
 == Unit tests: `expectNoAxeViolations`
 
-`@onecx/angular-testing` exports `expectNoAxeViolations`, a helper on top of https://github.com/dequelabs/axe-core[axe-core] (`axe-core` is a peer dependency of `@onecx/angular-testing`).
+`@onecx/angular-testing` exports `expectNoAxeViolations`, a helper on top of https://github.com/dequelabs/axe-core[axe-core] (`axe-core` is an optional peer dependency of `@onecx/angular-testing`. It is loaded lazily, so install it only in projects that call `expectNoAxeViolations`).
 
 [source,typescript]
 ----
