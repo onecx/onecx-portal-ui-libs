@@ -1,54 +1,87 @@
 ::ng-deep {
-    .p-buttonset .p-button {
-      min-width: auto;
-    }
-  
-    .p-buttonset {
-      display: flex;
-    }
+  .p-buttonset .p-button {
+    min-width: auto;
   }
 
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    border: 0;
+  .p-buttonset {
+    display: flex;
   }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
 
 .diagram-title,
 .diagram-description {
   text-align: center;
 }
 
-.custom-legends-container {
+.diagram-title {
+  margin: 0;
+  font: inherit;
+}
+
+.diagram-legend {
   display: flex;
   justify-content: center;
-  .custom-legends-content-container {
-    max-height: 250px;
-    overflow-y: auto; //add scrollbar when entries are greater than 10 
-  }  
 
-  .legends-table {
-    margin: 10px auto 0;
-    border-collapse: collapse;
-    text-align: left;
+  .diagram-legend-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 0.5rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .legends-table td {
-    padding: 0.25rem 1rem;
-    vertical-align: middle;
+  .diagram-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+    border: none;
+    border-radius: var(--p-border-radius-sm);
+    background: transparent;
+    color: var(--text-color);
     font-family: var(--font-family);
     font-size: var(--font-size);
+    cursor: pointer;
+
+    &:hover {
+      // neutral tint of the text color keeps the label contrast-safe on hover (WCAG 1.4.3)
+      background: color-mix(in srgb, var(--text-color) 10%, transparent);
+    }
+
+    &:focus-visible {
+      outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+      outline-offset: var(--p-focus-ring-offset);
+    }
   }
 
   .box {
+    flex-shrink: 0;
     width: 36px;
     height: 12px;
-    display: inline-block;
-    vertical-align: middle;
+    // outline in the text color keeps light swatches visible on the background
+    border: 1px solid var(--text-color);
+    // keep the segment colors in forced-colors mode so the swatches stay distinguishable
+    forced-color-adjust: none;
   }
+}
+
+.custom-legends-container .diagram-legend-list {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: center;
+  max-height: 250px;
+  overflow-y: auto;
 }

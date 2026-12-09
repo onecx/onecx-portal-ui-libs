@@ -269,10 +269,10 @@ describe('LoadingIndicatorDirective', () => {
     // block are inspected, so a matching rule that accidentally leaked outside the block (or that
     // a greedy source regex would still match) cannot make the test pass.
     const spinnerCss = sass.compileString(
-      readFileSync(join(__dirname, 'loading-indicator.directive.scss'), 'utf-8'),
+      readFileSync(join(__dirname, 'loading-indicator.directive.scss'), 'utf-8')
     ).css
     const reducedMotionCss = sass.compileString(
-      readFileSync(join(__dirname, '../../../assets/reduced-motion.scss'), 'utf-8'),
+      readFileSync(join(__dirname, '../../../assets/reduced-motion.scss'), 'utf-8')
     ).css
 
     // Returns the declarations of every top-level `@media (prefers-reduced-motion: reduce)`
@@ -318,7 +318,7 @@ describe('LoadingIndicatorDirective', () => {
       // unscoped `.loader` rule — which would leak the override onto consumer apps — cannot
       // satisfy this.
       expect(declarations).toMatch(
-        /\.element-overlay\s*>\s*\.loader,\s*\.full-overlay\s*>\s*\.overlay\s*>\s*\.loader\s*\{[^}]*animation:\s*none/,
+        /\.element-overlay\s*>\s*\.loader,\s*\.full-overlay\s*>\s*\.overlay\s*>\s*\.loader\s*\{[^}]*animation:\s*none/
       )
     })
   })
