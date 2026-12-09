@@ -19,7 +19,7 @@ describe('CachingTranslateLoader', () => {
     http = TestBed.inject(HttpClient)
     translationCache = TestBed.inject(TranslationCacheService)
     injector = TestBed.inject(Injector)
-    window['onecxTranslations'] = {}
+    globalThis.onecxTranslations = {}
   })
 
   it('should get translations', (done) => {
