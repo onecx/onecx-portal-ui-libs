@@ -1,0 +1,38 @@
+name: Required PR Labels
+
+on:
+  pull_request_target:
+    types:
+      - opened
+      - edited
+      - labeled
+      - unlabeled
+      - synchronize
+      - reopened
+    branches:
+      - main
+      - develop
+      - v*
+      - feat/theme-v2
+
+permissions:
+  pull-requests: read
+
+jobs:
+  required-labels:
+    name: Check PR labels
+    runs-on: ubuntu-latest
+    steps:
+      - uses: mheap/github-action-required-labels@v5
+        with:
+          mode: minimum
+          count: 1
+          labels: |
+            enhancement
+            fix
+            chore
+            refactor
+            documentation
+            dependencies
+            docker-image
+          use_regex: false
