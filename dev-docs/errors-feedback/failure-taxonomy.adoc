@@ -54,7 +54,7 @@ The libraries provide the *signals* and the *reusable building blocks*; they do 
 * The Angular `AppStateService` re-exposes these (and other) Topics so a component can inject one service and read `globalError$` / `globalLoading$`: link:{libs}/angular-integration-interface/src/lib/services/app-state.service.ts[`AppStateService`].
 * A reusable error component and a reusable loading indicator, both in `angular-accelerator`:
 ** link:{libs}/angular-accelerator/src/lib/components/error-component/global-error.component.ts[`GlobalErrorComponent`] (selector `ocx-error`): a generic "error" page that reads an `err` code and a `return` URL from the query string and can reload.
-** link:{libs}/angular-accelerator/src/lib/directives/loading-indicator.directive.ts[`LoadingIndicatorDirective`] (`[ocxLoadingIndicator]`): toggles a loading indicator on a host element or as a full-page overlay.
+** link:{libs}/angular-accelerator/src/lib/directives/loading-indicator.directive.ts[`LoadingIndicatorDirective`] (`[ocxLoadingIndicator]`): shows a loading indicator on a host element or as a full-page overlay. While loading it announces the state to screen readers (polite `aria-live`), sets `aria-busy`/`inert` on the covered content so it is not focusable, and restores focus to the previously focused element when the load ends.
 
 === Shell side
 
