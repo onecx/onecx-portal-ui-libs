@@ -235,13 +235,19 @@ describe('GroupByCountDiagramComponent', () => {
     expect(component.showAllLabels()).toBe(false)
   })
 
+  // `dataClicked` forwards the `p-chart` payload unchanged. This used to pass a `{ label, value }` object
+  // through, which is neither the input nor the output of the real handler, so it asserted nothing.
   it('should emit dataSelected event when dataClicked is called', () => {
     const emitSpy = jest.spyOn(component.dataSelected, 'emit')
-    const clickEvent = { label: 'test0', value: 1 }
+    const payload = {
+      originalEvent: new MouseEvent('click'),
+      element: { datasetIndex: 0, index: 0 },
+      dataset: [{ datasetIndex: 0, index: 0 }],
+    }
 
-    component.dataClicked(clickEvent)
+    component.dataClicked(payload)
 
-    expect(emitSpy).toHaveBeenCalledWith(clickEvent)
+    expect(emitSpy).toHaveBeenCalledWith(payload)
     expect(emitSpy).toHaveBeenCalledTimes(1)
   })
 

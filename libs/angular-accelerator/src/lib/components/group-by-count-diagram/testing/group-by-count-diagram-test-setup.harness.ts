@@ -5,7 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { TranslateService } from '@ngx-translate/core'
 import { provideTranslateTestingService } from '@onecx/angular-testing'
-import { Provider } from '@angular/core'
+import { EnvironmentProviders, Provider } from '@angular/core'
 import { AngularAcceleratorModule } from '../../../angular-accelerator.module'
 import { OcxTooltipDirective } from '../../../directives/tooltip.directive'
 import { DiagramColumn } from '../../../model/diagram-column'
@@ -26,7 +26,10 @@ export interface GroupByCountDiagramTestSetupOptions {
   colors?: Record<string, string>
 }
 
-const TRANSLATION_PROVIDERS: Provider[] = [
+// `provideHttpClient` and friends return EnvironmentProviders, not Provider, so the array needs the union
+// type. Narrowing it to `Provider[]` makes this file fail to compile (TS2322), and it is only reachable from
+// specs, which are excluded from the library build, so the library build does not surface it.
+const TRANSLATION_PROVIDERS: (Provider | EnvironmentProviders)[] = [
   provideHttpClient(withInterceptorsFromDi()),
   provideHttpClientTesting(),
   provideTranslateTestingService({
