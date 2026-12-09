@@ -221,14 +221,22 @@ describe('KeycloakAuthService, given an initialized service and an expired token
 })
 
 describe('KeycloakAuthService.updateTokenIfNeeded, given an initialized service', () => {
-  it('when it runs while authenticated, then it returns the refresh result using min validity', async () => {
-    const { keycloak, service } = createFixture({ [CONFIG_KEY.KEYCLOAK_UPDATE_TOKEN_MIN_VALIDITY]: '30' })
+  it('when it runs while authenticated, then it returns the refresh result of keycloak, with or without a parsed token', async () => {
+    const { keycloak, service } = createFixture()
     await service.init()
-    keycloak.updateToken.mockResolvedValue(false)
+    keycloak.updateToken.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
 
-    await expect(service.updateTokenIfNeeded()).resolves.toBe(false)
+    await expect(service.updateTokenIfNeeded()).resolves.toBe(true)
     keycloak.tokenParsed = undefined
     await expect(service.updateTokenIfNeeded()).resolves.toBe(false)
+  })
+
+  it('when a min validity is configured, then keycloak refreshes the token with it', async () => {
+    const { keycloak, service } = createFixture({ [CONFIG_KEY.KEYCLOAK_UPDATE_TOKEN_MIN_VALIDITY]: '30' })
+    await service.init()
+
+    await service.updateTokenIfNeeded()
+
     expect(keycloak.updateToken).toHaveBeenCalledWith(30)
   })
 
