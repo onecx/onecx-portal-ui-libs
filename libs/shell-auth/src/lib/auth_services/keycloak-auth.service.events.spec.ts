@@ -107,6 +107,17 @@ describe('KeycloakAuthService, given an initialized service and rotated tokens',
     expect(localStorage.getItem('onecx_kc_refreshToken')).toBe('new-refresh-token')
   })
 
+  it('when the auth success events fire without a parsed token, then the tokens are still persisted', async () => {
+    const { keycloak, service } = createFixture()
+    await service.init()
+    keycloak.tokenParsed = undefined
+
+    keycloak.onAuthSuccess()
+    keycloak.onAuthRefreshSuccess()
+
+    expect(localStorage.getItem('onecx_kc_token')).toBe('new-token')
+  })
+
   it('when onAuthError fires, then the rotated tokens are persisted to local storage', async () => {
     const { keycloak, service } = createFixture()
     await service.init()
@@ -135,6 +146,30 @@ describe('KeycloakAuthService, given an initialized service and rotated tokens',
     keycloak.onReady(true)
 
     expect(localStorage.getItem('onecx_kc_token')).toBe('rotated-token')
+  })
+})
+
+describe('KeycloakAuthService.init, given silent SSO is enabled', () => {
+  let baseElement: HTMLBaseElement
+
+  beforeEach(() => {
+    baseElement = document.createElement('base')
+    baseElement.href = 'http://localhost/app/'
+    document.head.appendChild(baseElement)
+  })
+
+  afterEach(() => {
+    baseElement.remove()
+  })
+
+  it('when init runs, then the silent check sso redirect uri is passed to keycloak', async () => {
+    const { keycloak, service } = createFixture({ [CONFIG_KEY.KEYCLOAK_ENABLE_SILENT_SSO]: 'true' })
+
+    await service.init()
+
+    expect(keycloak.init.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ silentCheckSsoRedirectUri: expect.stringContaining('/assets/silent-check-sso.html') })
+    )
   })
 })
 
