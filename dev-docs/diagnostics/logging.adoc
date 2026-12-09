@@ -158,10 +158,6 @@ localStorage.debug = '@onecx/angular-auth:AuthProxyService:*'; // one location
 
 For the high-volume Topic and Gatherer traffic, enable those dedicated namespaces specifically (see link:tracing-communication.adoc[Tracing cross-App communication]). For a map of what state lives on `window` while you do this, see link:window-state-inventory.adoc[Global `window` state inventory].
 
-== Known issues
-
-* The user-facing {browser-logging}[Browser Logging] page carries its own copy of the namespace list, maintained separately from this repository. The list in this Unit (Libs side) is taken from the current code and is the one to filter against.
-
 == Related Units
 
 * link:window-state-inventory.adoc[Global `window` state inventory]: the `window`-level state you read while the logs are on.
