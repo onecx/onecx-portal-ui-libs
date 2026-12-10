@@ -1,18 +1,13 @@
 import { HarnessLoader } from '@angular/cdk/testing'
-import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
-import { provideHttpClientTesting } from '@angular/common/http/testing'
-import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { ComponentFixture } from '@angular/core/testing'
 import { TranslateService } from '@ngx-translate/core'
 import 'jest-canvas-mock'
 import { firstValueFrom, of } from 'rxjs'
-import { DiagramHarness, provideTranslateTestingService } from '../../../../testing'
-import { AngularAcceleratorModule } from '../../angular-accelerator.module'
-import { OcxTooltipDirective } from '../../directives/tooltip.directive'
+import { DiagramHarness } from '../../../../testing'
 import { ColumnType } from '../../model/column-type.model'
 import { DiagramType } from '../../model/diagram-type'
-import { DiagramComponent } from '../diagram/diagram.component'
 import { GroupByCountDiagramComponent } from './group-by-count-diagram.component'
+import { setupGroupByCountDiagram } from './testing/group-by-count-diagram-test-setup.harness'
 
 describe('GroupByCountDiagramComponent', () => {
   let translateService: TranslateService
@@ -158,34 +153,16 @@ describe('GroupByCountDiagramComponent', () => {
   }
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [GroupByCountDiagramComponent, DiagramComponent],
-      imports: [AngularAcceleratorModule, OcxTooltipDirective],
-      providers: [
-        provideHttpClient(withInterceptorsFromDi()),
-        provideHttpClientTesting(),
-        provideTranslateTestingService({
-          en: require('./../../../../assets/i18n/en.json'),
-          de: require('./../../../../assets/i18n/de.json'),
-        }),
-      ],
-    }).compileComponents()
-
-    fixture = TestBed.createComponent(GroupByCountDiagramComponent)
-    component = fixture.componentInstance
-
-    fixture.componentRef.setInput('data', originalData)
-    fixture.componentRef.setInput('column', inputColumn)
-    fixture.componentRef.setInput('sumKey', definedSumKey)
-    fixture.componentRef.setInput('fullHeight', false)
-    component.colors.set({ test0: 'green', test1: 'darkgreen' })
-
-    translateService = TestBed.inject(TranslateService)
-    translateService.setFallbackLang('en')
-    translateService.use('en')
-
-    fixture.detectChanges()
-    loader = TestbedHarnessEnvironment.loader(fixture)
+    const setup = await setupGroupByCountDiagram({
+      data: originalData,
+      column: inputColumn,
+      sumKey: definedSumKey,
+      colors: { test0: 'green', test1: 'darkgreen' },
+    })
+    fixture = setup.fixture
+    component = setup.component
+    translateService = setup.translateService
+    loader = setup.loader
   })
 
   it('should create the group-by-count-diagram component', () => {
@@ -258,13 +235,19 @@ describe('GroupByCountDiagramComponent', () => {
     expect(component.showAllLabels()).toBe(false)
   })
 
+  // `dataClicked` forwards the `p-chart` payload unchanged. This used to pass a `{ label, value }` object
+  // through, which is neither the input nor the output of the real handler, so it asserted nothing.
   it('should emit dataSelected event when dataClicked is called', () => {
     const emitSpy = jest.spyOn(component.dataSelected, 'emit')
-    const clickEvent = { label: 'test0', value: 1 }
+    const payload = {
+      originalEvent: new MouseEvent('click'),
+      element: { datasetIndex: 0, index: 0 },
+      dataset: [{ datasetIndex: 0, index: 0 }],
+    }
 
-    component.dataClicked(clickEvent)
+    component.dataClicked(payload)
 
-    expect(emitSpy).toHaveBeenCalledWith(clickEvent)
+    expect(emitSpy).toHaveBeenCalledWith(payload)
     expect(emitSpy).toHaveBeenCalledTimes(1)
   })
 
@@ -328,7 +311,7 @@ describe('GroupByCountDiagramComponent', () => {
 
     fixture.detectChanges()
 
-    expect(component.columnType()).toEqual(ColumnType.STRING);
-    expect(component.columnField()).toEqual('');
+    expect(component.columnType()).toEqual(ColumnType.STRING)
+    expect(component.columnField()).toEqual('')
   })
 })
