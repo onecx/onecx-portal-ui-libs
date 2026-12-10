@@ -10,6 +10,8 @@ interface MockKeycloak {
   idToken?: string
   refreshToken?: string
   tokenParsed?: { exp: number }
+  authenticated?: boolean
+  onAuthLogout?: () => void
   onTokenExpired?: () => void
 }
 
@@ -117,5 +119,40 @@ describe('KeycloakAuthService token expiration', () => {
 
     expect(localStorage.getItem('onecx_kc_token')).toBe('access')
     expect(mockKeycloak.updateToken).not.toHaveBeenCalled()
+  })
+
+  it('given an expiry refresh is pending, when a request refresh starts, then it does not wait for the expiry refresh', async () => {
+    const service = createService({ [CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED]: 'true' })
+    await service.init()
+    mockKeycloak.authenticated = true
+    let finishRefresh!: (value: boolean) => void
+    mockKeycloak.updateToken.mockReturnValueOnce(new Promise<boolean>((resolve) => (finishRefresh = resolve)))
+    mockKeycloak.updateToken.mockResolvedValueOnce(false)
+
+    mockKeycloak.onTokenExpired?.()
+    const requestRefresh = service.updateTokenIfNeeded()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const callsWhilePending = mockKeycloak.updateToken.mock.calls.length
+    finishRefresh(true)
+
+    await expect(requestRefresh).resolves.toBe(false)
+    expect(callsWhilePending).toBe(2)
+  })
+})
+
+describe('KeycloakAuthService logout event', () => {
+  it('given stored tokens, when logout occurs, then the tokens are cleared and login is requested', async () => {
+    const service = createService()
+    await service.init()
+    localStorage.setItem('onecx_kc_token', 'access')
+    localStorage.setItem('onecx_kc_idToken', 'id')
+    localStorage.setItem('onecx_kc_refreshToken', 'refresh')
+
+    mockKeycloak.onAuthLogout?.()
+
+    expect(localStorage.getItem('onecx_kc_token')).toBeNull()
+    expect(localStorage.getItem('onecx_kc_idToken')).toBeNull()
+    expect(localStorage.getItem('onecx_kc_refreshToken')).toBeNull()
+    expect(mockKeycloak.login).toHaveBeenCalled()
   })
 })
