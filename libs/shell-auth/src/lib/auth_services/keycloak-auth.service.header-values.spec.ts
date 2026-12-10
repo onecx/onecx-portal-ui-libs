@@ -2,9 +2,11 @@ import { Injector } from '@angular/core'
 import { CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
 import { KeycloakAuthService } from './keycloak-auth.service'
 
+let mockAccessToken = 'abc'
+
 jest.mock('keycloak-js', () => {
   const KeycloakMock = jest.fn().mockImplementation(() => ({
-    token: 'abc',
+    token: mockAccessToken,
     idToken: 'id-abc',
     authenticated: true,
     tokenParsed: {},
@@ -30,6 +32,10 @@ describe('KeycloakAuthService.getHeaderValues', () => {
       providers: [KeycloakAuthService, { provide: ConfigurationService, useValue: configurationStub }],
     }).get(KeycloakAuthService)
 
+  beforeEach(() => {
+    mockAccessToken = 'abc'
+  })
+
   it('given no access token is available when getHeaderValues is called then the result has no Authorization entry', () => {
     const service = createService()
     const headerValues = service.getHeaderValues()
@@ -41,5 +47,13 @@ describe('KeycloakAuthService.getHeaderValues', () => {
     await service.init()
     const headerValues = service.getHeaderValues()
     expect(headerValues).toEqual({ 'apm-principal-token': 'id-abc', Authorization: 'Bearer abc' })
+  })
+
+  it('given an empty access token and an id token when getHeaderValues is called then only the id token header is returned', async () => {
+    mockAccessToken = ''
+    const service = createService()
+    await service.init()
+
+    expect(service.getHeaderValues()).toEqual({ 'apm-principal-token': 'id-abc' })
   })
 })

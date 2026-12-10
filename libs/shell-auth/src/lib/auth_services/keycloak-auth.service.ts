@@ -136,13 +136,6 @@ export class KeycloakAuthService implements AuthService {
 
       this.logger.info(`[KC events] 1 setupEventListener() `, { onTokenExpiredEnabled, onAuthRefreshErrorEnabled })
 
-      const keycloak = this.keycloak
-      const loginAndLogFailure = () => {
-        keycloak.login(this.config).catch((err: unknown) => {
-          this.logger.error('[KC event] login redirect failed', { err })
-        })
-      }
-
       this.keycloak.onAuthError = (errorData) => {
         this.logger.error(`[KC event] 2.1 onAuthError:`, { errorData })
         this.updateLocalStorage()
@@ -150,7 +143,7 @@ export class KeycloakAuthService implements AuthService {
       this.keycloak.onAuthLogout = () => {
         this.logger.info('[KC event] 2.2 onAuthLogout - SSO session ended, navigating to login')
         this.clearKCStateFromLocalstorage()
-        loginAndLogFailure()
+        void this.keycloak?.login(this.config)
       }
       this.keycloak.onAuthRefreshSuccess = () => {
         this.updateLocalStorage()
@@ -166,7 +159,7 @@ export class KeycloakAuthService implements AuthService {
         this.updateLocalStorage()
         if (onAuthRefreshErrorEnabled) {
           this.logger.info('[KC event] 2.4.1           onAuthRefreshError - initiating re-login')
-          loginAndLogFailure()
+          void this.keycloak?.login(this.config)
         }
       }
       this.keycloak.onAuthSuccess = () => {
@@ -187,11 +180,7 @@ export class KeycloakAuthService implements AuthService {
           // A semaphore is used to prevent executing multiple updateToken calls in parallel.
           void this.updateTokenSemaphore.use(async () => {
             this.logger.info('[KC event] 2.6           onTokenExpired - proactively calling updateToken()')
-            try {
-              await keycloak.updateToken()
-            } catch (err) {
-              this.logger.warn('[KC event] 2.6           onTokenExpired - updateToken() failed', { err })
-            }
+            void this.keycloak?.updateToken()
           })
         } else {
           this.logger.info(
