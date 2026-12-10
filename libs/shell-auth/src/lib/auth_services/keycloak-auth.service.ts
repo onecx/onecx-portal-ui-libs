@@ -11,6 +11,7 @@ import {
   KC_REFRESH_TOKEN_LS,
   KC_TOKEN_LS,
 } from './keycloak-stored-tokens'
+import { formatTokenExpiry } from './keycloak-token-expiry'
 
 @Injectable()
 export class KeycloakAuthService implements AuthService {
@@ -60,7 +61,7 @@ export class KeycloakAuthService implements AuthService {
       throw new Error('Keycloak initialization failed!')
     }
 
-    await this.setupEventListener()
+    await this.setupEventListener(this.keycloak)
 
     return this.keycloak
       .init({
@@ -109,75 +110,70 @@ export class KeycloakAuthService implements AuthService {
     }
   }
 
-  private async setupEventListener() {
-    if (this.keycloak) {
-      const onTokenExpiredEnabled =
-        (await this.configService.getProperty(CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED)) === 'true'
+  private async setupEventListener(keycloak: Keycloak) {
+    const onTokenExpiredEnabled =
+      (await this.configService.getProperty(CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED)) === 'true'
 
-      const onAuthRefreshErrorEnabled =
-        (await this.configService.getProperty(CONFIG_KEY.KEYCLOAK_ON_AUTH_REFRESH_ERROR_ENABLED)) === 'true'
+    const onAuthRefreshErrorEnabled =
+      (await this.configService.getProperty(CONFIG_KEY.KEYCLOAK_ON_AUTH_REFRESH_ERROR_ENABLED)) === 'true'
 
-      this.logger.info(`[KC events] 1 setupEventListener() `, { onTokenExpiredEnabled, onAuthRefreshErrorEnabled })
+    this.logger.info(`[KC events] 1 setupEventListener() `, { onTokenExpiredEnabled, onAuthRefreshErrorEnabled })
 
-      this.keycloak.onAuthError = (errorData) => {
-        this.logger.error(`[KC event] 2.1 onAuthError:`, { errorData })
-        this.updateLocalStorage()
+    keycloak.onAuthError = (errorData) => {
+      this.logger.error(`[KC event] 2.1 onAuthError:`, { errorData })
+      this.updateLocalStorage()
+    }
+    keycloak.onAuthLogout = () => {
+      this.logger.info('[KC event] 2.2 onAuthLogout - SSO session ended, navigating to login')
+      clearKCStateFromLocalstorage()
+      void keycloak.login(this.config)
+    }
+    keycloak.onAuthRefreshSuccess = () => {
+      this.updateLocalStorage()
+      this.logger.info(`[KC event] 2.3 onAuthRefreshSuccess - token silently refreshed, new expiry: `, {
+        expiry: formatTokenExpiry(keycloak.tokenParsed?.exp),
+      })
+    }
+    keycloak.onAuthRefreshError = () => {
+      this.logger.warn(`[KC event] 2.4.1           onAuthRefreshError - refresh token or SSO session has expired`, {
+        onAuthRefreshErrorEnabled,
+      })
+      this.updateLocalStorage()
+      if (onAuthRefreshErrorEnabled) {
+        this.logger.info('[KC event] 2.4.1           onAuthRefreshError - initiating re-login')
+        void keycloak.login(this.config)
       }
-      this.keycloak.onAuthLogout = () => {
-        this.logger.info('[KC event] 2.2 onAuthLogout - SSO session ended, navigating to login')
-        clearKCStateFromLocalstorage()
-        void this.keycloak?.login(this.config)
-      }
-      this.keycloak.onAuthRefreshSuccess = () => {
-        this.updateLocalStorage()
-        const expiry = this.keycloak?.tokenParsed?.exp
-        this.logger.info(`[KC event] 2.3 onAuthRefreshSuccess - token silently refreshed, new expiry: `, {
-          expiry: expiry ? new Date(expiry * 1000).toISOString() : 'unknown',
-        })
-      }
-      this.keycloak.onAuthRefreshError = () => {
-        this.logger.warn(`[KC event] 2.4.1           onAuthRefreshError - refresh token or SSO session has expired`, {
-          onAuthRefreshErrorEnabled,
-        })
-        this.updateLocalStorage()
-        if (onAuthRefreshErrorEnabled) {
-          this.logger.info('[KC event] 2.4.1           onAuthRefreshError - initiating re-login')
-          void this.keycloak?.login(this.config)
-        }
-      }
-      this.keycloak.onAuthSuccess = () => {
-        this.updateLocalStorage()
-        const expiry = this.keycloak?.tokenParsed?.exp
-        this.logger.info(`[KC event] 2.5 onAuthSuccess - authenticated, token expires: `, {
-          expiry: expiry ? new Date(expiry * 1000).toISOString() : 'unknown',
-        })
-      }
-      this.setupTokenExpirationHandler({ onTokenExpiredEnabled })
-      this.keycloak.onActionUpdate = (state) => {
-        this.logger.info(`[KC event] 2.7 onActionUpdate`, { state })
-        this.updateLocalStorage()
-      }
-      this.keycloak.onReady = (authenticated) => {
-        this.updateLocalStorage()
-        this.logger.info(`[KC event] 2.8 onReady `, { authenticated })
-      }
+    }
+    keycloak.onAuthSuccess = () => {
+      this.updateLocalStorage()
+      this.logger.info(`[KC event] 2.5 onAuthSuccess - authenticated, token expires: `, {
+        expiry: formatTokenExpiry(keycloak.tokenParsed?.exp),
+      })
+    }
+    this.setupTokenExpirationHandler(keycloak, { onTokenExpiredEnabled })
+    keycloak.onActionUpdate = (state) => {
+      this.logger.info(`[KC event] 2.7 onActionUpdate`, { state })
+      this.updateLocalStorage()
+    }
+    keycloak.onReady = (authenticated) => {
+      this.updateLocalStorage()
+      this.logger.info(`[KC event] 2.8 onReady `, { authenticated })
     }
   }
 
-  private setupTokenExpirationHandler(options: { onTokenExpiredEnabled: boolean }) {
-    if (!this.keycloak) return
-    this.keycloak.onTokenExpired = () => {
-      const expiry = this.keycloak?.tokenParsed?.exp
+  private setupTokenExpirationHandler(keycloak: Keycloak, options: { onTokenExpiredEnabled: boolean }) {
+    keycloak.onTokenExpired = () => {
       this.logger.info(`[KC event] 2.6 onTokenExpired at ${new Date().toISOString()} ,`, {
-        expiry: expiry ? new Date(expiry * 1000).toISOString() : 'unknown',
+        expiry: formatTokenExpiry(keycloak.tokenParsed?.exp),
         onTokenExpiredEnabled: options.onTokenExpiredEnabled,
       })
       this.updateLocalStorage()
       if (options.onTokenExpiredEnabled) {
         // A semaphore is used to prevent executing multiple updateToken calls in parallel.
-        void this.updateTokenSemaphore.use(async () => {
+        void this.updateTokenSemaphore.use(() => {
           this.logger.info('[KC event] 2.6           onTokenExpired - proactively calling updateToken()')
-          void this.keycloak?.updateToken()
+          void keycloak.updateToken()
+          return Promise.resolve()
         })
       } else {
         this.logger.info(
@@ -234,10 +230,9 @@ export class KeycloakAuthService implements AuthService {
       }
 
       const minValidity = await this.getConfigValueNumberOrUndefined(CONFIG_KEY.KEYCLOAK_UPDATE_TOKEN_MIN_VALIDITY)
-      const expiry = this.keycloak.tokenParsed?.exp
       this.logger.info(`[KC updateTokenIfNeeded] 4 minValidity`, {
         minValidity,
-        expiry: expiry ? new Date(expiry * 1000).toISOString() : 'unknown',
+        expiry: formatTokenExpiry(this.keycloak.tokenParsed?.exp),
       })
 
       const refreshed = await this.keycloak.updateToken(minValidity)

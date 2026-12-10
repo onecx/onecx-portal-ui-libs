@@ -18,7 +18,7 @@ export function getStoredTokens(logger: ReturnType<typeof createLogger>) {
   }
   if (tokens.token && tokens.refreshToken) {
     const parsedToken: { exp: number } = JSON.parse(atob(tokens.refreshToken.split('.')[1]))
-    if (parsedToken.exp * 1000 < new Date().getTime()) {
+    if (parsedToken.exp * 1000 < Date.now()) {
       logger.info(
         `[KC init] 1 Stored refresh token expired at ${new Date(parsedToken.exp * 1000).toISOString()}, clearing stored tokens`
       )

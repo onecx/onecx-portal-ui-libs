@@ -1,6 +1,5 @@
-import { Injector } from '@angular/core'
-import { CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
-import { KeycloakAuthService } from './keycloak-auth.service'
+import { CONFIG_KEY } from '@onecx/angular-integration-interface'
+import { createKeycloakAuthService } from './testing/create-keycloak-auth-service'
 
 interface MockKeycloak {
   init: jest.Mock
@@ -22,20 +21,6 @@ jest.mock('keycloak-js', () => ({
   default: jest.fn().mockImplementation(() => mockKeycloak),
 }))
 
-function createService(properties: Partial<Record<CONFIG_KEY, string>> = {}) {
-  const config: Partial<Record<CONFIG_KEY, string>> = {
-    [CONFIG_KEY.KEYCLOAK_CLIENT_ID]: 'client',
-    [CONFIG_KEY.KEYCLOAK_REALM]: 'realm',
-    ...properties,
-  }
-  return Injector.create({
-    providers: [
-      KeycloakAuthService,
-      { provide: ConfigurationService, useValue: { getProperty: (key: CONFIG_KEY) => Promise.resolve(config[key]) } },
-    ],
-  }).get(KeycloakAuthService)
-}
-
 function refreshToken(exp: number): string {
   return `header.${btoa(JSON.stringify({ exp }))}.signature`
 }
@@ -55,7 +40,7 @@ describe('KeycloakAuthService stored tokens', () => {
     localStorage.setItem('onecx_kc_token', 'access')
     localStorage.setItem('onecx_kc_idToken', 'id')
     localStorage.setItem('onecx_kc_refreshToken', refresh)
-    const service = createService()
+    const service = createKeycloakAuthService()
 
     await service.init()
 
@@ -69,7 +54,7 @@ describe('KeycloakAuthService stored tokens', () => {
     localStorage.setItem('onecx_kc_token', 'access')
     localStorage.setItem('onecx_kc_idToken', 'id')
     localStorage.setItem('onecx_kc_refreshToken', refreshToken(1))
-    const service = createService()
+    const service = createKeycloakAuthService()
 
     await service.init()
 
@@ -85,7 +70,7 @@ describe('KeycloakAuthService stored tokens', () => {
     const refresh = refreshToken(1)
     localStorage.setItem('onecx_kc_idToken', 'id')
     localStorage.setItem('onecx_kc_refreshToken', refresh)
-    const service = createService()
+    const service = createKeycloakAuthService()
 
     await service.init()
 
@@ -98,7 +83,7 @@ describe('KeycloakAuthService stored tokens', () => {
 
 describe('KeycloakAuthService token expiration', () => {
   it('given proactive refresh is enabled, when the token expires, then tokens are saved and refresh is triggered', async () => {
-    const service = createService({ [CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED]: 'true' })
+    const service = createKeycloakAuthService({ [CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED]: 'true' })
     await service.init()
     mockKeycloak.token = 'access'
 
@@ -110,7 +95,7 @@ describe('KeycloakAuthService token expiration', () => {
   })
 
   it('given proactive refresh is disabled, when the token expires, then tokens are saved without refreshing', async () => {
-    const service = createService()
+    const service = createKeycloakAuthService()
     await service.init()
     mockKeycloak.token = 'access'
 
@@ -122,7 +107,7 @@ describe('KeycloakAuthService token expiration', () => {
   })
 
   it('given an expiry refresh is pending, when a request refresh starts, then it does not wait for the expiry refresh', async () => {
-    const service = createService({ [CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED]: 'true' })
+    const service = createKeycloakAuthService({ [CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED]: 'true' })
     await service.init()
     mockKeycloak.authenticated = true
     let finishRefresh!: (value: boolean) => void
@@ -142,7 +127,7 @@ describe('KeycloakAuthService token expiration', () => {
 
 describe('KeycloakAuthService logout event', () => {
   it('given stored tokens, when logout occurs, then the tokens are cleared and login is requested', async () => {
-    const service = createService()
+    const service = createKeycloakAuthService()
     await service.init()
     localStorage.setItem('onecx_kc_token', 'access')
     localStorage.setItem('onecx_kc_idToken', 'id')
