@@ -18,5 +18,5 @@ export const withApp = (Component: ComponentType, appGlobals: AppGlobals) =>
     (Component: ComponentType) => withAppGlobals(Component, appGlobals),
     withAppPrimereactStylesIsolation,
     withAppStyles,
-    withBaseProviders
+    (Component: ComponentType) => withBaseProviders(Component, { entrypoint: 'app' })
   )(Component)

@@ -18,5 +18,5 @@ export const withRemote = (Component: ComponentType, appGlobals: AppGlobals) =>
     (Component: ComponentType) => withAppGlobals(Component, appGlobals),
     withRemoteStyles,
     withRemotesPrimereactStylesIsolation,
-    withBaseProviders
+    (Component: ComponentType) => withBaseProviders(Component, { entrypoint: 'remote' })
   )(Component)
