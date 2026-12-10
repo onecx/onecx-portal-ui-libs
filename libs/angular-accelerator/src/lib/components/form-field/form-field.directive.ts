@@ -4,6 +4,11 @@ import { AbstractControl, FormControl, FormGroupDirective, NgControl, NgForm } f
 import { OcxFormDirective } from './form.directive'
 
 let nextFieldId = 0
+/**
+ * Random segment per module load, so the generated ids stay unique even when more than one bundled copy of the
+ * library is loaded on the same page (each copy has its own `nextFieldId` counter).
+ */
+const INSTANCE_ID = Math.random().toString(36).slice(2, 8)
 /** Control with an empty value, used to probe whether the validators of a control include `required` */
 const EMPTY_CONTROL = new FormControl(null)
 
@@ -49,7 +54,7 @@ export class OcxFormFieldDirective implements AfterViewInit, OnDestroy {
 
   constructor() {
     if (!this.host.nativeElement.id) {
-      this.host.nativeElement.id = `ocx-form-field-${nextFieldId++}`
+      this.host.nativeElement.id = `ocx-form-field-${INSTANCE_ID}-${nextFieldId++}`
     }
     this.fieldId = this.host.nativeElement.id
     this.errorId = `${this.fieldId}-error`

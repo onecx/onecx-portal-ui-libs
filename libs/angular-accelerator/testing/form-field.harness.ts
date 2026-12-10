@@ -76,9 +76,12 @@ export class OcxFormFieldHarness extends ComponentHarness {
     return texts.join(' ').trim()
   }
 
-  /** Error text of the field, or null if no error is shown */
+  /** Error text of the field, or null if no error is shown. Only the error element, not the whole description. */
   async getErrorText(): Promise<string | null> {
     if (!(await this.isInvalid())) return null
-    return (await this.getDescription()) || null
+    const id = await this.getId()
+    if (!id) return null
+    const el: TestElement | null = await this.documentRootLocatorFactory().locatorForOptional(`[id="${id}-error"]`)()
+    return el ? (await el.text()).trim() || null : null
   }
 }

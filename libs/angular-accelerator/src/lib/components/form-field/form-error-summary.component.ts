@@ -44,7 +44,7 @@ export interface FormErrorSummaryItem {
   styles: [
     `
       .ocx-form-error-summary {
-        color: var(--p-onecx-error-color, var(--text-color));
+        color: var(--p-onecx-error-color, #b00020);
       }
       .ocx-form-error-summary:focus-visible {
         /* Theme focus ring; never remove the focus indicator */

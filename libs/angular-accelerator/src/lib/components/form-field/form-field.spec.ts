@@ -1,6 +1,14 @@
 import { ChangeDetectionStrategy, Component, Directive, ViewChild, inject } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
-import { FormBuilder, FormControl, FormsModule, NgControl, ReactiveFormsModule, Validators } from '@angular/forms'
+import {
+  FormBuilder,
+  FormControl,
+  FormsModule,
+  NgControl,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms'
 import { By } from '@angular/platform-browser'
 import { HttpErrorResponse } from '@angular/common/http'
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
@@ -48,6 +56,7 @@ import { OcxFormDirective } from './form.directive'
       <label for="note">Note</label>
       <input id="note" formControlName="note" aria-describedby="note-hint" ocxFormField #note="ocxFormField" />
       <span id="note-hint">Optional</span>
+      <ocx-form-field-error [field]="note"></ocx-form-field-error>
       <button type="submit">Save</button>
     </form>
   `,
@@ -134,6 +143,9 @@ class NullControlDirective {}
 class NullControlComponent {}
 
 describe('form field accessibility pattern', () => {
+  // the observer the test environment provides, restored after this file instead of being deleted: under happy-dom
+  // `ensureMutationObserverMockExists()` keeps the native one, which later suites still need
+  const originalMutationObserver = globalThis.MutationObserver
   let axe: typeof AxeCore
   let fixture: ComponentFixture<TestFormComponent>
   let component: TestFormComponent
@@ -146,8 +158,8 @@ describe('form field accessibility pattern', () => {
   })
 
   afterAll(() => {
-    // the stub is a global, so it must not leak into the suites that run after this file
-    Reflect.deleteProperty(globalThis, 'MutationObserver')
+    // the observer is a global, so it must not leak into the suites that run after this file
+    globalThis.MutationObserver = originalMutationObserver
   })
 
   beforeEach(async () => {
@@ -190,18 +202,22 @@ describe('form field accessibility pattern', () => {
     expect(component.submitted).toBe(1)
 
     const errors = await loader.getAllHarnesses(OcxFormFieldErrorHarness)
-    expect(errors.length).toBe(2)
+    expect(errors.length).toBe(3)
     expect(await errors[0].isLiveRegion()).toBe(true)
   })
 
   it('keeps an existing aria-describedby', async () => {
     const note = await loader.getHarness(OcxFormFieldHarness.with({ id: 'note' }))
     expect(await note.getDescription()).toBe('Optional')
+    expect(await note.getErrorText()).toBeNull()
     component.form.controls.note.setValidators(Validators.required)
     component.form.controls.note.updateValueAndValidity()
     await submit()
     expect(await note.isInvalid()).toBe(true)
     expect(await (await note.host()).getAttribute('aria-describedby')).toBe('note-hint note-error')
+    // the description is hint + error, the error text is the error element alone
+    expect(await note.getDescription()).toBe('Optional OCX_FORM_FIELD.ERROR.REQUIRED')
+    expect(await note.getErrorText()).toBe('OCX_FORM_FIELD.ERROR.REQUIRED')
   })
 
   it('removes the error state when the field becomes valid', async () => {
@@ -233,6 +249,60 @@ describe('form field accessibility pattern', () => {
     fixture.nativeElement.querySelector('#note').setAttribute('required', '')
     fixture.detectChanges()
     expect(await note.isRequired()).toBe(true)
+  })
+
+  it('validate() returns false without focusing anything while an async validator is pending', async () => {
+    let resolveAsync: (value: null) => void = () => undefined
+    const never: ValidatorFn = () =>
+      new Observable<null>((observer) => {
+        resolveAsync = observer.next.bind(observer)
+      })
+    // the sync validators pass, so the control is PENDING and not INVALID while the async one runs
+    component.form.controls.name.setValue('Jane')
+    component.form.controls.name.addAsyncValidators(never)
+    component.form.controls.name.updateValueAndValidity()
+    await fixture.whenStable()
+    expect(component.form.controls.name.status).toBe('PENDING')
+
+    expect(component.ocxForm.validate()).toBe(false)
+    fixture.detectChanges()
+
+    // nothing is reported as an error and nothing takes the focus: the dialog just stays open.
+    // The controls are marked as touched (so a later submit shows the errors), but no field is invalid yet.
+    expect(component.submitted).toBe(0)
+    expect(component.form.controls.name.touched).toBe(true)
+    for (const id of ['name', 'note']) {
+      const field = await loader.getHarness(OcxFormFieldHarness.with({ id }))
+      expect(await field.isInvalid()).toBe(false)
+      expect(await field.getErrorText()).toBeNull()
+      expect(await field.isFocused()).toBe(false)
+    }
+    resolveAsync(null)
+  })
+
+  it('validate() touches and focuses the invalid field while another field is pending', async () => {
+    const never: ValidatorFn = () => new Observable<null>(() => undefined)
+    // name is PENDING (async validator running) while the required email is empty, so the group is PENDING
+    component.form.controls.name.setValue('Jane')
+    component.form.controls.name.addAsyncValidators(never)
+    component.form.controls.name.updateValueAndValidity()
+    component.form.controls.email.setValue('')
+    await fixture.whenStable()
+    expect(component.form.status).toBe('PENDING')
+
+    expect(component.ocxForm.validate()).toBe(false)
+    fixture.detectChanges()
+    await fixture.whenStable()
+
+    // the email is definitively invalid: it shows its error and takes the focus
+    const email = await loader.getHarness(OcxFormFieldHarness.with({ id: 'email' }))
+    expect(await email.isInvalid()).toBe(true)
+    expect(await email.getErrorText()).not.toBeNull()
+    expect(await email.isFocused()).toBe(true)
+    // the pending field shows no error and does not take the focus
+    const name = await loader.getHarness(OcxFormFieldHarness.with({ id: 'name' }))
+    expect(await name.isInvalid()).toBe(false)
+    expect(await name.getErrorText()).toBeNull()
   })
 
   it('validate() returns true for a disabled form', () => {
@@ -385,7 +455,7 @@ describe('form field directives in other setups', () => {
     const loader = TestbedHarnessEnvironment.loader(fixture)
 
     const title = await loader.getHarness(OcxFormFieldHarness.with({ selector: '[name="title"]' }))
-    expect(await title.getId()).toMatch(/^ocx-form-field-\d+$/)
+    expect(await title.getId()).toMatch(/^ocx-form-field-[a-z0-9]+-\d+$/)
     expect(await title.isRequired()).toBe(true)
 
     fixture.nativeElement.querySelector('button').click()

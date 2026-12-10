@@ -62,8 +62,13 @@ export class OcxFormDirective {
       return true
     }
     control.markAllAsTouched()
-    // Focus after the next render, so aria-invalid / aria-describedby are already present when the field is announced
-    afterNextRender(() => this.focusFirstInvalid(), { injector: this.injector })
+    // While an async validator is running the group status is PENDING (even if another field is already invalid).
+    // Only schedule the focus when at least one field is really invalid: a pending field has no error to show yet,
+    // and focusing it would move the focus without any feedback. The caller keeps the dialog open either way.
+    if ([...this.fields].some((f) => f.invalid)) {
+      // Focus after the next render, so aria-invalid / aria-describedby are already present when the field is announced
+      afterNextRender(() => this.focusFirstInvalid(), { injector: this.injector })
+    }
     return false
   }
 
