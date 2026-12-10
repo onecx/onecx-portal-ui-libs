@@ -73,7 +73,7 @@ const encodeLocation = (to: To) => {
 
 /**
  * Where the current location came from: the app's own navigation, browser back/forward, or the shell.
- * Only the first two are published to the shell.
+ * Only back/forward is published to the shell.
  */
 type LocationSource = 'app' | 'browser' | 'shell'
 
@@ -83,8 +83,10 @@ type BrowserState = { action: NavigationType; location: Location; source: Locati
  * Wraps children with a browser router that is kept in step with the OneCX shell.
  *
  * The router is React Router's public `<Router>` with a navigator owned here instead of `BrowserRouter`:
- * - The app's own navigations write React Router shaped history entries (`{ usr, key, idx }`) and are published
- *   to `CurrentLocationTopic` as shell-relative URLs.
+ * - The app's own navigations write React Router shaped history entries (`{ usr, key, idx }`). They are not
+ *   published: the shell patches `pushState`/`replaceState` and announces every history write itself.
+ * - Back/forward traversals (popstate) are published to `CurrentLocationTopic` as shell-relative URLs, because
+ *   no history write happens that the shell could announce.
  * - A `CurrentLocationTopic` event is only a trigger. One task later the router reads `window.location`, which the
  *   publisher has already moved, and follows it by updating its own location state. It does not write a history
  *   entry for that, so it never publishes it back, never overwrites the entry another router on the page wrote,
@@ -105,7 +107,7 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
     source: 'browser',
   }))
   const knownUrlRef = useRef(toUrl(window.location))
-  const lastPublishedUrlRef = useRef(knownUrlRef.current)
+  const committedUrlRef = useRef(knownUrlRef.current)
   const currentLocation$ = useTopic(undefined, CurrentLocationTopic)
 
   const navigator = useMemo<Navigator>(() => {
@@ -188,17 +190,17 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
     }
   }, [currentLocation$])
 
-  // Publish the app's own navigations and back/forward traversals so the shell can update its router.
-  // A location followed from the shell is not published back. Published URLs are shell-relative, like the URLs
-  // the shell publishes. useLayoutEffect runs synchronously after DOM mutations so there is no extra render
-  // between the URL change and the publish.
+  // Publish back/forward traversals so the shell and the other routers on the page can follow them.
+  // The app's own navigations are not published: the shell's history patch already announces every
+  // pushState/replaceState, so publishing them here would announce them twice. A location followed from the
+  // shell is not published back either. Published URLs are shell-relative, like the URLs the shell publishes.
+  // useLayoutEffect runs synchronously after DOM mutations so there is no extra render between the URL change
+  // and the publish.
   useLayoutEffect(() => {
     const routerUrl = toUrl(state.location)
-    if (state.source === 'shell' || routerUrl === lastPublishedUrlRef.current) {
-      lastPublishedUrlRef.current = routerUrl
-      return
-    }
-    lastPublishedUrlRef.current = routerUrl
+    const previousUrl = committedUrlRef.current
+    committedUrlRef.current = routerUrl
+    if (state.source !== 'browser' || routerUrl === previousUrl) return
     const shellUrl = toShellUrl(routerUrl)
     if (shellUrl === undefined) {
       logger.warn('not published, URL is outside the deployment path:', routerUrl)
