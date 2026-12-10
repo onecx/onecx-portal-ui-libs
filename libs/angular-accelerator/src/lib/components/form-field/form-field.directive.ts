@@ -51,6 +51,12 @@ export class OcxFormFieldDirective implements AfterViewInit, OnDestroy {
   readonly fieldId: string
   /** Id of the element holding the error text, to be rendered by `<ocx-form-field-error>`. */
   readonly errorId: string
+  /**
+   * The form was submitted since the control was last reset. Angular keeps `FormGroupDirective.submitted`
+   * true after a `reset()`, only `resetForm()` clears it, so the directive tracks the submission itself
+   * and drops it again as soon as the control is pristine, i.e. after any reset or a new form value.
+   */
+  private formSubmitted = false
 
   constructor() {
     if (!this.host.nativeElement.id) {
@@ -64,8 +70,21 @@ export class OcxFormFieldDirective implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     // The control is only available after the NgControl has been set up. `events` is the unified control state
     // change stream (value, status, pristine, touched), so it covers `showError`, which reads `touched` as well.
-    this.ngControl.control?.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cdr.markForCheck())
-    this.submittable?.ngSubmit.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cdr.markForCheck())
+    const control = this.ngControl.control
+    control?.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (control.pristine) {
+          this.formSubmitted = false
+        }
+        this.cdr.markForCheck()
+      })
+    this.submittable?.ngSubmit
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.formSubmitted = true
+        this.cdr.markForCheck()
+      })
   }
 
   ngOnDestroy(): void {
@@ -93,10 +112,10 @@ export class OcxFormFieldDirective implements AfterViewInit, OnDestroy {
     return !!this.control?.invalid
   }
 
-  /** The error is shown once the control was touched or the form was submitted. */
+  /** The error is shown once the control was touched or the form was submitted (and not reset afterwards). */
   get showError(): boolean {
     const control = this.control
-    return !!control && control.invalid && (control.touched || !!this.submittable?.submitted)
+    return !!control && control.invalid && (control.touched || this.formSubmitted)
   }
 
   get describedBy(): string | null {

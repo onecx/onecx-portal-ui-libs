@@ -93,7 +93,7 @@ Components must not hide `overflow` around focusable elements without leaving ro
 [#error-colour-token]
 ==== Error colour token
 
-`semantic.extend.onecx.errorColor` becomes `--p-onecx-error-color`, the same way the focus ring tokens above are named. The preset sets it to `#b00020`, and the form validation components use it for their error text. Without a theme the same `#b00020` serves as the CSS fallback, so unthemed pages still show the error red instead of the plain text colour.
+`semantic.extend.onecx.errorColor` becomes `--p-onecx-error-color`, the same way the focus ring tokens above are named. The preset sets it to `#b00020`, and the form validation components use it for their error text. Components never hard-code a colour: the CSS fallback chain is `var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--text-color, currentColor)))` — the error token, then the danger button colour, then the default text colour. On a themed page the first token applies; on an unthemed page the fallbacks keep the error readable in the theme's own colours.
 
 [cols="2,2,3"]
 |===

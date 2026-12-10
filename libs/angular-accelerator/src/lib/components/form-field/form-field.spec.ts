@@ -1,3 +1,8 @@
+/**
+ * Accessibility specs for the form field pattern. axe-core needs a full DOM implementation (jsdom) to run
+ * its checks, like the other a11y specs of this library.
+ * @jest-environment jsdom
+ */
 import { ChangeDetectionStrategy, Component, Directive, ViewChild, inject } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import {
@@ -13,8 +18,7 @@ import { By } from '@angular/platform-browser'
 import { HttpErrorResponse } from '@angular/common/http'
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import { HarnessLoader } from '@angular/cdk/testing'
-import type * as AxeCore from 'axe-core'
-import { ensureMutationObserverMockExists } from '@onecx/angular-testing'
+import axe from 'axe-core'
 import { Observable, catchError, map, of, throwError } from 'rxjs'
 import {
   OcxFormErrorSummaryHarness,
@@ -143,24 +147,9 @@ class NullControlDirective {}
 class NullControlComponent {}
 
 describe('form field accessibility pattern', () => {
-  // the observer the test environment provides, restored after this file instead of being deleted: under happy-dom
-  // `ensureMutationObserverMockExists()` keeps the native one, which later suites still need
-  const originalMutationObserver = globalThis.MutationObserver
-  let axe: typeof AxeCore
   let fixture: ComponentFixture<TestFormComponent>
   let component: TestFormComponent
   let loader: HarnessLoader
-
-  beforeAll(() => {
-    // axe-core observes DOM mutations when it is loaded; the test DOM has no complete MutationObserver
-    ensureMutationObserverMockExists()
-    axe = require('axe-core')
-  })
-
-  afterAll(() => {
-    // the observer is a global, so it must not leak into the suites that run after this file
-    globalThis.MutationObserver = originalMutationObserver
-  })
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -227,6 +216,20 @@ describe('form field accessibility pattern', () => {
     fixture.detectChanges()
     expect(await name.isInvalid()).toBe(false)
     expect(await name.getErrorText()).toBeNull()
+    expect(await (await name.host()).getAttribute('aria-describedby')).toBeNull()
+  })
+
+  it('shows no error again after the form was reset', async () => {
+    await submit()
+    const name = await loader.getHarness(OcxFormFieldHarness.with({ id: 'name' }))
+    expect(await name.isInvalid()).toBe(true)
+    // FormGroupDirective.submitted stays true after a reset, only resetForm() clears it. A form that is reset
+    // after a successful save must not show its empty required fields as errors right away.
+    component.form.reset()
+    fixture.detectChanges()
+    expect(await name.isInvalid()).toBe(false)
+    expect(await name.getErrorText()).toBeNull()
+    expect(await (await name.host()).getAttribute('aria-invalid')).toBeNull()
     expect(await (await name.host()).getAttribute('aria-describedby')).toBeNull()
   })
 

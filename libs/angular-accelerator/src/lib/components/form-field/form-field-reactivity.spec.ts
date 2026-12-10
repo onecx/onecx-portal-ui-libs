@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms'
+import { FormControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms'
+import { Observable } from 'rxjs'
 import { By } from '@angular/platform-browser'
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import type { HarnessLoader } from '@angular/cdk/testing'
@@ -89,6 +90,52 @@ describe('form field marks itself for check on control state changes', () => {
     expect(spy).toHaveBeenCalled()
     expect(await (await field()).isInvalid()).toBe(true)
     expect(await (await field()).getErrorText()).toBe('Name is required')
+  })
+
+  it('when the form is submitted', async () => {
+    // the control events do not fire on submit: only the directive's ngSubmit subscription refreshes the view
+    const spy = spyOnMarkForCheck(fixture)
+    await submit()
+    expect(spy).toHaveBeenCalled()
+    expect(await (await field()).isInvalid()).toBe(true)
+    expect(await (await field()).getErrorText()).toBe('Name is required')
+  })
+
+  it('when the form is reset after a submit', async () => {
+    await submit()
+    expect(await (await field()).isInvalid()).toBe(true)
+    const spy = spyOnMarkForCheck(fixture)
+    component.form.reset()
+    await fixture.whenStable()
+    // reset() marks the control pristine and touched again; the directive drops the submission and re-renders
+    expect(spy).toHaveBeenCalled()
+    expect(await (await field()).isInvalid()).toBe(false)
+    expect(await (await field()).getErrorText()).toBeNull()
+  })
+
+  it('focuses nothing when the group is invalid but no registered field is', async () => {
+    // The group is invalid because of a nested control that has no ocxFormField, while the only registered
+    // field (name) passes its sync validators and is pending: a pending or unregistered invalid state
+    // alone must not move the focus.
+    const never = new Observable<null>(() => undefined)
+    component.form.addControl('hidden', new FormControl('', Validators.required))
+    component.form.controls.name.setValue('Jane')
+    component.form.controls.name.clearValidators()
+    component.form.controls.name.addAsyncValidators(() => never)
+    component.form.controls.name.updateValueAndValidity()
+    await fixture.whenStable()
+    expect(component.form.controls.name.status).toBe('PENDING')
+    expect(component.form.valid).toBe(false)
+
+    const directive = fixture.debugElement
+      .query(By.directive(OcxFormDirective))
+      .injector.get(OcxFormDirective)
+    expect(directive.validate()).toBe(false)
+    fixture.detectChanges()
+    await fixture.whenStable()
+
+    const field = await loader.getHarness(OcxFormFieldHarness.with({ id: 'name' }))
+    expect(await field.isFocused()).toBe(false)
   })
 })
 
