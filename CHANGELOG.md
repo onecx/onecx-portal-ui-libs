@@ -125,7 +125,7 @@
 ### Features
 
 * add AiCompletionGatherer as transport between consumers and AI provider connector ([#1751](https://github.com/onecx/onecx-portal-ui-libs/issues/1751)) ([0fc949a](https://github.com/onecx/onecx-portal-ui-libs/commit/0fc949a0c136ad23ea038a7437d3cf315ab7a279))
-* add fallbackClass to requestIconAsync ([#1388](https://github.com/onecx/onecx-portal-ui-libs/issues/1388)) ([e0bf9ea](https://github.com/onecx/onecx-portal-ui-libs/commit/e0bf9eadf6e60ec49e058d095f061ba66e5a73b6))
+* add fallbackClass to requestIconClassAsync ([#1388](https://github.com/onecx/onecx-portal-ui-libs/issues/1388)) ([e0bf9ea](https://github.com/onecx/onecx-portal-ui-libs/commit/e0bf9eadf6e60ec49e058d095f061ba66e5a73b6))
 * add i18n to workspace topic ([#1427](https://github.com/onecx/onecx-portal-ui-libs/issues/1427)) ([61038bd](https://github.com/onecx/onecx-portal-ui-libs/commit/61038bd6b26d4e332506dec211568bfb5b995bfc))
 * add OneCXAiCompletionService ([#1789](https://github.com/onecx/onecx-portal-ui-libs/issues/1789)) ([a8de67f](https://github.com/onecx/onecx-portal-ui-libs/commit/a8de67f363b4b502d00418c2b4f61c793f988415))
 * add React shared library support with react_XX share scope ([#1607](https://github.com/onecx/onecx-portal-ui-libs/issues/1607)) ([5dd33ea](https://github.com/onecx/onecx-portal-ui-libs/commit/5dd33eacd374169ce9aeb91100a84268080baa7e))
@@ -343,7 +343,7 @@
 
 ### Features
 
-* add fallbackClass to requestIconAsync ([#1388](https://github.com/onecx/onecx-portal-ui-libs/issues/1388)) ([e0bf9ea](https://github.com/onecx/onecx-portal-ui-libs/commit/e0bf9eadf6e60ec49e058d095f061ba66e5a73b6))
+* add fallbackClass to requestIconClassAsync ([#1388](https://github.com/onecx/onecx-portal-ui-libs/issues/1388)) ([e0bf9ea](https://github.com/onecx/onecx-portal-ui-libs/commit/e0bf9eadf6e60ec49e058d095f061ba66e5a73b6))
 * enhance state management in InteractiveDataView ([#1353](https://github.com/onecx/onecx-portal-ui-libs/issues/1353)) ([db2e042](https://github.com/onecx/onecx-portal-ui-libs/commit/db2e0424df72a2278d53654605d41110a6b8bd57))
 * shared shell federation instance util ([#1444](https://github.com/onecx/onecx-portal-ui-libs/issues/1444)) ([dfe1497](https://github.com/onecx/onecx-portal-ui-libs/commit/dfe14974bdbbb4478ddd5e0330f30ba3e1895eb6))
 
