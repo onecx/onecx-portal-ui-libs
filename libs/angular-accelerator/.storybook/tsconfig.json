@@ -1,6 +1,7 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {},
+  // test-runner.ts is the Node-side @storybook/test-runner config; it is not part of the Storybook TS project.
   "exclude": ["../**/*.spec.ts", "main.ts", "test-runner.ts"],
   "include": [
     "../src/**/*.stories.ts",
