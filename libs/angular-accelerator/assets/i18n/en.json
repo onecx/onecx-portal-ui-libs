@@ -284,6 +284,9 @@
     },
     "SUMMARY": {
       "TITLE": "Please correct the following errors"
-    }
+  },
+  "OCX_LOADING_INDICATOR": {
+    "LOADING_STARTED": "Loading",
+    "LOADING_FINISHED": "Loading finished"
   }
 }
