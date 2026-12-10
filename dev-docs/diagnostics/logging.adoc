@@ -3,7 +3,7 @@
 :idseparator: -
 :libs: ../../libs
 :shell: https://github.com/onecx/onecx-shell-ui/blob/main
-:browser-logging: ../../docs/modules/onecx-portal-ui-libs/pages/browser-logging.adoc
+:browser-logging: https://github.com/onecx/docs-guides-ui/blob/main/docs/modules/docs-guides-ui/pages/development/browser-logging.adoc
 
 == Question answered
 
@@ -157,10 +157,6 @@ localStorage.debug = '@onecx/angular-auth:AuthProxyService:*'; // one location
 ----
 
 For the high-volume Topic and Gatherer traffic, enable those dedicated namespaces specifically (see link:tracing-communication.adoc[Tracing cross-App communication]). For a map of what state lives on `window` while you do this, see link:window-state-inventory.adoc[Global `window` state inventory].
-
-== Known issues
-
-* The user-facing {browser-logging}[Browser Logging] page's "Library namespaces" list is written against an older snapshot of the code and is *incomplete*: it omits the `@onecx/react-*` and `@onecx/shell-auth` namespaces that exist in current code. Filtering by the page's list will not surface React-app or Shell-auth logs. The complete list is reproduced in this Unit (Libs side) from the current code.
 
 == Related Units
 
