@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, computed, signal } from '@angular/core'
-import { importProvidersFrom } from '@angular/core'
+import { ChangeDetectionStrategy, Component, Input, computed, importProvidersFrom, signal } from '@angular/core'
 import { BrowserModule } from '@angular/platform-browser'
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations'
 import { Meta, StoryFn, applicationConfig, moduleMetadata } from '@storybook/angular'
