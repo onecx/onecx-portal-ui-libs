@@ -4,16 +4,24 @@ import {
   type ReactNode,
   startTransition,
   useEffect,
+  useContext,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
 import { createPath, type Location, NavigationType, type Navigator, Router, type To } from 'react-router'
-import { CurrentLocationTopic, type CurrentLocationTopicPayload } from '@onecx/integration-interface'
-import { useTopic } from '@onecx/react-integration-interface'
+import {
+  CurrentLocationTopic,
+  type CurrentLocationTopicPayload,
+  type CurrentMfeTopic,
+  type MfeInfo,
+} from '@onecx/integration-interface'
+import { AppStateContext, useTopic } from '@onecx/react-integration-interface'
 import { getLocation } from '@onecx/accelerator'
 import { createLogger } from '../utils/logger.utils'
+import { removeTrailingSlash } from '../utils/href.utils'
+import { ResolvedMfeContext } from './resolvedMfeContext'
 import { SyncedNavigationContext, type SyncedNavigationApi, type SyncedRouterEntrypoint } from './syncedNavigation'
 
 /**
@@ -38,6 +46,19 @@ const getDeploymentPrefix = () => {
 const toShellUrl = (routerUrl: string) => {
   const prefix = getDeploymentPrefix()
   return routerUrl.startsWith(prefix) ? routerUrl.slice(prefix.length) : undefined
+}
+
+/** How long an App may wait for its first `currentMfe` before a warning is logged. */
+const APP_BASE_WAIT_WARNING_MS = 5000
+
+/**
+ * Absolute path of the app's base without trailing slash. `MfeInfo.baseHref` is relative to the deployment path
+ * in most shells but may already contain it, and may end with the `$` of a shell route pattern.
+ */
+const toAppBasePath = (baseHref: string) => {
+  const path = `/${baseHref}`.replace(/\/{2,}/g, '/').replace(/[/$]+$/, '')
+  const deploymentPrefix = getDeploymentPrefix()
+  return `${path}/`.startsWith(deploymentPrefix) ? path : removeTrailingSlash(`${deploymentPrefix}${path.slice(1)}`)
 }
 
 type HistoryEntry = { usr?: unknown; key?: unknown; idx?: unknown }
@@ -94,7 +115,10 @@ type BrowserState = { action: NavigationType; location: Location; source: Locati
  * - The last URL the router was asked to show is updated synchronously on every history write, popstate and
  *   shell sync, never at commit, so an event that arrives while a navigation is still rendering (React Router
  *   updates run in a transition and can wait for lazy routes) does not replay it.
+ * - For the `app` entrypoint the children are rendered only after the first `currentMfe` value is known, so the app
+ *   base (`appBasePath`, `useAppHref`) is available before the app routes. Without app state it does not wait.
  * @param children - content to render inside the synced router.
+ * @param entrypoint - what the router is mounted for, see {@link SyncedRouterEntrypoint}.
  * @returns Router provider component.
  */
 export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: SyncedRouterEntrypoint }> = ({
@@ -109,6 +133,27 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
   const knownUrlRef = useRef(toUrl(window.location))
   const committedUrlRef = useRef(knownUrlRef.current)
   const currentLocation$ = useTopic(undefined, CurrentLocationTopic)
+  // The default value of AppStateContext is an empty object, so outside an AppStateProvider there is no topic.
+  const appState = useContext(AppStateContext) as { currentMfe$?: CurrentMfeTopic }
+  const currentMfe$ = entrypoint === 'app' ? appState.currentMfe$ : undefined
+  const [currentMfe, setCurrentMfe] = useState<MfeInfo | undefined>(undefined)
+
+  useEffect(() => {
+    if (!currentMfe$) return
+    const warning = setTimeout(() => {
+      logger.warn(`currentMfe is still unknown after ${APP_BASE_WAIT_WARNING_MS} ms, the app is not rendered yet`)
+    }, APP_BASE_WAIT_WARNING_MS)
+    const subscription = currentMfe$.subscribe((mfe) => {
+      clearTimeout(warning)
+      setCurrentMfe(mfe)
+    })
+    return () => {
+      clearTimeout(warning)
+      subscription.unsubscribe()
+    }
+  }, [currentMfe$])
+
+  const appBasePath = useMemo(() => (currentMfe ? toAppBasePath(currentMfe.baseHref) : undefined), [currentMfe])
 
   const navigator = useMemo<Navigator>(() => {
     const write = (action: NavigationType.Push | NavigationType.Replace, to: To, usr: unknown) => {
@@ -216,11 +261,11 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
       })
   }, [state, currentLocation$])
 
-  // Contract placeholder: the behaviour behind this API is implemented in the following commits.
+  // Contract placeholder: the guard and listener behaviour behind this API is implemented in a following commit.
   const navigationApi = useMemo<SyncedNavigationApi>(
     () => ({
       entrypoint,
-      appBasePath: undefined,
+      appBasePath,
       registerNavigationGuard: () => () => undefined,
       subscribeLocationChanges: () => () => undefined,
       toDeploymentRelativeUrl: (absoluteUrl) => {
@@ -229,17 +274,21 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
       },
       toAbsoluteUrl: (deploymentRelativeUrl) => `${getDeploymentPrefix()}${deploymentRelativeUrl.replace(/^\//, '')}`,
     }),
-    [entrypoint]
+    [entrypoint, appBasePath]
   )
 
   const pathname = state.location.pathname
   const syncedLocation = useMemo<CurrentLocationTopicPayload>(() => ({ url: pathname, isFirst: false }), [pathname])
 
+  // An App does not route before its base is known: a route tree rendered without it could redirect to a
+  // wrong URL. The router state keeps following the browser meanwhile.
+  if (currentMfe$ && !currentMfe) return null
+
   return (
     <SyncedNavigationContext.Provider value={navigationApi}>
       <SyncedLocationContext.Provider value={syncedLocation}>
         <Router location={state.location} navigationType={state.action} navigator={navigator}>
-          {children}
+          <ResolvedMfeContext.Provider value={currentMfe}>{children}</ResolvedMfeContext.Provider>
         </Router>
       </SyncedLocationContext.Provider>
     </SyncedNavigationContext.Provider>

@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TextDecoder, TextEncoder } from 'node:util'
 import { createElement, Fragment, Suspense, useContext } from 'react'
-import type { CurrentLocationTopicPayload } from '@onecx/integration-interface'
+import type { CurrentLocationTopicPayload, MfeInfo } from '@onecx/integration-interface'
 import type { Navigator } from 'react-router'
+import { ReplaySubject } from 'rxjs'
 
 const loggerError = jest.fn()
 const loggerWarn = jest.fn()
@@ -18,6 +19,8 @@ const { Route, Routes, UNSAFE_NavigationContext, useLocation, useNavigate } =
   jest.requireActual<typeof import('react-router')>('react-router')
 const { SyncedRouterProvider, SyncedLocationContext } =
   jest.requireActual<typeof import('./syncedLocationContext')>('./syncedLocationContext')
+const { useSyncedNavigation } = jest.requireActual<typeof import('./syncedNavigation')>('./syncedNavigation')
+const { useAppHref } = jest.requireActual<typeof import('../hooks/useAppHref')>('../hooks/useAppHref')
 
 const appBase = '/app/sample-app'
 const shellPrefix = '/app/'
@@ -70,13 +73,24 @@ jest.mock('@onecx/integration-interface', () => ({
   },
 }))
 
-jest.mock('@onecx/react-integration-interface', () => ({
-  useTopic: (_valueTopic: unknown, TopicClass: new () => unknown) => {
-    const React = jest.requireActual<typeof import('react')>('react')
-    const [topic] = React.useState(() => new TopicClass())
-    return topic
-  },
-}))
+let mockConfig: Record<string, string> | null = null
+jest.mock('@onecx/react-integration-interface', () => {
+  const React = jest.requireActual<typeof import('react')>('react')
+  // Like the real context: the default value is an empty object, not undefined.
+  const AppStateContext = React.createContext({})
+  return {
+    AppStateContext,
+    useAppState: () => React.useContext(AppStateContext),
+    useConfiguration: () => ({ config: mockConfig }),
+    useTopic: (_valueTopic: unknown, TopicClass: new () => unknown) => {
+      const [topic] = React.useState(() => new TopicClass())
+      return topic
+    },
+  }
+})
+const { AppStateContext } = jest.requireMock<{ AppStateContext: React.Context<object> }>(
+  '@onecx/react-integration-interface'
+)
 
 let mockRawTopicPayloads = false
 
@@ -184,6 +198,7 @@ describe('SyncedRouterProvider', () => {
     loggerError.mockClear()
     loggerWarn.mockClear()
     mockRawTopicPayloads = false
+    mockConfig = null
     document.querySelector('base')?.remove()
     const base = document.createElement('base')
     base.setAttribute('href', '/app/')
@@ -1054,6 +1069,187 @@ describe('SyncedRouterProvider', () => {
       restoreShellPatch()
     }
   })
+  describe('app base', () => {
+    const toMfe = (baseHref: string): MfeInfo => ({
+      baseHref,
+      mountPath: '',
+      remoteBaseUrl: '',
+      shellName: 'portal',
+      appId: 'sample-app',
+      productName: 'sample',
+    })
+    const AppBaseReader = () => {
+      const { appBasePath } = useSyncedNavigation()
+      return createElement('output', { 'data-testid': 'app-base' }, appBasePath ?? 'unknown')
+    }
+    const renderEntrypoint = (
+      appState: { currentMfe$?: ReplaySubject<MfeInfo> },
+      entrypoint: 'app' | 'remote' | undefined,
+      ...children: ReturnType<typeof createElement>[]
+    ) =>
+      render(
+        createElement(
+          AppStateContext.Provider,
+          { value: appState },
+          createElement(SyncedRouterProvider, {
+            entrypoint,
+            children: createElement(
+              Fragment,
+              null,
+              createElement(RouterContent),
+              createElement(AppBaseReader),
+              ...children
+            ),
+          })
+        )
+      )
+
+    it('does not render an App before the first currentMfe is known', () => {
+      const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+      renderEntrypoint({ currentMfe$ }, 'app')
+
+      expect(screen.queryByTestId('location')).toBeNull()
+      expect(currentMfe$.observed).toBe(true)
+
+      act(() => currentMfe$.next(toMfe('/sample-app/')))
+
+      expect(screen.getByTestId('app-base').textContent).toBe('/app/sample-app')
+      expect(screen.getByText('Root page')).toBeTruthy()
+    })
+
+    it.each([
+      ['sample-app', '/app/sample-app'],
+      ['/sample-app/', '/app/sample-app'],
+      ['//sample-app//', '/app/sample-app'],
+      ['/sample-app/$', '/app/sample-app'],
+      ['/app/sample-app/', '/app/sample-app'],
+      ['/app/sample-app$', '/app/sample-app'],
+      ['/application/x', '/app/application/x'],
+      ['/', '/app'],
+    ])('resolves the base href %s to the app base %s', (baseHref, expected) => {
+      const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+      currentMfe$.next(toMfe(baseHref))
+      renderEntrypoint({ currentMfe$ }, 'app')
+
+      expect(screen.getByTestId('app-base').textContent).toBe(expected)
+    })
+
+    it('resolves the app base under a root deployment path', () => {
+      document.querySelector('base')?.remove()
+      const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+      currentMfe$.next(toMfe('sample-app/'))
+      renderEntrypoint({ currentMfe$ }, 'app')
+
+      expect(screen.getByTestId('app-base').textContent).toBe('/sample-app')
+    })
+
+    it('renders an App at once when there is no app state', () => {
+      renderEntrypoint({}, 'app')
+
+      expect(screen.getByText('Root page')).toBeTruthy()
+      expect(screen.getByTestId('app-base').textContent).toBe('unknown')
+    })
+
+    it.each(['remote', undefined] as const)('does not wait for currentMfe with the %s entrypoint', (entrypoint) => {
+      const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+      renderEntrypoint({ currentMfe$ }, entrypoint)
+
+      expect(screen.getByText('Root page')).toBeTruthy()
+      expect(screen.getByTestId('app-base').textContent).toBe('unknown')
+      expect(currentMfe$.observed).toBe(false)
+    })
+
+    it('warns once when the App is still waiting for currentMfe after 5 seconds', () => {
+      jest.useFakeTimers()
+      try {
+        const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+        renderEntrypoint({ currentMfe$ }, 'app')
+        act(() => {
+          jest.advanceTimersByTime(4999)
+        })
+        expect(loggerWarn).not.toHaveBeenCalled()
+        act(() => {
+          jest.advanceTimersByTime(1)
+        })
+        expect(loggerWarn).toHaveBeenCalledTimes(1)
+        expect(loggerWarn).toHaveBeenCalledWith(
+          'currentMfe is still unknown after 5000 ms, the app is not rendered yet'
+        )
+
+        act(() => currentMfe$.next(toMfe('/sample-app/')))
+        act(() => {
+          jest.advanceTimersByTime(10000)
+        })
+        expect(loggerWarn).toHaveBeenCalledTimes(1)
+        expect(screen.getByText('Root page')).toBeTruthy()
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
+    it('does not warn when currentMfe arrives in time or the App unmounts', () => {
+      jest.useFakeTimers()
+      try {
+        const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+        const first = renderEntrypoint({ currentMfe$ }, 'app')
+        act(() => currentMfe$.next(toMfe('/sample-app/')))
+        first.unmount()
+        renderEntrypoint({ currentMfe$: new ReplaySubject<MfeInfo>(1) }, 'app').unmount()
+        act(() => {
+          jest.advanceTimersByTime(10000)
+        })
+
+        expect(loggerWarn).not.toHaveBeenCalled()
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
+    it('lets useAppHref return the resolved href on the first render of an App', async () => {
+      mockConfig = { APP_BASE_HREF: '/app/' }
+      const renderedHrefs: string[] = []
+      const HrefReader = () => {
+        renderedHrefs.push(useAppHref().href)
+        return null
+      }
+      const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+      renderEntrypoint({ currentMfe$ }, 'app', createElement(HrefReader))
+
+      act(() => currentMfe$.next(toMfe('/sample-app/')))
+      // Let the hook's own topic read settle.
+      await act(async () => undefined)
+
+      expect(renderedHrefs[0]).toBe('/app/sample-app')
+      expect(new Set(renderedHrefs)).toEqual(new Set(['/app/sample-app']))
+    })
+
+    it('converts between absolute and deployment-relative URLs', () => {
+      let api: ReturnType<typeof useSyncedNavigation> | undefined
+      const ApiReader = () => {
+        api = useSyncedNavigation()
+        return null
+      }
+      renderEntrypoint({}, undefined, createElement(ApiReader))
+
+      expect(api?.entrypoint).toBeUndefined()
+      expect(api?.toDeploymentRelativeUrl('/app/sample-app/x?y#z')).toBe('/sample-app/x?y#z')
+      expect(api?.toDeploymentRelativeUrl('/elsewhere/page')).toBeUndefined()
+      expect(api?.toAbsoluteUrl('/sample-app/x')).toBe('/app/sample-app/x')
+      expect(api?.toAbsoluteUrl('sample-app/x')).toBe('/app/sample-app/x')
+    })
+
+    it('rejects useSyncedNavigation outside a SyncedRouterProvider', () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+      try {
+        expect(() => render(createElement(AppBaseReader))).toThrow(
+          'useSyncedNavigation must be used within a SyncedRouterProvider'
+        )
+      } finally {
+        consoleError.mockRestore()
+      }
+    })
+  })
+
   describe('navigator', () => {
     const renderWithNavigator = () => {
       let navigator: Navigator | undefined
