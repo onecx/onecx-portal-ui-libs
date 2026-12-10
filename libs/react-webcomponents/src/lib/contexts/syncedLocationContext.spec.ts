@@ -1265,6 +1265,30 @@ describe('SyncedRouterProvider', () => {
         expect(await screen.findByText('Root page')).toBeTruthy()
       })
 
+      it('keeps the last page of an App on back/forward to another app', async () => {
+        window.history.replaceState({}, '', '/app/other-app/page')
+        window.history.pushState({}, '', `${appBase}/subpage/record-1`)
+        renderResolved('app')
+        expect(await screen.findByText('Subpage')).toBeTruthy()
+
+        act(() => window.history.back())
+        await waitFor(() =>
+          expect(loggerDebug).toHaveBeenCalledWith(
+            'ignored back/forward to a URL outside the app base:',
+            '/app/other-app/page'
+          )
+        )
+        expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1`)
+        expect(mockPublishedLocations).toEqual([])
+
+        act(() => window.history.forward())
+        await waitFor(() => expect(window.location.pathname).toBe(`${appBase}/subpage/record-1`))
+        // The App never left record-1, so coming back to it is not a change and is not published.
+        expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1`)
+        expect(mockPublishedLocations).toEqual([])
+        expect(screen.getByText('Subpage')).toBeTruthy()
+      })
+
       it('lets a Remote Component follow URLs of every app', async () => {
         renderResolved('remote')
         await waitFor(() => expect(mockLocationListeners).toHaveLength(1))

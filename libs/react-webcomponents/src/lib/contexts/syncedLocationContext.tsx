@@ -271,6 +271,13 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
   useLayoutEffect(() => {
     const onPopState = () => {
       knownUrlRef.current = toUrl(window.location)
+      // Same rule as for shell follows: back/forward to another app's URL means the shell is about to unmount this
+      // App, so it keeps its last page. The traversal still cancels a guarded navigation that is waiting.
+      if (!isInsideAppBase(window.location.pathname, appBasePathRef.current)) {
+        latestRequestRef.current += 1
+        logger.debug('ignored back/forward to a URL outside the app base:', knownUrlRef.current)
+        return
+      }
       applyLocation('browser', NavigationType.Pop, readBrowserLocation())
     }
     window.addEventListener('popstate', onPopState)
