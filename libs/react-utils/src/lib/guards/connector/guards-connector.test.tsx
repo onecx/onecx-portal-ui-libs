@@ -1,4 +1,5 @@
-import { act, render } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { MemoryRouter, useLocation, useNavigate, type Location, type NavigateFunction } from 'react-router'
 import type { SyncedLocationListener, SyncedNavigationApi, SyncedNavigationGuard } from '@onecx/react-webcomponents'
 import { GUARD_MODE } from '../model/guard-navigation.model'
@@ -24,6 +25,12 @@ jest.mock('@onecx/accelerator', () => ({
     mockGatherer(...args)
     return { gather: mockGather, destroy: mockDestroy }
   }),
+}))
+
+const mockPublish = jest.fn()
+const mockTopicDestroy = jest.fn()
+jest.mock('@onecx/integration-interface', () => ({
+  EventsTopic: jest.fn().mockImplementation(() => ({ publish: mockPublish, destroy: mockTopicDestroy })),
 }))
 
 const mockUseSyncedNavigation = jest.fn()
@@ -77,9 +84,9 @@ function RouterProbe() {
   return null
 }
 
-function renderConnector(guards: Parameters<typeof Guards>[0] = {}) {
+function renderConnector(guards: Parameters<typeof Guards>[0] = {}, initialEntry = '/shell/app/a') {
   return render(
-    <MemoryRouter initialEntries={['/shell/app/a']}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <GuardsConnector>
         <Guards {...guards} />
         <RouterProbe />
@@ -99,6 +106,7 @@ describe('GuardsConnector', () => {
     api = createApi()
     mockUseSyncedNavigation.mockImplementation(() => api)
     mockGather.mockResolvedValue([])
+    mockPublish.mockResolvedValue(undefined)
   })
 
   describe('lifecycle', () => {
@@ -321,6 +329,97 @@ describe('GuardsConnector', () => {
 
       expect(failing).toHaveBeenCalledWith(GUARD_MODE.ROUTER_SYNC, from, to)
       failing.mockRestore()
+    })
+  })
+
+  describe('initial router sync (INITIAL_ROUTER_SYNC)', () => {
+    const guarded = '/shell/app/orders/5'
+    const flush = () => act(async () => undefined)
+
+    beforeEach(() => {
+      api.entrypoint = 'app'
+    })
+
+    it('runs the canActivate guards of the initial location for an app', async () => {
+      const canActivate = jest.fn(() => true)
+      const canDeactivate = jest.fn(() => true)
+      renderConnector({ canActivate, canDeactivate }, guarded)
+      await flush()
+
+      expect(canActivate).toHaveBeenCalledTimes(1)
+      expect(canActivate).toHaveBeenCalledWith({
+        location: expect.objectContaining({ pathname: guarded }),
+        params: { id: '5' },
+        mode: GUARD_MODE.INITIAL_ROUTER_SYNC,
+      })
+      expect(canDeactivate).not.toHaveBeenCalled()
+      expect(mockPublish).not.toHaveBeenCalled()
+    })
+
+    it('publishes revertNavigation when the initial location is denied, then destroys the topic', async () => {
+      renderConnector({ canActivate: () => false }, guarded)
+      await flush()
+
+      expect(mockPublish).toHaveBeenCalledTimes(1)
+      expect(mockPublish).toHaveBeenCalledWith({ type: 'revertNavigation' })
+      expect(mockTopicDestroy).toHaveBeenCalledTimes(1)
+    })
+
+    it('destroys the topic when publishing fails', async () => {
+      mockPublish.mockRejectedValueOnce(new Error('no postMessage'))
+      renderConnector({ canActivate: () => false }, guarded)
+      await flush()
+
+      expect(mockTopicDestroy).toHaveBeenCalledTimes(1)
+    })
+
+    it('reverts once under StrictMode', async () => {
+      render(
+        <StrictMode>
+          <MemoryRouter initialEntries={[guarded]}>
+            <GuardsConnector>
+              <Guards canActivate={() => false} />
+            </GuardsConnector>
+          </MemoryRouter>
+        </StrictMode>
+      )
+      await flush()
+
+      expect(mockPublish).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not revert after unmount', async () => {
+      let deny: (value: boolean) => void = () => undefined
+      const { unmount } = renderConnector({ canActivate: () => new Promise<boolean>((r) => (deny = r)) }, guarded)
+      await flush()
+      unmount()
+      deny(false)
+      await flush()
+
+      expect(mockPublish).not.toHaveBeenCalled()
+    })
+
+    it('renders the children without waiting for the guards', () => {
+      render(
+        <MemoryRouter initialEntries={[guarded]}>
+          <GuardsConnector>
+            <Guards canActivate={() => new Promise<boolean>(() => undefined)} />
+            <span>content</span>
+          </GuardsConnector>
+        </MemoryRouter>
+      )
+
+      expect(screen.getByText('content')).toBeDefined()
+    })
+
+    it.each(['remote', undefined] as const)('does not run for entrypoint %s', async (entrypoint) => {
+      api.entrypoint = entrypoint
+      const canActivate = jest.fn(() => false)
+      renderConnector({ canActivate }, guarded)
+      await flush()
+
+      expect(canActivate).not.toHaveBeenCalled()
+      expect(mockPublish).not.toHaveBeenCalled()
     })
   })
 })

@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPath, parsePath, useLocation, type Location } from 'react-router'
 import { Gatherer } from '@onecx/accelerator'
+import { EventsTopic } from '@onecx/integration-interface'
 import { useSyncedNavigation } from '@onecx/react-webcomponents'
 import { GUARD_MODE } from '../model/guard-navigation.model'
 import { GUARDS_GATHERER_NAME, type GuardResultRequest, type GuardResultResponse } from '../services/guards-gatherer'
@@ -9,6 +10,19 @@ import { createLogger } from '../utils/logger.utils'
 import { GuardsRegistry, GuardsRegistryContext } from './guards-registry'
 
 const logger = createLogger('GuardsConnector')
+
+// The Shell answers `revertNavigation` with history.back(), moving the shared URL back to where it came from.
+async function publishRevertNavigation(): Promise<void> {
+  const eventsTopic = new EventsTopic()
+  try {
+    await eventsTopic.publish({ type: 'revertNavigation' })
+  } catch (error) {
+    logger.error('Could not publish revertNavigation:', error)
+  } finally {
+    // Destroyed only after the publish resolved: resolving needs the topic's own message listener.
+    eventsTopic.destroy()
+  }
+}
 
 // Same normalisation as GuardsGatherer, so requests of React and Angular apps use the same URL shape.
 function normalizeUrl(url: string): string {
@@ -27,13 +41,15 @@ function normalizeUrl(url: string): string {
  * (`NAVIGATION_REQUESTED`); any `false` cancels the navigation. Guard checks requested by other apps run the
  * canDeactivate guards (current location → requested URL) and the matching canActivate guards (`GUARD_CHECK`)
  * and answer with the result, without navigating. When the router follows the Shell, the guards run in
- * `ROUTER_SYNC` mode and their result is ignored, because the shared URL has already moved.
+ * `ROUTER_SYNC` mode and their result is ignored, because the shared URL has already moved. For the Current App
+ * (`entrypoint: 'app'`) the canActivate guards of the initial location run once on mount
+ * (`INITIAL_ROUTER_SYNC`); if they deny it, the Shell is asked to revert the navigation (`revertNavigation`).
  *
  * `withApp` and `withRemote` render it; render it yourself only when composing providers by hand.
  * @param props.children - content whose guards are connected.
  */
 export function GuardsConnector({ children }: Readonly<{ children?: ReactNode }>) {
-  const { registerNavigationGuard, subscribeLocationChanges, toDeploymentRelativeUrl, toAbsoluteUrl } =
+  const { entrypoint, registerNavigationGuard, subscribeLocationChanges, toDeploymentRelativeUrl, toAbsoluteUrl } =
     useSyncedNavigation()
   const location = useLocation()
   const [registry] = useState(() => new GuardsRegistry())
@@ -107,6 +123,29 @@ export function GuardsConnector({ children }: Readonly<{ children?: ReactNode }>
       }),
     [subscribeLocationChanges, registry]
   )
+
+  // A plain effect on purpose: descendants register their guards in layout effects, which all run before it.
+  // The check runs in the background, so rendering is never blocked.
+  useEffect(() => {
+    // Only the Current App owns the page's route; a Remote Component cannot reject the URL it is shown on.
+    if (entrypoint !== 'app') {
+      return
+    }
+    let active = true
+    void registry.canActivate(GUARD_MODE.INITIAL_ROUTER_SYNC, latestRef.current.location).then(async (allowed) => {
+      // `active` is false after unmount, including StrictMode's simulated one: never revert twice.
+      if (allowed || !active) {
+        return
+      }
+      logger.warn(
+        'Initial router sync failed, reverting navigation. This is expected when the app was loaded and the initial navigation was made to a guarded route.'
+      )
+      await publishRevertNavigation()
+    })
+    return () => {
+      active = false
+    }
+  }, [entrypoint, registry])
 
   return <GuardsRegistryContext.Provider value={registry}>{children}</GuardsRegistryContext.Provider>
 }
