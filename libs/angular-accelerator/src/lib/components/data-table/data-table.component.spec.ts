@@ -1980,6 +1980,195 @@ describe('DataTableComponent', () => {
       const result = component.getRowObjectFromMultiselectItem({ label: 'X' } as any, { id: 'name' } as any)
       expect(result).toEqual({ name: 'X' })
     })
+
+    describe('getColumnTypeTemplate', () => {
+      const marker = (name: string) => `__${name}__` as unknown as TemplateRef<any>
+      const makeTemplate = (name: string) => ({ name, template: marker(name) })
+
+      // Distinct marker per injected cell and filter-cell type so a selection
+      // picking the wrong template is observable.
+      const injected: Record<ColumnType, { cell: string; filter: string }> = {
+        [ColumnType.DATE]: { cell: 'dateCell()', filter: 'dateFilterCell()' },
+        [ColumnType.NUMBER]: { cell: 'numberCell()', filter: 'numberFilterCell()' },
+        [ColumnType.RELATIVE_DATE]: { cell: 'relativeDateCell()', filter: 'relativeDateFilterCell()' },
+        [ColumnType.TRANSLATION_KEY]: { cell: 'translationKeyCell()', filter: 'translationKeyFilterCell()' },
+        [ColumnType.STRING]: { cell: 'stringCell()', filter: 'stringFilterCell()' },
+      }
+      const inputBase: Record<ColumnType, string> = {
+        [ColumnType.DATE]: 'date',
+        [ColumnType.NUMBER]: 'number',
+        [ColumnType.RELATIVE_DATE]: 'relativeDate',
+        [ColumnType.TRANSLATION_KEY]: 'translationKey',
+        [ColumnType.STRING]: 'string',
+      }
+      const injectTemplate = (type: 'cell' | 'filter', columnType: ColumnType) =>
+        fixture.componentRef.setInput(
+          `${inputBase[columnType]}${type === 'filter' ? 'Filter' : ''}CellTemplate`,
+          marker(injected[columnType][type])
+        )
+
+      it('given a custom columnHeader template, when the header type is requested, then it is returned', () => {
+        const custom = marker('custom-header')
+        fixture.componentRef.setInput('columnHeaderTemplate', custom)
+
+        expect(component.getColumnTypeTemplate([], ColumnType.STRING, component.TemplateType.HEADER)).toBe(custom)
+      })
+
+      it('given no custom header, when the header type is requested with a named columnHeader, then the named one is returned', () => {
+        const templates: PrimeTemplate[] = [
+          makeTemplate('other'),
+          { name: 'columnHeader', template: marker('named-header') },
+        ]
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.STRING, component.TemplateType.HEADER)).toBe(
+          marker('named-header')
+        )
+      })
+
+      it('given no header template at all, when the header type is requested, then null is returned', () => {
+        expect(component.getColumnTypeTemplate([], ColumnType.STRING, component.TemplateType.HEADER)).toBeNull()
+      })
+
+      it.each(Object.values(ColumnType).filter((type) => type !== ColumnType.STRING))(
+        'given a %s column with no custom cell templates, when the cell type is requested, then the injected %s template is returned',
+        (columnType: ColumnType) => {
+          injectTemplate('cell', columnType)
+
+          expect(component.getColumnTypeTemplate([], columnType, component.TemplateType.CELL)).toBe(
+            marker(injected[columnType].cell)
+          )
+        }
+      )
+
+      it.each(Object.values(ColumnType).filter((type) => type !== ColumnType.STRING))(
+        'given a %s column with no custom filter templates, when the filter type is requested, then the injected %s filter template is returned',
+        (columnType: ColumnType) => {
+          injectTemplate('filter', columnType)
+
+          expect(component.getColumnTypeTemplate([], columnType, component.TemplateType.FILTERCELL)).toBe(
+            marker(injected[columnType].filter)
+          )
+        }
+      )
+
+      // Named-template fallback order, mirroring the component's per-type templateNames.
+      const cellNamed: Record<ColumnType, string[]> = {
+        [ColumnType.DATE]: ['dateCell', 'dateTableCell', 'defaultDateCell'],
+        [ColumnType.NUMBER]: ['numberCell', 'numberTableCell', 'defaultNumberCell'],
+        [ColumnType.RELATIVE_DATE]: ['relativeDateCell', 'relativeDateTableCell', 'defaultRelativeDateCell'],
+        [ColumnType.TRANSLATION_KEY]: ['translationKeyCell', 'translationKeyTableCell', 'defaultTranslationKeyCell'],
+        [ColumnType.STRING]: ['stringCell', 'stringTableCell', 'defaultStringCell'],
+      }
+      const filterNamed: Record<ColumnType, string[]> = {
+        [ColumnType.DATE]: ['dateFilterCell', 'dateTableFilterCell', 'dateCell', 'dateTableCell', 'defaultDateCell'],
+        [ColumnType.NUMBER]: [
+          'numberFilterCell',
+          'numberTableFilterCell',
+          'numberCell',
+          'numberTableCell',
+          'defaultNumberCell',
+        ],
+        [ColumnType.RELATIVE_DATE]: [
+          'relativeDateFilterCell',
+          'relativeDateTableFilterCell',
+          'relativeDateCell',
+          'relativeDateTableCell',
+          'defaultRelativeDateCell',
+        ],
+        [ColumnType.TRANSLATION_KEY]: [
+          'translationKeyFilterCell',
+          'translationKeyTableFilterCell',
+          'defaultTranslationKeyCell',
+          'translationKeyCell',
+          'translationKeyTableCell',
+        ],
+        [ColumnType.STRING]: [
+          'stringFilterCell',
+          'stringTableFilterCell',
+          'stringCell',
+          'stringTableCell',
+          'defaultStringCell',
+        ],
+      }
+      const firstNamed = (names: string[], label: string) =>
+        ({ name: names[0], template: marker(label) }) as unknown as PrimeTemplate
+
+      it.each(Object.values(ColumnType))(
+        'given a %s column with no custom cell template, when the cell type is requested, then its first named cell template is returned',
+        (columnType: ColumnType) => {
+          const templates: PrimeTemplate[] = [firstNamed(cellNamed[columnType], cellNamed[columnType][0])]
+
+          expect(component.getColumnTypeTemplate(templates, columnType, component.TemplateType.CELL)).toBe(
+            marker(cellNamed[columnType][0])
+          )
+        }
+      )
+
+      it.each(Object.values(ColumnType))(
+        'given a %s column with no custom filter template, when the filter type is requested, then its first named filter template is returned',
+        (columnType: ColumnType) => {
+          const templates: PrimeTemplate[] = [firstNamed(filterNamed[columnType], filterNamed[columnType][0])]
+
+          expect(component.getColumnTypeTemplate(templates, columnType, component.TemplateType.FILTERCELL)).toBe(
+            marker(filterNamed[columnType][0])
+          )
+        }
+      )
+
+      it('given a DATE column and no date cell template, when the cell type is requested, then a named string cell template is not used', () => {
+        const templates: PrimeTemplate[] = [{ name: 'stringCell', template: marker('stringCell()') }]
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.DATE, component.TemplateType.CELL)).toBeNull()
+      })
+
+      it('given a STRING column and no string cell template, when the cell type is requested, then a named date cell template is not used', () => {
+        const templates: PrimeTemplate[] = [{ name: 'dateCell', template: marker('dateCell()') }]
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.STRING, component.TemplateType.CELL)).toBeNull()
+      })
+
+      it('given no cell template and no matching named cell template, when the cell type is requested, then null is returned', () => {
+        const templates: PrimeTemplate[] = [makeTemplate('unrelated')]
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.NUMBER, component.TemplateType.CELL)).toBeNull()
+      })
+
+      it('given no filter cell template and no matching named filter template, when the filter type is requested, then null is returned', () => {
+        const templates: PrimeTemplate[] = [makeTemplate('unrelated')]
+
+        expect(
+          component.getColumnTypeTemplate(templates, ColumnType.NUMBER, component.TemplateType.FILTERCELL)
+        ).toBeNull()
+      })
+
+      it('given a DATE column and only a named string filter template, when the filter type is requested, then null is returned', () => {
+        const templates: PrimeTemplate[] = [{ name: 'stringFilterCell', template: marker('stringFilterCell()') }]
+
+        expect(
+          component.getColumnTypeTemplate(templates, ColumnType.DATE, component.TemplateType.FILTERCELL)
+        ).toBeNull()
+      })
+
+      it('given a custom cell template and a named filter template, when the cell type is requested, then only the cell selection is used', () => {
+        const customCell = marker('custom-cell')
+        const templates: PrimeTemplate[] = [{ name: 'stringFilterCell', template: marker('stringFilterCell()') }]
+        fixture.componentRef.setInput('stringCellTemplate', customCell)
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.STRING, component.TemplateType.CELL)).toBe(
+          customCell
+        )
+      })
+
+      it('given a custom filter template and a named cell template, when the filter type is requested, then only the filter selection is used', () => {
+        const customFilter = marker('custom-filter')
+        const templates: PrimeTemplate[] = [{ name: 'stringCell', template: marker('stringCell()') }]
+        fixture.componentRef.setInput('stringFilterCellTemplate', customFilter)
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.STRING, component.TemplateType.FILTERCELL)).toBe(
+          customFilter
+        )
+      })
+    })
   })
   describe('rows setter (a11y announcement)', () => {
     it('announces NO_SEARCH_RESULTS_FOUND when rows are empty', async () => {
