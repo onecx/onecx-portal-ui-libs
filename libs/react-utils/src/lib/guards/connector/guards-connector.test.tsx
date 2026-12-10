@@ -1,0 +1,200 @@
+import { render } from '@testing-library/react'
+import { MemoryRouter, type Location } from 'react-router'
+import type { SyncedNavigationApi, SyncedNavigationGuard } from '@onecx/react-webcomponents'
+import { GUARD_MODE } from '../model/guard-navigation.model'
+import { GuardsConnector } from './guards-connector'
+import type { SyncedCanActivateGuard, SyncedCanDeactivateGuard } from './guards-registry'
+import { useCanActivate, useCanDeactivate } from './use-synced-guards'
+
+// react-router needs TextEncoder, which jsdom does not provide; set it before the module loads.
+jest.mock('react-router', () => {
+  const { TextDecoder, TextEncoder } = jest.requireActual('node:util')
+  Object.assign(globalThis, { TextDecoder, TextEncoder })
+  return jest.requireActual('react-router')
+})
+
+const mockGather = jest.fn()
+const mockDestroy = jest.fn()
+const mockGatherer = jest.fn()
+
+jest.mock('@onecx/accelerator', () => ({
+  ...jest.requireActual('@onecx/accelerator'),
+  Gatherer: jest.fn().mockImplementation((...args: unknown[]) => {
+    mockGatherer(...args)
+    return { gather: mockGather, destroy: mockDestroy }
+  }),
+}))
+
+const mockUseSyncedNavigation = jest.fn()
+jest.mock('@onecx/react-webcomponents', () => ({
+  useSyncedNavigation: () => mockUseSyncedNavigation(),
+}))
+
+const loc = (pathname: string, search = ''): Location => ({ pathname, search, hash: '', state: null, key: 'k' })
+
+let navigationGuard: SyncedNavigationGuard | undefined
+const unregisterNavigationGuard = jest.fn()
+let api: SyncedNavigationApi
+
+function createApi(): SyncedNavigationApi {
+  return {
+    entrypoint: undefined,
+    appBasePath: '/shell/app',
+    registerNavigationGuard: jest.fn((guard: SyncedNavigationGuard) => {
+      navigationGuard = guard
+      return unregisterNavigationGuard
+    }),
+    subscribeLocationChanges: jest.fn(() => () => undefined),
+    toDeploymentRelativeUrl: jest.fn((url: string) =>
+      url.startsWith('/shell/') ? url.slice('/shell'.length) : undefined
+    ),
+    toAbsoluteUrl: jest.fn((url: string) => `/shell${url}`),
+  }
+}
+
+function Guards({
+  canDeactivate,
+  canActivate,
+}: Readonly<{ canDeactivate?: SyncedCanDeactivateGuard; canActivate?: SyncedCanActivateGuard }>) {
+  useCanDeactivate(canDeactivate ?? (() => true))
+  useCanActivate('/shell/app/orders/:id', canActivate ?? (() => true))
+  return null
+}
+
+function renderConnector(guards: Parameters<typeof Guards>[0] = {}) {
+  return render(
+    <MemoryRouter initialEntries={['/shell/app/a']}>
+      <GuardsConnector>
+        <Guards {...guards} />
+      </GuardsConnector>
+    </MemoryRouter>
+  )
+}
+
+const navigate = (to: Location, from = loc('/shell/app/a')) =>
+  Promise.resolve(navigationGuard?.({ action: 'push', from, to }))
+
+describe('GuardsConnector', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    navigationGuard = undefined
+    api = createApi()
+    mockUseSyncedNavigation.mockImplementation(() => api)
+    mockGather.mockResolvedValue([])
+  })
+
+  describe('lifecycle', () => {
+    it('creates the GuardGatherer v1 and registers one navigation guard on mount', () => {
+      renderConnector()
+
+      expect(mockGatherer).toHaveBeenCalledTimes(1)
+      expect(mockGatherer).toHaveBeenCalledWith('GuardGatherer', 1, expect.any(Function))
+      expect(api.registerNavigationGuard).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not reconnect on re-render', () => {
+      const { rerender } = renderConnector()
+      rerender(
+        <MemoryRouter initialEntries={['/shell/app/a']}>
+          <GuardsConnector>
+            <Guards />
+          </GuardsConnector>
+        </MemoryRouter>
+      )
+
+      expect(mockGatherer).toHaveBeenCalledTimes(1)
+      expect(api.registerNavigationGuard).toHaveBeenCalledTimes(1)
+    })
+
+    it('unregisters the navigation guard and destroys the gatherer on unmount', () => {
+      const { unmount } = renderConnector()
+      unmount()
+
+      expect(unregisterNavigationGuard).toHaveBeenCalledTimes(1)
+      expect(mockDestroy).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('own navigations (NAVIGATION_REQUESTED)', () => {
+    it('asks the other apps with the deployment-relative URL', async () => {
+      renderConnector()
+
+      await navigate(loc('/shell/app/orders/1', '?tab=2'))
+
+      expect(api.toDeploymentRelativeUrl).toHaveBeenCalledWith('/shell/app/orders/1?tab=2')
+      expect(mockGather).toHaveBeenCalledWith({ url: '/app/orders/1?tab=2' })
+    })
+
+    it('normalises the URL like GuardsGatherer: leading slash, no trailing slash', async () => {
+      renderConnector()
+      jest.mocked(api.toDeploymentRelativeUrl).mockReturnValueOnce('app/orders/').mockReturnValueOnce('/')
+
+      await navigate(loc('/shell/app/orders/'))
+      await navigate(loc('/shell/'))
+
+      expect(mockGather).toHaveBeenNthCalledWith(1, { url: '/app/orders' })
+      expect(mockGather).toHaveBeenNthCalledWith(2, { url: '/' })
+    })
+
+    it('cancels without running local guards when another app denies', async () => {
+      const canDeactivate = jest.fn(() => true)
+      renderConnector({ canDeactivate })
+      mockGather.mockResolvedValue([true, false])
+
+      await expect(navigate(loc('/shell/app/orders/1'))).resolves.toBe(false)
+      expect(canDeactivate).not.toHaveBeenCalled()
+    })
+
+    it('runs canDeactivate (from → to) and the matching canActivate guards when the other apps allow', async () => {
+      const canDeactivate = jest.fn(() => true)
+      const canActivate = jest.fn(() => true)
+      renderConnector({ canDeactivate, canActivate })
+      mockGather.mockResolvedValue([true])
+      const from = loc('/shell/app/a')
+      const to = loc('/shell/app/orders/1')
+
+      await expect(navigate(to, from)).resolves.toBe(true)
+      expect(canDeactivate).toHaveBeenCalledWith({
+        location: from,
+        nextLocation: to,
+        mode: GUARD_MODE.NAVIGATION_REQUESTED,
+      })
+      expect(canActivate).toHaveBeenCalledWith({
+        location: to,
+        params: { id: '1' },
+        mode: GUARD_MODE.NAVIGATION_REQUESTED,
+      })
+    })
+
+    it('cancels when a local guard denies', async () => {
+      renderConnector({ canActivate: () => false })
+
+      await expect(navigate(loc('/shell/app/orders/1'))).resolves.toBe(false)
+    })
+
+    it('lets the local guards decide when gathering throws', async () => {
+      renderConnector({ canDeactivate: () => false })
+      mockGather.mockRejectedValue(new Error('Gatherer is not initialized'))
+
+      await expect(navigate(loc('/shell/app/orders/1'))).resolves.toBe(false)
+    })
+
+    it('does not ask other apps for a target outside the deployment path', async () => {
+      const canDeactivate = jest.fn(() => true)
+      renderConnector({ canDeactivate })
+
+      await expect(navigate(loc('/elsewhere'))).resolves.toBe(true)
+      expect(mockGather).not.toHaveBeenCalled()
+      expect(canDeactivate).toHaveBeenCalled()
+    })
+  })
+
+  describe('guard checks of other apps', () => {
+    it('allows them', async () => {
+      renderConnector({ canDeactivate: () => false })
+      const callback = mockGatherer.mock.calls[0][2] as (request: { url: string }) => Promise<boolean>
+
+      await expect(callback({ url: '/app/orders/1' })).resolves.toBe(true)
+    })
+  })
+})
