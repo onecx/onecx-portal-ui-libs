@@ -94,8 +94,8 @@ sequenceDiagram
 
 `@onecx/integration-interface` provides the framework-agnostic `IconService` (link:{icon_service}[`icon.service.ts`]):
 
-* `requestIcon(name, classType = 'background-before'): string`: returns the generated class name immediately. If `name` is not yet a key of `globalThis.onecxIcons`, it marks the entry as `undefined` and publishes `{ type: 'IconRequested', name }` on the Topic. It never awaits anything.
-* `requestIconAsync(name, classType?, fallbackClass?): Promise<string | null>`: calls `requestIcon` first, then reads `globalThis.onecxIcons[name]`: if it is already `null` it resolves to `fallbackClass` (or `null`) immediately, if it is already an `IconCache` it resolves to the class name immediately, and only while the entry is still `undefined` does it wait for the first `IconsReceived` before resolving.
+* `requestIconClass(name, classType = 'background-before'): string`: returns the generated class name immediately. If `name` is not yet a key of `globalThis.onecxIcons`, it marks the entry as `undefined` and publishes `{ type: 'IconRequested', name }` on the Topic. It never awaits anything.
+* `requestIconClassAsync(name, classType?, fallbackClass?): Promise<string | null>`: calls `requestIconClass` first, then reads `globalThis.onecxIcons[name]`: if it is already `null` it resolves to `fallbackClass` (or `null`) immediately, if it is already an `IconCache` it resolves to the class name immediately, and only while the entry is still `undefined` does it wait for the first `IconsReceived` before resolving.
 * `destroy()`: destroys the Topic (removes the message listener / closes channels).
 
 The library owns *only* the request and the class-name/cache contract. It does not fetch any SVG, does not own the CSS, and does not populate the cache.
@@ -118,16 +118,16 @@ The request API is the same in both frameworks; only how you obtain the `IconSer
 
 === Angular
 
-link:{icon_service_angular}[`IconService`] (`@onecx/angular-integration-interface`, `providedIn: 'root'`) is a thin injectable wrapper around the framework-agnostic service. It exposes `iconTopic`, `requestIcon`, `requestIconAsync`, and calls `destroy()` from `ngOnDestroy`. An Angular component injects it and uses the same two methods.
+link:{icon_service_angular}[`IconService`] (`@onecx/angular-integration-interface`, `providedIn: 'root'`) is a thin injectable wrapper around the framework-agnostic service. It exposes `iconTopic`, `requestIconClass`, `requestIconClassAsync`, and calls `destroy()` from `ngOnDestroy`. An Angular component injects it and uses the same two methods.
 
 === React
 
-There is no React-specific icon context. React applications construct the shared framework-agnostic `IconService` from `@onecx/integration-interface` directly and call `requestIcon` / `requestIconAsync` on it.
+There is no React-specific icon context. React applications construct the shared framework-agnostic `IconService` from `@onecx/integration-interface` directly and call `requestIconClass` / `requestIconClassAsync` on it.
 
 == Edge cases & pitfalls
 
-* *`requestIcon` is synchronous and optimistic.* It returns the class name before the icon has loaded. The element renders with the class immediately and the icon "pops in" when the Shell injects the CSS. Use `requestIconAsync` when the icon must be present before the UI shows (or to degrade to a `fallbackClass`).
-* *`requestIconAsync` resolves only on `IconsReceived`.* If the icon is missing (cache entry `null`) it resolves to `fallbackClass` (or `null`); if it is already available it resolves without waiting. Do not assume it always waits.
+* *`requestIconClass` is synchronous and optimistic.* It returns the class name before the icon has loaded. The element renders with the class immediately and the icon "pops in" when the Shell injects the CSS. Use `requestIconClassAsync` when the icon must be present before the UI shows (or to degrade to a `fallbackClass`).
+* *`requestIconClassAsync` resolves only on `IconsReceived`.* If the icon is missing (cache entry `null`) it resolves to `fallbackClass` (or `null`); if it is already available it resolves without waiting. Do not assume it always waits.
 * *No `TopicGet` is sent.* `IconTopic` is created with `sendGetMessage = false`, so a fresh application does not pull the current icon state from the Shell. Anything already in `globalThis.onecxIcons` (loaded by the Shell or another app) is found silently; only names absent from the cache trigger an `IconRequested`.
 * *The `classType` does not travel on the Topic.* `IconRequested` carries only the name; the `classType` is used locally to build the class name. The Shell injects the CSS per style, so the class name is what couples a request to a rendered style.
 * *The class name is normalized, the Topic name is not.* `mdi:home` maps to `onecx-theme-icon-…-mdi-home`, but the `IconRequested` message still carries the real `mdi:home` name, which is what the Shell looks up.
