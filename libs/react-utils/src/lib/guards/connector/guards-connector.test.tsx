@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react'
-import { MemoryRouter, type Location } from 'react-router'
+import { act, render } from '@testing-library/react'
+import { MemoryRouter, useLocation, useNavigate, type Location, type NavigateFunction } from 'react-router'
 import type { SyncedNavigationApi, SyncedNavigationGuard } from '@onecx/react-webcomponents'
 import { GUARD_MODE } from '../model/guard-navigation.model'
 import { GuardsConnector } from './guards-connector'
@@ -61,11 +61,22 @@ function Guards({
   return null
 }
 
+let currentPathname: string | undefined
+let routerNavigate: NavigateFunction | undefined
+
+// Records what the router shows and exposes its navigate function to the specs.
+function RouterProbe() {
+  currentPathname = useLocation().pathname
+  routerNavigate = useNavigate()
+  return null
+}
+
 function renderConnector(guards: Parameters<typeof Guards>[0] = {}) {
   return render(
     <MemoryRouter initialEntries={['/shell/app/a']}>
       <GuardsConnector>
         <Guards {...guards} />
+        <RouterProbe />
       </GuardsConnector>
     </MemoryRouter>
   )
@@ -189,12 +200,61 @@ describe('GuardsConnector', () => {
     })
   })
 
-  describe('guard checks of other apps', () => {
-    it('allows them', async () => {
-      renderConnector({ canDeactivate: () => false })
-      const callback = mockGatherer.mock.calls[0][2] as (request: { url: string }) => Promise<boolean>
+  describe('guard checks of other apps (GUARD_CHECK)', () => {
+    const answer = (url: string) =>
+      (mockGatherer.mock.calls[0][2] as (request: { url: string }) => Promise<boolean>)({ url })
 
-      await expect(callback({ url: '/app/orders/1' })).resolves.toBe(true)
+    it('runs canDeactivate from the current location to the requested URL and the matching canActivate', async () => {
+      const canDeactivate = jest.fn(() => true)
+      const canActivate = jest.fn(() => true)
+      renderConnector({ canDeactivate, canActivate })
+
+      await expect(answer('/app/orders/7?tab=2#top')).resolves.toBe(true)
+      expect(api.toAbsoluteUrl).toHaveBeenCalledWith('/app/orders/7?tab=2#top')
+      const target = expect.objectContaining({ pathname: '/shell/app/orders/7', search: '?tab=2', hash: '#top' })
+      expect(canDeactivate).toHaveBeenCalledWith({
+        location: expect.objectContaining({ pathname: '/shell/app/a' }),
+        nextLocation: target,
+        mode: GUARD_MODE.GUARD_CHECK,
+      })
+      expect(canActivate).toHaveBeenCalledWith({ location: target, params: { id: '7' }, mode: GUARD_MODE.GUARD_CHECK })
+    })
+
+    it('answers false when a local guard denies', async () => {
+      renderConnector({ canDeactivate: () => false })
+
+      await expect(answer('/app/b')).resolves.toBe(false)
+    })
+
+    it('does not navigate, ask other apps or consult the navigation guard', async () => {
+      renderConnector({ canActivate: () => false })
+
+      await expect(answer('/app/orders/1')).resolves.toBe(false)
+      expect(currentPathname).toBe('/shell/app/a')
+      expect(mockGather).not.toHaveBeenCalled()
+    })
+
+    it('checks from the location the router shows when asked, without reconnecting', async () => {
+      const canDeactivate = jest.fn(() => true)
+      renderConnector({ canDeactivate })
+      await act(async () => {
+        routerNavigate?.('/shell/app/c')
+      })
+
+      await answer('/app/d')
+      expect(canDeactivate).toHaveBeenCalledWith(
+        expect.objectContaining({ location: expect.objectContaining({ pathname: '/shell/app/c' }) })
+      )
+      expect(mockGatherer).toHaveBeenCalledTimes(1)
+    })
+
+    it('allows when the requested URL cannot be resolved, so the requesting app is not blocked', async () => {
+      renderConnector({ canDeactivate: () => false })
+      jest.mocked(api.toAbsoluteUrl).mockImplementationOnce(() => {
+        throw new Error('bad url')
+      })
+
+      await expect(answer('/app/b')).resolves.toBe(true)
     })
   })
 })

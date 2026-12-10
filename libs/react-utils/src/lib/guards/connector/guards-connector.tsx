@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { createPath } from 'react-router'
+import { createPath, parsePath, useLocation, type Location } from 'react-router'
 import { Gatherer } from '@onecx/accelerator'
 import { useSyncedNavigation } from '@onecx/react-webcomponents'
 import { GUARD_MODE } from '../model/guard-navigation.model'
@@ -24,26 +24,41 @@ function normalizeUrl(url: string): string {
  * `WebcomponentConnector` does for Angular apps.
  *
  * Own navigations (`navigate()`, `<Link>`) first ask every other app on the page, then run the local guards
- * (`NAVIGATION_REQUESTED`); any `false` cancels the navigation.
+ * (`NAVIGATION_REQUESTED`); any `false` cancels the navigation. Guard checks requested by other apps run the
+ * canDeactivate guards (current location → requested URL) and the matching canActivate guards (`GUARD_CHECK`)
+ * and answer with the result, without navigating.
  *
  * `withApp` and `withRemote` render it; render it yourself only when composing providers by hand.
  * @param props.children - content whose guards are connected.
  */
 export function GuardsConnector({ children }: Readonly<{ children?: ReactNode }>) {
-  const { registerNavigationGuard, toDeploymentRelativeUrl } = useSyncedNavigation()
+  const { registerNavigationGuard, toDeploymentRelativeUrl, toAbsoluteUrl } = useSyncedNavigation()
+  const location = useLocation()
   const [registry] = useState(() => new GuardsRegistry())
 
-  // Read inside long-lived callbacks so they see the latest API without reconnecting.
-  const toDeploymentRelativeUrlRef = useRef(toDeploymentRelativeUrl)
+  // Read inside long-lived callbacks so they see the latest values without reconnecting.
+  const latestRef = useRef({ location, toDeploymentRelativeUrl, toAbsoluteUrl })
   useLayoutEffect(() => {
-    toDeploymentRelativeUrlRef.current = toDeploymentRelativeUrl
+    latestRef.current = { location, toDeploymentRelativeUrl, toAbsoluteUrl }
   })
 
   useLayoutEffect(() => {
-    const gatherer = new Gatherer<GuardResultRequest, GuardResultResponse>(GUARDS_GATHERER_NAME, 1, () =>
-      // Guard checks requested by other apps are not evaluated yet; allowing keeps them unblocked.
-      Promise.resolve(true)
-    )
+    // Another app asks whether this app lets the shared URL move to `request.url`. Unlike GuardsGatherer this
+    // runs the guards directly instead of a fake navigation, so nothing is navigated or written to history.
+    const answerGuardCheck = async ({ url }: GuardResultRequest): Promise<GuardResultResponse> => {
+      const { location: current, toAbsoluteUrl: toAbsolute } = latestRef.current
+      let target: Location
+      try {
+        target = { pathname: '/', search: '', hash: '', state: null, key: 'default', ...parsePath(toAbsolute(url)) }
+      } catch (error) {
+        // The Gatherer waits for every answer, so a rejection would block the requesting app forever.
+        logger.warn('Could not resolve guard check URL, allowing:', url, error)
+        return true
+      }
+      return registry.canNavigate(GUARD_MODE.GUARD_CHECK, current, target)
+    }
+
+    const gatherer = new Gatherer<GuardResultRequest, GuardResultResponse>(GUARDS_GATHERER_NAME, 1, answerGuardCheck)
 
     const askOtherApps = async (url: string): Promise<GuardResultResponse[]> => {
       try {
@@ -56,7 +71,7 @@ export function GuardsConnector({ children }: Readonly<{ children?: ReactNode }>
     }
 
     const unregister = registerNavigationGuard(async ({ from, to }) => {
-      const relativeUrl = toDeploymentRelativeUrlRef.current(createPath(to))
+      const relativeUrl = latestRef.current.toDeploymentRelativeUrl(createPath(to))
       if (relativeUrl === undefined) {
         // No other app can route to a URL outside the deployment path, so only the local guards decide.
         logGuardsDebug('Target outside the deployment path, not asking other apps:', to)
