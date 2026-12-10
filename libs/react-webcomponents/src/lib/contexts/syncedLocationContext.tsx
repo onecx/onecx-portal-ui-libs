@@ -3,8 +3,9 @@ import {
   type FC,
   type ReactNode,
   startTransition,
-  useEffect,
+  useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -22,7 +23,14 @@ import { getLocation } from '@onecx/accelerator'
 import { createLogger } from '../utils/logger.utils'
 import { removeTrailingSlash } from '../utils/href.utils'
 import { ResolvedMfeContext } from './resolvedMfeContext'
-import { SyncedNavigationContext, type SyncedNavigationApi, type SyncedRouterEntrypoint } from './syncedNavigation'
+import {
+  SyncedNavigationContext,
+  type SyncedLocationListener,
+  type SyncedNavigationApi,
+  type SyncedNavigationGuard,
+  type SyncedNavigationRequest,
+  type SyncedRouterEntrypoint,
+} from './syncedNavigation'
 
 /**
  * React context carrying the current synced location payload.
@@ -104,6 +112,16 @@ type LocationSource = 'app' | 'browser' | 'shell'
 
 type BrowserState = { action: NavigationType; location: Location; source: LocationSource }
 
+/** Runs one guard. A guard that throws or rejects does not block the navigation, like the existing guard wrappers. */
+const runGuard = async (guard: SyncedNavigationGuard, request: SyncedNavigationRequest) => {
+  try {
+    return await guard(request)
+  } catch (error) {
+    logger.warn('navigation guard failed, the navigation is allowed:', error)
+    return true
+  }
+}
+
 /**
  * Wraps children with a browser router that is kept in step with the OneCX shell.
  *
@@ -123,6 +141,8 @@ type BrowserState = { action: NavigationType; location: Location; source: Locati
  *   base (`appBasePath`, `useAppHref`) is available before the app routes. Without app state it does not wait.
  *   Once the base is known, an App follows only shell URLs under it; Remote Components follow every URL inside the
  *   deployment path.
+ * - Integrations reach the router through `useSyncedNavigation()`: registered guards are asked before an own
+ *   navigation writes history, and location listeners are told about every change the router applies.
  * @param children - content to render inside the synced router.
  * @param entrypoint - what the router is mounted for, see {@link SyncedRouterEntrypoint}.
  * @returns Router provider component.
@@ -166,6 +186,29 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
   const currentMfe = resolvedApp?.mfe
   const appBasePath = resolvedApp?.basePath
 
+  // The location most recently applied (not rendered): `from` of the next change and of guard requests.
+  const appliedLocationRef = useRef(state.location)
+  // Identifies the latest navigation request. Every applied change also moves it, which cancels a guarded
+  // navigation that is still waiting for its guards.
+  const latestRequestRef = useRef(0)
+  // Registrations are wrapped so registering the same function twice yields two independent registrations.
+  const guardsRef = useRef<{ guard: SyncedNavigationGuard }[]>([])
+  const listenersRef = useRef<{ listener: SyncedLocationListener }[]>([])
+
+  const applyLocation = useCallback((source: LocationSource, action: NavigationType, location: Location) => {
+    latestRequestRef.current += 1
+    const from = appliedLocationRef.current
+    appliedLocationRef.current = location
+    startTransition(() => setState({ action, location, source }))
+    for (const { listener } of listenersRef.current) {
+      try {
+        listener({ source, from, to: location })
+      } catch (error) {
+        logger.error('location change listener failed:', error)
+      }
+    }
+  }, [])
+
   const navigator = useMemo<Navigator>(() => {
     const write = (action: NavigationType.Push | NavigationType.Replace, to: To, usr: unknown) => {
       const current = readHistoryEntry()
@@ -183,27 +226,56 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
         return
       }
       knownUrlRef.current = toUrl(window.location)
-      startTransition(() => setState({ action, location: readBrowserLocation(), source: 'app' }))
+      applyLocation('app', action, readBrowserLocation())
+    }
+    // Without guards an own navigation is written synchronously, exactly like React Router's browser history.
+    // With guards it waits for all of them and is written only if none refused and no newer navigation, popstate
+    // or shell follow happened meanwhile.
+    const navigate = (action: NavigationType.Push | NavigationType.Replace, to: To, usr: unknown) => {
+      const requestId = ++latestRequestRef.current
+      const guards = guardsRef.current.map(({ guard }) => guard)
+      if (guards.length === 0) {
+        write(action, to, usr)
+        return
+      }
+      const request: SyncedNavigationRequest = {
+        action: action === NavigationType.Push ? 'push' : 'replace',
+        from: appliedLocationRef.current,
+        to: { ...encodeLocation(to), state: usr ?? null, key: '' },
+      }
+      Promise.all(guards.map((guard) => runGuard(guard, request)))
+        .then((results) => {
+          if (requestId !== latestRequestRef.current) {
+            logger.debug('navigation superseded while its guards were running:', createHref(to))
+            return
+          }
+          if (results.some((allowed) => allowed === false)) {
+            logger.debug('navigation cancelled by a guard:', createHref(to))
+            return
+          }
+          write(action, to, usr)
+        })
+        .catch((error) => {
+          logger.error('navigation failed:', error)
+        })
     }
     return {
       createHref,
       encodeLocation,
       go: (delta) => window.history.go(delta),
-      push: (to, usr) => write(NavigationType.Push, to, usr),
-      replace: (to, usr) => write(NavigationType.Replace, to, usr),
+      push: (to, usr) => navigate(NavigationType.Push, to, usr),
+      replace: (to, usr) => navigate(NavigationType.Replace, to, usr),
     }
-  }, [])
+  }, [applyLocation])
 
   useLayoutEffect(() => {
     const onPopState = () => {
       knownUrlRef.current = toUrl(window.location)
-      startTransition(() =>
-        setState({ action: NavigationType.Pop, location: readBrowserLocation(), source: 'browser' })
-      )
+      applyLocation('browser', NavigationType.Pop, readBrowserLocation())
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [])
+  }, [applyLocation])
 
   useEffect(() => {
     let active = true
@@ -228,9 +300,7 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
       }
       knownUrlRef.current = target
       // Follow without a history write: the entry belongs to whoever navigated (the shell or another app).
-      startTransition(() =>
-        setState({ action: NavigationType.Pop, location: readBrowserLocation(createKey()), source: 'shell' })
-      )
+      applyLocation('shell', NavigationType.Pop, readBrowserLocation(createKey()))
     }
 
     const locationSubscription = currentLocation$.subscribe((location) => {
@@ -250,7 +320,7 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
       active = false
       locationSubscription.unsubscribe()
     }
-  }, [currentLocation$])
+  }, [currentLocation$, applyLocation])
 
   // Publish back/forward traversals so the shell and the other routers on the page can follow them.
   // The app's own navigations are not published: the shell's history patch already announces every
@@ -278,13 +348,24 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
       })
   }, [state, currentLocation$])
 
-  // Contract placeholder: the guard and listener behaviour behind this API is implemented in a following commit.
   const navigationApi = useMemo<SyncedNavigationApi>(
     () => ({
       entrypoint,
       appBasePath,
-      registerNavigationGuard: () => () => undefined,
-      subscribeLocationChanges: () => () => undefined,
+      registerNavigationGuard: (guard) => {
+        const registration = { guard }
+        guardsRef.current = [...guardsRef.current, registration]
+        return () => {
+          guardsRef.current = guardsRef.current.filter((entry) => entry !== registration)
+        }
+      },
+      subscribeLocationChanges: (listener) => {
+        const registration = { listener }
+        listenersRef.current = [...listenersRef.current, registration]
+        return () => {
+          listenersRef.current = listenersRef.current.filter((entry) => entry !== registration)
+        }
+      },
       toDeploymentRelativeUrl: (absoluteUrl) => {
         const shellUrl = toShellUrl(absoluteUrl)
         return shellUrl === undefined ? undefined : `/${shellUrl}`

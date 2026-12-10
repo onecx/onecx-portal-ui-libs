@@ -3,6 +3,7 @@ import { TextDecoder, TextEncoder } from 'node:util'
 import { createElement, Fragment, Suspense, useContext } from 'react'
 import type { CurrentLocationTopicPayload, MfeInfo } from '@onecx/integration-interface'
 import type { Navigator } from 'react-router'
+import type { SyncedNavigationRequest } from './syncedNavigation'
 import { ReplaySubject } from 'rxjs'
 
 const loggerError = jest.fn()
@@ -1299,6 +1300,242 @@ describe('SyncedRouterProvider', () => {
       } finally {
         consoleError.mockRestore()
       }
+    })
+  })
+
+  describe('navigation guards and location changes', () => {
+    const renderWithApi = () => {
+      let navigator: Navigator | undefined
+      let api: ReturnType<typeof useSyncedNavigation> | undefined
+      const ApiReader = () => {
+        navigator = useContext(UNSAFE_NavigationContext).navigator
+        api = useSyncedNavigation()
+        return null
+      }
+      const view = render(
+        createElement(SyncedRouterProvider, null, createElement(RouterContent), createElement(ApiReader))
+      )
+      if (!navigator || !api) throw new Error('navigation API not rendered')
+      return { ...view, navigator, api }
+    }
+    const deferred = <T>() => {
+      let resolve: (value: T) => void = () => undefined
+      let reject: (reason: unknown) => void = () => undefined
+      const promise = new Promise<T>((res, rej) => {
+        resolve = res
+        reject = rej
+      })
+      return { promise, resolve, reject }
+    }
+    const flushGuards = () => act(async () => undefined)
+    const subpage = `${appBase}/subpage/record-1`
+
+    it('asks every guard with the requested location before writing history', async () => {
+      const { navigator, api } = renderWithApi()
+      const decision = deferred<boolean>()
+      const guard = jest.fn((_request: SyncedNavigationRequest) => decision.promise)
+      const otherGuard = jest.fn((_request: SyncedNavigationRequest) => true)
+      api.registerNavigationGuard(guard)
+      api.registerNavigationGuard(otherGuard)
+
+      act(() => navigator.push(`${subpage}?tab=details#summary`, { from: 'list' }))
+
+      expect(window.location.pathname).toBe(appBase)
+      expect(guard).toHaveBeenCalledWith({
+        action: 'push',
+        from: expect.objectContaining({ pathname: appBase, search: '', hash: '' }),
+        to: { pathname: subpage, search: '?tab=details', hash: '#summary', state: { from: 'list' }, key: '' },
+      })
+      expect(otherGuard).toHaveBeenCalledWith(guard.mock.calls[0][0])
+
+      decision.resolve(true)
+      await flushGuards()
+
+      expect(window.location.pathname).toBe(subpage)
+      expect(window.history.state).toEqual({ usr: { from: 'list' }, key: expect.any(String), idx: 1 })
+      expect(await screen.findByText('Subpage')).toBeTruthy()
+    })
+
+    it('resolves the requested location like the browser and reports a replace', async () => {
+      const { navigator, api } = renderWithApi()
+      const guard = jest.fn(() => true)
+      api.registerNavigationGuard(guard)
+
+      act(() => navigator.replace({ pathname: `${appBase}/subpage/record one` }))
+      await flushGuards()
+
+      expect(guard).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'replace',
+          to: { pathname: `${appBase}/subpage/record%20one`, search: '', hash: '', state: null, key: '' },
+        })
+      )
+      expect(window.location.pathname).toBe(`${appBase}/subpage/record%20one`)
+    })
+
+    it('cancels the navigation when one guard refuses', async () => {
+      const { navigator, api } = renderWithApi()
+      api.registerNavigationGuard(() => true)
+      api.registerNavigationGuard(() => Promise.resolve(false))
+      const pushStateSpy = jest.spyOn(window.history, 'pushState')
+
+      act(() => navigator.push(subpage))
+      await flushGuards()
+
+      expect(pushStateSpy).not.toHaveBeenCalled()
+      expect(window.location.pathname).toBe(appBase)
+      expect(screen.getByText('Root page')).toBeTruthy()
+      pushStateSpy.mockRestore()
+    })
+
+    it('allows the navigation when guards throw or reject, and warns', async () => {
+      const { navigator, api } = renderWithApi()
+      api.registerNavigationGuard(() => {
+        throw new Error('guard crashed')
+      })
+      api.registerNavigationGuard(() => Promise.reject(new Error('guard rejected')))
+
+      act(() => navigator.push(subpage))
+      await flushGuards()
+
+      expect(window.location.pathname).toBe(subpage)
+      expect(loggerWarn).toHaveBeenCalledTimes(2)
+      expect(loggerWarn).toHaveBeenCalledWith('navigation guard failed, the navigation is allowed:', expect.any(Error))
+    })
+
+    it('drops a guarded navigation when a newer one starts', async () => {
+      const { navigator, api } = renderWithApi()
+      const decisions = [deferred<boolean>(), deferred<boolean>()]
+      let call = 0
+      api.registerNavigationGuard(() => decisions[call++].promise)
+
+      act(() => navigator.push(subpage))
+      act(() => navigator.push(`${appBase}/subpage/record-2`))
+      decisions[1].resolve(true)
+      await flushGuards()
+      expect(window.location.pathname).toBe(`${appBase}/subpage/record-2`)
+
+      decisions[0].resolve(true)
+      await flushGuards()
+
+      expect(window.location.pathname).toBe(`${appBase}/subpage/record-2`)
+      expect(window.history.state.idx).toBe(1)
+    })
+
+    it('drops a guarded navigation when the user goes back meanwhile', async () => {
+      const { navigator, api } = renderWithApi()
+      act(() => navigator.push(subpage))
+      const decision = deferred<boolean>()
+      api.registerNavigationGuard(() => decision.promise)
+
+      act(() => navigator.push(`${appBase}/subpage/record-2`))
+      act(() => window.history.back())
+      await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(appBase))
+      decision.resolve(true)
+      await flushGuards()
+
+      expect(window.location.pathname).toBe(appBase)
+      expect(screen.getByText('Root page')).toBeTruthy()
+    })
+
+    it('drops a guarded navigation when the router follows the shell meanwhile', async () => {
+      const { navigator, api } = renderWithApi()
+      await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+      const decision = deferred<boolean>()
+      api.registerNavigationGuard(() => decision.promise)
+
+      act(() => navigator.push(subpage))
+      expect(window.location.pathname).toBe(appBase)
+      publishLocation({ url: `${appBase}/subpage/record-2`, isFirst: false })
+      await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-2`))
+      decision.resolve(true)
+      await flushGuards()
+
+      expect(window.location.pathname).toBe(`${appBase}/subpage/record-2`)
+    })
+
+    it('navigates synchronously again once every guard is unregistered', () => {
+      const { navigator, api } = renderWithApi()
+      const guard = jest.fn(() => false)
+      const unregister = api.registerNavigationGuard(guard)
+      const unregisterAgain = api.registerNavigationGuard(guard)
+      unregister()
+      unregisterAgain()
+
+      act(() => {
+        navigator.push(subpage)
+        expect(window.location.pathname).toBe(subpage)
+      })
+      expect(guard).not.toHaveBeenCalled()
+    })
+
+    it('logs an error when a guarded navigation cannot write its history state', async () => {
+      const { navigator, api } = renderWithApi()
+      api.registerNavigationGuard(() => true)
+      const pushStateSpy = jest.spyOn(window.history, 'pushState').mockImplementation(() => {
+        throw new DOMException('cannot clone', 'DataCloneError')
+      })
+      try {
+        act(() => navigator.push(subpage, { fn: () => undefined }))
+        await flushGuards()
+
+        expect(loggerError).toHaveBeenCalledWith('navigation failed:', expect.any(DOMException))
+        expect(screen.getByTestId('location').textContent).toBe(appBase)
+      } finally {
+        pushStateSpy.mockRestore()
+      }
+    })
+
+    it('tells listeners synchronously about own navigations, traversals and shell follows', async () => {
+      const { navigator, api } = renderWithApi()
+      await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+      const listener = jest.fn()
+      const unsubscribe = api.subscribeLocationChanges(listener)
+
+      act(() => {
+        navigator.push(subpage, { from: 'list' })
+        expect(listener).toHaveBeenCalledTimes(1)
+      })
+      expect(listener).toHaveBeenLastCalledWith({
+        source: 'app',
+        from: expect.objectContaining({ pathname: appBase }),
+        to: expect.objectContaining({ pathname: subpage, state: { from: 'list' } }),
+      })
+
+      act(() => window.history.back())
+      await waitFor(() => expect(listener).toHaveBeenCalledTimes(2))
+      expect(listener).toHaveBeenLastCalledWith({
+        source: 'browser',
+        from: expect.objectContaining({ pathname: subpage }),
+        to: expect.objectContaining({ pathname: appBase }),
+      })
+
+      publishLocation({ url: `${appBase}/subpage/record-2`, isFirst: false })
+      await waitFor(() => expect(listener).toHaveBeenCalledTimes(3))
+      expect(listener).toHaveBeenLastCalledWith({
+        source: 'shell',
+        from: expect.objectContaining({ pathname: appBase }),
+        to: expect.objectContaining({ pathname: `${appBase}/subpage/record-2` }),
+      })
+
+      unsubscribe()
+      act(() => navigator.push(subpage))
+      expect(listener).toHaveBeenCalledTimes(3)
+    })
+
+    it('keeps notifying and navigating when a listener throws', async () => {
+      const { navigator, api } = renderWithApi()
+      api.subscribeLocationChanges(() => {
+        throw new Error('listener crashed')
+      })
+      const listener = jest.fn()
+      api.subscribeLocationChanges(listener)
+
+      act(() => navigator.push(subpage))
+
+      expect(loggerError).toHaveBeenCalledWith('location change listener failed:', expect.any(Error))
+      expect(listener).toHaveBeenCalledTimes(1)
+      expect(await screen.findByText('Subpage')).toBeTruthy()
     })
   })
 
