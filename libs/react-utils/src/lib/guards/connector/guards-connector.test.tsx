@@ -1,8 +1,9 @@
 import { act, render } from '@testing-library/react'
 import { MemoryRouter, useLocation, useNavigate, type Location, type NavigateFunction } from 'react-router'
-import type { SyncedNavigationApi, SyncedNavigationGuard } from '@onecx/react-webcomponents'
+import type { SyncedLocationListener, SyncedNavigationApi, SyncedNavigationGuard } from '@onecx/react-webcomponents'
 import { GUARD_MODE } from '../model/guard-navigation.model'
 import { GuardsConnector } from './guards-connector'
+import { GuardsRegistry } from './guards-registry'
 import type { SyncedCanActivateGuard, SyncedCanDeactivateGuard } from './guards-registry'
 import { useCanActivate, useCanDeactivate } from './use-synced-guards'
 
@@ -33,6 +34,8 @@ jest.mock('@onecx/react-webcomponents', () => ({
 const loc = (pathname: string, search = ''): Location => ({ pathname, search, hash: '', state: null, key: 'k' })
 
 let navigationGuard: SyncedNavigationGuard | undefined
+let locationListener: SyncedLocationListener | undefined
+const unsubscribeLocationChanges = jest.fn()
 const unregisterNavigationGuard = jest.fn()
 let api: SyncedNavigationApi
 
@@ -44,7 +47,10 @@ function createApi(): SyncedNavigationApi {
       navigationGuard = guard
       return unregisterNavigationGuard
     }),
-    subscribeLocationChanges: jest.fn(() => () => undefined),
+    subscribeLocationChanges: jest.fn((listener: SyncedLocationListener) => {
+      locationListener = listener
+      return unsubscribeLocationChanges
+    }),
     toDeploymentRelativeUrl: jest.fn((url: string) =>
       url.startsWith('/shell/') ? url.slice('/shell'.length) : undefined
     ),
@@ -89,6 +95,7 @@ describe('GuardsConnector', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     navigationGuard = undefined
+    locationListener = undefined
     api = createApi()
     mockUseSyncedNavigation.mockImplementation(() => api)
     mockGather.mockResolvedValue([])
@@ -101,6 +108,7 @@ describe('GuardsConnector', () => {
       expect(mockGatherer).toHaveBeenCalledTimes(1)
       expect(mockGatherer).toHaveBeenCalledWith('GuardGatherer', 1, expect.any(Function))
       expect(api.registerNavigationGuard).toHaveBeenCalledTimes(1)
+      expect(api.subscribeLocationChanges).toHaveBeenCalledTimes(1)
     })
 
     it('does not reconnect on re-render', () => {
@@ -122,6 +130,7 @@ describe('GuardsConnector', () => {
       unmount()
 
       expect(unregisterNavigationGuard).toHaveBeenCalledTimes(1)
+      expect(unsubscribeLocationChanges).toHaveBeenCalledTimes(1)
       expect(mockDestroy).toHaveBeenCalledTimes(1)
     })
   })
@@ -255,6 +264,63 @@ describe('GuardsConnector', () => {
       })
 
       await expect(answer('/app/b')).resolves.toBe(true)
+    })
+  })
+
+  describe('Shell follows (ROUTER_SYNC)', () => {
+    const from = loc('/shell/app/a')
+    const to = loc('/shell/app/orders/3')
+    const flush = () => act(async () => undefined)
+
+    it('runs canDeactivate (from → to) and the matching canActivate guards', async () => {
+      const canDeactivate = jest.fn(() => true)
+      const canActivate = jest.fn(() => true)
+      renderConnector({ canDeactivate, canActivate })
+
+      locationListener?.({ source: 'shell', from, to })
+      await flush()
+
+      expect(canDeactivate).toHaveBeenCalledWith({ location: from, nextLocation: to, mode: GUARD_MODE.ROUTER_SYNC })
+      expect(canActivate).toHaveBeenCalledWith({ location: to, params: { id: '3' }, mode: GUARD_MODE.ROUTER_SYNC })
+    })
+
+    it('starts the guards synchronously and returns without waiting for them', () => {
+      const canDeactivate = jest.fn(() => new Promise<boolean>(() => undefined))
+      renderConnector({ canDeactivate })
+
+      expect(locationListener?.({ source: 'shell', from, to })).toBeUndefined()
+      expect(canDeactivate).toHaveBeenCalledTimes(1)
+    })
+
+    it('ignores a denying result: nothing is navigated or published', async () => {
+      renderConnector({ canDeactivate: () => false })
+
+      locationListener?.({ source: 'shell', from, to })
+      await flush()
+
+      expect(currentPathname).toBe('/shell/app/a')
+      expect(mockGather).not.toHaveBeenCalled()
+    })
+
+    it.each(['app', 'browser'] as const)('does not run guards for %s changes', async (source) => {
+      const canDeactivate = jest.fn(() => true)
+      renderConnector({ canDeactivate })
+
+      locationListener?.({ source, from, to })
+      await flush()
+
+      expect(canDeactivate).not.toHaveBeenCalled()
+    })
+
+    it('catches a failing guard run', async () => {
+      renderConnector()
+      const failing = jest.spyOn(GuardsRegistry.prototype, 'canNavigate').mockRejectedValueOnce(new Error('boom'))
+
+      expect(() => locationListener?.({ source: 'shell', from, to })).not.toThrow()
+      await flush()
+
+      expect(failing).toHaveBeenCalledWith(GUARD_MODE.ROUTER_SYNC, from, to)
+      failing.mockRestore()
     })
   })
 })

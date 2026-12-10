@@ -26,13 +26,15 @@ function normalizeUrl(url: string): string {
  * Own navigations (`navigate()`, `<Link>`) first ask every other app on the page, then run the local guards
  * (`NAVIGATION_REQUESTED`); any `false` cancels the navigation. Guard checks requested by other apps run the
  * canDeactivate guards (current location → requested URL) and the matching canActivate guards (`GUARD_CHECK`)
- * and answer with the result, without navigating.
+ * and answer with the result, without navigating. When the router follows the Shell, the guards run in
+ * `ROUTER_SYNC` mode and their result is ignored, because the shared URL has already moved.
  *
  * `withApp` and `withRemote` render it; render it yourself only when composing providers by hand.
  * @param props.children - content whose guards are connected.
  */
 export function GuardsConnector({ children }: Readonly<{ children?: ReactNode }>) {
-  const { registerNavigationGuard, toDeploymentRelativeUrl, toAbsoluteUrl } = useSyncedNavigation()
+  const { registerNavigationGuard, subscribeLocationChanges, toDeploymentRelativeUrl, toAbsoluteUrl } =
+    useSyncedNavigation()
   const location = useLocation()
   const [registry] = useState(() => new GuardsRegistry())
 
@@ -87,6 +89,24 @@ export function GuardsConnector({ children }: Readonly<{ children?: ReactNode }>
       gatherer.destroy()
     }
   }, [registerNavigationGuard, registry])
+
+  useLayoutEffect(
+    () =>
+      subscribeLocationChanges(({ source, from, to }) => {
+        // Only a Shell follow is a router sync. Own navigations ran their guards before the history write, and
+        // back/forward traversals are not guarded.
+        if (source !== 'shell') {
+          return
+        }
+        // The shared URL has already moved, so like Angular's ROUTER_SYNC the result cannot veto it. The guards
+        // still run so they can react (for example reset state); the listener must not wait for them.
+        registry
+          .canNavigate(GUARD_MODE.ROUTER_SYNC, from, to)
+          .then((allowed) => logGuardsDebug('Router sync guards finished, result ignored:', allowed))
+          .catch((error: unknown) => logger.error('Router sync guards failed:', error))
+      }),
+    [subscribeLocationChanges, registry]
+  )
 
   return <GuardsRegistryContext.Provider value={registry}>{children}</GuardsRegistryContext.Provider>
 }
