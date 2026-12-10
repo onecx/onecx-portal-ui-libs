@@ -7,6 +7,7 @@ import { ReplaySubject } from 'rxjs'
 
 const loggerError = jest.fn()
 const loggerWarn = jest.fn()
+const loggerDebug = jest.fn()
 
 Object.assign(globalThis, { TextDecoder, TextEncoder })
 
@@ -95,7 +96,7 @@ const { AppStateContext } = jest.requireMock<{ AppStateContext: React.Context<ob
 let mockRawTopicPayloads = false
 
 jest.mock('../utils/logger.utils', () => ({
-  createLogger: () => ({ error: loggerError, warn: loggerWarn }),
+  createLogger: () => ({ error: loggerError, warn: loggerWarn, debug: loggerDebug }),
 }))
 
 const RouterContent = () => {
@@ -197,6 +198,7 @@ describe('SyncedRouterProvider', () => {
     topicLastValue = { url: appBase, isFirst: true }
     loggerError.mockClear()
     loggerWarn.mockClear()
+    loggerDebug.mockClear()
     mockRawTopicPayloads = false
     mockConfig = null
     document.querySelector('base')?.remove()
@@ -1221,6 +1223,56 @@ describe('SyncedRouterProvider', () => {
 
       expect(renderedHrefs[0]).toBe('/app/sample-app')
       expect(new Set(renderedHrefs)).toEqual(new Set(['/app/sample-app']))
+    })
+
+    describe('following the shell', () => {
+      const renderResolved = (entrypoint: 'app' | 'remote') => {
+        const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+        currentMfe$.next(toMfe('/sample-app/'))
+        return renderEntrypoint({ currentMfe$ }, entrypoint)
+      }
+
+      it.each(['/app/other-app/page', `${appBase}-two/page`])(
+        'keeps the last page of an App when the shell shows %s of another app',
+        async (otherAppUrl) => {
+          renderResolved('app')
+          await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+
+          publishLocation({ url: otherAppUrl, isFirst: false })
+
+          await waitFor(() =>
+            expect(loggerDebug).toHaveBeenCalledWith('ignored browser URL outside the app base:', otherAppUrl)
+          )
+          expect(screen.getByTestId('location').textContent).toBe(appBase)
+          expect(screen.getByText('Root page')).toBeTruthy()
+          expect(loggerWarn).not.toHaveBeenCalled()
+          expect(mockPublishedLocations).toEqual([])
+        }
+      )
+
+      it('follows the shell under its own base again after ignoring another app', async () => {
+        renderResolved('app')
+        await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+        publishLocation({ url: `${appBase}/subpage/record-1`, isFirst: false })
+        expect(await screen.findByText('Subpage')).toBeTruthy()
+
+        publishLocation({ url: '/app/other-app/page', isFirst: false })
+        await waitFor(() => expect(loggerDebug).toHaveBeenCalled())
+        expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1`)
+
+        publishLocation({ url: appBase, isFirst: false })
+        expect(await screen.findByText('Root page')).toBeTruthy()
+      })
+
+      it('lets a Remote Component follow URLs of every app', async () => {
+        renderResolved('remote')
+        await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+
+        publishLocation({ url: '/app/other-app/page', isFirst: false })
+
+        await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/app/other-app/page'))
+        expect(loggerDebug).not.toHaveBeenCalled()
+      })
     })
 
     it('converts between absolute and deployment-relative URLs', () => {

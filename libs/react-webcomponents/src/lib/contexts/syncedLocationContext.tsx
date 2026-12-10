@@ -61,6 +61,10 @@ const toAppBasePath = (baseHref: string) => {
   return `${path}/`.startsWith(deploymentPrefix) ? path : removeTrailingSlash(`${deploymentPrefix}${path.slice(1)}`)
 }
 
+/** Whether a pathname belongs to the app base; every pathname does while the base is unknown (not an App). */
+const isInsideAppBase = (pathname: string, appBasePath: string | undefined) =>
+  appBasePath === undefined || pathname === appBasePath || pathname.startsWith(`${appBasePath}/`)
+
 type HistoryEntry = { usr?: unknown; key?: unknown; idx?: unknown }
 
 const readHistoryEntry = (): HistoryEntry | null => {
@@ -117,6 +121,8 @@ type BrowserState = { action: NavigationType; location: Location; source: Locati
  *   updates run in a transition and can wait for lazy routes) does not replay it.
  * - For the `app` entrypoint the children are rendered only after the first `currentMfe` value is known, so the app
  *   base (`appBasePath`, `useAppHref`) is available before the app routes. Without app state it does not wait.
+ *   Once the base is known, an App follows only shell URLs under it; Remote Components follow every URL inside the
+ *   deployment path.
  * @param children - content to render inside the synced router.
  * @param entrypoint - what the router is mounted for, see {@link SyncedRouterEntrypoint}.
  * @returns Router provider component.
@@ -136,7 +142,9 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
   // The default value of AppStateContext is an empty object, so outside an AppStateProvider there is no topic.
   const appState = useContext(AppStateContext) as { currentMfe$?: CurrentMfeTopic }
   const currentMfe$ = entrypoint === 'app' ? appState.currentMfe$ : undefined
-  const [currentMfe, setCurrentMfe] = useState<MfeInfo | undefined>(undefined)
+  const [resolvedApp, setResolvedApp] = useState<{ mfe: MfeInfo; basePath: string } | undefined>(undefined)
+  // Read by the shell follow, which runs outside React rendering, so it is kept in a ref as well.
+  const appBasePathRef = useRef<string | undefined>(undefined)
 
   useEffect(() => {
     if (!currentMfe$) return
@@ -145,7 +153,9 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
     }, APP_BASE_WAIT_WARNING_MS)
     const subscription = currentMfe$.subscribe((mfe) => {
       clearTimeout(warning)
-      setCurrentMfe(mfe)
+      const basePath = toAppBasePath(mfe.baseHref)
+      appBasePathRef.current = basePath
+      setResolvedApp({ mfe, basePath })
     })
     return () => {
       clearTimeout(warning)
@@ -153,7 +163,8 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
     }
   }, [currentMfe$])
 
-  const appBasePath = useMemo(() => (currentMfe ? toAppBasePath(currentMfe.baseHref) : undefined), [currentMfe])
+  const currentMfe = resolvedApp?.mfe
+  const appBasePath = resolvedApp?.basePath
 
   const navigator = useMemo<Navigator>(() => {
     const write = (action: NavigationType.Push | NavigationType.Replace, to: To, usr: unknown) => {
@@ -207,6 +218,12 @@ export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: Synced
       if (target === knownUrlRef.current) return
       if (toShellUrl(window.location.pathname) === undefined) {
         logger.warn('ignored browser URL outside the deployment path:', target)
+        return
+      }
+      // An App only shows URLs under its own base. Another app's URL means the shell is about to unmount this one,
+      // so it keeps its last page instead of rendering a route tree (and a catch-all redirect) for a foreign URL.
+      if (!isInsideAppBase(window.location.pathname, appBasePathRef.current)) {
+        logger.debug('ignored browser URL outside the app base:', target)
         return
       }
       knownUrlRef.current = target
