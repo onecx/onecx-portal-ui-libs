@@ -16,6 +16,10 @@ import { OcxTooltipDirective } from '../../../directives/tooltip.directive'
 export default {
   title: 'Components/DialogInlineComponent',
   component: DialogInlineComponent,
+  parameters: {
+    // Marks the story for the a11y gate, enforced in CI by the Storybook a11y tests, see dev-docs/testing/a11y-testing.adoc
+    a11y: { test: 'error' },
+  },
   decorators: [
     applicationConfig({
       providers: [
