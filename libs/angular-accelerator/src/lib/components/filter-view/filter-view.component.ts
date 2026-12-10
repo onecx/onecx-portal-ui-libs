@@ -387,7 +387,9 @@ export class FilterViewComponent {
   /**
    * Returns the filter value formatted like the cell of its column for accessible names, following
    * the column type. Returns undefined when no plain-text name is available (an unknown column, a
-   * translation key or relative date column, a non-primitive value), in which case a generic name is used.
+   * translation key or relative date column, a non-primitive value); the template then falls back to
+   * the value's translation key ({@link removeFilterValueKey}), to the column name, or to the generic
+   * name, in that order.
    */
   removeFilterValue(row: Row): string | undefined {
     const column = this.getColumn(row['valueColumnId'] as string, this.stateService.availableColumns())
@@ -395,6 +397,27 @@ export class FilterViewComponent {
       return undefined
     }
     return this.filterValueLabel(column, row['value'])
+  }
+
+  /**
+   * Returns the translation key of the filter value for accessible names when the value itself has no
+   * plain text: the raw translation key of a string value on a TRANSLATION_KEY column, or FILTER_YES /
+   * FILTER_NO for an IS_NOT_EMPTY filter. The template resolves the key with the translate pipe, so
+   * missing translations stay async-safe. Returns undefined for a value without any name (e.g. a
+   * relative date column), so the accessible name falls back to the column name or the generic one.
+   */
+  removeFilterValueKey(row: Row): string | undefined {
+    const column = this.getColumn(row['valueColumnId'] as string, this.stateService.availableColumns())
+    if (!column) {
+      return undefined
+    }
+    if (column.filterType === FilterType.IS_NOT_EMPTY) {
+      return this.resolveFieldData(row, 'value') ? 'OCX_FILTER_VIEW.FILTER_YES' : 'OCX_FILTER_VIEW.FILTER_NO'
+    }
+    if (column.columnType === ColumnType.TRANSLATION_KEY && typeof row['value'] === 'string') {
+      return row['value'] as string
+    }
+    return undefined
   }
 
   /** Formats one filter value like its column's cell, or undefined when it has no plain-text form. */

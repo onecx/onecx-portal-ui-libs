@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
-import { provideTranslateTestingService } from '@onecx/angular-testing'
+import { ensureIntersectionObserverMockExists, provideTranslateTestingService } from '@onecx/angular-testing'
 import { FilterViewComponent } from './filter-view.component'
 import { AddFilterDialogComponent } from './add-filter-dialog/add-filter-dialog.component'
 import type { DataTableColumn } from '../../model/data-table-column.model'
@@ -16,6 +16,14 @@ import { ButtonModule } from '@openng/optimus-ui/button'
 import { PopoverModule } from '@openng/optimus-ui/popover'
 import { TooltipModule } from '@openng/optimus-ui/tooltip'
 import { LiveAnnouncer } from '@angular/cdk/a11y'
+import { provideUserServiceMock, UserServiceMock } from '@onecx/angular-integration-interface/mocks'
+import { HAS_PERMISSION_CHECKER } from '@onecx/angular-utils'
+import { provideRouter } from '@angular/router'
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations'
+import { AngularAcceleratorModule } from '../../angular-accelerator.module'
+import { AngularAcceleratorOptimusModule } from '../../angular-accelerator-optimus.module'
+
+ensureIntersectionObserverMockExists()
 
 const makeColumn = (overrides: Partial<DataTableColumn> = {}): DataTableColumn =>
   ({
@@ -25,6 +33,7 @@ const makeColumn = (overrides: Partial<DataTableColumn> = {}): DataTableColumn =
     filterable: overrides.filterable ?? true,
     predefinedGroupKeys: overrides.predefinedGroupKeys,
     dateFormat: overrides.dateFormat,
+    filterType: overrides.filterType,
   }) as DataTableColumn
 
 describe('FilterViewComponent (class logic)', () => {
@@ -244,6 +253,43 @@ describe('FilterViewComponent (class logic)', () => {
 
     it('should return undefined when the row does not reference a known column', () => {
       expect(removeFilterValueOf('unknown-column', 'abc')).toBeUndefined()
+    })
+  })
+
+  describe('removeFilterValueKey (accessible name fallback of the remove button)', () => {
+    it('should return the raw key of a translation key column value so two values stay distinguishable', () => {
+      fixture.componentRef.setInput('columns', [makeColumn({ id: 'c-key', columnType: ColumnType.TRANSLATION_KEY })])
+
+      expect(component.removeFilterValueKey({ id: 'r', valueColumnId: 'c-key', value: 'STATUS.ACTIVE' } as any)).toBe(
+        'STATUS.ACTIVE'
+      )
+      expect(component.removeFilterValueKey({ id: 'r', valueColumnId: 'c-key', value: 'STATUS.INACTIVE' } as any)).toBe(
+        'STATUS.INACTIVE'
+      )
+    })
+
+    it('should return FILTER_YES / FILTER_NO for an IS_NOT_EMPTY filter', () => {
+      fixture.componentRef.setInput('columns', [
+        makeColumn({ id: 'c-bool', columnType: ColumnType.STRING, filterType: FilterType.IS_NOT_EMPTY }),
+      ])
+
+      expect(component.removeFilterValueKey({ id: 'r', valueColumnId: 'c-bool', value: true } as any)).toBe(
+        'OCX_FILTER_VIEW.FILTER_YES'
+      )
+      expect(component.removeFilterValueKey({ id: 'r', valueColumnId: 'c-bool', value: false } as any)).toBe(
+        'OCX_FILTER_VIEW.FILTER_NO'
+      )
+    })
+
+    it('should return undefined when the value has no name so the column name is used', () => {
+      fixture.componentRef.setInput('columns', [
+        makeColumn({ id: 'c-relative', columnType: ColumnType.RELATIVE_DATE }),
+        makeColumn({ id: 'c-string', columnType: ColumnType.STRING }),
+      ])
+
+      expect(component.removeFilterValueKey({ id: 'r', valueColumnId: 'c-relative', value: 7 } as any)).toBeUndefined()
+      expect(component.removeFilterValueKey({ id: 'r', valueColumnId: 'c-string', value: 42 } as any)).toBeUndefined()
+      expect(component.removeFilterValueKey({ id: 'r', valueColumnId: 'unknown', value: 'x' } as any)).toBeUndefined()
     })
   })
 
@@ -574,5 +620,133 @@ describe('FilterViewComponent (standalone announcements)', () => {
     expect(translateService.get).toHaveBeenCalledWith('OCX_FILTER_VIEW.SELECTED_FILTERS_COUNT', { results: 2 })
     expect(announceSpy).toHaveBeenCalledTimes(1)
     expect(announceSpy).toHaveBeenCalledWith('two-filters')
+  })
+})
+
+describe('FilterViewComponent (rendered remove buttons)', () => {
+  let fixture: ComponentFixture<FilterViewComponent>
+  let component: FilterViewComponent
+  let stateService: DataViewStateService
+  let translateService: TranslateService
+
+  const TRANSLATIONS = {
+    en: {
+      OCX_FILTER_VIEW: {
+        TABLE: {
+          REMOVE_FILTER_TITLE: 'Remove filter',
+          REMOVE_FILTER_ARIA_LABEL: 'Remove filter',
+          REMOVE_FILTER_COLUMN_ARIA_LABEL: 'Remove filter: {{column}}',
+          REMOVE_FILTER_ROW_ARIA_LABEL: 'Remove filter: {{column}}: {{value}}',
+        },
+        FILTER_YES: 'Yes',
+        FILTER_NO: 'No',
+      },
+      STATUS: { ACTIVE: 'Status active', INACTIVE: 'Status inactive' },
+      STATUS_ACTIVE: 'Status active',
+      STATUS_INACTIVE: 'Status inactive',
+    },
+  }
+
+  const removeButtons = (): HTMLElement[] =>
+    Array.from(document.body.querySelectorAll('ocx-data-table button[icon="pi pi-trash"]')) as HTMLElement[]
+
+  /**
+   * Opens the filter panel. The popover panel content only renders after the debounced cell templates
+   * resolve, so the panel is opened once the trigger and templates have settled, then re-rendered.
+   */
+  const openPanelAndRender = async () => {
+    fixture.detectChanges()
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    await fixture.whenStable()
+    fixture.detectChanges()
+    component.showPanel({ srcElement: {} } as any)
+    fixture.detectChanges()
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    await fixture.whenStable()
+    fixture.detectChanges()
+  }
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [AngularAcceleratorModule, AngularAcceleratorOptimusModule, BrowserAnimationsModule],
+      providers: [
+        provideTranslateTestingService(TRANSLATIONS),
+        provideUserServiceMock(),
+        provideRouter([{ path: '**', component: FilterViewComponent }]),
+        { provide: HAS_PERMISSION_CHECKER, useExisting: UserServiceMock },
+        DataViewStateService,
+        { provide: PortalDialogService, useValue: { openDialog: jest.fn().mockReturnValue(of(null)) } },
+      ],
+    }).compileComponents()
+
+    translateService = TestBed.inject(TranslateService)
+    translateService.use('en')
+    stateService = TestBed.inject(DataViewStateService)
+    fixture = TestBed.createComponent(FilterViewComponent)
+    component = fixture.componentInstance
+  })
+
+  it('should give two filters on a translation key column different values distinguishable remove buttons', async () => {
+    fixture.componentRef.setInput('columns', [
+      makeColumn({ id: 'status', nameKey: 'Status', columnType: ColumnType.TRANSLATION_KEY }),
+    ])
+    stateService.filters.set([
+      { columnId: 'status', value: 'STATUS.ACTIVE' } as Filter,
+      { columnId: 'status', value: 'STATUS.INACTIVE' } as Filter,
+    ])
+    fixture.detectChanges()
+
+    await openPanelAndRender()
+
+    const labels = removeButtons().map((b) => b.getAttribute('aria-label'))
+    expect(labels).toEqual(['Remove filter: Status: Status active', 'Remove filter: Status: Status inactive'])
+    expect(new Set(labels).size).toBe(labels.length)
+  })
+
+  it('should give IS_NOT_EMPTY filters a yes/no remove button name', async () => {
+    fixture.componentRef.setInput('columns', [
+      makeColumn({
+        id: 'active',
+        nameKey: 'Active',
+        columnType: ColumnType.STRING,
+        filterType: FilterType.IS_NOT_EMPTY,
+      }),
+    ])
+    stateService.filters.set([
+      { columnId: 'active', filterType: FilterType.IS_NOT_EMPTY, value: true } as Filter,
+      { columnId: 'active', filterType: FilterType.IS_NOT_EMPTY, value: false } as Filter,
+    ])
+    fixture.detectChanges()
+
+    await openPanelAndRender()
+
+    const labels = removeButtons().map((b) => b.getAttribute('aria-label'))
+    expect(labels).toEqual(['Remove filter: Active: Yes', 'Remove filter: Active: No'])
+    expect(new Set(labels).size).toBe(labels.length)
+  })
+
+  it('should fall back to the column name for a relative date column without a plain-text value', async () => {
+    fixture.componentRef.setInput('columns', [
+      makeColumn({ id: 'created', nameKey: 'Created', columnType: ColumnType.RELATIVE_DATE }),
+    ])
+    stateService.filters.set([{ columnId: 'created', value: 7 } as Filter])
+    fixture.detectChanges()
+
+    await openPanelAndRender()
+
+    const labels = removeButtons().map((b) => b.getAttribute('aria-label'))
+    expect(labels).toEqual(['Remove filter: Created'])
+  })
+
+  it('should keep naming a plain string filter value after the column', async () => {
+    fixture.componentRef.setInput('columns', [
+      makeColumn({ id: 'name', nameKey: 'Name', columnType: ColumnType.STRING }),
+    ])
+    stateService.filters.set([{ columnId: 'name', value: 'Jane' } as Filter])
+    fixture.detectChanges()
+
+    await openPanelAndRender()
+
+    expect(removeButtons().map((b) => b.getAttribute('aria-label'))).toEqual(['Remove filter: Name: Jane'])
   })
 })

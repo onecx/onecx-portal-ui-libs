@@ -645,26 +645,6 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
     return getRowLabel(item, this.rowLabelFields())
   }
 
-  /**
-   * Accessible name of an item-level action button: the translated action name, qualified with the
-   * label of the item when one could be determined (e.g. "Edit: Product A").
-   *
-   * @param actionKey the translation key of the action
-   * @param item the item the action belongs to
-   * @param label the already resolved item label, so templates can resolve it once per item
-   * @returns the accessible name of the action button
-   */
-  rowActionName(actionKey: string, item: any, label = this.rowLabel(item)): string {
-    const action = this.translateText(actionKey)
-    if (!label) return action
-    return this.translateText('OCX_DATA_LIST_GRID.ROW_ACTION_ARIA_LABEL', { action, row: label })
-  }
-
-  private translateText(key: string, interpolateParams?: Record<string, unknown>): string {
-    const parsed = this.translateService.getParsedResult(key, interpolateParams)
-    return typeof parsed === 'string' ? parsed : key
-  }
-
   fieldIsTruthy(object: any, key: any) {
     return !!this.resolveFieldData(object, key)
   }

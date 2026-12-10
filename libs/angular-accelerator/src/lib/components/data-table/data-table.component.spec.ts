@@ -1869,41 +1869,31 @@ describe('DataTableComponent', () => {
       expect(warnSpy.mock.calls[0][0]).toContain('"inline"')
     })
 
-    it('should build the accessible name from the resolved or a passed row label', () => {
-      expect(component.rowActionName('OCX_DATA_TABLE.ACTIONS.EDIT', { id: 'r1', name: 'First row' })).toBe(
-        'Edit: First row'
-      )
-      expect(component.rowActionName('OCX_DATA_TABLE.ACTIONS.EDIT', { id: 'r1', name: 'First row' }, 'Custom')).toBe(
-        'Edit: Custom'
-      )
-      expect(component.rowActionName('OCX_DATA_TABLE.ACTIONS.EDIT', { id: 'r1', name: 'First row' }, '')).toBe('Edit')
+    it('should resolve the row label through the shared helper', () => {
+      // the templates resolve the label with rowLabel() via @let, one call per rendered row
+      expect(component.rowLabel({ id: 'r1', name: 'First row' })).toBe('First row')
+      expect(component.rowLabel({ id: 'unlabelled' })).toBe('unlabelled')
     })
 
-    it('should name the expand toggle from the helper for label and state cases', () => {
-      expect(component.expandToggleName({ id: 'r1', name: 'First row' })).toBe('Toggle row details: First row')
-      expect(component.expandToggleName({ id: 'no-label' }, '')).toBe('Toggle row details. Current state: Collapsed')
-    })
-
-    it('should pass the pre-resolved row label to the accessible name helpers', () => {
-      fixture.componentRef.setInput('expandable', true)
-      component.parentTemplates.set([{ getType: () => 'expansion' } as any])
-      userServiceMockPublish(['INLINE#VIEW'])
-      component.additionalActions = [
-        { id: 'inline', labelKey: 'INLINE.OPEN', callback: () => undefined, permission: 'INLINE#VIEW' },
-      ]
-      const nameSpy = jest.spyOn(component, 'rowActionName')
-      const toggleSpy = jest.spyOn(component, 'expandToggleName')
-
-      // re-render so the template re-invokes the helpers with the @let row label
+    it('should name the button from a missing-translation handler that resolves asynchronously', async () => {
+      // OneCX's MultiLanguageMissingTranslationHandler returns an Observable, so the
+      // translation of an action key resolves only after the first render.
+      const original = translateService.getParsedResult.bind(translateService)
+      const spy = jest
+        .spyOn(translateService, 'getParsedResult')
+        .mockImplementation((key: any, params?: any) =>
+          key === 'OCX_DATA_TABLE.ACTIONS.EDIT' ? of('Async edit') : (original(key, params) as any)
+        )
+      component.editTableRow.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
       fixture.detectChanges()
-
-      // every helper call receives the label the template resolved once per row (@let)
-      expect(nameSpy.mock.calls.length).toBeGreaterThan(0)
-      nameSpy.mock.calls.forEach(([, , label]) => expect(label).toBeTruthy())
-      expect(toggleSpy.mock.calls.length).toBeGreaterThan(0)
-      toggleSpy.mock.calls.forEach(([, label]) => expect(label).toBeTruthy())
-      nameSpy.mockRestore()
-      toggleSpy.mockRestore()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const labels = buttons('[name="data-table-action-button"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toContain('Async edit: First row')
+      expect(labels).toContain('Async edit: Second row')
+      expect(labels.some((label) => label?.includes('OCX_DATA_TABLE'))).toBe(false)
+      spy.mockRestore()
     })
 
     function userServiceMockPublish(permissions: string[]) {
@@ -3088,22 +3078,6 @@ describe('DataTableComponent', () => {
 
       const result = await firstValueFrom(component.hasVisibleOverflowMenuItems({}))
       expect(result).toBe(false)
-    })
-
-    it('translate should fall back to the key when the parsed translation is not a string', () => {
-      const spy = jest.spyOn(translateService, 'getParsedResult').mockReturnValue({} as any)
-
-      // With a row label the wrapper key itself must fall back, the raw action key cannot leak into the name.
-      expect(component.rowActionName('OCX_DATA_TABLE.ACTIONS.EDIT', { id: 'r1' })).toBe(
-        'OCX_DATA_TABLE.ROW_ACTION_ARIA_LABEL'
-      )
-      // Without a row label the plain action key is returned, so it must fall back to itself.
-      expect(component.rowActionName('OCX_DATA_TABLE.ACTIONS.EDIT', { id: 'r1' }, '')).toBe(
-        'OCX_DATA_TABLE.ACTIONS.EDIT'
-      )
-      expect(component.expandToggleName({ id: 'r1' }, '')).toBe('OCX_DATA_TABLE.COLLAPSED_ROW')
-
-      spy.mockRestore()
     })
   })
 

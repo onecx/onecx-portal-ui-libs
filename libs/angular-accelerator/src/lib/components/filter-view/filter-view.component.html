@@ -224,7 +224,7 @@
               } }
             </ng-template>
             <ng-template pTemplate="actionsIdCell" let-rowObject="rowObject" let-column="column">
-              @let valueLabel = removeFilterValue(rowObject);
+              @let valueLabel = removeFilterValue(rowObject); @let valueKey = removeFilterValueKey(rowObject);
               <div>
                 <button
                   pButton
@@ -234,7 +234,13 @@
                     valueLabel !== undefined
                       ? ('OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_ROW_ARIA_LABEL'
                         | translate: { column: (rowObject['column'] | translate), value: valueLabel })
-                      : ('OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_ARIA_LABEL' | translate)
+                      : valueKey !== undefined
+                        ? ('OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_ROW_ARIA_LABEL'
+                          | translate: { column: (rowObject['column'] | translate), value: (valueKey | translate) })
+                        : rowObject['column'] !== undefined
+                          ? ('OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_COLUMN_ARIA_LABEL'
+                            | translate: { column: (rowObject['column'] | translate) })
+                          : ('OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_ARIA_LABEL' | translate)
                   "
                   icon="pi pi-trash"
                   (click)="onFilterDelete(rowObject)"

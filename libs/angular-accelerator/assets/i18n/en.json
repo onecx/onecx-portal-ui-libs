@@ -164,6 +164,7 @@
       "ACTIONS": "Actions",
       "REMOVE_FILTER_TITLE": "Remove filter",
       "REMOVE_FILTER_ARIA_LABEL": "Remove filter",
+      "REMOVE_FILTER_COLUMN_ARIA_LABEL": "Remove filter: {{column}}",
       "REMOVE_FILTER_ROW_ARIA_LABEL": "Remove filter: {{column}}: {{value}}"
     },
     "PANEL_TITLE": "Filters",

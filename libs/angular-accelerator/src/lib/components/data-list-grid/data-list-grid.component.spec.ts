@@ -1574,40 +1574,30 @@ describe('DataListGridComponent', () => {
       expect(items.map((i) => i.label)).toEqual(['Action'])
     })
 
-    it('should build the accessible name from the resolved or a passed item label', () => {
-      expect(component.rowActionName('OCX_DATA_LIST_GRID.MENU.EDIT', { id: 'r1', name: 'First item' })).toBe(
-        'Edit: First item'
-      )
-      expect(component.rowActionName('OCX_DATA_LIST_GRID.MENU.EDIT', { id: 'r1', name: 'First item' }, 'Custom')).toBe(
-        'Edit: Custom'
-      )
-      expect(component.rowActionName('OCX_DATA_LIST_GRID.MENU.EDIT', { id: 'r1', name: 'First item' }, '')).toBe('Edit')
+    it('should resolve the row label through the shared helper', () => {
+      // the templates resolve the label with rowLabel() via @let, one call per rendered item
+      expect(component.rowLabel({ id: 'r1', name: 'First item' })).toBe('First item')
+      expect(component.rowLabel({ id: 'unlabelled' })).toBe('unlabelled')
     })
 
-    it('should pass the pre-resolved item label to the accessible name helper', async () => {
+    it('should name the button from a missing-translation handler that resolves asynchronously', async () => {
+      // OneCX's MultiLanguageMissingTranslationHandler returns an Observable, so the
+      // translation of an action key resolves only after the first render.
+      const original = translateService.getParsedResult.bind(translateService)
+      const spy = jest
+        .spyOn(translateService, 'getParsedResult')
+        .mockImplementation((key: any, params?: any) =>
+          key === 'OCX_DATA_LIST_GRID.MENU.EDIT' ? of('Async edit') : (original(key, params) as any)
+        )
+
       component.editItem.subscribe(() => undefined)
       fixture.componentRef.setInput('editPermission', 'EDIT')
-      fixture.detectChanges()
-      const nameSpy = jest.spyOn(component, 'rowActionName')
-      await fixture.whenStable()
-      fixture.detectChanges()
+      await render()
 
-      expect(nameSpy.mock.calls.length).toBeGreaterThan(0)
-      nameSpy.mock.calls.forEach(([, , label]) => expect(label).toBeTruthy())
-      nameSpy.mockRestore()
-    })
-
-    it('should fall back to the key when the parsed translation is not a string', () => {
-      const spy = jest.spyOn(translateService, 'getParsedResult').mockReturnValue({} as any)
-
-      // With an item label the wrapper key itself must fall back, the raw action key cannot leak into the name.
-      expect(component.rowActionName('OCX_DATA_LIST_GRID.MENU.EDIT', { id: 'r1', name: 'First item' })).toBe(
-        'OCX_DATA_LIST_GRID.ROW_ACTION_ARIA_LABEL'
-      )
-      // Without an item label the plain action key is returned, so it must fall back to itself.
-      expect(component.rowActionName('OCX_DATA_LIST_GRID.MENU.EDIT', { id: 'r1', name: 'First item' }, '')).toBe(
-        'OCX_DATA_LIST_GRID.MENU.EDIT'
-      )
+      const labels = buttons('[id$="-editButton"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toContain('Async edit: First item')
+      expect(labels).toContain('Async edit: Second item')
+      expect(labels.some((label) => label?.includes('OCX_DATA_LIST_GRID'))).toBe(false)
 
       spy.mockRestore()
     })
