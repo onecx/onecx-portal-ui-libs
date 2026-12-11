@@ -89,7 +89,7 @@ sequenceDiagram
 
 The same semaphore guards the proactive refresh triggered by `onTokenExpired` when `KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED` is on; when that flag is off, an expired token simply stays expired until the next `updateTokenIfNeeded()` call.
 
-`getHeaderValues()` returns the two headers the Apps attach to requests, `Authorization: Bearer <access-token>` and `apm-principal-token: <id-token>`, reading the tokens from `keycloak`. `hasRole()` and `getUserRoles()` are not implemented (they return `false` / `[]`) in the current code.
+`getHeaderValues()` reads tokens from `keycloak` and returns `apm-principal-token: <id-token>` (or an empty value if no ID token is available). It includes `Authorization: Bearer <access-token>` only when the access token is non-empty. `hasRole()` and `getUserRoles()` are not implemented (they return `false` / `[]`) in the current code.
 
 == Libs side / Shell side
 
@@ -115,7 +115,7 @@ The Keycloak mechanism itself is identical on both frameworks: it runs once in t
 * *Silent SSO needs an asset.* The silent-SSO check only runs when `KEYCLOAK_ENABLE_SILENT_SSO` is `'true'` *and* the `/assets/silent-check-sso.html` asset exists at the page base.
 * *Refresh errors by default do not re-login.* `onAuthRefreshError` triggers a re-login only when `KEYCLOAK_ON_AUTH_REFRESH_ERROR_ENABLED` is `'true'`; otherwise the stale state is persisted and surfaced by the next token call.
 * *Concurrent requests.* Without the semaphore, simultaneous `updateTokenIfNeeded()` calls could each trigger a `keycloak-js` refresh; the `Semaphore(1)` serialises them, at the cost of latency for callers queued behind the first refresh.
-* *Headers depend on `keycloak` state.* `getHeaderValues()` reads the current `keycloak` tokens; before a successful `init`, the tokens are empty and the returned header values are empty strings.
+* *Headers depend on `keycloak` state.* `getHeaderValues()` reads the current `keycloak` tokens; before a successful `init`, the principal-token value is empty and the Authorization header is absent.
 
 == Debugging
 

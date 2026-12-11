@@ -47,7 +47,7 @@ The `link:{libs}/angular-auth/src/lib/token.interceptor.ts[TokenInterceptor]` im
 * it skips any request whose URL contains `'assets'` (the `WHITELIST`) and forwards it unchanged;
 * otherwise it pipes `from(this.appStateService.isAuthenticated$.isInitialized)` into `from(this.authService.updateTokenIfNeeded())`, then into a `mergeMap` that calls `getHeaderValues()`, sets *each* returned header on the request via `headers.set(header, value)`, clones the request with the new headers and handles it.
 
-So in the default Keycloak deployment the two headers attached are `Authorization: Bearer <access-token>` and `apm-principal-token: <id-token>` (the values the Shell's `KeycloakAuthService.getHeaderValues()` returns: see the link:./keycloak.adoc[Keycloak integration] Unit). A custom mechanism attaches whatever its `getHeaderValues()` returns.
+In the default Keycloak deployment, `apm-principal-token: <id-token>` is returned and `Authorization: Bearer <access-token>` is returned only when the access token is non-empty (see the link:./keycloak.adoc[Keycloak integration] Unit). If a header is absent from the returned map, an existing header on the request is left unchanged. A custom mechanism attaches whatever its `getHeaderValues()` returns.
 
 === React: `axiosFactory`
 
