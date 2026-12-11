@@ -1,4 +1,4 @@
-import { createKeycloakAuthService } from './testing/create-keycloak-auth-service'
+import { createKeycloakAuthService } from './keycloak-auth.service.spec-helper'
 
 jest.mock('keycloak-js', () => {
   throw new Error('keycloak-js unavailable')

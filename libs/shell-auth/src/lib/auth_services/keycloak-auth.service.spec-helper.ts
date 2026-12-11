@@ -1,6 +1,6 @@
 import { Injector } from '@angular/core'
 import { CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
-import { KeycloakAuthService } from '../keycloak-auth.service'
+import { KeycloakAuthService } from './keycloak-auth.service'
 
 export function createKeycloakAuthService(properties: Partial<Record<CONFIG_KEY, string>> = {}): KeycloakAuthService {
   const config: Partial<Record<CONFIG_KEY, string>> = {

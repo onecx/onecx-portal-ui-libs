@@ -1,5 +1,5 @@
 import { CONFIG_KEY } from '@onecx/angular-integration-interface'
-import { createKeycloakAuthService } from './testing/create-keycloak-auth-service'
+import { createKeycloakAuthService } from './keycloak-auth.service.spec-helper'
 
 interface MockKeycloak {
   init: jest.Mock
