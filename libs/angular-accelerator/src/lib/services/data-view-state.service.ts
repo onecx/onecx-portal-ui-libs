@@ -11,10 +11,10 @@ export interface InteractiveDataView {
   layout?: ViewLayout
   activeColumnGroupKey?: string
   columns?: DataTableColumn[]
-  actionColumnConfig?: { frozen: boolean; position: 'left'|'right' }
+  actionColumnConfig?: { frozen: boolean; position: 'left' | 'right' }
   data?: Row[]
   additionalActions?: DataAction[]
-  sorting?: { sortColumn: string, sortDirection: DataSortDirection }
+  sorting?: { sortColumn: string; sortDirection: DataSortDirection }
   filters?: Filter[]
   selectedRows?: Row[]
   expandedRows?: InteractiveExpandedRows

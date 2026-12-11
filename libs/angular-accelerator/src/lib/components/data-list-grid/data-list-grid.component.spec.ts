@@ -6,6 +6,7 @@ import { Component, ChangeDetectionStrategy, DestroyRef } from '@angular/core'
 import { TranslateService } from '@ngx-translate/core'
 import { UserService } from '@onecx/angular-integration-interface'
 import { DataViewStateService } from '../../services/data-view-state.service'
+import { resetWarnedActionIds } from '../../utils/row-action-label.utils'
 import { ResultsAnnouncementService } from '../../services/results-announcement.service'
 import { FilterType } from '../../model/filter.model'
 import {
@@ -27,12 +28,12 @@ import { LiveAnnouncer } from '@angular/cdk/a11y'
 import { DataSortDirection } from '../../model/data-sort-direction'
 import { By } from '@angular/platform-browser'
 import { TooltipOnOverflowDirective } from '../../directives/tooltipOnOverflow.directive'
+import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 
 ensureOriginMockExists()
 ensureIntersectionObserverMockExists()
 
-@Component({ standalone: false, changeDetection: ChangeDetectionStrategy.Eager,
- template: '' })
+@Component({ standalone: false, changeDetection: ChangeDetectionStrategy.Eager, template: '' })
 class TestRouteComponent {}
 
 describe('DataListGridComponent', () => {
@@ -1354,6 +1355,273 @@ describe('DataListGridComponent', () => {
         expect(customMenuItem?.routerLink).toBe('/test-route')
         expect(customMenuItem?.command).toBeUndefined()
       })
+    })
+  })
+
+  describe('accessible names of item-level buttons', () => {
+    let warnSpy: jest.SpyInstance
+    const buttons = (selector: string): HTMLElement[] =>
+      Array.from(fixture.nativeElement.querySelectorAll(selector)) as HTMLElement[]
+
+    beforeEach(() => {
+      resetWarnedActionIds()
+      warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      translateService.setTranslation(
+        'en',
+        {
+          OCX_DATA_LIST_GRID: {
+            ROW_ACTION_ARIA_LABEL: '{{action}}: {{row}}',
+            MORE_ACTIONS_ARIA_LABEL: 'More actions',
+            MENU: { VIEW: 'View', EDIT: 'Edit', DELETE: 'Delete', DEFAULT: 'Action' },
+          },
+        },
+        true
+      )
+      translateService.setTranslation(
+        'de',
+        {
+          OCX_DATA_LIST_GRID: {
+            ROW_ACTION_ARIA_LABEL: '{{action}}: {{row}}',
+            MORE_ACTIONS_ARIA_LABEL: 'Weitere Aktionen',
+            MENU: { VIEW: 'Anzeigen', EDIT: 'Bearbeiten', DELETE: 'Löschen', DEFAULT: 'Aktion' },
+          },
+        },
+        true
+      )
+      translateService.use('en')
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['EDIT', 'OVERFLOW#VIEW', 'INLINE#VIEW'])
+      fixture.componentRef.setInput('layout', 'list')
+      fixture.componentRef.setInput('data', [
+        { id: 'r1', name: 'First item' },
+        { id: 'r2', name: 'Second item' },
+      ])
+      fixture.componentRef.setInput('titleLineId', 'name')
+    })
+
+    afterEach(() => {
+      warnSpy.mockRestore()
+      resetWarnedActionIds()
+    })
+
+    async function render() {
+      fixture.autoDetectChanges()
+      await fixture.whenStable()
+    }
+
+    const ocxTooltipTextFor = (button: HTMLElement): string | undefined => {
+      const debugElement = fixture.debugElement
+        .queryAll(By.directive(OcxTooltipDirective))
+        .find((de) => de.nativeElement === button)
+      const directive = debugElement?.injector.get(OcxTooltipDirective)
+      expect(directive).toBeTruthy()
+      return (directive as unknown as OcxTooltipDirective).ocxTooltip()
+    }
+
+    it('should name built-in action buttons with the item label and keep them unique', async () => {
+      component.editItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      await render()
+
+      const labels = buttons('[name="data-list-action-button"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toEqual(['Edit: First item', 'Edit: Second item'])
+    })
+
+    it('should use German action names without English text', async () => {
+      component.editItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      translateService.use('de')
+      await render()
+
+      const labels = buttons('[name="data-list-action-button"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toEqual(['Bearbeiten: First item', 'Bearbeiten: Second item'])
+    })
+
+    it('should prefer rowLabelField over the title line and fall back to the id', () => {
+      fixture.componentRef.setInput('rowLabelField', 'responsible')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'x', name: 'N', responsible: 'R' })).toBe('R')
+      fixture.componentRef.setInput('rowLabelField', 'unknownField')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'x', name: 'N', unknownField: 'U' })).toBe('U')
+      fixture.componentRef.setInput('rowLabelField', undefined)
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'x', name: 'N' })).toBe('N')
+      expect(component.rowLabel({ id: 'only-id' })).toBe('only-id')
+    })
+
+    it.each([ColumnType.TRANSLATION_KEY, ColumnType.DATE, ColumnType.RELATIVE_DATE])(
+      'should skip rowLabelField pointing at a %s column and fall back to the title line',
+      (columnType) => {
+        fixture.componentRef.setInput('columns', [
+          { id: 'name', columnType: ColumnType.STRING, nameKey: 'N' },
+          { id: 'status', columnType, nameKey: 'S' },
+        ])
+        fixture.componentRef.setInput('rowLabelField', 'status')
+        fixture.detectChanges()
+
+        expect(component.rowLabel({ id: 'x', name: 'N', status: 'STATUS.ACTIVE' })).toBe('N')
+      }
+    )
+
+    it('should not use a title line pointing at a translation key column as label', () => {
+      fixture.componentRef.setInput('columns', [{ id: 'name', columnType: ColumnType.TRANSLATION_KEY, nameKey: 'N' }])
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'x', name: 'STATUS.ACTIVE' })).toBe('x')
+    })
+
+    it('should never render an empty aria-label for actions without labelKey and warn', async () => {
+      fixture.componentRef.setInput('additionalActions', [
+        { id: 'inline', permission: 'INLINE#VIEW', callback: () => undefined },
+        { id: 'overflow', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ])
+      await render()
+
+      const inline = buttons('[name="data-list-action-button"]')
+      expect(inline.map((b) => b.getAttribute('aria-label'))).toEqual(['Action: First item', 'Action: Second item'])
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('has no labelKey'))
+    })
+
+    it('should name the overflow trigger with the item label', async () => {
+      fixture.componentRef.setInput('additionalActions', [
+        { id: 'o', labelKey: 'L', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ])
+      await render()
+
+      const labels = buttons('[name="data-list-overflow-item-menu-button"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toEqual(['More actions: First item', 'More actions: Second item'])
+    })
+
+    it('should name the view button with the item label', async () => {
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['VIEW', 'EDIT', 'OVERFLOW#VIEW', 'INLINE#VIEW'])
+      component.viewItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('viewPermission', 'VIEW')
+      await render()
+
+      const view = buttons('[id$="-viewButton"]')
+      expect(view.map((b) => b.getAttribute('aria-label'))).toEqual(['View: First item', 'View: Second item'])
+    })
+
+    it('should name the delete button with the item label', async () => {
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['DELETE', 'EDIT', 'OVERFLOW#VIEW', 'INLINE#VIEW'])
+      component.deleteItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('deletePermission', 'DELETE')
+      await render()
+
+      const remove = buttons('[id$="-deleteButton"]')
+      expect(remove.map((b) => b.getAttribute('aria-label'))).toEqual(['Delete: First item', 'Delete: Second item'])
+    })
+
+    it('should name inline actions of both kinds with the item label', async () => {
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['INLINE#VIEW', 'CUSTOM#ACTION'])
+      fixture.componentRef.setInput('additionalActions', [
+        { id: 'callback', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
+        { id: 'router', labelKey: 'L', permission: 'CUSTOM#ACTION', routerLink: '/inline' },
+      ])
+      await render()
+
+      const anchors = buttons('[data-testid="data-list-action-button"]')
+      expect(anchors.map((a) => a.getAttribute('aria-label'))).toEqual(['L: First item', 'L: Second item'])
+      const inline = buttons('[name="data-list-action-button"]')
+      expect(inline.map((b) => b.getAttribute('aria-label'))).toEqual(['L: First item', 'L: Second item'])
+    })
+
+    it('should name the grid item menu button with the item label', async () => {
+      fixture.componentRef.setInput('layout', 'grid')
+      await render()
+
+      const menuButtons = buttons('[name="data-grid-item-menu-button"]')
+      expect(menuButtons.map((b) => b.getAttribute('aria-label'))).toEqual([
+        'More actions: First item',
+        'More actions: Second item',
+      ])
+    })
+
+    it('should keep the tooltips of the item actions as the bare action text', async () => {
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['EDIT', 'INLINE#VIEW', 'OVERFLOW#VIEW'])
+      fixture.componentRef.setInput('additionalActions', [
+        { id: 'callback', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
+        { id: 'overflow', labelKey: 'L', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ])
+      component.editItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      await render()
+
+      const edit = buttons('[id$="-editButton"]')[0]
+      expect(edit.getAttribute('aria-label')).toBe('Edit: First item')
+      expect(ocxTooltipTextFor(edit)).toBe('Edit')
+    })
+
+    it('should warn when additionalActions changes and an action has no labelKey', async () => {
+      fixture.detectChanges()
+      warnSpy.mockClear()
+
+      fixture.componentRef.setInput('additionalActions', [
+        { id: 'labelled', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
+        { id: 'unlabelled', permission: 'INLINE#VIEW', callback: () => undefined },
+      ])
+      fixture.detectChanges()
+
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('"unlabelled"'))
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('has no labelKey'))
+    })
+
+    it('should not render an empty overflow menu item for actions without labelKey', async () => {
+      fixture.componentRef.setInput('additionalActions', [
+        { id: 'o', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ])
+      await render()
+      const items = await firstValueFrom(component.overflowListMenuItems$)
+      expect(items.map((i) => i.label)).toEqual(['Action'])
+    })
+
+    it('should resolve the row label through the shared helper', () => {
+      // the templates resolve the label with rowLabel() via @let, one call per rendered item
+      expect(component.rowLabel({ id: 'r1', name: 'First item' })).toBe('First item')
+      expect(component.rowLabel({ id: 'unlabelled' })).toBe('unlabelled')
+    })
+
+    it('should name the button from a missing-translation handler that resolves asynchronously', async () => {
+      // OneCX's MultiLanguageMissingTranslationHandler returns an Observable, so the
+      // translation of an action key resolves only after the first render.
+      const original = translateService.getParsedResult.bind(translateService)
+      const spy = jest
+        .spyOn(translateService, 'getParsedResult')
+        .mockImplementation((key: any, params?: any) =>
+          key === 'OCX_DATA_LIST_GRID.MENU.EDIT' ? of('Async edit') : (original(key, params) as any)
+        )
+
+      component.editItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      await render()
+
+      const labels = buttons('[id$="-editButton"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toContain('Async edit: First item')
+      expect(labels).toContain('Async edit: Second item')
+      expect(labels.some((label) => label?.includes('OCX_DATA_LIST_GRID'))).toBe(false)
+
+      spy.mockRestore()
+    })
+
+    it('should reflect editActionVisibleField in the visibility of the edit menu item', async () => {
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['EDIT'])
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      fixture.componentRef.setInput('editMenuItemKey', 'GRID_EDIT_KEY')
+      fixture.componentRef.setInput('editActionVisibleField', 'ready')
+      component.editItem.subscribe(() => undefined)
+
+      component.setSelectedItem({ id: 'r1', name: 'no ready flag' } as any)
+      fixture.detectChanges()
+      await fixture.whenStable()
+
+      let items = await firstValueFrom(component.gridMenuItems$)
+      expect(items.find((item) => item.label === 'GRID_EDIT_KEY')?.visible).toBe(false)
+
+      component.setSelectedItem({ id: 'r2', name: 'ready item', ready: true } as any)
+      fixture.detectChanges()
+      await fixture.whenStable()
+
+      items = await firstValueFrom(component.gridMenuItems$)
+      expect(items.find((item) => item.label === 'GRID_EDIT_KEY')?.visible).toBe(true)
     })
   })
 
