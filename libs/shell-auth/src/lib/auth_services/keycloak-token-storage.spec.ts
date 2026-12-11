@@ -20,5 +20,11 @@ describe('keycloak token storage', () => {
       clearStoredKeycloakTokens()
       expect(readStoredTokens()).toEqual({ token: null, idToken: null, refreshToken: null })
     })
+
+    it('when persisting without a keycloak instance, then the stored tokens stay untouched', () => {
+      persistKeycloakTokens({ token: 't', idToken: 'i', refreshToken: 'r' })
+      persistKeycloakTokens(undefined)
+      expect(readStoredTokens()).toEqual({ token: 't', idToken: 'i', refreshToken: 'r' })
+    })
   })
 })

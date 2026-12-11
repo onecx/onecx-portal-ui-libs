@@ -33,6 +33,7 @@ const configValues: Record<string, string> = {
 let service: KeycloakAuthService
 let keycloak: KeycloakLike
 let loggerError: jest.Mock
+let tokenExpiredFlagFailure: Error | undefined
 
 const createDeferred = (): Deferred => {
   let resolve: (value: boolean) => void = () => undefined
@@ -51,6 +52,9 @@ const createService = (tokenExpiredConfig?: string): KeycloakAuthService => {
   const configStub = {
     getProperty: jest.fn(async (key: string) => {
       if (key === 'KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED') {
+        if (tokenExpiredFlagFailure) {
+          throw tokenExpiredFlagFailure
+        }
         return tokenExpiredConfig
       }
       return configValues[key]
@@ -77,6 +81,7 @@ const installKeycloak = (updateToken: jest.Mock): KeycloakLike => {
 
 const setupTestDoubles = (): void => {
   loggerError = jest.fn()
+  tokenExpiredFlagFailure = undefined
   jest.spyOn(loggerUtils, 'createLogger').mockReturnValue(makeLogger(loggerError))
   service = createService('true')
 }
@@ -97,11 +102,8 @@ const expectTokensPersisted = (): void => {
 }
 
 const failTokenExpiredConfigRead = (message: string): Error => {
-  const configFailure = new Error(message)
-  jest
-    .spyOn((service as unknown as { configService: ConfigurationService }).configService, 'getProperty')
-    .mockRejectedValue(configFailure)
-  return configFailure
+  tokenExpiredFlagFailure = new Error(message)
+  return tokenExpiredFlagFailure
 }
 
 const initAndFailConfigRead = async (): Promise<Error> => {

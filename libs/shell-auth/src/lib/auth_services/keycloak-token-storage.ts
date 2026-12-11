@@ -28,11 +28,14 @@ export const clearStoredKeycloakTokens = (): void => {
   localStorage.removeItem(KC_REFRESH_TOKEN_LS)
 }
 
-export const persistKeycloakTokens = (keycloak: {
+export const persistKeycloakTokens = (keycloak?: {
   token?: string | null
   idToken?: string | null
   refreshToken?: string | null
 }): void => {
+  if (!keycloak) {
+    return
+  }
   persistValue(KC_TOKEN_LS, keycloak.token)
   persistValue(KC_ID_TOKEN_LS, keycloak.idToken)
   persistValue(KC_REFRESH_TOKEN_LS, keycloak.refreshToken)
