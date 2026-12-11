@@ -56,13 +56,15 @@ export const WithHighlightedStep = {
   },
 }
 
-// Custom palettes to check the contrast of the active step (axe color-contrast) with a dark and a light primary colour
+// Custom palettes to check the contrast of the active step (axe color-contrast) with primary colours on both
+// sides of, and right at, the luminance crossover (Y = 0.1791) where the derived colour switches between white
+// and black and the contrast is the weakest (4.58:1).
 const withPrimaryColor = (primaryColor: string) =>
   componentWrapperDecorator((story) => `<div style="--p-primary-color: ${primaryColor}">${story}</div>`)
 
 export const WithHighlightedStepDarkPrimary = {
   render: Template,
-  decorators: [withPrimaryColor('#6a1b9a')],
+  decorators: [withPrimaryColor('#274B5F')],
   args: {
     steps: mockData,
     activeStepId: 'in_progress',
@@ -71,7 +73,18 @@ export const WithHighlightedStepDarkPrimary = {
 
 export const WithHighlightedStepLightPrimary = {
   render: Template,
-  decorators: [withPrimaryColor('#ffd54f')],
+  decorators: [withPrimaryColor('#90caf9')],
+  args: {
+    steps: mockData,
+    activeStepId: 'in_progress',
+  },
+}
+
+// Just above the crossover luminance (Y = 0.17910): the derived colour switches to black here and the
+// contrast is at its weakest point (4.58:1), so this is the case most likely to regress.
+export const WithHighlightedStepNearCrossoverPrimary = {
+  render: Template,
+  decorators: [withPrimaryColor('#be5727')],
   args: {
     steps: mockData,
     activeStepId: 'in_progress',
