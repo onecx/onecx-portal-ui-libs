@@ -44,3 +44,52 @@ The `<table>` rendered by `ocx-data-table` always has an accessible name. By def
 The input exists on `ocx-data-table` and is forwarded by `ocx-data-view` and `ocx-interactive-data-view`.
 
 The row expansion toggle sets `aria-expanded` and only references the expanded row with `aria-controls` while that row is rendered, so the reference always points to an existing element.
+
+[#data-table-a11y-row-label]
+=== Row label
+
+Every row-level button of a table gets an accessible name that also names the row it acts on, so the action buttons of a table with many rows stay distinguishable. The name of the row is the *row label*.
+
+Set the `rowLabelField` input to the field that holds a human readable value for a row, for example:
+
+[source,html]
+----
+<ocx-interactive-data-view [rowLabelField]="'name'" ...></ocx-interactive-data-view>
+----
+
+The input exists on `ocx-data-table` and is forwarded by `ocx-data-view` and `ocx-interactive-data-view`.
+
+If `rowLabelField` is not set, the row label is resolved in the following order:
+
+1. the value of the field given by `rowLabelField`,
+2. the values of the displayed columns whose `columnType` is unset, `STRING` or `NUMBER`, in column order,
+3. the value of the row `id`.
+
+The first candidate that yields a non-empty string, number or boolean is taken. Columns of type `TRANSLATION_KEY`, `DATE` and `RELATIVE_DATE` are never used as label candidates, because their value is a raw translation key or a formatted timestamp and not a readable row name.
+
+[#data-table-a11y-row-actions]
+=== Row action names
+
+When a row label was resolved, the built-in view, edit and delete buttons, the custom inline actions and the overflow menu trigger are named with the pattern of the key `OCX_DATA_TABLE.ROW_ACTION_ARIA_LABEL` (`"{{action}}: {{row}}"`), for example "Edit: Product A". When no row label could be resolved, the accessible name is the action name alone ("Edit").
+
+[#data-table-a11y-row-action-default-label]
+==== Actions without a `labelKey`
+
+A custom action that has no `labelKey` gets the accessible name, the tooltip and the overflow menu entry of the translated generic key `OCX_DATA_TABLE.ACTIONS.DEFAULT` ("Action").
+
+NOTE: Behaviour change: earlier versions rendered an empty label and an empty tooltip for such an action, so the button had no accessible name at all.
+
+In development mode a console warning is logged for every such action, asking you to provide a `labelKey` so the action gets a meaningful name. The warning is emitted once for the shared state, so it is not duplicated by views that share it.
+
+The expansion toggle is named with the row label as well, using the key `OCX_DATA_TABLE.EXPAND_ROW_ARIA_LABEL` ("Toggle row details: {{row}}") when there is one. Without a row label it keeps the names of `OCX_DATA_TABLE.EXPANDED_ROW` ("Toggle row details. Current state: Expanded") and `OCX_DATA_TABLE.COLLAPSED_ROW` ("Toggle row details. Current state: Collapsed").
+
+[#filter-view-a11y-chips]
+== Filter view chip accessibility
+
+In the chips display mode the add-filter chip, the remove button of every filter chip and the "+N more" chip are native `<button type="button">` elements. They have no `role` and no `tabindex`, so they are focusable and activated with kbd:[Space] and kbd:[Enter] natively.
+
+The remove button of a chip is named by the hidden generic text `OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_ARIA_LABEL` ("Remove filter") followed by the visible text of the chip, via `aria-labelledby` referencing both ids.
+
+When no column is filterable the add-filter chip is not removed and stays focusable; it is marked with `aria-disabled="true"` instead of being `disabled`, and the reason (`OCX_FILTER_VIEW.ADD_FILTER.NO_FILTERABLE_COLUMNS`, "No filterable columns available") is added in a screen-reader-only `<span class="sr-only">`.
+
+NOTE: `FilterViewHarness.getChips()` returns only the removable `p-chip` elements. The add-filter chip and the "+N more" chip are buttons and are addressed by `getAddFilterChip()` and `getShowMoreChip()`; the disabled state of the add-filter chip is read with `isAddFilterChipDisabled()`, which checks the `aria-disabled` attribute. Tests that used `getChips()` to count all chips must be adjusted.

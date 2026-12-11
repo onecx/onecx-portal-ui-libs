@@ -6,34 +6,45 @@ import {
   inject,
   Input,
   input,
+  LOCALE_ID,
   output,
   signal,
   TemplateRef,
   viewChild,
   viewChildren,
-  ChangeDetectionStrategy
+  ElementRef,
+  Injector,
+  afterNextRender,
+  ChangeDetectionStrategy,
 } from '@angular/core'
-import { normalizeHeadingLevel } from '../../utils/heading-level.utils'
+import type { DataTableColumn } from '../../model/data-table-column.model'
 import { Filter, FilterType } from '../../model/filter.model'
-import { DataTableColumn } from '../../model/data-table-column.model'
-import type { Observable } from 'rxjs'
-import { combineLatest, debounceTime, first, map, mergeMap, tap } from 'rxjs'
+import { normalizeHeadingLevel } from '../../utils/heading-level.utils'
+import { first } from 'rxjs'
 import { ColumnType } from '../../model/column-type.model'
 import { PrimeTemplate } from '@openng/optimus-ui/api'
-import { findTemplate } from '../../utils/template.utils'
 import { ObjectUtils } from '../../utils/objectutils'
 import { getFilterableColumns, limit } from '../../utils/filter.utils'
+import { filterRows, PANEL_TABLE_COLUMNS } from '../../utils/filter-rows.utils'
+import { ColumnTemplateResolver, CHIP_TEMPLATE_NAMES, TABLE_TEMPLATE_NAMES } from './filter-view-template-names.utils'
+import type { ColumnTemplates } from './filter-view-template-names.utils'
+import { focusTargetAfterPanelDestroyed } from '../../utils/filter-focus.utils'
+import { chipFocusTarget, renderedChips } from './filter-view-chip-focus.utils'
+import type { ChipRemovalClicked } from './filter-view-chip-focus.utils'
+import { filterValueLabel } from '../../utils/filter-value-label.utils'
+import type { FilterValueLabelContext } from '../../utils/filter-value-label.utils'
 import { Popover } from '@openng/optimus-ui/popover'
-import { Row } from '../data-table/data-table.component'
+import type { Row } from '../data-table/data-table.component'
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop'
-import { Button } from '@openng/optimus-ui/button'
+import type { Button } from '@openng/optimus-ui/button'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { LiveAnnouncer } from '@angular/cdk/a11y'
 import { TranslateService } from '@ngx-translate/core'
-import { AddFilterDialogComponent } from './add-filter-dialog/add-filter-dialog.component'
-import { PortalDialogService } from '../../services/portal-dialog.service'
+import { AddFilterDialogOpener } from './filter-view-add-filter-dialog.utils'
+import type { FilterDialogState } from './filter-view-add-filter-dialog.utils'
 
 export type FilterViewDisplayMode = 'chips' | 'button'
+
 export type FilterViewRowDisplayData = {
   id: string
   column: string
@@ -47,6 +58,8 @@ export interface FilterViewComponentState {
   filters?: Filter[]
 }
 
+let nextInstanceId = 0
+
 @Component({
   standalone: false,
   selector: 'ocx-filter-view',
@@ -59,7 +72,9 @@ export class FilterViewComponent {
   readonly translateService = inject(TranslateService)
   readonly liveAnnouncer = inject(LiveAnnouncer)
   private readonly destroyRef = inject(DestroyRef)
-  
+  private readonly injector = inject(Injector)
+  private readonly locale = inject(LOCALE_ID)
+
   ColumnType = ColumnType
   FilterType = FilterType
 
@@ -96,113 +111,74 @@ export class FilterViewComponent {
   readonly filtered = output<Filter[]>()
   readonly componentStateChanged = output<FilterViewComponentState>()
 
-  readonly columnFilterTableColumns = signal<DataTableColumn[]>([
-    {
-      id: 'column',
-      columnType: ColumnType.TRANSLATION_KEY,
-      nameKey: 'OCX_FILTER_VIEW.TABLE.COLUMN_NAME',
-    },
-    { id: 'value', columnType: ColumnType.STRING, nameKey: 'OCX_FILTER_VIEW.TABLE.VALUE' },
-    {
-      id: 'actions',
-      columnType: ColumnType.STRING,
-      nameKey: 'OCX_FILTER_VIEW.TABLE.ACTIONS',
-    },
-  ])
+  readonly columnFilterTableColumns = PANEL_TABLE_COLUMNS
 
   readonly panel = viewChild(Popover)
   readonly manageButton = viewChild<Button>('manageButton')
+  readonly addFilterChip = viewChild<ElementRef<HTMLButtonElement>>('addFilterChip')
+  readonly chipRemoveButtons = viewChildren<ElementRef<HTMLButtonElement>>('chipRemoveButton')
 
   readonly defaultTemplates = viewChildren(PrimeTemplate)
   readonly defaultTemplates$ = toObservable(this.defaultTemplates)
 
   readonly trigger = signal<HTMLElement | undefined>(undefined)
+  /** Unique per instance so aria-controls never points at another filter view's panel. */
+  private readonly instanceId = nextInstanceId++
+  readonly panelId = `ocxFilterViewPanel-${this.instanceId}`
+  /** Id of the hidden "Remove filter" text that prefixes the accessible name of every chip remove button. */
+  readonly chipRemoveLabelId = `ocxFilterViewChipRemoveLabel-${this.instanceId}`
+  readonly panelPt = { root: { id: this.panelId } }
+  readonly panelOpen = signal(false)
+  /**
+   * ARIA state of the manage button. Set on the inner native button (pass-through of the root element),
+   * never on the p-button host, which has no role.
+   */
+  readonly manageButtonPt = computed(() => ({
+    root: {
+      'aria-haspopup': 'dialog',
+      'aria-expanded': String(this.panelOpen()),
+      'aria-controls': this.panelOpen() ? this.panelId : null,
+    },
+  }))
 
-  private readonly portalDialogService = inject(PortalDialogService)
-
-  readonly filterViewNoSelection = signal<TemplateRef<any> | undefined>(undefined)
-  readonly filterViewChipContent = signal<TemplateRef<any> | undefined>(undefined)
-  readonly filterViewShowMoreChip = signal<TemplateRef<any> | undefined>(undefined)
-
-  readonly filterableColumns = computed<DataTableColumn[]>(() =>
-    getFilterableColumns(this.activeOrAllColumns() ?? this.stateService.availableColumns())
+  private readonly addFilterDialog = new AddFilterDialogOpener(this.dialogState(), (filters) =>
+    this.applyFilters(filters)
   )
 
-  readonly templates = input<readonly PrimeTemplate[] | null | undefined>(undefined)
-  readonly templates$ = toObservable(this.templates)
-
-  readonly columnFilterDataRows = computed(() => {
-    const filters = this.stateService.filters()
-    const columns = this.stateService.availableColumns()
-
-    const columnIds = columns.map((c: DataTableColumn) => c.id)
-    return filters
-      .map((f: Filter) => {
-        const filterColumn = this.getColumnForFilter(f, columns)
-        if (!filterColumn) return undefined
-        return {
-          id: `${f.columnId}-${f.value}`,
-          column: filterColumn.nameKey,
-          value: f.value,
-          valueColumnId: filterColumn.id,
-        } satisfies FilterViewRowDetailData
-      })
-      .filter((v: FilterViewRowDetailData | undefined): v is FilterViewRowDetailData => v !== undefined)
-      .slice()
-      .sort(
-        (a: FilterViewRowDetailData, b: FilterViewRowDetailData) =>
-          columnIds.indexOf(a.valueColumnId) - columnIds.indexOf(b.valueColumnId)
-      )
-  })
-
-  chipTemplates$: Observable<Record<string, TemplateRef<any> | null>> | undefined
-  tableTemplates$: Observable<Record<string, TemplateRef<any> | null>> | undefined
-
-  private readonly chipIdSuffix: Array<string> = ['IdFilterChip', 'IdTableFilterCell', 'IdTableCell']
-  private readonly chipTemplateNames: Record<ColumnType, Array<string>> = {
-    [ColumnType.DATE]: ['dateFilterChipValue', 'dateTableFilterCell', 'dateTableCell', 'defaultDateValue'],
-    [ColumnType.NUMBER]: ['numberFilterChipValue', 'numberTableFilterCell', 'numberTableCell', 'defaultNumberValue'],
-    [ColumnType.RELATIVE_DATE]: [
-      'relativeDateFilterChipValue',
-      'relativeDateTableFilterCell',
-      'relativeDateTableCell',
-      'defaultRelativeDateValue',
-    ],
-    [ColumnType.TRANSLATION_KEY]: [
-      'translationKeyFilterChipValue',
-      'translationKeyTableFilterCell',
-      'translationKeyTableCell',
-      'defaultTranslationKeyValue',
-    ],
-    [ColumnType.STRING]: ['stringFilterChipValue', 'stringTableFilterCell', 'stringTableCell', 'defaultStringValue'],
+  constructor() {
+    this.resetTriggerWhenPanelIsDestroyed()
+    this.mapInputTemplates()
+    this.buildColumnTemplates()
+    this.announceFilterChanges()
   }
-  private readonly chipTemplates: Record<string, Observable<TemplateRef<any> | null>> = {}
 
-  private readonly tableIdSuffix: Array<string> = ['IdFilterViewCell', 'IdTableFilterCell', 'IdTableCell']
-  private readonly tableTemplateNames: Record<ColumnType, Array<string>> = {
-    [ColumnType.DATE]: ['dateFilterViewCell', 'dateTableFilterCell', 'dateTableCell', 'defaultDateValue'],
-    [ColumnType.NUMBER]: ['numberFilterViewCell', 'numberTableFilterCell', 'numberTableCell', 'defaultNumberValue'],
-    [ColumnType.RELATIVE_DATE]: [
-      'relativeDateFilterViewCell',
-      'relativeDateTableFilterCell',
-      'relativeDateTableCell',
-      'defaultRelativeDateValue',
-    ],
-    [ColumnType.TRANSLATION_KEY]: [
-      'translationKey',
-      'translationKeyTableFilterCell',
-      'translationKeyTableCell',
-      'defaultTranslationKeyValue',
-    ],
-    [ColumnType.STRING]: ['stringFilterViewCell', 'stringTableFilterCell', 'stringTableCell', 'defaultStringValue'],
+  /** What the add filter dialog opener reads and writes of the view state. */
+  private dialogState(): FilterDialogState {
+    return {
+      data: () => this.stateService.data(),
+      filters: () => this.stateService.filters(),
+      setFilters: (filters: Filter[]) => this.stateService.filters.set(filters),
+    }
   }
-  private readonly tableTemplates: Record<string, Observable<TemplateRef<any> | null>> = {}
 
-  constructor() {    
+  /**
+   * A destroyed popover never emits onHide, so a template switch that removes the open panel would
+   * leave aria-expanded set and the focus inside the removed subtree.
+   */
+  private resetTriggerWhenPanelIsDestroyed(): void {
     effect(() => {
-      const t = this.templates()
+      if (this.panel()) return
+      if (!this.panelOpen()) return
+      this.panelOpen.set(false)
+      afterNextRender({ read: () => this.focusAfterPanelDestroyed() }, { injector: this.injector })
+    })
+  }
 
-      t?.forEach((item) => {
+  private mapInputTemplates(): void {
+    effect(() => {
+      const templates = this.templates()
+
+      templates?.forEach((item) => {
         switch (item.getType()) {
           case 'filterViewNoSelection':
             this.filterViewNoSelection.set(item.template)
@@ -216,31 +192,42 @@ export class FilterViewComponent {
         }
       })
     })
+  }
 
+  readonly filterViewNoSelection = signal<TemplateRef<any> | undefined>(undefined)
+  readonly filterViewChipContent = signal<TemplateRef<any> | undefined>(undefined)
+  readonly filterViewShowMoreChip = signal<TemplateRef<any> | undefined>(undefined)
+
+  readonly filterableColumns = computed<DataTableColumn[]>(() =>
+    getFilterableColumns(this.activeOrAllColumns() ?? this.stateService.availableColumns())
+  )
+
+  readonly templates = input<readonly PrimeTemplate[] | null | undefined>(undefined)
+  readonly templates$ = toObservable(this.templates)
+
+  readonly columnFilterDataRows = computed<FilterViewRowDetailData[]>(() =>
+    filterRows(this.stateService.filters(), this.stateService.availableColumns())
+  )
+
+  chipTemplates$: ColumnTemplates | undefined
+  tableTemplates$: ColumnTemplates | undefined
+
+  private readonly columnTemplates = new ColumnTemplateResolver(this.defaultTemplates$, this.templates$)
+
+  private buildColumnTemplates(): void {
     effect(() => {
       const cols = this.stateService.availableColumns()
-      const columnFilterTableColumns = this.columnFilterTableColumns()
-
-      const chipObs = cols.map((c) =>
-        this.getTemplate(c, this.chipTemplateNames, this.chipTemplates, this.chipIdSuffix)
+      this.chipTemplates$ = this.columnTemplates.resolve(CHIP_TEMPLATE_NAMES, cols)
+      this.tableTemplates$ = this.columnTemplates.resolve(
+        TABLE_TEMPLATE_NAMES,
+        cols.concat(this.columnFilterTableColumns)
       )
-      this.chipTemplates$ = chipObs.length
-        ? combineLatest(chipObs).pipe(map((values) => Object.fromEntries(cols.map((c, i) => [c.id, values[i]]))))
-        : undefined
-
-      const tableTemplateColumns = cols.concat(columnFilterTableColumns)
-      const tableObs = tableTemplateColumns.map((c) =>
-        this.getTemplate(c, this.tableTemplateNames, this.tableTemplates, this.tableIdSuffix)
-      )
-      this.tableTemplates$ = tableObs.length
-        ? combineLatest(tableObs).pipe(
-            map((values) => Object.fromEntries(tableTemplateColumns.map((c, i) => [c.id, values[i]])))
-          )
-        : undefined
     })
+  }
 
-    // The initial filters are not announced. Inside a data view the data component
-    // announces the filtered result count instead of the filter count.
+  // The initial filters are not announced. Inside a data view the data component
+  // announces the filtered result count instead of the filter count.
+  private announceFilterChanges(): void {
     let initialFilters = true
     effect(() => {
       const filters = this.stateService.filters()
@@ -253,32 +240,6 @@ export class FilterViewComponent {
     })
   }
 
-  getTemplate(
-    column: DataTableColumn,
-    templateNames: Record<ColumnType, Array<string>>,
-    templates: Record<string, Observable<TemplateRef<any> | null>>,
-    idSuffix: Array<string>
-  ): Observable<TemplateRef<any> | null> {
-    if (!templates[column.id]) {
-      templates[column.id] = combineLatest([this.defaultTemplates$, this.templates$]).pipe(
-        map(([dt, t]) => {
-          const allTemplates = [...(dt ?? []), ...(t ?? [])]
-          const columnTemplate = findTemplate(
-            allTemplates,
-            idSuffix.map((suffix) => column.id + suffix)
-          )?.template
-          if (columnTemplate) {
-            return columnTemplate
-          }
-          return findTemplate(allTemplates, templateNames[column.columnType])?.template ?? null
-        }),
-        debounceTime(50)
-      )
-    }
-
-    return templates[column.id]
-  }
-
   onResetFilersClick() {
     this.stateService.filters.set([])
   }
@@ -288,59 +249,45 @@ export class FilterViewComponent {
     this.stateService.filters.set(filters)
   }
 
+  /**
+   * Removes the chip and keeps keyboard focus in the filter view, as the removed chip's button is
+   * gone. The clicked position cannot name the target: one click removes every filter that holds
+   * the clicked value, and a filter without a column renders no chip at all.
+   */
+  onChipRemoveClick(filter: Filter) {
+    const renderedChips = this.chipsNow()
+    this.onChipRemove(filter)
+    afterNextRender({ read: () => this.focusAfterChipRemoval({ filter, renderedChips }) }, { injector: this.injector })
+  }
+
+  private chipsNow(): Filter[] {
+    const columns = this.stateService.availableColumns()
+    return renderedChips(this.stateService.filters(), columns, this.selectDisplayedChips())
+  }
+
+  private focusAfterChipRemoval(clicked: ChipRemovalClicked) {
+    chipFocusTarget(clicked, {
+      renderedChips: this.chipsNow(),
+      removeButtons: this.chipRemoveButtons(),
+      fallback: this.addFilterChip()?.nativeElement ?? this.manageButton()?.el.nativeElement.firstChild,
+    })?.focus()
+  }
+
+  /** Id of the visible text of the chip at the given position; used to name its remove button. */
+  chipTextId(index: number): string {
+    return `ocxFilterViewChipText-${this.instanceId}-${index}`
+  }
+
   onFilterDelete(row: Row) {
-    const filters = this.stateService.filters().filter((f) => !(f.columnId === row['valueColumnId'] && f.value === row['value']))
+    const filters = this.stateService
+      .filters()
+      .filter((f) => !(f.columnId === row['valueColumnId'] && f.value === row['value']))
     this.stateService.filters.set(filters)
   }
 
   /** Opens the "Add Filter" dialog for the filterable columns; does nothing if there are none. */
   onAddFilter(columnId?: string, event?: Event) {
-    const columns = this.filterableColumns()
-    if (columns.length === 0) {
-      return
-    }
-
-    const initiatorRef = (event?.currentTarget ?? undefined) as HTMLElement | undefined
-
-    // PortalDialogService does not translate closeAriaLabel
-    this.translateService
-      .get('OCX_FILTER_VIEW.ADD_FILTER.DIALOG.ARIA_CLOSE_LABEL')
-      .pipe(
-        first(),
-        mergeMap((closeAriaLabel) =>
-          this.portalDialogService
-            .openDialog<Filter[]>(
-              'OCX_FILTER_VIEW.ADD_FILTER.DIALOG.TITLE',
-              {
-                type: AddFilterDialogComponent,
-                inputs: {
-                  columns,
-                  data: this.stateService.data(),
-                  existingFilters: this.stateService.filters(),
-                  preselectColumnId: columnId,
-                },
-              },
-              'OCX_FILTER_VIEW.ADD_FILTER.DIALOG.CONFIRM_BUTTON',
-              'OCX_FILTER_VIEW.ADD_FILTER.DIALOG.CANCEL_BUTTON',
-              {
-                closeAriaLabel,
-                width: 'min(350px, 90vw)',
-                initiatorRef,
-                onCloseFocus: 'initiator',
-              }
-            )
-            .pipe(
-              tap((state) => {
-                // The result pre-selects existing values, so it is non-empty even when cancelled unchanged
-                if (state?.button === 'primary' && state.result && state.result.length > 0) {
-                  this.applyFilters(state.result)
-                }
-              })
-            )
-        ),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe()
+    this.addFilterDialog.open(this.filterableColumns(), columnId, event)
   }
 
   /** Replaces the existing filters of every column contained in `newFilters`. */
@@ -348,10 +295,19 @@ export class FilterViewComponent {
     const currentFilters = this.stateService.filters()
     const editedColumns = new Set(newFilters.map((f) => f.columnId))
 
-    this.stateService.filters.set([
-      ...currentFilters.filter((f) => !editedColumns.has(f.columnId)),
-      ...newFilters,
-    ])
+    this.stateService.filters.set([...currentFilters.filter((f) => !editedColumns.has(f.columnId)), ...newFilters])
+  }
+
+  /** Keeps the keyboard focus inside the filter view when the open panel is destroyed. */
+  private focusAfterPanelDestroyed() {
+    const trigger = this.trigger() as HTMLElement | undefined
+    const target = focusTargetAfterPanelDestroyed<HTMLElement>({
+      trigger,
+      triggerStillRendered: !!trigger?.isConnected,
+      addChip: this.addFilterChip()?.nativeElement,
+      manageButton: this.manageButton()?.el.nativeElement.firstChild,
+    }) as HTMLElement | undefined
+    target?.focus()
   }
 
   focusTrigger() {
@@ -366,7 +322,8 @@ export class FilterViewComponent {
   }
 
   showPanel(event: any) {
-    this.trigger.set(event.srcElement)
+    // currentTarget is the button itself, also when the click started on its inner text
+    this.trigger.set(event.currentTarget ?? event.srcElement)
     this.panel()?.toggle(event)
   }
 
@@ -380,6 +337,37 @@ export class FilterViewComponent {
 
   resolveFieldData(object: any, key: any) {
     return ObjectUtils.resolveFieldData(object, key)
+  }
+
+  /**
+   * Returns the filter value for accessible names as the data table shows it, or undefined if it
+   * cannot be represented as plain text (objects, dates, ...), in which case a generic name is used.
+   */
+  removeFilterValue(row: Row): string | undefined {
+    return filterValueLabel({ value: row['value'], valueColumnId: row['valueColumnId'] }, this.labelContext())
+  }
+
+  /**
+   * How the data table names a value, so the accessible name of a remove button matches the text
+   * the user can see in that row. A name is built while the template renders, so it reads the
+   * translation that is loaded now; the pipe re-renders when a language loads later.
+   */
+  private labelContext(): FilterValueLabelContext {
+    return {
+      columns: this.stateService.availableColumns(),
+      translate: (key: string) => this.loadedTranslation(key),
+      locale: this.locale,
+    }
+  }
+
+  /**
+   * The translation loaded now, or undefined while it is still loading. This is the same read the
+   * translate pipe and directive take from the loaded translations before they subscribe, so a name
+   * never depends on a stream and can never be empty: a key without a translation reads as itself.
+   */
+  private loadedTranslation(key: string): string | undefined {
+    const loaded = this.translateService.getParsedResult(key)
+    return typeof loaded === 'string' ? loaded : undefined
   }
 
   getRowObjectFromFiterData(filter: Filter): Record<string, unknown> {
