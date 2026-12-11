@@ -19,7 +19,7 @@ import {
   signal,
   untracked,
   viewChildren,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core'
 import { normalizeHeadingLevel } from '../../utils/heading-level.utils'
 import { Router } from '@angular/router'
@@ -127,12 +127,12 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   emptyResultsMessage = input<string | undefined>(undefined)
   fallbackImage = input<string>('placeholder.png')
-  
+
   @Input()
   set layout(value: 'grid' | 'list') {
     this.stateService.layout.set(value)
   }
-  
+
   viewPermission = input<PermissionInput>(undefined)
   editPermission = input<PermissionInput>(undefined)
   deletePermission = input<PermissionInput>(undefined)
@@ -339,7 +339,10 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   selectedItem = signal<ListGridData | undefined>(undefined)
 
-  permittedAdditionalActions$ = combineLatest([this.permissions$, toObservable(this.stateService.additionalActions)]).pipe(
+  permittedAdditionalActions$ = combineLatest([
+    this.permissions$,
+    toObservable(this.stateService.additionalActions),
+  ]).pipe(
     map(([permissions, additionalActions]) => {
       return this.filterActionsBasedOnPermissions(additionalActions, permissions)
     })
@@ -654,42 +657,42 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
           if (columnTemplate) {
             return columnTemplate
           }
-          switch (column.columnType) {
-            case ColumnType.DATE:
-              return (
-                this.dateListValue ??
-                this.findTemplate(templates, ['dateListValue', 'defaultDateListValue'])?.template ??
-                null
-              )
-            case ColumnType.NUMBER:
-              return (
-                this.numberListValue ??
-                this.findTemplate(templates, ['numberListValue', 'defaultNumberListValue'])?.template ??
-                null
-              )
-            case ColumnType.RELATIVE_DATE:
-              return (
-                this.relativeDateListValue ??
-                this.findTemplate(templates, ['relativeDateListValue', 'defaultRelativeDateListValue'])?.template ??
-                null
-              )
-            case ColumnType.TRANSLATION_KEY:
-              return (
-                this.translationKeyListValue ??
-                this.findTemplate(templates, ['translationKeyListValue', 'defaultTranslationKeyListValue'])?.template ??
-                null
-              )
-            default:
-              return (
-                this.stringListValue ??
-                this.findTemplate(templates, ['stringListValue', 'defaultStringListValue'])?.template ??
-                null
-              )
-          }
+          return this.getListValueTemplate(templates, column.columnType)
         })
       )
     }
     return this.templatesObservables[column.id]
+  }
+
+  private readonly listValueTemplates: Record<
+    ColumnType,
+    { override: () => TemplateRef<any> | undefined; names: string[] }
+  > = {
+    [ColumnType.DATE]: {
+      override: () => this.dateListValue,
+      names: ['dateListValue', 'defaultDateListValue'],
+    },
+    [ColumnType.NUMBER]: {
+      override: () => this.numberListValue,
+      names: ['numberListValue', 'defaultNumberListValue'],
+    },
+    [ColumnType.RELATIVE_DATE]: {
+      override: () => this.relativeDateListValue,
+      names: ['relativeDateListValue', 'defaultRelativeDateListValue'],
+    },
+    [ColumnType.TRANSLATION_KEY]: {
+      override: () => this.translationKeyListValue,
+      names: ['translationKeyListValue', 'defaultTranslationKeyListValue'],
+    },
+    [ColumnType.STRING]: {
+      override: () => this.stringListValue,
+      names: ['stringListValue', 'defaultStringListValue'],
+    },
+  }
+
+  private getListValueTemplate(templates: PrimeTemplate[], columnType: ColumnType): TemplateRef<any> | null {
+    const entry = this.listValueTemplates[columnType] ?? this.listValueTemplates[ColumnType.STRING]
+    return entry.override() ?? this.findTemplate(templates, entry.names)?.template ?? null
   }
 
   private mapGridMenuItems(
@@ -720,39 +723,13 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
       }
     }
   ): MenuItem[] {
-    let deleteDisabled = false
-    let editDisabled = false
-    let viewDisabled = false
-
-    let deleteVisible = true
-    let editVisible = true
-    let viewVisible = true
-
-    if (selectedItem) {
-      viewDisabled =
-        !!actionFields.enabled.viewAction && !this.fieldIsTruthy(selectedItem, actionFields.enabled.viewAction)
-      editDisabled =
-        !!actionFields.enabled.editAction && !this.fieldIsTruthy(selectedItem, actionFields.enabled.editAction)
-      deleteDisabled =
-        !!actionFields.enabled.deleteAction && !this.fieldIsTruthy(selectedItem, actionFields.enabled.deleteAction)
-
-      viewVisible = !actionFields.visible.viewAction || this.fieldIsTruthy(selectedItem, actionFields.visible.viewAction)
-      editVisible = !actionFields.visible.editAction || this.fieldIsTruthy(selectedItem, actionFields.visible.editAction)
-      deleteVisible =
-        !actionFields.visible.deleteAction || this.fieldIsTruthy(selectedItem, actionFields.visible.deleteAction)
-    }
-
     const menuItems: MenuItem[] = []
-    const automationId = 'data-grid-action-button'
-    const automationIdHidden = 'data-grid-action-button-hidden'
     if (this.shouldDisplayAction(actionPermissions.viewPermission, this.viewItem, permissions)) {
       menuItems.push({
         label: translations[keys.viewMenuItem],
         icon: OpenngIcons.EYE,
         command: () => this.viewItem.emit(selectedItem),
-        disabled: viewDisabled,
-        visible: viewVisible,
-        automationId: viewVisible ? automationId : automationIdHidden,
+        ...this.rowActionState(selectedItem, actionFields.enabled.viewAction, actionFields.visible.viewAction),
       })
     }
     if (this.shouldDisplayAction(actionPermissions.editPermission, this.editItem, permissions)) {
@@ -760,9 +737,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
         label: translations[keys.editMenuItem],
         icon: OpenngIcons.PENCIL,
         command: () => this.editItem.emit(selectedItem),
-        disabled: editDisabled,
-        visible: editVisible,
-        automationId: editVisible ? automationId : automationIdHidden,
+        ...this.rowActionState(selectedItem, actionFields.enabled.editAction, actionFields.visible.editAction),
       })
     }
     if (this.shouldDisplayAction(actionPermissions.deletePermission, this.deleteItem, permissions)) {
@@ -770,27 +745,47 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
         label: translations[keys.deleteMenuItem],
         icon: OpenngIcons.TRASH,
         command: () => this.deleteItem.emit(selectedItem),
-        disabled: deleteDisabled,
-        visible: deleteVisible,
-        automationId: deleteVisible ? automationId : automationIdHidden,
+        ...this.rowActionState(selectedItem, actionFields.enabled.deleteAction, actionFields.visible.deleteAction),
       })
     }
-    const val = menuItems.concat(
-      additionalActions.map((a) => {
-        const isVisible = !a.actionVisibleField || this.fieldIsTruthy(selectedItem, a.actionVisibleField)
-        return {
-          label: translations[a.labelKey || ''],
-          icon: a.icon,
-          styleClass: (a.classes || []).join(' '),
-          disabled: a.disabled || (!!a.actionEnabledField && !this.fieldIsTruthy(selectedItem, a.actionEnabledField)),
-          visible: isVisible,
-          routerLink: typeof a.routerLink === 'string' ? a.routerLink : undefined,
-          command: typeof a.routerLink === 'string' ? undefined : () => handleActionSync(this.router, a, selectedItem),
-          automationId: isVisible ? automationId : automationIdHidden,
-        }
-      })
-    )
-    return val
+    return menuItems.concat(this.mapAdditionalActions(additionalActions, selectedItem, translations))
+  }
+
+  private rowActionState(
+    selectedItem: ListGridData | undefined,
+    enabledField: string | undefined,
+    visibleField: string | undefined
+  ): { disabled: boolean; visible: boolean; automationId: string } {
+    if (!selectedItem) {
+      return { disabled: false, visible: true, automationId: 'data-grid-action-button' }
+    }
+    const disabled = !!enabledField && !this.fieldIsTruthy(selectedItem, enabledField)
+    const visible = !visibleField || this.fieldIsTruthy(selectedItem, visibleField)
+    return {
+      disabled,
+      visible,
+      automationId: visible ? 'data-grid-action-button' : 'data-grid-action-button-hidden',
+    }
+  }
+
+  private mapAdditionalActions(
+    additionalActions: DataAction[],
+    selectedItem: ListGridData | undefined,
+    translations: Record<string, string>
+  ): MenuItem[] {
+    return additionalActions.map((a) => {
+      const isVisible = !a.actionVisibleField || this.fieldIsTruthy(selectedItem, a.actionVisibleField)
+      return {
+        label: translations[a.labelKey || ''],
+        icon: a.icon,
+        styleClass: (a.classes || []).join(' '),
+        disabled: a.disabled || (!!a.actionEnabledField && !this.fieldIsTruthy(selectedItem, a.actionEnabledField)),
+        visible: isVisible,
+        routerLink: typeof a.routerLink === 'string' ? a.routerLink : undefined,
+        command: typeof a.routerLink === 'string' ? undefined : () => handleActionSync(this.router, a, selectedItem),
+        automationId: isVisible ? 'data-grid-action-button' : 'data-grid-action-button-hidden',
+      }
+    })
   }
 
   private getGridActionsTranslations(
