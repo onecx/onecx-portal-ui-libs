@@ -13,8 +13,8 @@ export class IconService implements OnDestroy {
     return this.iconServiceInterface.requestIconClass(name, type)
   }
 
-  requestIconAsync(name: string, type?: IconClassType): Promise<string | null> {
-    return this.iconServiceInterface.requestIconAsync(name, type)
+  requestIconClassAsync(name: string, type?: IconClassType): Promise<string | null> {
+    return this.iconServiceInterface.requestIconClassAsync(name, type)
   }
 
   ngOnDestroy(): void {

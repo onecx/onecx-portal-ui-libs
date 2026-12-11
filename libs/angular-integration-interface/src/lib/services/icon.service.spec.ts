@@ -72,12 +72,12 @@ describe('IconService', () => {
     })
   })
 
-  describe('requestIconAsync', () => {
+  describe('requestIconClassAsync', () => {
     it('should return null immediately when cached null', async () => {
       const name = 'mdi:ghost'
       ensureProperty(globalThis, ['onecxIcons', name], null)
 
-      const res = await iconService.requestIconAsync(name)
+      const res = await iconService.requestIconClassAsync(name)
 
       expect(res).toBeNull()
     })
@@ -86,7 +86,7 @@ describe('IconService', () => {
       const name = 'mdi:car'
 
       ensureProperty(globalThis, ['onecxIcons', name], { name, type: 'svg', body: '' } as IconCache)
-      const res = await iconService.requestIconAsync(name, 'svg')
+      const res = await iconService.requestIconClassAsync(name, 'svg')
 
       expect(res).toBe('onecx-theme-icon-svg-mdi-car')
     })
@@ -95,7 +95,7 @@ describe('IconService', () => {
       const topic = iconServiceInterface.iconTopic
       const name = 'mdi:star'
 
-      const promise = iconService.requestIconAsync(name) // default background-before
+      const promise = iconService.requestIconClassAsync(name) // default background-before
       ensureProperty(globalThis, ['onecxIcons', name], { name, type: 'svg', body: '' } as IconCache)
 
       await topic.publish({ type: 'IconsReceived' })
@@ -108,7 +108,7 @@ describe('IconService', () => {
       const topic = iconServiceInterface.iconTopic
       const name = 'mdi:unknown'
 
-      const promise = iconService.requestIconAsync(name, 'svg')
+      const promise = iconService.requestIconClassAsync(name, 'svg')
       ensureProperty(globalThis, ['onecxIcons', name], null)
 
       await topic.publish({ type: 'IconsReceived' })

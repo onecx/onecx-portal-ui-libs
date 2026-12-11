@@ -43,7 +43,7 @@ export class IconService {
     return className
   }
 
-  async requestIconAsync(name: string, classType: IconClassType = DEFAULT_CLASS_TYPE): Promise<string | null> {
+  async requestIconClassAsync(name: string, classType: IconClassType = DEFAULT_CLASS_TYPE): Promise<string | null> {
     const className = this.requestIconClass(name, classType)
 
     const cached = globalThis.onecxIcons?.[name]
