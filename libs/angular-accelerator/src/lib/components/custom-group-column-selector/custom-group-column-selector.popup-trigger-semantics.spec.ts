@@ -8,8 +8,7 @@ import { CustomGroupColumnSelectorComponent } from './custom-group-column-select
 import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 import { DataViewStateService } from '../../services/data-view-state.service'
 
-// Split out of custom-group-column-selector.component.spec.ts to keep that legacy file from growing
-// (Clean Code Guardrail: no net growth of an already over-limit file).
+// Split out of custom-group-column-selector.component.spec.ts to keep that legacy file from growing.
 describe('CustomGroupColumnSelectorComponent [a11y] open button popup semantics', () => {
   let component: CustomGroupColumnSelectorComponent
   let fixture: ComponentFixture<CustomGroupColumnSelectorComponent>

@@ -2,8 +2,7 @@ import { ComponentFixture } from '@angular/core/testing'
 import { FilterViewComponent } from './filter-view.component'
 import { setupFilterView } from './filter-view.spec-setup'
 
-// Split out of filter-view.component.spec.ts to keep that legacy file from growing
-// (Clean Code Guardrail: no net growth of an already over-limit file).
+// Split out of filter-view.component.spec.ts to keep that legacy file from growing.
 describe('FilterViewComponent template dispatch', () => {
   let fixture: ComponentFixture<FilterViewComponent>
 

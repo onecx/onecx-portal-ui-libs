@@ -298,8 +298,7 @@ describe('CustomGroupColumnSelectorComponent', () => {
       expect(positionSpy).toHaveBeenCalledWith('left')
     })
   })
-  // '[a11y] open button popup semantics' moved to custom-group-column-selector.popup-trigger-semantics.spec.ts
-  // (Clean Code Guardrail: no net growth of an already over-limit file).
+  // '[a11y] open button popup semantics' moved to custom-group-column-selector.popup-trigger-semantics.spec.ts.
 
   describe('[a11y] dialog name', () => {
     it('should name the dialog by its visible title', async () => {
