@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs'
-import { dirname, join } from 'path'
+import { basename, dirname, join } from 'path'
 
 /**
  * Guards for popup triggers (issue: popup trigger semantics).
@@ -92,7 +92,7 @@ function declarationHaspopup(componentSource: string, member: string): boolean {
 
 /** Reads the sibling component source so the guard can resolve a [pt] binding declared in component code. */
 function componentSourceOf(file: string): string {
-  const source = join(dirname(file), file.replace(/\.html$/, '.component.ts'))
+  const source = join(dirname(file), basename(file).replace(/\.html$/, '.ts'))
   return existsSync(source) ? readFileSync(source, 'utf8') : ''
 }
 
@@ -165,5 +165,12 @@ describe('popup trigger guard', () => {
       [false, false],
       [true, true],
     ])
+  })
+
+  it('resolves the sibling component source from an absolute template path (self-test of the guard)', () => {
+    const htmlFile = files.find((file) => file.endsWith('filter-view.component.html'))
+
+    expect(htmlFile).toBeDefined()
+    expect(componentSourceOf(htmlFile as string)).toContain('class FilterViewComponent')
   })
 })

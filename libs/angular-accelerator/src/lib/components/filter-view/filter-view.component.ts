@@ -142,6 +142,13 @@ export class FilterViewComponent {
   readonly filterViewChipContent = signal<TemplateRef<any> | undefined>(undefined)
   readonly filterViewShowMoreChip = signal<TemplateRef<any> | undefined>(undefined)
 
+  /** Dispatch table for applyTemplate; a Map avoids Object.prototype keys (e.g. 'toString') matching. */
+  private readonly templateSignals = new Map<string, WritableSignal<TemplateRef<any> | undefined>>([
+    ['filterViewNoSelection', this.filterViewNoSelection],
+    ['filterViewChipContent', this.filterViewChipContent],
+    ['filterViewShowMoreChip', this.filterViewShowMoreChip],
+  ])
+
   readonly filterableColumns = computed<DataTableColumn[]>(() =>
     getFilterableColumns(this.activeOrAllColumns() ?? this.stateService.availableColumns())
   )
@@ -266,12 +273,7 @@ export class FilterViewComponent {
   }
 
   private applyTemplate(item: PrimeTemplate) {
-    const signals: Record<string, WritableSignal<TemplateRef<any> | undefined>> = {
-      filterViewNoSelection: this.filterViewNoSelection,
-      filterViewChipContent: this.filterViewChipContent,
-      filterViewShowMoreChip: this.filterViewShowMoreChip,
-    }
-    signals[item.getType()]?.set(item.template)
+    this.templateSignals.get(item.getType())?.set(item.template)
   }
 
   getTemplate(

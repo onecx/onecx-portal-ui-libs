@@ -37,10 +37,15 @@ function configureFilterViewTestBed() {
   }).compileComponents()
 }
 
+/** A fixture before its first change detection run, so no content (including the popover) has rendered yet. */
+export async function createUnrenderedFilterView(): Promise<ComponentFixture<FilterViewComponent>> {
+  await configureFilterViewTestBed()
+  return TestBed.createComponent(FilterViewComponent)
+}
+
 /** Shared TestBed for the FilterView popup-trigger specs: real modules, real popover. */
 export async function setupFilterView(columns: DataTableColumn[] = [COLUMN_A]) {
-  await configureFilterViewTestBed()
-  const fixture: ComponentFixture<FilterViewComponent> = TestBed.createComponent(FilterViewComponent)
+  const fixture = await createUnrenderedFilterView()
   fixture.componentRef.setInput('columns', columns)
   fixture.componentRef.setInput('filters', [])
   fixture.componentRef.setInput('templates', undefined)

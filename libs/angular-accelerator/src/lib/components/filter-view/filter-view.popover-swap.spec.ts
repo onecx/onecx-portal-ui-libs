@@ -1,10 +1,29 @@
 import { ComponentFixture } from '@angular/core/testing'
 import { FilterViewComponent } from './filter-view.component'
-import { panelCountOf, panelOf, settle, setupFilterView, triggerButton } from './filter-view.spec-setup'
+import {
+  createUnrenderedFilterView,
+  panelCountOf,
+  panelOf,
+  settle,
+  setupFilterView,
+  triggerButton,
+} from './filter-view.spec-setup'
 
 // Review of #1903 (finding_826d3c2a06cdf0127388): the sibling spec drove the popover by emitting
 // onShow/onHide by hand. These specs open and close the real popover through the trigger click so
 // the binding is confirmed against the component that is actually rendered.
+
+// Separate suite: it must not share the outer describe's beforeEach, which already instantiates its
+// own TestBed/fixture — creating a second, unrendered fixture after that would re-configure an
+// already-instantiated TestBed and throw.
+describe('FilterViewComponent popover instance swap - before first render', () => {
+  it('reports no panel before the view has rendered it', async () => {
+    const unrendered = await createUnrenderedFilterView()
+
+    expect(panelOf(unrendered)).toBeUndefined()
+  })
+})
+
 describe('FilterViewComponent popover instance swap', () => {
   let fixture: ComponentFixture<FilterViewComponent>
 

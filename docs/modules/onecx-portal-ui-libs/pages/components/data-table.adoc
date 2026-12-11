@@ -94,3 +94,5 @@ template takes precedence over the projected content template.
 Each group header is a single table cell with `scope="rowgroup"` and a
 `colspan` matching the data-row width, so assistive technology reads it as the
 label for the rows that follow.
+
+include::../a11y/data-table.adoc[]
