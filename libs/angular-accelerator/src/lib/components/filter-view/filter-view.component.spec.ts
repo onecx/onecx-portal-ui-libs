@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
-import { provideTranslateTestingService } from '@onecx/angular-testing'
+import { provideTranslateTestingService, expectNoAxeViolations } from '@onecx/angular-testing'
 import { FilterViewComponent } from './filter-view.component'
 import { AddFilterDialogComponent } from './add-filter-dialog/add-filter-dialog.component'
 import type { DataTableColumn } from '../../model/data-table-column.model'
@@ -72,6 +72,11 @@ describe('FilterViewComponent (class logic)', () => {
     stateService = TestBed.inject(DataViewStateService)
   })
 
+  it('should have no axe violations', async () => {
+    fixture.detectChanges()
+    await expectNoAxeViolations(fixture.nativeElement)
+  })
+
   it('should default the panel title heading level to 2 and clamp configured levels', () => {
     expect((component as any).panelTitleLevel()).toBe(2)
     fixture.componentRef.setInput('panelTitleHeadingLevel', 4)
@@ -81,7 +86,10 @@ describe('FilterViewComponent (class logic)', () => {
   })
 
   it('should initialize columnFilterDataRows and display filters from service', () => {
-    fixture.componentRef.setInput('columns', [makeColumn({ id: 'c1', nameKey: 'C1' }), makeColumn({ id: 'c2', nameKey: 'C2' })])
+    fixture.componentRef.setInput('columns', [
+      makeColumn({ id: 'c1', nameKey: 'C1' }),
+      makeColumn({ id: 'c2', nameKey: 'C2' }),
+    ])
     fixture.componentRef.setInput('filters', [
       { columnId: 'c2', value: 'v2' } as Filter,
       { columnId: 'c1', value: 'v1' } as Filter,
