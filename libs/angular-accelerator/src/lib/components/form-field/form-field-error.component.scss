@@ -1,0 +1,12 @@
+/* The error colour comes from the theme token, the fallbacks are theme variables themselves:
+   the danger button colour, the default text colour. No hard-coded colour, see the "Error colour token"
+   section in dev-docs/theming/theme-to-primeng-tokens.adoc. */
+.ocx-form-field-error {
+  color: var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--text-color, currentColor)));
+}
+
+/* Not by colour alone: a warning sign marks the error text (hidden from assistive technology) */
+.ocx-form-field-error > span::before {
+  content: '\26A0\FE0E\00A0';
+  content: '\26A0\FE0E\00A0' / '';
+}

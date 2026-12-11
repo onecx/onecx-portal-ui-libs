@@ -90,6 +90,20 @@ The colours are resolved from the theme by `resolveFocusRingColors` (`focus-ring
 
 Components must not hide `overflow` around focusable elements without leaving room for the ring (2px width + 2px offset), see the page header, which inherits its border radius on the first and last child instead of using `overflow: hidden`.
 
+[#error-colour-token]
+==== Error colour token
+
+`semantic.extend.onecx.errorColor` becomes `--p-onecx-error-color`, the same way the focus ring tokens above are named. The preset sets it to `#b00020`, and the form validation components use it for their error text. Components never hard-code a colour: the CSS fallback chain is `var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--text-color, currentColor)))` — the error token, then the danger button colour, then the default text colour. On a themed page the first token applies; on an unthemed page the fallbacks keep the error readable in the theme's own colours.
+
+[cols="2,2,3"]
+|===
+|Preset key |CSS variable |Meaning
+
+|`semantic.extend.onecx.errorColor`
+|`--p-onecx-error-color`
+|Colour of invalid input, e.g. the error text of `ocx-form-field-error` and `ocx-form-error-summary`. PrimeNG uses the same value for `formField.invalidBorderColor` and `invalidPlaceholderColor`.
+|===
+
 [#angular-overrides]
 ==== Theme overrides (advanced)
 
