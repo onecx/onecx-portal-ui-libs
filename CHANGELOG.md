@@ -1,3 +1,14 @@
+## [7.17.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v7.16.1...v7.17.0) (2026-12-11)
+
+### Features
+
+* let microfrontends hand their document title to the shell (v7) ([#2030](https://github.com/onecx/onecx-portal-ui-libs/issues/2030)) ([7102d0c](https://github.com/onecx/onecx-portal-ui-libs/commit/7102d0c5dec52fd13c5f8d7d18663e2f891db728))
+
+### Bug Fixes
+
+* **a11y:** Reflow dialog header, content and footer at 320x256 ([#1888](https://github.com/onecx/onecx-portal-ui-libs/issues/1888)) ([#1982](https://github.com/onecx/onecx-portal-ui-libs/issues/1982)) ([49c21d0](https://github.com/onecx/onecx-portal-ui-libs/commit/49c21d0b051c0ac58a5bf4dc2f8883983da3b51d)), closes [onecx/internal-tasks#1114](https://github.com/onecx/internal-tasks/issues/1114) [onecx/internal-tasks#1114](https://github.com/onecx/internal-tasks/issues/1114)
+* renaming IconService.requestIcon to requestIconClass ([#2055](https://github.com/onecx/onecx-portal-ui-libs/issues/2055)) ([6d5942e](https://github.com/onecx/onecx-portal-ui-libs/commit/6d5942e069fc43e4d5db240a5440e9d9a19b50ea))
+
 ## [7.16.1](https://github.com/onecx/onecx-portal-ui-libs/compare/v7.16.0...v7.16.1) (2026-11-23)
 
 ### Bug Fixes
