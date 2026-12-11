@@ -5,23 +5,22 @@
  *
  * @jest-environment jsdom
  */
-import { TestBed } from '@angular/core/testing';
-import { FakeTopic, ensureProperty } from '@onecx/accelerator';
-import { IconService } from './icon.service';
-import { Icon, IconService as IconServiceInterface, IconTopic} from '@onecx/integration-interface';
-import {IconCache} from "@onecx/integration-interface";
-
+import { TestBed } from '@angular/core/testing'
+import { FakeTopic, ensureProperty } from '@onecx/accelerator'
+import { IconService } from './icon.service'
+import { Icon, IconService as IconServiceInterface, IconTopic } from '@onecx/integration-interface'
+import { IconCache } from '@onecx/integration-interface'
 
 describe('IconService', () => {
   let iconService: IconService
-  let iconServiceInterface: IconServiceInterface;
+  let iconServiceInterface: IconServiceInterface
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [IconService] });
+    TestBed.configureTestingModule({ providers: [IconService] })
     globalThis.onecxIcons = {}
     iconService = TestBed.inject(IconService)
-    iconServiceInterface = (iconService as any).iconServiceInterface;
-    iconServiceInterface.iconTopic = new FakeTopic<Icon>() as any as IconTopic;
+    iconServiceInterface = (iconService as any).iconServiceInterface
+    iconServiceInterface.iconTopic = new FakeTopic<Icon>() as any as IconTopic
   })
 
   afterEach(() => {
@@ -33,39 +32,40 @@ describe('IconService', () => {
     expect(iconService).toBeTruthy()
   })
 
-
   it('should return the underlying iconTopic', () => {
     const topic = iconServiceInterface.iconTopic
 
-    expect(iconService.iconTopic).toBe(topic);
-  });
+    expect(iconService.iconTopic).toBe(topic)
+  })
 
-
-  describe('requestIcon', () => {
+  describe('requestIconClass', () => {
     it('should return normalized class and publish IconRequested on first request', () => {
       const topic = iconServiceInterface.iconTopic
       const name = 'mdi:home-battery'
       const publishSpy = jest.spyOn(topic, 'publish')
 
-      const result = iconService.requestIcon(name)
+      const result = iconService.requestIconClass(name)
 
       expect(result).toBe('onecx-theme-icon-background-before-mdi-home-battery')
       expect(publishSpy).toHaveBeenCalledWith({ type: 'IconRequested', name })
     })
 
     it('should honor explicit IconClassType', () => {
-
-      const result = iconService.requestIcon('prime:check-circle', 'svg')
+      const result = iconService.requestIconClass('prime:check-circle', 'svg')
 
       expect(result).toBe('onecx-theme-icon-svg-prime-check-circle')
     })
 
     it('should not publish when icon already present in cache', () => {
-      const topic = new FakeTopic<Icon>() as any as IconTopic;
+      const topic = new FakeTopic<Icon>() as any as IconTopic
       const publishSpy = jest.spyOn(topic, 'publish')
-      ensureProperty(globalThis, ['onecxIcons', 'mdi:cached'], { name: 'mdi:cached', type: 'svg', body: '' } as IconCache)
+      ensureProperty(globalThis, ['onecxIcons', 'mdi:cached'], {
+        name: 'mdi:cached',
+        type: 'svg',
+        body: '',
+      } as IconCache)
 
-      const result = iconService.requestIcon('mdi:cached')
+      const result = iconService.requestIconClass('mdi:cached')
 
       expect(result).toBe('onecx-theme-icon-background-before-mdi-cached')
       expect(publishSpy).not.toHaveBeenCalled()
@@ -120,13 +120,13 @@ describe('IconService', () => {
 
   describe('ngOnDestroy', () => {
     it('should destroy the underlying topic', () => {
-      const spyDestroy = jest.spyOn(iconServiceInterface, 'destroy');
+      const spyDestroy = jest.spyOn(iconServiceInterface, 'destroy')
       const spy = jest.spyOn(iconServiceInterface.iconTopic, 'destroy')
 
-      iconService.ngOnDestroy();
+      iconService.ngOnDestroy()
 
       expect(spy).toHaveBeenCalled()
-      expect(spyDestroy).toHaveBeenCalled();
+      expect(spyDestroy).toHaveBeenCalled()
     })
   })
 })

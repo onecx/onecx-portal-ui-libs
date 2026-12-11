@@ -6,11 +6,11 @@ export class IconService implements OnDestroy {
   private readonly iconServiceInterface = new IconServiceInterface()
 
   get iconTopic(): IconTopic {
-    return this.iconServiceInterface.iconTopic;
+    return this.iconServiceInterface.iconTopic
   }
 
-  requestIcon(name: string, type?: IconClassType): string {
-    return this.iconServiceInterface.requestIcon(name, type)
+  requestIconClass(name: string, type?: IconClassType): string {
+    return this.iconServiceInterface.requestIconClass(name, type)
   }
 
   requestIconAsync(name: string, type?: IconClassType): Promise<string | null> {
@@ -18,6 +18,6 @@ export class IconService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.iconServiceInterface.destroy();
+    this.iconServiceInterface.destroy()
   }
 }
