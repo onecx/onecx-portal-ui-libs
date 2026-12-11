@@ -17,7 +17,9 @@
     "**/*.stories.ts",
     "jest.config.ts",
     "storybook-config.ts",
-    "**/*.setup.ts"
+    "**/*.setup.ts",
+    "**/*.spec-setup.ts",
+    "**/*.assertions.ts"
   ],
   "include": ["**/*.ts"],
   "angularCompilerOptions": {

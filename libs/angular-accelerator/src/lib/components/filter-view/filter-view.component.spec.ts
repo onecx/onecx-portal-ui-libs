@@ -81,7 +81,10 @@ describe('FilterViewComponent (class logic)', () => {
   })
 
   it('should initialize columnFilterDataRows and display filters from service', () => {
-    fixture.componentRef.setInput('columns', [makeColumn({ id: 'c1', nameKey: 'C1' }), makeColumn({ id: 'c2', nameKey: 'C2' })])
+    fixture.componentRef.setInput('columns', [
+      makeColumn({ id: 'c1', nameKey: 'C1' }),
+      makeColumn({ id: 'c2', nameKey: 'C2' }),
+    ])
     fixture.componentRef.setInput('filters', [
       { columnId: 'c2', value: 'v2' } as Filter,
       { columnId: 'c1', value: 'v1' } as Filter,
@@ -125,6 +128,7 @@ describe('FilterViewComponent (class logic)', () => {
     expect(component.filterViewChipContent()).toBe(chipContentTemplate)
     expect(component.filterViewShowMoreChip()).toBe(showMoreTemplate)
   })
+  // The Object.prototype-collision regression test moved to filter-view.template-dispatch.spec.ts.
 
   it('should reset filters by calling service setFilters when onResetFilersClick is called', () => {
     const setFiltersSpy = jest.spyOn(stateService.filters, 'set')
