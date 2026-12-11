@@ -31,8 +31,7 @@ import { TooltipOnOverflowDirective } from '../../directives/tooltipOnOverflow.d
 ensureOriginMockExists()
 ensureIntersectionObserverMockExists()
 
-@Component({ standalone: false, changeDetection: ChangeDetectionStrategy.Eager,
- template: '' })
+@Component({ standalone: false, changeDetection: ChangeDetectionStrategy.Eager, template: '' })
 class TestRouteComponent {}
 
 describe('DataListGridComponent', () => {

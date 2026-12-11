@@ -20,59 +20,137 @@ const mockSteps: LifecycleStep[] = [
   },
 ]
 
-describe('LifecycleComponent', () => {
-  let component: LifecycleComponent
-  let fixture: ComponentFixture<LifecycleComponent>
-  let lifecycle: LifecycleHarness
+async function setUpLifecycleComponent() {
+  await TestBed.configureTestingModule({
+    declarations: [LifecycleComponent],
+    imports: [TimelineModule, BrowserAnimationsModule],
+  }).compileComponents()
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [LifecycleComponent],
-      imports: [TimelineModule, BrowserAnimationsModule],
-    }).compileComponents()
+  const fixture = TestBed.createComponent(LifecycleComponent)
+  const component = fixture.componentInstance
+  fixture.detectChanges()
+  const lifecycle = await TestbedHarnessEnvironment.harnessForFixture(fixture, LifecycleHarness)
+  return { component, fixture, lifecycle }
+}
 
-    fixture = TestBed.createComponent(LifecycleComponent)
-    component = fixture.componentInstance
-    fixture.detectChanges()
-    lifecycle = await TestbedHarnessEnvironment.harnessForFixture(fixture, LifecycleHarness)
-  })
-
-  it('should create', () => {
+describe('LifecycleComponent rendering steps', () => {
+  it('should create', async () => {
+    const { component, lifecycle } = await setUpLifecycleComponent()
     expect(component).toBeTruthy()
     expect(lifecycle).toBeTruthy()
   })
 
   it('should not render any initial lifecycle steps', async () => {
+    const { lifecycle } = await setUpLifecycleComponent()
     const steps = await lifecycle.getSteps()
     expect(steps.length).toBe(0)
   })
 
   it('should render given lifecycle steps', async () => {
+    const { fixture, lifecycle } = await setUpLifecycleComponent()
     fixture.componentRef.setInput('steps', mockSteps)
     const steps = await lifecycle.getSteps()
     const highlightedSteps = await lifecycle.getHighlightedSteps()
     expect(steps.length).toBe(3)
     expect(highlightedSteps.length).toBe(0)
-    mockSteps.forEach(async (step, index) => {
+    for (const [index, step] of mockSteps.entries()) {
       expect(await steps[index].text()).toEqual(step.title + (step.details ?? ''))
-    })
+    }
   })
+})
 
+describe('LifecycleComponent highlighting the active step', () => {
   it('should highlight a given lifecycle step', async () => {
+    const { component, fixture, lifecycle } = await setUpLifecycleComponent()
     fixture.componentRef.setInput('steps', mockSteps)
     fixture.componentRef.setInput('activeStepId', 'test2')
     const steps = await lifecycle.getSteps()
     const highlightedSteps = await lifecycle.getHighlightedSteps()
-    mockSteps.forEach(async (step, index) => {
+    for (const [index, step] of mockSteps.entries()) {
       if (step.id == component.activeStepId()) {
         expect(await steps[index].hasClass('bg-primary')).toEqual(true)
       }
-    })
+    }
     expect(steps.length).toBe(3)
     expect(highlightedSteps.length).toBe(1)
   })
+})
 
-  it('should expose step titles as level 2 headings by default and allow configuring the level', () => {
+describe('LifecycleComponent list semantics', () => {
+  let fixture: ComponentFixture<LifecycleComponent>
+
+  beforeEach(async () => {
+    ;({ fixture } = await setUpLifecycleComponent())
+    fixture.componentRef.setInput('steps', mockSteps)
+    fixture.detectChanges()
+  })
+
+  it('should expose the steps as a list with one list item per step', () => {
+    const list = fixture.nativeElement.querySelector('[role="list"]') as HTMLElement
+    expect(list).toBeTruthy()
+    expect(list.tagName.toLowerCase()).toBe('p-timeline')
+    const items = Array.from(list.children).filter((child) => child.getAttribute('role') === 'listitem')
+    expect(items.length).toBe(3)
+    expect(list.children.length).toBe(3)
+    expect(fixture.nativeElement.querySelectorAll('[role="listitem"]').length).toBe(3)
+  })
+
+  it('should hide the decorative timeline markers from assistive technology', () => {
+    const markers = Array.from(fixture.nativeElement.querySelectorAll('.p-timeline-event-marker')) as HTMLElement[]
+    expect(markers.length).toBe(3)
+    markers.forEach((marker) => expect(marker.getAttribute('aria-hidden')).toBe('true'))
+  })
+})
+
+describe('LifecycleComponent current step indication', () => {
+  let fixture: ComponentFixture<LifecycleComponent>
+
+  beforeEach(async () => {
+    ;({ fixture } = await setUpLifecycleComponent())
+    fixture.componentRef.setInput('steps', mockSteps)
+  })
+
+  it('should mark only the active step as current step with a visible non-colour cue', () => {
+    fixture.componentRef.setInput('activeStepId', 'test2')
+    fixture.detectChanges()
+    const items = Array.from(fixture.nativeElement.querySelectorAll('[role="listitem"]')) as HTMLElement[]
+    // Counts every `aria-current` carrier per item: `querySelector` would only see the first and hide a duplicate.
+    const currentCarrierCounts = items.map((item) => item.querySelectorAll('[aria-current]').length)
+    expect(currentCarrierCounts).toEqual([0, 1, 0])
+    expect(items[1].querySelector('[aria-current]')?.getAttribute('aria-current')).toBe('step')
+
+    const activeCard = items[1].querySelector('.card') as HTMLElement
+    expect(activeCard.classList).toContain('ocx-lifecycle-step-active')
+    const icons = fixture.nativeElement.querySelectorAll('.ocx-lifecycle-current-icon')
+    expect(icons.length).toBe(1)
+    expect(activeCard.querySelector('h2 .ocx-lifecycle-current-icon')?.getAttribute('aria-hidden')).toBe('true')
+    expect(activeCard.querySelector('h2')?.textContent?.trim()).toBe('Test 2')
+
+    // Pins the derived-colour invariant: the details text must sit inside the element carrying
+    // `.ocx-lifecycle-step-active`, since that is the only element the SCSS derives the colour for.
+    const details = activeCard.querySelector('p')
+    expect(details?.closest('.ocx-lifecycle-step-active')).toBe(activeCard)
+  })
+
+  it('should not mark any step as current without an active step', () => {
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelectorAll('[aria-current]').length).toBe(0)
+    expect(fixture.nativeElement.querySelectorAll('.ocx-lifecycle-current-icon').length).toBe(0)
+    expect(fixture.nativeElement.querySelectorAll('.ocx-lifecycle-step-active').length).toBe(0)
+  })
+
+  it('should not mark any step as current when activeStepId matches no step', () => {
+    fixture.componentRef.setInput('activeStepId', 'unknown-step')
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelectorAll('[aria-current]').length).toBe(0)
+    expect(fixture.nativeElement.querySelectorAll('.ocx-lifecycle-current-icon').length).toBe(0)
+    expect(fixture.nativeElement.querySelectorAll('.ocx-lifecycle-step-active').length).toBe(0)
+  })
+})
+
+describe('LifecycleComponent step title heading levels', () => {
+  it('should expose step titles as level 2 headings by default and allow configuring the level', async () => {
+    const { fixture } = await setUpLifecycleComponent()
     fixture.componentRef.setInput('steps', mockSteps)
     fixture.detectChanges()
     const query = (selector: string) =>
