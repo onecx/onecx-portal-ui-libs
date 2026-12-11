@@ -1,3 +1,10 @@
+## [6.31.1](https://github.com/onecx/onecx-portal-ui-libs/compare/v6.31.0...v6.31.1) (2026-12-11)
+
+### Bug Fixes
+
+* **angular-accelerator:** report the search fields to the search config slot before the first form change (v6) ([#1968](https://github.com/onecx/onecx-portal-ui-libs/issues/1968)) ([e84788d](https://github.com/onecx/onecx-portal-ui-libs/commit/e84788d5e3701c5316c77d7dff428743ad5fc006))
+* renaming IconService.requestIcon to requestIconClass ([#2054](https://github.com/onecx/onecx-portal-ui-libs/issues/2054)) ([df28030](https://github.com/onecx/onecx-portal-ui-libs/commit/df280309f782a45b9d8ff431ed85f5d46f5b8c6d))
+
 ## [6.31.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v6.30.0...v6.31.0) (2026-11-12)
 
 ### Features
