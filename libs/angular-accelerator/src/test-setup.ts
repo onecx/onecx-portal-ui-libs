@@ -1,6 +1,12 @@
 import { setupZoneTestEnv } from 'jest-preset-angular/setup-env/zone'
 setupZoneTestEnv()
 
+// The heaviest suites (large TestBed bootstraps, e.g. data-list-grid, data-view) can exceed the
+// default 5 s hook timeout when 22 Nx projects run their jest workers in parallel on shared CI
+// hardware; those suites pass well within 60 s in isolation. Same approach as the per-spec
+// jest.setTimeout(60000) in data-table.component.spec.ts, applied once for the project.
+jest.setTimeout(60000)
+
 let forcedColorsActive = false
 // Shared listener store for the full Jest runtime. Tests/components are expected
 // to remove listeners they register to avoid cross-test leakage.
@@ -63,10 +69,7 @@ Object.defineProperty(globalThis, '__setForcedColorsActive', {
   },
 })
 
-async function withMockedDocument<T>(
-  value: Document | null | undefined,
-  callback: () => T | Promise<T>
-): Promise<T> {
+async function withMockedDocument<T>(value: Document | null | undefined, callback: () => T | Promise<T>): Promise<T> {
   const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
 
   Object.defineProperty(globalThis, 'document', {

@@ -158,6 +158,21 @@ describe('DiagramComponent', () => {
     expect(diagramTypeSelectButtonOptions.length).toBe(2)
   })
 
+  // The unit-test axe run (happy-dom) does not flag a nameless custom-element host with role="button" (p-togglebutton),
+  // so the sr-only DOM assertion is the guard for the button names. The Storybook axe run covers button-name.
+  it('should give every diagram type toggle button a visually hidden accessible name', async () => {
+    fixture.componentRef.setInput('supportedDiagramTypes', [DiagramType.PIE, DiagramType.HORIZONTAL_BAR])
+    fixture.detectChanges()
+    await fixture.whenStable()
+
+    const toggleButtons: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('p-togglebutton'))
+    expect(toggleButtons.map((button) => button.querySelector('.sr-only')?.textContent?.trim())).toEqual([
+      'Switch to pie chart',
+      'Switch to horizontal bar chart',
+    ])
+    toggleButtons.forEach((button) => expect(button.querySelector('.sr-only')?.closest('[aria-hidden]')).toBeNull())
+  })
+
   it('should change the rendered diagram whenever the select button is used to change the diagramType', async () => {
     fixture.componentRef.setInput('supportedDiagramTypes', [DiagramType.PIE, DiagramType.HORIZONTAL_BAR])
 
