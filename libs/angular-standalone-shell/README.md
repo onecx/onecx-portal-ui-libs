@@ -9,7 +9,12 @@ More information about OneCX libraries can be found in the [OneCX documentation]
 npm install @onecx/angular-standalone-shell
 ```
 
+## Document language and fallback language
+
+In standalone mode `provideStandaloneProviders()` sets `<html lang>` to the user language (WCAG 3.1.1) and updates it whenever the language changes. If the app has not configured an ngx-translate fallback language, `en` is used as the default (`STANDALONE_FALLBACK_LANGUAGE`). This fallback language only affects ngx-translate's default missing-translation handler; OneCX's `MultiLanguageMissingTranslationHandler` resolves missing keys from the user profile locales (or the browser locales) and ignores it. Setting it also fires `TranslateService.onFallbackLangChange`, which `TranslationConnectionService` observes. Inside the OneCX Shell the shell owns `<html lang>`; the libraries never write it there.
+
 ## Additional Commands
+
 - `npx nx run angular-standalone-shell:build` - Builds the library and outputs the result to the `dist` folder.
 - `npx nx run angular-standalone-shell:test` - Runs the unit tests for the library.
 - `npx nx run angular-standalone-shell:lint` - Lints the library's codebase.

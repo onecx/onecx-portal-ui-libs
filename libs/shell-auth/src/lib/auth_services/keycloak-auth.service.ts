@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core'
 import { CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
-import Keycloak, { KeycloakServerConfig } from 'keycloak-js'
+import Keycloak, { KeycloakInitOptions, KeycloakServerConfig } from 'keycloak-js'
 import { AuthService } from '../auth.service'
 import { createLogger } from '../utils/logger.utils'
 import Semaphore from 'ts-semaphore'
@@ -79,34 +79,34 @@ export class KeycloakAuthService implements AuthService {
 
     await this.setupEventListener()
 
-    return this.keycloak
-      .init({
-        onLoad: 'check-sso',
-        checkLoginIframe: false,
-        silentCheckSsoRedirectUri: enableSilentSSOCheck ? this.getSilentSSOUrl() : undefined,
-        idToken: idToken || undefined,
-        refreshToken: refreshToken || undefined,
-        token: token || undefined,
-        timeSkew: timeSkew,
-      })
-      .catch((err) => {
-        this.logger.warn(`Keycloak err: ${err}, try force login`)
-        return this.keycloak?.login(this.config)
-      })
-      .then((loginOk) => {
-        if (loginOk) {
-          return this.keycloak?.token
-        } else {
-          return this.keycloak?.login(this.config).then(() => 'login')
-        }
-      })
-      .then(() => {
-        return true
-      })
-      .catch((err) => {
-        this.logger.error(`KC ERROR ${err} as json ${JSON.stringify(err)}`)
-        throw err
-      })
+    return this.completeInit(this.keycloak, {
+      onLoad: 'check-sso',
+      checkLoginIframe: false,
+      silentCheckSsoRedirectUri: enableSilentSSOCheck ? this.getSilentSSOUrl() : undefined,
+      idToken: idToken || undefined,
+      refreshToken: refreshToken || undefined,
+      token: token || undefined,
+      timeSkew: timeSkew,
+    })
+  }
+
+  private async completeInit(keycloak: Keycloak, options: KeycloakInitOptions): Promise<boolean> {
+    let authenticated
+    try {
+      authenticated = await keycloak.init(options)
+    } catch (err) {
+      this.logger.warn(`Keycloak err: ${err}, try force login`)
+    }
+    if (authenticated) {
+      return true
+    }
+    try {
+      await keycloak.login(this.config)
+    } catch (err) {
+      this.logger.error(`KC ERROR ${err} as json ${JSON.stringify(err)}`)
+      throw err
+    }
+    return true
   }
 
   protected async getValidKCConfig(): Promise<KeycloakServerConfig> {
