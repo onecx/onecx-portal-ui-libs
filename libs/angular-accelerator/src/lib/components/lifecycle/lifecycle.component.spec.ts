@@ -114,8 +114,10 @@ describe('LifecycleComponent current step indication', () => {
     fixture.componentRef.setInput('activeStepId', 'test2')
     fixture.detectChanges()
     const items = Array.from(fixture.nativeElement.querySelectorAll('[role="listitem"]')) as HTMLElement[]
-    const current = items.map((item) => item.querySelector('[aria-current]')?.getAttribute('aria-current') ?? null)
-    expect(current).toEqual([null, 'step', null])
+    // Counts every `aria-current` carrier per item: `querySelector` would only see the first and hide a duplicate.
+    const currentCarrierCounts = items.map((item) => item.querySelectorAll('[aria-current]').length)
+    expect(currentCarrierCounts).toEqual([0, 1, 0])
+    expect(items[1].querySelector('[aria-current]')?.getAttribute('aria-current')).toBe('step')
 
     const activeCard = items[1].querySelector('.card') as HTMLElement
     expect(activeCard.classList).toContain('ocx-lifecycle-step-active')

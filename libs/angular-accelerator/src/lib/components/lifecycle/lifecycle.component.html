@@ -4,11 +4,7 @@
   </ng-template>
   <ng-template pTemplate="content" let-step>
     <div class="pb-4 h-full">
-      <div
-        class="card h-full"
-        [ngClass]="isActive(step) ? 'bg-primary ocx-lifecycle-step-active' : ''"
-        [attr.aria-current]="isActive(step) ? 'step' : null"
-      >
+      <div class="card h-full" [ngClass]="isActive(step) ? 'bg-primary ocx-lifecycle-step-active' : ''">
         <ng-template #stepTitle
           >@if (isActive(step)) {<span class="pi pi-map-marker ocx-lifecycle-current-icon" aria-hidden="true"></span>}{{
           step.title }}</ng-template
