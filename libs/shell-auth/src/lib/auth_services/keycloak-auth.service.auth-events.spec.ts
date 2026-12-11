@@ -113,12 +113,29 @@ describe('KeycloakAuthService refresh error event', () => {
   it('given re-login on refresh errors is disabled, when the refresh fails, then the stale state is stored without login', async () => {
     await createKeycloakAuthService().init()
     mockKeycloak.login.mockClear()
+    localStorage.setItem('onecx_kc_token', 'stale')
     mockKeycloak.token = undefined
 
     mockKeycloak.onAuthRefreshError?.()
 
     expect(localStorage.getItem('onecx_kc_token')).toBeNull()
     expect(mockKeycloak.login).not.toHaveBeenCalled()
+  })
+})
+
+describe('KeycloakAuthService re-initialization', () => {
+  it('given the service was initialized twice, when the first instance reports an expired token, then that instance is refreshed', async () => {
+    const service = createKeycloakAuthService({ [CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED]: 'true' })
+    await service.init()
+    const firstInstance = mockKeycloak
+    mockKeycloak = { ...firstInstance, updateToken: jest.fn().mockResolvedValue(true) }
+    await service.init()
+
+    firstInstance.onTokenExpired?.()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(firstInstance.updateToken).toHaveBeenCalledTimes(1)
+    expect(mockKeycloak.updateToken).not.toHaveBeenCalled()
   })
 })
 
