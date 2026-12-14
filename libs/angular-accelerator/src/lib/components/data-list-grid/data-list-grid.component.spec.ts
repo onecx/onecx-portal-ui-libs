@@ -1,17 +1,20 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
-import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { ComponentFixture, DeferBlockState, TestBed } from '@angular/core/testing'
 import { NoopAnimationsModule } from '@angular/platform-browser/animations'
 import { ActivatedRoute, Router, RouterModule } from '@angular/router'
-import { Component, ChangeDetectionStrategy } from '@angular/core'
+import { Component, ChangeDetectionStrategy, DestroyRef } from '@angular/core'
 import { TranslateService } from '@ngx-translate/core'
 import { UserService } from '@onecx/angular-integration-interface'
 import { DataViewStateService } from '../../services/data-view-state.service'
+import { resetWarnedActionIds } from '../../utils/row-action-label.utils'
+import { ResultsAnnouncementService } from '../../services/results-announcement.service'
+import { FilterType } from '../../model/filter.model'
 import {
   provideAppStateServiceMock,
   provideUserServiceMock,
   UserServiceMock,
 } from '@onecx/angular-integration-interface/mocks'
-import { ensureIntersectionObserverMockExists, ensureOriginMockExists } from '@onecx/angular-testing'
+import { ensureIntersectionObserverMockExists, ensureOriginMockExists, expectNoAxeViolations } from '@onecx/angular-testing'
 import { HAS_PERMISSION_CHECKER } from '@onecx/angular-utils'
 import { TooltipStyle } from '@openng/optimus-ui/tooltip'
 import { firstValueFrom, of } from 'rxjs'
@@ -23,12 +26,14 @@ import { ColumnType } from '../../model/column-type.model'
 import { DataListGridComponent } from './data-list-grid.component'
 import { LiveAnnouncer } from '@angular/cdk/a11y'
 import { DataSortDirection } from '../../model/data-sort-direction'
+import { By } from '@angular/platform-browser'
+import { TooltipOnOverflowDirective } from '../../directives/tooltipOnOverflow.directive'
+import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 
 ensureOriginMockExists()
 ensureIntersectionObserverMockExists()
 
-@Component({ standalone: false, changeDetection: ChangeDetectionStrategy.Eager,
- template: '' })
+@Component({ standalone: false, changeDetection: ChangeDetectionStrategy.Eager, template: '' })
 class TestRouteComponent {}
 
 describe('DataListGridComponent', () => {
@@ -281,6 +286,10 @@ describe('DataListGridComponent', () => {
     stateService = TestBed.inject(DataViewStateService)
   })
 
+  it('should have no axe violations', async () => {
+    await expectNoAxeViolations(fixture.nativeElement)
+  })
+
   it('should create the data list grid component', () => {
     expect(component).toBeTruthy()
   })
@@ -429,6 +438,62 @@ describe('DataListGridComponent', () => {
     fixture.detectChanges()
     await fixture.whenStable()
   }
+  describe('list cell reflow (WCAG 1.4.10 / 1.4.12)', () => {
+    beforeEach(async () => {
+      fixture.componentRef.setInput('layout', 'list')
+      fixture.detectChanges()
+      await setUpListActionButtonMockData()
+      // Let the harness stabilize the fixture so the deferred list items are rendered.
+      await listGrid.getActionButtons('list')
+    })
+
+    it('should render the list items with action buttons', async () => {
+      expect((await listGrid.getActionButtons('list')).length).toBeGreaterThan(0)
+    })
+
+    it('should not apply the mouse-only tooltip-on-overflow truncation to list cells', () => {
+      expect(fixture.debugElement.queryAll(By.directive(TooltipOnOverflowDirective)).length).toBe(0)
+    })
+
+    it('should let list cell labels and values wrap instead of truncating them', () => {
+      const cells: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.ocx-data-list-grid-cell'))
+      expect(cells.length).toBeGreaterThan(0)
+
+      for (const cell of cells) {
+        expect(cell.classList).toContain('wrap-anywhere')
+        expect(cell.classList).toContain('max-w-full')
+        const label = cell.querySelector<HTMLElement>('.ocx-data-list-grid-cell-label')
+        const value = cell.querySelector<HTMLElement>('.ocx-data-list-grid-cell-value')
+        expect(label).not.toBeNull()
+        expect(value).not.toBeNull()
+      }
+    })
+
+    it('should wrap the item title row and its action buttons on narrow viewports', () => {
+      const titleRows: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.item-name-row'))
+      expect(titleRows.length).toBeGreaterThan(0)
+      for (const row of titleRows) {
+        expect(row.classList).toContain('flex-wrap')
+        expect(row.querySelector('.item-name')?.classList).toContain('wrap-anywhere')
+      }
+    })
+  })
+
+  describe('grid item reflow (WCAG 1.4.10)', () => {
+    it('should let grid item titles and subtitles wrap', async () => {
+      fixture.componentRef.setInput('layout', 'grid')
+      fixture.detectChanges()
+      await fixture.whenStable()
+
+      const gridItems: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.data-grid-items'))
+      expect(gridItems.length).toBeGreaterThan(0)
+      for (const item of gridItems) {
+        expect(item.classList).toContain('wrap-anywhere')
+        expect(item.classList).toContain('min-w-0')
+      }
+    })
+  })
+
   describe('Disable list action buttons based on field path', () => {
     it('should not disable any list action button by default', async () => {
       fixture.componentRef.setInput('layout', 'list')
@@ -1297,6 +1362,273 @@ describe('DataListGridComponent', () => {
     })
   })
 
+  describe('accessible names of item-level buttons', () => {
+    let warnSpy: jest.SpyInstance
+    const buttons = (selector: string): HTMLElement[] =>
+      Array.from(fixture.nativeElement.querySelectorAll(selector)) as HTMLElement[]
+
+    beforeEach(() => {
+      resetWarnedActionIds()
+      warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      translateService.setTranslation(
+        'en',
+        {
+          OCX_DATA_LIST_GRID: {
+            ROW_ACTION_ARIA_LABEL: '{{action}}: {{row}}',
+            MORE_ACTIONS_ARIA_LABEL: 'More actions',
+            MENU: { VIEW: 'View', EDIT: 'Edit', DELETE: 'Delete', DEFAULT: 'Action' },
+          },
+        },
+        true
+      )
+      translateService.setTranslation(
+        'de',
+        {
+          OCX_DATA_LIST_GRID: {
+            ROW_ACTION_ARIA_LABEL: '{{action}}: {{row}}',
+            MORE_ACTIONS_ARIA_LABEL: 'Weitere Aktionen',
+            MENU: { VIEW: 'Anzeigen', EDIT: 'Bearbeiten', DELETE: 'Löschen', DEFAULT: 'Aktion' },
+          },
+        },
+        true
+      )
+      translateService.use('en')
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['EDIT', 'OVERFLOW#VIEW', 'INLINE#VIEW'])
+      fixture.componentRef.setInput('layout', 'list')
+      fixture.componentRef.setInput('data', [
+        { id: 'r1', name: 'First item' },
+        { id: 'r2', name: 'Second item' },
+      ])
+      fixture.componentRef.setInput('titleLineId', 'name')
+    })
+
+    afterEach(() => {
+      warnSpy.mockRestore()
+      resetWarnedActionIds()
+    })
+
+    async function render() {
+      fixture.autoDetectChanges()
+      await fixture.whenStable()
+    }
+
+    const ocxTooltipTextFor = (button: HTMLElement): string | undefined => {
+      const debugElement = fixture.debugElement
+        .queryAll(By.directive(OcxTooltipDirective))
+        .find((de) => de.nativeElement === button)
+      const directive = debugElement?.injector.get(OcxTooltipDirective)
+      expect(directive).toBeTruthy()
+      return (directive as unknown as OcxTooltipDirective).ocxTooltip()
+    }
+
+    it('should name built-in action buttons with the item label and keep them unique', async () => {
+      component.editItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      await render()
+
+      const labels = buttons('[name="data-list-action-button"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toEqual(['Edit: First item', 'Edit: Second item'])
+    })
+
+    it('should use German action names without English text', async () => {
+      component.editItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      translateService.use('de')
+      await render()
+
+      const labels = buttons('[name="data-list-action-button"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toEqual(['Bearbeiten: First item', 'Bearbeiten: Second item'])
+    })
+
+    it('should prefer rowLabelField over the title line and fall back to the id', () => {
+      fixture.componentRef.setInput('rowLabelField', 'responsible')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'x', name: 'N', responsible: 'R' })).toBe('R')
+      fixture.componentRef.setInput('rowLabelField', 'unknownField')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'x', name: 'N', unknownField: 'U' })).toBe('U')
+      fixture.componentRef.setInput('rowLabelField', undefined)
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'x', name: 'N' })).toBe('N')
+      expect(component.rowLabel({ id: 'only-id' })).toBe('only-id')
+    })
+
+    it.each([ColumnType.TRANSLATION_KEY, ColumnType.DATE, ColumnType.RELATIVE_DATE])(
+      'should skip rowLabelField pointing at a %s column and fall back to the title line',
+      (columnType) => {
+        fixture.componentRef.setInput('columns', [
+          { id: 'name', columnType: ColumnType.STRING, nameKey: 'N' },
+          { id: 'status', columnType, nameKey: 'S' },
+        ])
+        fixture.componentRef.setInput('rowLabelField', 'status')
+        fixture.detectChanges()
+
+        expect(component.rowLabel({ id: 'x', name: 'N', status: 'STATUS.ACTIVE' })).toBe('N')
+      }
+    )
+
+    it('should not use a title line pointing at a translation key column as label', () => {
+      fixture.componentRef.setInput('columns', [{ id: 'name', columnType: ColumnType.TRANSLATION_KEY, nameKey: 'N' }])
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'x', name: 'STATUS.ACTIVE' })).toBe('x')
+    })
+
+    it('should never render an empty aria-label for actions without labelKey and warn', async () => {
+      fixture.componentRef.setInput('additionalActions', [
+        { id: 'inline', permission: 'INLINE#VIEW', callback: () => undefined },
+        { id: 'overflow', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ])
+      await render()
+
+      const inline = buttons('[name="data-list-action-button"]')
+      expect(inline.map((b) => b.getAttribute('aria-label'))).toEqual(['Action: First item', 'Action: Second item'])
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('has no labelKey'))
+    })
+
+    it('should name the overflow trigger with the item label', async () => {
+      fixture.componentRef.setInput('additionalActions', [
+        { id: 'o', labelKey: 'L', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ])
+      await render()
+
+      const labels = buttons('[name="data-list-overflow-item-menu-button"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toEqual(['More actions: First item', 'More actions: Second item'])
+    })
+
+    it('should name the view button with the item label', async () => {
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['VIEW', 'EDIT', 'OVERFLOW#VIEW', 'INLINE#VIEW'])
+      component.viewItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('viewPermission', 'VIEW')
+      await render()
+
+      const view = buttons('[id$="-viewButton"]')
+      expect(view.map((b) => b.getAttribute('aria-label'))).toEqual(['View: First item', 'View: Second item'])
+    })
+
+    it('should name the delete button with the item label', async () => {
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['DELETE', 'EDIT', 'OVERFLOW#VIEW', 'INLINE#VIEW'])
+      component.deleteItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('deletePermission', 'DELETE')
+      await render()
+
+      const remove = buttons('[id$="-deleteButton"]')
+      expect(remove.map((b) => b.getAttribute('aria-label'))).toEqual(['Delete: First item', 'Delete: Second item'])
+    })
+
+    it('should name inline actions of both kinds with the item label', async () => {
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['INLINE#VIEW', 'CUSTOM#ACTION'])
+      fixture.componentRef.setInput('additionalActions', [
+        { id: 'callback', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
+        { id: 'router', labelKey: 'L', permission: 'CUSTOM#ACTION', routerLink: '/inline' },
+      ])
+      await render()
+
+      const anchors = buttons('[data-testid="data-list-action-button"]')
+      expect(anchors.map((a) => a.getAttribute('aria-label'))).toEqual(['L: First item', 'L: Second item'])
+      const inline = buttons('[name="data-list-action-button"]')
+      expect(inline.map((b) => b.getAttribute('aria-label'))).toEqual(['L: First item', 'L: Second item'])
+    })
+
+    it('should name the grid item menu button with the item label', async () => {
+      fixture.componentRef.setInput('layout', 'grid')
+      await render()
+
+      const menuButtons = buttons('[name="data-grid-item-menu-button"]')
+      expect(menuButtons.map((b) => b.getAttribute('aria-label'))).toEqual([
+        'More actions: First item',
+        'More actions: Second item',
+      ])
+    })
+
+    it('should keep the tooltips of the item actions as the bare action text', async () => {
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['EDIT', 'INLINE#VIEW', 'OVERFLOW#VIEW'])
+      fixture.componentRef.setInput('additionalActions', [
+        { id: 'callback', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
+        { id: 'overflow', labelKey: 'L', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ])
+      component.editItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      await render()
+
+      const edit = buttons('[id$="-editButton"]')[0]
+      expect(edit.getAttribute('aria-label')).toBe('Edit: First item')
+      expect(ocxTooltipTextFor(edit)).toBe('Edit')
+    })
+
+    it('should warn when additionalActions changes and an action has no labelKey', async () => {
+      fixture.detectChanges()
+      warnSpy.mockClear()
+
+      fixture.componentRef.setInput('additionalActions', [
+        { id: 'labelled', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
+        { id: 'unlabelled', permission: 'INLINE#VIEW', callback: () => undefined },
+      ])
+      fixture.detectChanges()
+
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('"unlabelled"'))
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('has no labelKey'))
+    })
+
+    it('should not render an empty overflow menu item for actions without labelKey', async () => {
+      fixture.componentRef.setInput('additionalActions', [
+        { id: 'o', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ])
+      await render()
+      const items = await firstValueFrom(component.overflowListMenuItems$)
+      expect(items.map((i) => i.label)).toEqual(['Action'])
+    })
+
+    it('should resolve the row label through the shared helper', () => {
+      // the templates resolve the label with rowLabel() via @let, one call per rendered item
+      expect(component.rowLabel({ id: 'r1', name: 'First item' })).toBe('First item')
+      expect(component.rowLabel({ id: 'unlabelled' })).toBe('unlabelled')
+    })
+
+    it('should name the button from a missing-translation handler that resolves asynchronously', async () => {
+      // OneCX's MultiLanguageMissingTranslationHandler returns an Observable, so the
+      // translation of an action key resolves only after the first render.
+      const original = translateService.getParsedResult.bind(translateService)
+      const spy = jest
+        .spyOn(translateService, 'getParsedResult')
+        .mockImplementation((key: any, params?: any) =>
+          key === 'OCX_DATA_LIST_GRID.MENU.EDIT' ? of('Async edit') : (original(key, params) as any)
+        )
+
+      component.editItem.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      await render()
+
+      const labels = buttons('[id$="-editButton"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toContain('Async edit: First item')
+      expect(labels).toContain('Async edit: Second item')
+      expect(labels.some((label) => label?.includes('OCX_DATA_LIST_GRID'))).toBe(false)
+
+      spy.mockRestore()
+    })
+
+    it('should reflect editActionVisibleField in the visibility of the edit menu item', async () => {
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(['EDIT'])
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      fixture.componentRef.setInput('editMenuItemKey', 'GRID_EDIT_KEY')
+      fixture.componentRef.setInput('editActionVisibleField', 'ready')
+      component.editItem.subscribe(() => undefined)
+
+      component.setSelectedItem({ id: 'r1', name: 'no ready flag' } as any)
+      fixture.detectChanges()
+      await fixture.whenStable()
+
+      let items = await firstValueFrom(component.gridMenuItems$)
+      expect(items.find((item) => item.label === 'GRID_EDIT_KEY')?.visible).toBe(false)
+
+      component.setSelectedItem({ id: 'r2', name: 'ready item', ready: true } as any)
+      fixture.detectChanges()
+      await fixture.whenStable()
+
+      items = await firstValueFrom(component.gridMenuItems$)
+      expect(items.find((item) => item.label === 'GRID_EDIT_KEY')?.visible).toBe(true)
+    })
+  })
+
   describe('LiveAnnouncer announcements', () => {
     let liveAnnouncer: LiveAnnouncer
     let announceSpy: jest.SpyInstance
@@ -1427,6 +1759,73 @@ describe('DataListGridComponent', () => {
         expect(announceSpy).toHaveBeenNthCalledWith(1, '6 Results Found')
         expect(announceSpy).toHaveBeenNthCalledWith(2, '2 Results Found')
       })
+    })
+  })
+
+  describe('results announcement ownership', () => {
+    let announceSpy: jest.SpyInstance
+
+    beforeEach(() => {
+      announceSpy = jest.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
+    })
+
+    async function render() {
+      fixture.detectChanges()
+      await fixture.whenStable()
+    }
+
+    it('should not announce the initial data at page load', async () => {
+      const newFixture = TestBed.createComponent(DataListGridComponent)
+      newFixture.componentRef.setInput('data', mockData)
+      newFixture.componentRef.setInput('columns', mockColumns)
+      newFixture.detectChanges()
+      await newFixture.whenStable()
+
+      expect(announceSpy).not.toHaveBeenCalled()
+    })
+
+    it('should announce the filtered item count once after a client-side filter change', async () => {
+      stateService.filters.set([
+        { columnId: 'name', value: 'example', filterType: FilterType.EQUALS },
+        { columnId: 'name', value: 'name 1', filterType: FilterType.EQUALS },
+      ])
+      await render()
+
+      expect(announceSpy).toHaveBeenCalledTimes(1)
+      expect(announceSpy).toHaveBeenCalledWith('2 Results Found')
+    })
+
+    it('should announce the displayed item count once after a client-side sort change', async () => {
+      stateService.sortColumn.set('name')
+      stateService.sortDirection.set(DataSortDirection.DESCENDING)
+      await render()
+
+      expect(announceSpy).toHaveBeenCalledTimes(1)
+      expect(announceSpy).toHaveBeenCalledWith('5 Results Found')
+    })
+
+    it('should not announce new data while a search header owns the search results', async () => {
+      TestBed.inject(ResultsAnnouncementService).registerSearchHeader({
+        onDestroy: () => () => undefined,
+      } as unknown as DestroyRef)
+
+      fixture.componentRef.setInput('data', mockData.slice(0, 2))
+      await render()
+
+      expect(announceSpy).not.toHaveBeenCalled()
+    })
+
+    it('should announce new data next to a search header when announceResults is true', async () => {
+      TestBed.inject(ResultsAnnouncementService).registerSearchHeader({
+        onDestroy: () => () => undefined,
+      } as unknown as DestroyRef)
+      fixture.componentRef.setInput('announceResults', true)
+
+      fixture.componentRef.setInput('data', mockData.slice(0, 2))
+      await render()
+
+      expect(announceSpy).toHaveBeenCalledTimes(1)
+      expect(announceSpy).toHaveBeenCalledWith('2 Results Found')
     })
   })
 
@@ -1561,6 +1960,134 @@ describe('DataListGridComponent', () => {
 
       await expect(firstValueFrom((component as any).getPermissions())).resolves.toEqual(['FALLBACK#PERM'])
       expect(getPermissionsSpy).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('item title headings', () => {
+    const headingTexts = (selector: string) =>
+      Array.from(fixture.nativeElement.querySelectorAll(selector)).map((h) => (h as HTMLElement).textContent?.trim())
+
+    it.each(['grid', 'list'])('should render item titles as level 2 headings in %s layout', async (layout) => {
+      fixture.componentRef.setInput('layout', layout)
+      fixture.componentRef.setInput('titleLineId', 'name')
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      expect(headingTexts('h2').length).toBeGreaterThan(0)
+      expect(headingTexts('h2')).toContain(mockData[0].name)
+    })
+
+    it.each(['grid', 'list'])('should use the configured level in %s layout', async (layout) => {
+      fixture.componentRef.setInput('layout', layout)
+      fixture.componentRef.setInput('titleLineId', 'name')
+      fixture.componentRef.setInput('itemTitleHeadingLevel', 4)
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      expect(headingTexts('h2')).toEqual([])
+      expect(headingTexts('h4')).toContain(mockData[0].name)
+    })
+
+    it.each([1, 3, 5, 6])('should render a h%i heading for level %i', async (level) => {
+      fixture.componentRef.setInput('titleLineId', 'name')
+      fixture.componentRef.setInput('itemTitleHeadingLevel', level)
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      expect(headingTexts(`h${level}`)).toContain(mockData[0].name)
+    })
+
+    it.each(['grid', 'list'])('should not render a heading without a title in %s layout', async (layout) => {
+      fixture.componentRef.setInput('layout', layout)
+      fixture.componentRef.setInput('titleLineId', 'missingProperty')
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      expect(headingTexts('h1, h2, h3, h4, h5, h6')).toEqual([])
+    })
+
+    it.each(['grid', 'list'])('should not render a heading without titleLineId in %s layout', async (layout) => {
+      fixture.componentRef.setInput('layout', layout)
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      expect(headingTexts('h1, h2, h3, h4, h5, h6')).toEqual([])
+    })
+  })
+
+  describe('accessibility semantics', () => {
+    it('should render the grid title as a button that opens the view on click and Enter', async () => {
+      fixture.componentRef.setInput('layout', 'grid')
+      await setUpGridActionButtonMockData()
+
+      const el: HTMLElement = fixture.nativeElement
+      expect(el.querySelector('.item-name a')).toBeNull()
+      const title = el.querySelector('.item-name button') as HTMLButtonElement
+      expect(title).not.toBeNull()
+      expect(title.getAttribute('type')).toBe('button')
+      expect(title.textContent?.trim()).toBe('Card 1')
+
+      const viewSpy = jest.fn()
+      component.viewItem.subscribe(viewSpy)
+      title.click()
+      expect(viewSpy).toHaveBeenCalledTimes(1)
+      expect(viewSpy.mock.calls[0][0].id).toBe('Test')
+    })
+
+    it('should render an empty grid title as plain text instead of an unnamed button', async () => {
+      fixture.componentRef.setInput('layout', 'grid')
+      await setUpGridActionButtonMockData()
+      fixture.componentRef.setInput('data', [{ id: 'Test', imagePath: '', property1: '' }])
+      fixture.detectChanges()
+      await fixture.whenStable()
+
+      const name = (fixture.nativeElement as HTMLElement).querySelector('.item-name') as HTMLElement
+      expect(name.querySelector('button')).toBeNull()
+      expect(name.querySelector('span')).not.toBeNull()
+      expect(name.textContent?.trim()).toBe('')
+    })
+
+    it('should render the grid title as plain text when the view is not observed', async () => {
+      fixture.componentRef.setInput('layout', 'grid')
+      fixture.componentRef.setInput('data', [{ id: 'Test', imagePath: '', property1: 'Card 1' }])
+      fixture.componentRef.setInput('titleLineId', 'property1')
+      fixture.detectChanges()
+      await fixture.whenStable()
+
+      const name = (fixture.nativeElement as HTMLElement).querySelector('.item-name') as HTMLElement
+      expect(name.querySelector('a, button')).toBeNull()
+      expect(name.textContent?.trim()).toBe('Card 1')
+    })
+
+    it('should expose grid cards as list items of a list', async () => {
+      fixture.componentRef.setInput('layout', 'grid')
+      await setUpGridActionButtonMockData()
+
+      const list = (fixture.nativeElement as HTMLElement).querySelector('[role="list"]') as HTMLElement
+      expect(list).not.toBeNull()
+      expect(list.querySelectorAll(':scope > [role="listitem"]').length).toBe(1)
+    })
+
+    it('should render list values as definition list name/value pairs', async () => {
+      fixture.componentRef.setInput('layout', 'list')
+      await setUpListActionButtonMockData()
+      const deferBlocks = await fixture.getDeferBlocks()
+      for (const block of deferBlocks) {
+        await block.render(DeferBlockState.Complete)
+      }
+
+      const el: HTMLElement = fixture.nativeElement
+      const dl = el.querySelector('[role="listitem"] dl') as HTMLElement
+      expect(dl).not.toBeNull()
+      const dts = dl.querySelectorAll('dt')
+      const dds = dl.querySelectorAll('dd')
+      expect(dts.length).toBeGreaterThan(0)
+      expect(dts.length).toBe(dds.length)
+      const groups = Array.from(dl.querySelectorAll(':scope > *'))
+      expect(groups.map((group) => [group.tagName, ...Array.from(group.children).map((c) => c.tagName)])).toEqual(
+        groups.map(() => ['DIV', 'DT', 'DD'])
+      )
+      expect(el.querySelector('[role="list"] > :not([role="listitem"]):not([aria-hidden="true"])')).toBeNull()
     })
   })
 })

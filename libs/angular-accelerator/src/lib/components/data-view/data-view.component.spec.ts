@@ -5,7 +5,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router'
 import { DataViewModule } from '@openng/optimus-ui/dataview'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { DataListGridHarness, DataTableHarness, DataViewHarness } from '../../../../testing'
-import { provideTranslateTestingService } from '@onecx/angular-testing'
+import { provideTranslateTestingService, expectNoAxeViolations } from '@onecx/angular-testing'
 import {
   provideAppStateServiceMock,
   provideUserServiceMock,
@@ -239,6 +239,10 @@ describe('DataViewComponent', () => {
     userServiceMock.permissionsTopic$.publish(['VIEW', 'EDIT', 'DELETE'])
     fixture.detectChanges()
     dataViewHarness = await TestbedHarnessEnvironment.harnessForFixture(fixture, DataViewHarness)
+  })
+
+  it('should have no axe violations', async () => {
+    await expectNoAxeViolations(fixture.nativeElement)
   })
 
   it('should create', () => {
@@ -622,6 +626,16 @@ describe('DataViewComponent', () => {
     const dataTablePaginator = await dataTable.getPaginator()
     const dataTableRaport = await dataTablePaginator.getCurrentPageReportText()
     expect(dataTableRaport).toEqual('11 - 11 of 11')
+  })
+
+  it('should forward tableAriaLabel to the rendered table', async () => {
+    fixture.componentRef.setInput('layout', 'table')
+    fixture.componentRef.setInput('tableAriaLabel', 'Orders overview')
+    fixture.detectChanges()
+    await fixture.whenStable()
+
+    const table = (fixture.nativeElement as HTMLElement).querySelector('table')
+    expect(table?.getAttribute('aria-label')).toBe('Orders overview')
   })
 
   describe('Dynamically disable/hide based on field path in data view', () => {

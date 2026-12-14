@@ -127,6 +127,94 @@ describe('DialogContentComponent', () => {
     jest.resetAllMocks()
   })
 
+  describe('dialog accessibility', () => {
+    let container: HTMLElement
+    let config: DynamicDialogConfig
+
+    const applyAccessibility = () => (component as any).setDialogAccessibility()
+
+    beforeEach(() => {
+      fixture = TestBed.createComponent(DialogContentComponent)
+      component = fixture.componentInstance
+      config = TestBed.inject(DynamicDialogConfig)
+      container = document.createElement('div')
+      container.setAttribute('role', 'dialog')
+      container.setAttribute('aria-labelledby', 'title-id')
+      container.appendChild(fixture.nativeElement)
+      document.body.appendChild(container)
+    })
+
+    afterEach(() => container.remove())
+
+    it('should do nothing outside of a dialog container', () => {
+      container.removeChild(fixture.nativeElement)
+      config.data = { dialogAriaLabel: 'Name' }
+
+      expect(() => applyAccessibility()).not.toThrow()
+      expect(container.hasAttribute('aria-label')).toBe(false)
+    })
+
+    it('should name a dialog with a blank title by its aria label', () => {
+      config.header = '  '
+      config.data = { dialogAriaLabel: 'Name' }
+
+      applyAccessibility()
+
+      expect(container.getAttribute('aria-label')).toBe('Name')
+      expect(container.hasAttribute('aria-labelledby')).toBe(false)
+    })
+
+    it('should name a dialog without header by its aria label', () => {
+      config.header = undefined
+      config.data = { dialogAriaLabel: 'Name' }
+
+      applyAccessibility()
+
+      expect(container.getAttribute('aria-label')).toBe('Name')
+    })
+
+    it('should name a dialog with hidden header by its aria label', () => {
+      config.header = 'Title'
+      config.showHeader = false
+      config.data = { dialogAriaLabel: 'Name' }
+
+      applyAccessibility()
+
+      expect(container.getAttribute('aria-label')).toBe('Name')
+    })
+
+    it('should keep the title as name when it is shown', () => {
+      config.header = 'Title'
+      config.showHeader = true
+      config.data = { dialogAriaLabel: 'Name' }
+
+      applyAccessibility()
+
+      expect(container.hasAttribute('aria-label')).toBe(false)
+      expect(container.getAttribute('aria-labelledby')).toBe('title-id')
+    })
+
+    it('should keep an explicit ariaLabelledBy', () => {
+      config.header = undefined
+      config.ariaLabelledBy = 'custom-id'
+      config.data = { dialogAriaLabel: 'Name' }
+
+      applyAccessibility()
+
+      expect(container.hasAttribute('aria-label')).toBe(false)
+    })
+
+    it('should not set an aria label when none is provided', () => {
+      config.header = undefined
+      config.data = undefined
+
+      applyAccessibility()
+
+      expect(container.hasAttribute('aria-label')).toBe(false)
+      expect(container.getAttribute('aria-labelledby')).toBe('title-id')
+    })
+  })
+
   it('should ue ng-content', async () => {
     fixtureWithHost = TestBed.createComponent(TestBaseHostComponent)
     fixtureWithHost.detectChanges()
@@ -408,6 +496,102 @@ describe('DialogContentComponent', () => {
         id: 'id',
         enabled: true,
       })
+    })
+  })
+  describe('scroll region', () => {
+    let resizeCallback: (() => void) | undefined
+    const observe = jest.fn()
+    const disconnect = jest.fn()
+
+    function setOverflow(region: HTMLElement, overflow: { vertical?: boolean; horizontal?: boolean }) {
+      Object.defineProperty(region, 'clientHeight', { configurable: true, value: 100 })
+      Object.defineProperty(region, 'scrollHeight', { configurable: true, value: overflow.vertical ? 300 : 100 })
+      Object.defineProperty(region, 'clientWidth', { configurable: true, value: 200 })
+      Object.defineProperty(region, 'scrollWidth', { configurable: true, value: overflow.horizontal ? 400 : 200 })
+    }
+
+    function createWithLongMessage() {
+      const dialogConfig = TestBed.inject(DynamicDialogConfig)
+      dialogConfig.data = {
+        component: DialogMessageContentComponent,
+        componentData: { message: 'Lorem ipsum dolor sit amet '.repeat(12) },
+        portalDialogServiceData: { buttonClicked$: new Subject() },
+      }
+      fixture = TestBed.createComponent(DialogContentComponent)
+      component = fixture.componentInstance
+      fixture.detectChanges()
+      return fixture.nativeElement.querySelector('.buttonDialogScrollableContent') as HTMLElement
+    }
+
+    const globalWithResizeObserver = globalThis as unknown as { ResizeObserver?: typeof ResizeObserver }
+    const originalResizeObserver = globalWithResizeObserver.ResizeObserver
+
+    beforeEach(() => {
+      resizeCallback = undefined
+      observe.mockClear()
+      disconnect.mockClear()
+      globalWithResizeObserver.ResizeObserver = jest.fn((callback: () => void) => {
+        resizeCallback = callback
+        return { observe, disconnect, unobserve: jest.fn() }
+      }) as unknown as typeof ResizeObserver
+    })
+
+    afterEach(() => {
+      globalWithResizeObserver.ResizeObserver = originalResizeObserver
+    })
+
+    it('should not be focusable or a named region while the content fits', () => {
+      const region = createWithLongMessage()
+
+      expect(component.scrollable()).toBe(false)
+      expect(region.getAttribute('tabindex')).toBeNull()
+      expect(region.getAttribute('role')).toBeNull()
+      expect(region.getAttribute('aria-label')).toBeNull()
+      expect(observe).toHaveBeenCalledTimes(2)
+    })
+
+    it('should become a keyboard focusable, named region when the content overflows vertically', () => {
+      const region = createWithLongMessage()
+
+      setOverflow(region, { vertical: true })
+      resizeCallback?.()
+      fixture.detectChanges()
+
+      expect(component.scrollable()).toBe(true)
+      expect(region.getAttribute('tabindex')).toBe('0')
+      expect(region.getAttribute('role')).toBe('region')
+      expect(region.getAttribute('aria-label')).toBeTruthy()
+      expect(region.textContent).toContain('Lorem ipsum')
+    })
+
+    it('should become focusable when the content overflows horizontally and stop when it fits again', () => {
+      const region = createWithLongMessage()
+
+      setOverflow(region, { horizontal: true })
+      resizeCallback?.()
+      fixture.detectChanges()
+      expect(region.getAttribute('tabindex')).toBe('0')
+
+      setOverflow(region, {})
+      resizeCallback?.()
+      fixture.detectChanges()
+      expect(region.getAttribute('tabindex')).toBeNull()
+    })
+
+    it('should disconnect the resize observer on destroy', () => {
+      createWithLongMessage()
+
+      fixture.destroy()
+
+      expect(disconnect).toHaveBeenCalled()
+    })
+
+    it('should evaluate the overflow once when ResizeObserver is not available', () => {
+      delete globalWithResizeObserver.ResizeObserver
+      const region = createWithLongMessage()
+
+      expect(resizeCallback).toBeUndefined()
+      expect(region.getAttribute('tabindex')).toBeNull()
     })
   })
 })

@@ -67,6 +67,9 @@ export * from './lib/services/icon.service'
 export * from './lib/topics/dynamic-translations/v1/dynamic-translations.model'
 export * from './lib/topics/dynamic-translations/v1/dynamic-translations.topic'
 
+export * from './lib/topics/document-title/v1/document-title.model'
+export * from './lib/topics/document-title/v1/document-title.topic'
+
 export * from './lib/services/dynamic-translation.service'
 
 export * from './lib/models/shell-capability.model'
@@ -87,3 +90,7 @@ export * from './lib/gatherers/ai-completion/v1/ai-completion.model'
 export * from './lib/gatherers/ai-completion/v1/ai-completion.gatherer'
 
 export * from './lib/services/ai-completion.service'
+
+export * from './lib/gatherers/ai-agent/v1/ai-agent.model'
+export * from './lib/gatherers/ai-agent/v1/ai-agent.gatherer'
+export * from './lib/services/ai-agent.service'

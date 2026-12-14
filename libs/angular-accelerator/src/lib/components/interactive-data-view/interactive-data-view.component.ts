@@ -20,7 +20,7 @@ import {
   signal,
   untracked,
   viewChild,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core'
 import { SlotService } from '@onecx/angular-remote-components'
 import { PrimeTemplate } from '@openng/optimus-ui/api'
@@ -28,6 +28,7 @@ import { Observable, startWith } from 'rxjs'
 import { DataAction } from '../../model/data-action'
 import { DataSortDirection } from '../../model/data-sort-direction'
 import { DataTableColumn } from '../../model/data-table-column.model'
+import { DataTableRowGroupingConfig } from '../../model/data-table-row-grouping.model'
 import { Filter } from '../../model/filter.model'
 import { limit } from '../../utils/filter.utils'
 import {
@@ -44,7 +45,7 @@ import { DataListGridSortingComponentState } from '../data-list-grid-sorting/dat
 import { Row, Sort } from '../data-table/data-table.component'
 import { DataViewComponent, DataViewComponentState } from '../data-view/data-view.component'
 import { FilterViewComponentState, FilterViewDisplayMode } from '../filter-view/filter-view.component'
-import { observableOutput } from '../../utils/observable-output.utils'
+import { ObservableOutputEmitterRef, observableOutput } from '../../utils/observable-output.utils'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { PermissionInput } from '../../model/permission.model'
 import { InteractiveExpandedRows, ViewLayout } from '../../model/view-layout.model'
@@ -67,7 +68,6 @@ export interface ColumnGroupData {
   standalone: false,
   selector: 'ocx-interactive-data-view',
   templateUrl: './interactive-data-view.component.html',
-  styleUrls: ['./interactive-data-view.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   providers: [
     {
@@ -98,10 +98,26 @@ export class InteractiveDataViewComponent implements OnInit {
   tableSelectionEnabledField = input<string | undefined>(undefined)
   tableAllowSelectAll = input<boolean>(true)
   name = input<string>('Data')
+  /** Field used to name a row/item in accessible names of its buttons (e.g. "Edit: Product A"). */
+  rowLabelField = input<string | undefined>(undefined)
   titleLineId = input<string | undefined>(undefined)
+  /** Heading level (1-6) of the item titles. Defaults to 2. */
+  itemTitleHeadingLevel = input<number>(2)
   subtitleLineIds = input<string[] | undefined>(undefined)
   supportedViewLayouts = input<ViewLayout[]>(['grid', 'list', 'table'])
   draggableColumnGroupSelectorDialog = input<boolean>(true)
+
+  /**
+   * Controls whether the hosted column selection dialog can be resized by the user.
+   * Independent of {@link draggableColumnGroupSelectorDialog}.
+   */
+  resizableColumnGroupSelectorDialog = input<boolean>(true)
+
+  /**
+   * When enabled, the hosted column selector keeps the active columns in the main column order
+   * after a transfer instead of appending to the target.
+   */
+  restoreColumnGroupSelectorOrder = input<boolean>(false)
 
   @Input()
   set columns(value: DataTableColumn[]) {
@@ -111,6 +127,11 @@ export class InteractiveDataViewComponent implements OnInit {
   emptyResultsMessage = input<string | undefined>(undefined)
   clientSideSorting = input<boolean>(true)
   clientSideFiltering = input<boolean>(true)
+  /**
+   * Whether new data is announced to screen readers by the data table or list grid. By default it is
+   * announced unless a search header on the page announces the search results.
+   */
+  announceResults = input<boolean>()
   fallbackImage = input<string>('placeholder.png')
 
   @Input()
@@ -205,6 +226,13 @@ export class InteractiveDataViewComponent implements OnInit {
       .filter(Boolean) as DataTableColumn[]
   })
 
+  /** Displayed columns of the active column group; all available columns if no group is configured. */
+  readonly activeOrAllColumns = computed<DataTableColumn[]>(() => {
+    const activeGroupKey = this.stateService.activeColumnGroupKey() ?? this.defaultGroupKey()
+    const activeColumns = this.displayedColumns()
+    return activeGroupKey ? activeColumns : this.stateService.availableColumns()
+  })
+
   // Track whether displayed columns have ever been non-empty (to suppress warning on initial empty state)
   private readonly _hasHadColumns = signal<boolean>(false)
 
@@ -220,6 +248,10 @@ export class InteractiveDataViewComponent implements OnInit {
 
   headerStyleClass = input<string | undefined>(undefined)
   contentStyleClass = input<string | undefined>(undefined)
+  /**
+   * Accessible name of the table. Falls back to the translated default (`OCX_DATA_TABLE.TABLE_ARIA_LABEL`).
+   */
+  tableAriaLabel = input<string | undefined>(undefined)
   expandable = input<boolean>(false)
   frozenExpandColumn = input<boolean>(false)
 
@@ -298,6 +330,19 @@ export class InteractiveDataViewComponent implements OnInit {
     const optimusListItemSubtitleLines = this.optimusListItemSubtitleLines()
     const childListItemSubtitleLines = this.childListItemSubtitleLines()
     return optimusListItemSubtitleLines ?? childListItemSubtitleLines ?? undefined
+  })
+
+  rowGrouping = input<DataTableRowGroupingConfig | undefined>(undefined)
+
+  groupCellTemplate = input<TemplateRef<any> | undefined>(undefined)
+  childGroupCell = contentChild<TemplateRef<any> | undefined>('groupCell')
+  optimusGroupCell = computed(() => {
+    const templates = this.templates()
+    const groupCellTemplate = templates.find((t) => t.getType() === 'groupCell')
+    return groupCellTemplate?.template ?? undefined
+  })
+  _groupCell = computed(() => {
+    return this.groupCellTemplate() ?? this.optimusGroupCell() ?? this.childGroupCell() ?? undefined
   })
 
   childStringTableCell = contentChild<TemplateRef<any> | undefined>('stringTableCell')
@@ -540,6 +585,11 @@ export class InteractiveDataViewComponent implements OnInit {
     this.stateService.activeColumnGroupKey.set(value)
   }
 
+  /** The currently selected column group key, as held in the data view state. */
+  get selectedGroupKey(): string | undefined {
+    return this.stateService.activeColumnGroupKey()
+  }
+
   @Input()
   set data(value: RowListGridData[]) {
     this.stateService.data.set(value)
@@ -568,9 +618,7 @@ export class InteractiveDataViewComponent implements OnInit {
     })
     this.destroyRef.onDestroy(() => subscription.unsubscribe())
 
-    effect(() => {
-      this.registerEventListenerForDataView()
-    })
+    effect(() => this.registerEventListenerForDataView())
 
     effect(() => {
       const filters = this.stateService.filters()
@@ -601,10 +649,7 @@ export class InteractiveDataViewComponent implements OnInit {
       this.pageSizeChanged.emit(pageSize)
     })
 
-    effect(() => {
-      const displayedColumnKeys = this.displayedColumnKeys()
-      this.displayedColumnKeysChange.emit(displayedColumnKeys)
-    })
+    effect(() => this.displayedColumnKeysChange.emit(this.displayedColumnKeys()))
 
     effect(() => {
       this.componentStateChanged.emit({
@@ -735,33 +780,23 @@ export class InteractiveDataViewComponent implements OnInit {
   }
 
   registerEventListenerForDataView() {
-    if (this.deleteItem.observed()) {
-      if (!this.dataViewComponent()?.deleteItem.observed()) {
-        this.dataViewComponent()?.deleteItem.subscribe((event) => {
-          this.onDeleteElement(event)
-        })
-      }
-    }
-    if (this.viewItem.observed()) {
-      if (!this.dataViewComponent()?.viewItem.observed()) {
-        this.dataViewComponent()?.viewItem.subscribe((event) => {
-          this.onViewElement(event)
-        })
-      }
-    }
-    if (this.editItem.observed()) {
-      if (!this.dataViewComponent()?.editItem.observed()) {
-        this.dataViewComponent()?.editItem.subscribe((event) => {
-          this.onEditElement(event)
-        })
-      }
-    }
-    if (this.selectionChanged.observed()) {
-      if (!this.dataViewComponent()?.selectionChanged.observed()) {
-        this.dataViewComponent()?.selectionChanged.subscribe((event) => {
-          this.onRowSelectionChange(event)
-        })
-      }
+    this.forwardDataViewOutput(this.deleteItem, this.dataViewComponent()?.deleteItem, (event) =>
+      this.onDeleteElement(event)
+    )
+    this.forwardDataViewOutput(this.viewItem, this.dataViewComponent()?.viewItem, (event) => this.onViewElement(event))
+    this.forwardDataViewOutput(this.editItem, this.dataViewComponent()?.editItem, (event) => this.onEditElement(event))
+    this.forwardDataViewOutput(this.selectionChanged, this.dataViewComponent()?.selectionChanged, (event) =>
+      this.onRowSelectionChange(event)
+    )
+  }
+
+  private forwardDataViewOutput<T>(
+    parent: ObservableOutputEmitterRef<T>,
+    child: ObservableOutputEmitterRef<T> | undefined,
+    handler: (event: T) => void
+  ) {
+    if (parent.observed() && child && !child.observed()) {
+      child.subscribe(handler)
     }
   }
 

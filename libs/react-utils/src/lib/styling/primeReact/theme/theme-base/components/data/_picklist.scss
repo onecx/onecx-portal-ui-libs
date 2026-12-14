@@ -1,3 +1,5 @@
+@use "sass:list";
+
 .p-picklist {
   .p-picklist-buttons {
     padding: $panelContentPadding;
@@ -25,11 +27,11 @@
     border-bottom: 0 none;
 
     .p-picklist-filter-input {
-      padding-right: nth($inputPadding, 2) + $primeIconFontSize;
+      padding-right: list.nth($inputPadding, 2) + $primeIconFontSize;
     }
 
     .p-picklist-filter-icon {
-      right: nth($inputPadding, 2);
+      right: list.nth($inputPadding, 2);
       color: $inputIconColor;
     }
   }
@@ -59,6 +61,7 @@
       }
 
       &.p-focus {
+        @include focused-listitem();
         color: $inputListItemTextFocusColor;
         background: $inputListItemFocusBg;
       }
@@ -68,6 +71,7 @@
         background: $highlightBg;
 
         &.p-focus {
+          @include focused-listitem();
           background: $highlightFocusBg;
         }
       }

@@ -1,7 +1,17 @@
 {
   "OCX_BUTTON_DIALOG": {
     "CONFIRM": "Bestätigen",
-    "CANCEL": "Abbrechen"
+    "CANCEL": "Abbrechen",
+    "DEFAULT_NAME": "Dialog",
+    "CLOSE": "Dialog schließen",
+    "SEVERITY": {
+      "SUCCESS": "Erfolg",
+      "INFO": "Information",
+      "WARNING": "Warnung",
+      "ERROR": "Fehler",
+      "QUESTION": "Frage"
+    },
+    "CONTENT_REGION": "Dialoginhalt"
   },
   "OCX_CONSENT": {
     "TITLE": "Zustimmung erforderlich",
@@ -58,6 +68,11 @@
       "DESCENDING_TOOLTIP": "Absteigend sortieren",
       "DEFAULT_TOOLTIP": "Standardsortierung"
     },
+    "DIRECTION": {
+      "ASCENDING": "Aufsteigend",
+      "DESCENDING": "Absteigend",
+      "NONE": "Keine"
+    },
     "SORTING_BUTTON_ARIA_LABEL": "Aktuelle Sortierrichtung: {{currentDirection}}. Sortierrichtung auf {{nextDirection}} ändern"
   },
   "OCX_DATA_TABLE": {
@@ -75,10 +90,13 @@
     "SHOWING": "{{first}} - {{last}} von {{totalRecords}}",
     "SHOWING_WITH_TOTAL_ON_SERVER": "{{first}} - {{last}} von {{totalRecords}} ({{totalRecordsOnServer}})",
     "MORE_ACTIONS": "Weitere Aktionen",
+    "ROW_ACTION_ARIA_LABEL": "{{action}}: {{row}}",
+    "EXPAND_ROW_ARIA_LABEL": "Zeilendetails umschalten: {{row}}",
     "ACTIONS": {
       "VIEW": "Anzeigen",
       "EDIT": "Bearbeiten",
-      "DELETE": "Löschen"
+      "DELETE": "Löschen",
+      "DEFAULT": "Aktion"
     },
     "TOGGLE_BUTTON": {
       "ASCENDING_TITLE": "Aufsteigend sortieren",
@@ -103,8 +121,10 @@
     "MENU": {
       "VIEW": "Anzeigen",
       "EDIT": "Bearbeiten",
-      "DELETE": "Löschen"
+      "DELETE": "Löschen",
+      "DEFAULT": "Aktion"
     },
+    "ROW_ACTION_ARIA_LABEL": "{{action}}: {{row}}",
     "MORE_ACTIONS_ARIA_LABEL": "Weitere Aktionen",
     "MORE_ACTIONS_TOOLTIP": "Weitere Aktionen anzeigen"
   },
@@ -137,16 +157,38 @@
       "ARIA_LABEL": "Aktive Filter verwalten",
       "DETAIL": "Aktive Filter verwalten",
       "DISABLED_DETAIL": "Keine aktiven Filter zum Verwalten"
-
     },
     "TABLE": {
       "COLUMN_NAME": "Spaltenname",
       "VALUE": "Filterwert",
       "ACTIONS": "Aktionen",
       "REMOVE_FILTER_TITLE": "Filter löschen",
-      "REMOVE_FILTER_ARIA_LABEL": "Filter löschen"
+      "REMOVE_FILTER_ARIA_LABEL": "Filter löschen",
+      "REMOVE_FILTER_COLUMN_ARIA_LABEL": "Filter löschen: {{column}}",
+      "REMOVE_FILTER_ROW_ARIA_LABEL": "Filter löschen: {{column}}: {{value}}"
     },
-    "PANEL_TITLE": "Filter"
+    "PANEL_TITLE": "Filter",
+    "ADD_FILTER": {
+      "BUTTON": "Filter hinzufügen",
+      "ARIA_LABEL": "Neuen Filter hinzufügen",
+      "DETAIL": "Neuen Filter hinzufügen",
+      "NO_FILTERABLE_COLUMNS": "Keine filterbaren Spalten verfügbar",
+      "DIALOG": {
+        "TITLE": "Filter hinzufügen",
+        "COLUMN_LABEL": "Spalte",
+        "COLUMN_PLACEHOLDER": "Spalte auswählen",
+        "COLUMN_ARIA_LABEL": "Spalte zum Filtern auswählen",
+        "VALUE_LABEL": "Wert(e)",
+        "VALUE_EMPTY_MESSAGE": "Keine Werte für diese Spalte verfügbar",
+        "VALUE_FILTER_PLACEHOLDER": "Werte durchsuchen",
+        "VALUE_PLACEHOLDER": "Wert(e) auswählen",
+        "VALUE_FILTER_ARIA_LABEL": "Verfügbare Werte filtern",
+        "VALUE_SELECTION_HEADER": "Einen oder mehrere Werte auswählen",
+        "CONFIRM_BUTTON": "Hinzufügen",
+        "CANCEL_BUTTON": "Abbrechen",
+        "ARIA_CLOSE_LABEL": "Dialog Filter hinzufügen schließen"
+      }
+    }
   },
   "OCX_SEARCH_HEADER": {
     "TOGGLE_BUTTON": {
@@ -177,8 +219,10 @@
     "CONTROLS": {
       "ARIA_LABEL": "Suchsteuerungen"
     },
+    "CRITERIA": {
+      "ARIA_LABEL": "Suchkriterien"
+    },
     "ANNOUNCEMENTS": {
-      "SEARCHING": "Suche läuft...",
       "NO_RESULTS": "Keine Ergebnisse gefunden",
       "RESULTS_FOUND": "{{count}} Ergebnisse gefunden"
     }
@@ -188,8 +232,7 @@
     "SUBHEADER": "Seiteninhalt",
     "MORE_ACTIONS": "Weitere Aktionen",
     "HOME_DEFAULT_ARIA_LABEL": "Zur Startseite navigieren",
-    "HOME_ARIA_LABEL": "Zu {{page}} navigieren",
-    "BREADCRUMB_ARIA_LABEL": "Zu {{breadcrumb}} navigieren" 
+    "HOME_ARIA_LABEL": "Zu {{page}} navigieren"
   },
   "OCX_DIAGRAM": {
     "ARIA_LABEL": "Diagramm Zusammenfassung: Gesamtanzahl: {{total}}. {{valueString}}.",
@@ -223,6 +266,10 @@
     "MONTHS_AGO": "vor {{months}} Monaten",
     "YEARS_AGO": "vor {{years}} Jahren"
   },
+  "OCX_GLOBAL_ERROR": {
+    "TITLE": "Fehler",
+    "TRY_AGAIN": "Erneut versuchen"
+  },
   "OCX_DATA_LOADING_ERROR": {
     "TITLE": "Die Daten konnten nicht geladen werden.",
     "MESSAGE": "Dies kann folgende Gründe haben: \n -Die Daten existieren nicht oder nicht mehr.\n - Die Daten konnten aufgrund eines Fehlers im System nicht geladen werden.\n - Ihnen fehlt die nötige Berechtigung um die Daten zu laden.\n Bitte kontaktieren Sie den Support, wenn Sie glauben, dass es sich hierbei um einen Fehler des Systems handelt."
@@ -230,5 +277,9 @@
   "OCX_DATA_EXPORT": {
     "EXCEL_TABLE_NAME": "{{fileName}}_table",
     "EXCEL_SHEET_NAME": "{{fileName}}_sheet"
+  },
+  "OCX_LOADING_INDICATOR": {
+    "LOADING_STARTED": "Wird geladen",
+    "LOADING_FINISHED": "Laden abgeschlossen"
   }
 }

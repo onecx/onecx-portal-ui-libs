@@ -1,3 +1,5 @@
+@use "sass:list";
+
 @mixin icon-override($icon) {
   &:before {
     content: $icon;
@@ -7,13 +9,11 @@
 @mixin focused() {
   outline: $focusOutline;
   outline-offset: $focusOutlineOffset;
-  box-shadow: $focusShadow;
 }
 
 @mixin focused-inset() {
   outline: $focusOutline;
-  outline-offset: $focusOutlineOffset;
-  box-shadow: inset $focusShadow;
+  outline-offset: $focusOutlineInsetOffset;
 }
 
 @mixin focused-input() {
@@ -22,9 +22,7 @@
 }
 
 @mixin focused-listitem() {
-  outline: $focusOutline;
-  outline-offset: $focusOutlineOffset;
-  box-shadow: $inputListItemFocusShadow;
+  @include focused-inset();
 }
 
 @mixin invalid-input() {
@@ -76,6 +74,7 @@
 
     &.p-focus {
       > .p-menuitem-content {
+        @include focused-listitem();
         background: $menuitemActiveFocusBg;
       }
     }
@@ -84,6 +83,7 @@
   &:not(.p-highlight):not(.p-disabled) {
     &.p-focus {
       > .p-menuitem-content {
+        @include focused-listitem();
         color: $menuitemTextFocusColor;
         background: $menuitemFocusBg;
 
@@ -183,7 +183,7 @@
 }
 
 @mixin scaledPadding($val, $scale) {
-  padding: nth($val, 1) * $scale nth($val, 2) * $scale;
+  padding: list.nth($val, 1) * $scale list.nth($val, 2) * $scale;
 }
 
 @mixin scaledFontSize($val, $scale) {

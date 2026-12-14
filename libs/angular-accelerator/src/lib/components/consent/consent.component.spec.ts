@@ -8,6 +8,7 @@ import { of } from 'rxjs'
 import type { Observable } from 'rxjs'
 import { ButtonModule } from '@openng/optimus-ui/button'
 import { RippleModule } from '@openng/optimus-ui/ripple'
+import { expectNoAxeViolations } from '@onecx/angular-testing'
 
 class FakeTranslateLoader implements TranslateLoader {
   getTranslation(_lang: string): Observable<TranslationObject> {
@@ -36,6 +37,7 @@ class FakeTranslateLoader implements TranslateLoader {
       [url]="url()"
       [purpose]="purpose()"
       [titleKey]="titleKey()"
+      [titleHeadingLevel]="titleHeadingLevel()"
       [messageKey]="messageKey()"
       [agreeKey]="agreeKey()"
       [withdrawKey]="withdrawKey()"
@@ -58,6 +60,7 @@ class HostComponent {
   showInfo = signal<boolean>(false)
 
   titleKey = signal<string | undefined>(undefined)
+  titleHeadingLevel = signal<number>(2)
   messageKey = signal<string | undefined>(undefined)
   agreeKey = signal<string | undefined>(undefined)
   withdrawKey = signal<string | undefined>(undefined)
@@ -92,6 +95,13 @@ describe('OcxConsentComponent', () => {
 
     fixture = TestBed.createComponent(HostComponent)
     harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OcxConsentHarness)
+  })
+
+  it('should have no axe violations', async () => {
+    fixture.detectChanges()
+    // Known violation: the consent component renders an icon-only button without an accessible name.
+    // The check fails once this is fixed, so remove the entry together with the fix.
+    await expectNoAxeViolations(fixture.nativeElement, { allow: ['button-name'] })
   })
 
   it('should show message when consent is missing', async () => {
@@ -232,7 +242,11 @@ describe('OcxConsentComponent', () => {
 
     const stored = JSON.parse(localStorage.getItem('onecx-consent') ?? '[]') as string[]
     expect(stored).toEqual([])
-    expect(fixture.componentInstance.lastConsent()).toEqual({ url: 'https://example.com', hasConsent: false, purpose: undefined })
+    expect(fixture.componentInstance.lastConsent()).toEqual({
+      url: 'https://example.com',
+      hasConsent: false,
+      purpose: undefined,
+    })
   })
 
   it('should scope consent to purpose when purpose is provided', async () => {
@@ -243,14 +257,15 @@ describe('OcxConsentComponent', () => {
 
     const stored = JSON.parse(localStorage.getItem('onecx-consent') ?? '[]') as string[]
     expect(stored).toEqual(['https://example.com::maps'])
-    expect(fixture.componentInstance.lastConsent()).toEqual({ url: 'https://example.com', hasConsent: true, purpose: 'maps' })
+    expect(fixture.componentInstance.lastConsent()).toEqual({
+      url: 'https://example.com',
+      hasConsent: true,
+      purpose: 'maps',
+    })
   })
 
   it('should keep unrelated consent entries when withdrawing without purpose', async () => {
-    localStorage.setItem(
-      'onecx-consent',
-      JSON.stringify(['https://example.com/legal', 'https://example.com/other'])
-    )
+    localStorage.setItem('onecx-consent', JSON.stringify(['https://example.com/legal', 'https://example.com/other']))
 
     fixture = TestBed.createComponent(HostComponent)
     harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OcxConsentHarness)
@@ -327,5 +342,15 @@ describe('OcxConsentComponent', () => {
     fixture.detectChanges()
 
     expect(await harness.isConsentMessageVisible()).toBe(true)
+  })
+
+  it('should expose the title as a level 2 heading by default and allow configuring the level', () => {
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('h2')).not.toBeNull()
+
+    fixture.componentInstance.titleHeadingLevel.set(4)
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('h2')).toBeNull()
+    expect(fixture.nativeElement.querySelector('h4')).not.toBeNull()
   })
 })

@@ -1,4 +1,16 @@
-import { Component, ComponentRef, OnDestroy, OnInit, ViewContainerRef, inject, viewChild, ChangeDetectionStrategy } from '@angular/core'
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  ComponentRef,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewContainerRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core'
 import { Observable, Subscription, from, isObservable, of, startWith } from 'rxjs'
 import { DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog'
 import { ButtonDialogData } from '../../../model/button-dialog'
@@ -19,9 +31,10 @@ import {
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dialog-content.component.scss'],
 })
-export class DialogContentComponent implements OnInit, OnDestroy {
+export class DialogContentComponent implements OnInit, AfterViewInit, OnDestroy {
   dynamicDialogConfig = inject(DynamicDialogConfig)
   dynamicDialogRef = inject(DynamicDialogRef)
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef)
 
   defaultDialogData: ButtonDialogData = {
     component: DialogMessageContentComponent,
@@ -30,6 +43,15 @@ export class DialogContentComponent implements OnInit, OnDestroy {
   }
 
   dialogHost = viewChild('container', { read: ViewContainerRef })
+  scrollRegion = viewChild.required<ElementRef<HTMLElement>>('scrollRegion')
+  scrollContent = viewChild.required<ElementRef<HTMLElement>>('scrollContent')
+
+  /**
+   * True while the content overflows the scroll region. The region is then made
+   * keyboard focusable and exposed as a named region (WCAG 2.1.1, 1.4.10).
+   */
+  scrollable = signal(false)
+  private resizeObserver?: ResizeObserver
 
   dialogData: ButtonDialogData = this.defaultDialogData
   componentRef!: ComponentRef<any>
@@ -43,7 +65,54 @@ export class DialogContentComponent implements OnInit, OnDestroy {
     this.loadComponent()
   }
 
+  ngAfterViewInit(): void {
+    this.setDialogAccessibility()
+    // Safe here: scrollable is a signal read by the template, so setting it during the first
+    // change detection pass just schedules a refresh instead of raising ExpressionChanged errors.
+    this.updateScrollable()
+    if (typeof ResizeObserver === 'undefined') {
+      return
+    }
+    // The ResizeObserver callback runs outside NgZone; updating the signal still notifies Angular
+    // to re-render the view, so no NgZone.run() is needed.
+    this.resizeObserver = new ResizeObserver(() => this.updateScrollable())
+    this.resizeObserver.observe(this.scrollRegion().nativeElement)
+    this.resizeObserver.observe(this.scrollContent().nativeElement)
+  }
+
+  /**
+   * Neither the dialog nor the dynamic dialog support aria-describedby, and a dialog without title has no name,
+   * so both are set on the dialog container (role="dialog") that hosts this component.
+   */
+  private setDialogAccessibility() {
+    const container = this.elementRef.nativeElement.closest<HTMLElement>('[role="dialog"]')
+    if (!container) return
+
+    const header = this.dynamicDialogConfig.header
+    const hasTitle = typeof header === 'string' ? header.trim().length > 0 : !!header
+    const showHeader = this.dynamicDialogConfig.showHeader !== false
+    if ((!hasTitle || !showHeader) && !this.dynamicDialogConfig.ariaLabelledBy) {
+      const label = this.dynamicDialogConfig.data?.dialogAriaLabel
+      if (label) {
+        // An empty title would be an empty name
+        container.removeAttribute('aria-labelledby')
+        container.setAttribute('aria-label', label)
+      }
+    }
+
+    const message = this.elementRef.nativeElement.querySelector<HTMLElement>('.dialogMessageText')
+    if (message?.id) {
+      container.setAttribute('aria-describedby', message.id)
+    }
+  }
+
+  updateScrollable(): void {
+    const region = this.scrollRegion().nativeElement
+    this.scrollable.set(region.scrollHeight > region.clientHeight || region.scrollWidth > region.clientWidth)
+  }
+
   ngOnDestroy(): void {
+    this.resizeObserver?.disconnect()
     this.primaryButtonEnabledSub?.unsubscribe()
     this.secondaryButtonEnabledSub?.unsubscribe()
     this.customButtonEnabledSub?.unsubscribe()

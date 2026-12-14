@@ -1,3 +1,252 @@
+## [9.5.1](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.5.0...v9.5.1) (2026-12-10)
+
+### Bug Fixes
+
+* **a11y:** Loading indicator exposes busy state and announces changes ([#1889](https://github.com/onecx/onecx-portal-ui-libs/issues/1889)) ([b058128](https://github.com/onecx/onecx-portal-ui-libs/commit/b0581286afd72cc00c4cbdd5a9f3d240c748b1fb)), closes [onecx/internal-tasks#1117](https://github.com/onecx/internal-tasks/issues/1117)
+* **a11y:** set html lang for standalone shell apps ([#1900](https://github.com/onecx/onecx-portal-ui-libs/issues/1900)) ([c080aec](https://github.com/onecx/onecx-portal-ui-libs/commit/c080aec0b73b4ec7a950e6538e1460625dcf7d55))
+* implement issue [#1360](https://github.com/onecx/onecx-portal-ui-libs/issues/1360) - bug(react-integration-interface): PortalMessage, RemoteComponents and ImageRepository providers destroy their live instance under React StrictMode ([#2007](https://github.com/onecx/onecx-portal-ui-libs/issues/2007)) ([ac63c56](https://github.com/onecx/onecx-portal-ui-libs/commit/ac63c56a7c66bc891628e77c0bffe60d0fe25f75))
+* implement issue [#1499](https://github.com/onecx/onecx-portal-ui-libs/issues/1499) - Group by count diagram: wire dataSelected and forward customLegends ([#2004](https://github.com/onecx/onecx-portal-ui-libs/issues/2004)) ([f9e8870](https://github.com/onecx/onecx-portal-ui-libs/commit/f9e8870a8a84a11385733012051edbe632c66918))
+* renaming IconService.requestIcon to requestIconClass ([#2052](https://github.com/onecx/onecx-portal-ui-libs/issues/2052)) ([734e084](https://github.com/onecx/onecx-portal-ui-libs/commit/734e084009049a41b58ea9724e09c63efdef7fa4))
+
+## [9.5.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.4.0...v9.5.0) (2026-12-08)
+
+### Features
+
+* let microfrontends hand their document title to the shell ([#2032](https://github.com/onecx/onecx-portal-ui-libs/issues/2032)) ([540ab96](https://github.com/onecx/onecx-portal-ui-libs/commit/540ab96e5a76f56a7c6d2d0ba67985d00cb001bd))
+* lint the libs with our own linter rules and gate new code in pre-commit ([#2020](https://github.com/onecx/onecx-portal-ui-libs/issues/2020)) ([6238e92](https://github.com/onecx/onecx-portal-ui-libs/commit/6238e9200783fe9b11a6f442e5640685515f36ab))
+
+### Bug Fixes
+
+* **a11y:** breadcrumb native semantics instead of DOM patching ([#1904](https://github.com/onecx/onecx-portal-ui-libs/issues/1904)) ([898fad2](https://github.com/onecx/onecx-portal-ui-libs/commit/898fad2c81325b473476a3d1169886d73567cbaa)), closes [onecx/internal-tasks#1103](https://github.com/onecx/internal-tasks/issues/1103) [onecx/internal-tasks#1115](https://github.com/onecx/internal-tasks/issues/1115)
+* **a11y:** first breadcrumb uses the application display name ([#1894](https://github.com/onecx/onecx-portal-ui-libs/issues/1894)) ([8103ca7](https://github.com/onecx/onecx-portal-ui-libs/commit/8103ca7a7c41db5f77d6a7091a2b8d42f9c502ca)), closes [onecx/internal-tasks#1103](https://github.com/onecx/internal-tasks/issues/1103) [onecx/internal-tasks#1115](https://github.com/onecx/internal-tasks/issues/1115) [onecx/internal-tasks#1074](https://github.com/onecx/internal-tasks/issues/1074)
+* **a11y:** focus ring tokens (2px ring, contrast-checked, inverse token) ([#1909](https://github.com/onecx/onecx-portal-ui-libs/issues/1909)) ([8fdfaaf](https://github.com/onecx/onecx-portal-ui-libs/commit/8fdfaaf330a999b095620e55b2e337e832cc8adc)), closes [onecx/internal-tasks#1070](https://github.com/onecx/internal-tasks/issues/1070)
+* **a11y:** form field border contrast below 3:1 (WCAG 1.4.11) ([#1910](https://github.com/onecx/onecx-portal-ui-libs/issues/1910)) ([8e13d71](https://github.com/onecx/onecx-portal-ui-libs/commit/8e13d711a9a809b796a94976481a5c683b484215)), closes [#f7f7f7](https://github.com/onecx/onecx-portal-ui-libs/issues/f7f7f7) [onecx/internal-tasks#1120](https://github.com/onecx/internal-tasks/issues/1120)
+* **a11y:** heading semantics for library titles, error and unauthorized views ([#1906](https://github.com/onecx/onecx-portal-ui-libs/issues/1906)) ([4c49327](https://github.com/onecx/onecx-portal-ui-libs/commit/4c493271ed871d869761bcc8ee8b8b9e4c2dd10d)), closes [onecx/internal-tasks#1116](https://github.com/onecx/internal-tasks/issues/1116)
+* **a11y:** page-header action, figure, subheader and object-detail names ([#1908](https://github.com/onecx/onecx-portal-ui-libs/issues/1908)) ([715c6bb](https://github.com/onecx/onecx-portal-ui-libs/commit/715c6bbc802dd4404c2c38dc6e93c8f09e7587a6)), closes [onecx/internal-tasks#1103](https://github.com/onecx/internal-tasks/issues/1103)
+* **a11y:** React theme: visible, contrast-checked focus ring and input borders ([#1901](https://github.com/onecx/onecx-portal-ui-libs/issues/1901)) ([741bec7](https://github.com/onecx/onecx-portal-ui-libs/commit/741bec7541ccf8f9cbbeabc97d514af68bc2202d)), closes [onecx/internal-tasks#1070](https://github.com/onecx/internal-tasks/issues/1070) [#274b5f](https://github.com/onecx/onecx-portal-ui-libs/issues/274b5f) [onecx/internal-tasks#1121](https://github.com/onecx/internal-tasks/issues/1121)
+* **a11y:** Reflow data list grid and column selector at 320px ([#1890](https://github.com/onecx/onecx-portal-ui-libs/issues/1890)) ([6c92fb1](https://github.com/onecx/onecx-portal-ui-libs/commit/6c92fb11e04ee5d03e8a49c6d950a6f5954b94ec)), closes [onecx/internal-tasks#1113](https://github.com/onecx/internal-tasks/issues/1113)
+* **a11y:** Respect prefers-reduced-motion in library animations ([#1893](https://github.com/onecx/onecx-portal-ui-libs/issues/1893)) ([6c57e2c](https://github.com/onecx/onecx-portal-ui-libs/commit/6c57e2c4f770cebeb043c33661130e1f6a1b449b)), closes [onecx/internal-tasks#1123](https://github.com/onecx/internal-tasks/issues/1123)
+* **a11y:** sortable table headers expose sort state and a single tab stop ([#1899](https://github.com/onecx/onecx-portal-ui-libs/issues/1899)) ([edd6364](https://github.com/onecx/onecx-portal-ui-libs/commit/edd6364f14d856885d689ac278729e14505c7e24)), closes [onecx/internal-tasks#1108](https://github.com/onecx/internal-tasks/issues/1108)
+* **a11y:** tooltips are keyboard accessible and stay while focused ([#1898](https://github.com/onecx/onecx-portal-ui-libs/issues/1898)) ([54448b2](https://github.com/onecx/onecx-portal-ui-libs/commit/54448b2033216f643b16a392fcd5638a1817586a)), closes [onecx/internal-tasks#1103](https://github.com/onecx/internal-tasks/issues/1103) [onecx/internal-tasks#1104](https://github.com/onecx/internal-tasks/issues/1104) [#1104](https://github.com/onecx/onecx-portal-ui-libs/issues/1104) [#1104](https://github.com/onecx/onecx-portal-ui-libs/issues/1104)
+* **a11y:** Translate and align accessible names of data components ([#1891](https://github.com/onecx/onecx-portal-ui-libs/issues/1891)) ([94da675](https://github.com/onecx/onecx-portal-ui-libs/commit/94da675dac4288d5bbf8e1d66c4ba81fdbdf49e3)), closes [onecx/internal-tasks#1112](https://github.com/onecx/internal-tasks/issues/1112)
+* **accelerator:** ignore window messages without topic data ([#2033](https://github.com/onecx/onecx-portal-ui-libs/issues/2033)) ([ac7a886](https://github.com/onecx/onecx-portal-ui-libs/commit/ac7a8860e56403afbcb898d26440f422981b3d0b))
+* add width and height on IconCache ([#2048](https://github.com/onecx/onecx-portal-ui-libs/issues/2048)) ([7175586](https://github.com/onecx/onecx-portal-ui-libs/commit/7175586e71e79492f9602b8a886b008d520968dc))
+* **ci:** align AI reviews with service-account setup ([#2035](https://github.com/onecx/onecx-portal-ui-libs/issues/2035)) ([6bd1722](https://github.com/onecx/onecx-portal-ui-libs/commit/6bd17221569e04b6d0c21969feffce9c8900adfa))
+* do not throw when sorting an empty translation-key column ([#2002](https://github.com/onecx/onecx-portal-ui-libs/issues/2002)) ([40a3318](https://github.com/onecx/onecx-portal-ui-libs/commit/40a33184d4a6f88c2009be6344801494aea1b399))
+* **idv:** expose selectedGroupKey via getter for slot input ([#2028](https://github.com/onecx/onecx-portal-ui-libs/issues/2028)) ([a29281a](https://github.com/onecx/onecx-portal-ui-libs/commit/a29281a5a58aab1cb5404260cd9f3e1bb949e887))
+* implement [#1482](https://github.com/onecx/onecx-portal-ui-libs/issues/1482) - Release the subscription of NavigatedEventStoreConnectorService on destroy ([#2027](https://github.com/onecx/onecx-portal-ui-libs/issues/2027)) ([2bb9297](https://github.com/onecx/onecx-portal-ui-libs/commit/2bb929713b7421a54f02d48e897aed42f348285d))
+* implement issue [#1459](https://github.com/onecx/onecx-portal-ui-libs/issues/1459) - Treat the keyword in removeKeyword as literal text ([#2038](https://github.com/onecx/onecx-portal-ui-libs/issues/2038)) ([daa1b6d](https://github.com/onecx/onecx-portal-ui-libs/commit/daa1b6d7dfb787ffb0745446fea72f508c55e793))
+* implement issue [#1460](https://github.com/onecx/onecx-portal-ui-libs/issues/1460) - Detect absolute logo URLs by scheme in createLogoUrl ([#2040](https://github.com/onecx/onecx-portal-ui-libs/issues/2040)) ([2d10c22](https://github.com/onecx/onecx-portal-ui-libs/commit/2d10c22e070ec57a322944e23758a41baae09382))
+* implement issue [#1480](https://github.com/onecx/onecx-portal-ui-libs/issues/1480) - Publish a new config object in ConfigurationService.setProperty ([#2034](https://github.com/onecx/onecx-portal-ui-libs/issues/2034)) ([8772c5f](https://github.com/onecx/onecx-portal-ui-libs/commit/8772c5fed07f93b557569af9c880f1e2ca1e1937))
+* implement issue [#1489](https://github.com/onecx/onecx-portal-ui-libs/issues/1489) - Data table: default name replaces every non-alphanumeric URL character ([#2024](https://github.com/onecx/onecx-portal-ui-libs/issues/2024)) ([3b54765](https://github.com/onecx/onecx-portal-ui-libs/commit/3b54765beed36181b5099f8c148a6760155885c9))
+* implement issue [#1495](https://github.com/onecx/onecx-portal-ui-libs/issues/1495) - Custom group selector: apply the aria-label inputs of save and cancel ([#2017](https://github.com/onecx/onecx-portal-ui-libs/issues/2017)) ([0e3cc2a](https://github.com/onecx/onecx-portal-ui-libs/commit/0e3cc2a97bf9a48c9ebb69aa781fee85a3bd9dce))
+* keep one element loader during loading ([#2000](https://github.com/onecx/onecx-portal-ui-libs/issues/2000)) ([90685c7](https://github.com/onecx/onecx-portal-ui-libs/commit/90685c7276a39846651ec0fee30a4397c1804b85))
+* **ngrx:** dispatch configChanged on every configuration change ([#2029](https://github.com/onecx/onecx-portal-ui-libs/issues/2029)) ([ddbf839](https://github.com/onecx/onecx-portal-ui-libs/commit/ddbf839c69b8cb08339fcaf98ce66ca84b4a0af7))
+* **portal-page:** show permission name in missing-permission text ([#2021](https://github.com/onecx/onecx-portal-ui-libs/issues/2021)) ([e8941ca](https://github.com/onecx/onecx-portal-ui-libs/commit/e8941cad6961defe149d2704552f7fb4de0f6e33))
+* **react-auth:** rethrow reason-less and non-Error token update failures ([#2016](https://github.com/onecx/onecx-portal-ui-libs/issues/2016)) ([3dbc7f1](https://github.com/onecx/onecx-portal-ui-libs/commit/3dbc7f15560197f808871c3a2af43f3d93b1b337))
+* release PortalDialogService navigation subscriptions on destroy ([#2039](https://github.com/onecx/onecx-portal-ui-libs/issues/2039)) ([ffe7122](https://github.com/onecx/onecx-portal-ui-libs/commit/ffe7122ba2d99a2a3175e5b4f40e386bc6520ad3))
+* show the active group in the column group dropdown ([#1997](https://github.com/onecx/onecx-portal-ui-libs/issues/1997)) ([15492fe](https://github.com/onecx/onecx-portal-ui-libs/commit/15492fe60ca748b98a80452ae3cb313c7a3c876e))
+* strip only the app- prefix when naming theme CSS variables ([#2015](https://github.com/onecx/onecx-portal-ui-libs/issues/2015)) ([afd8bf4](https://github.com/onecx/onecx-portal-ui-libs/commit/afd8bf42ceaa5bfdb1b40adc1736a4e2d2c8c90c))
+* timeago pipe returns empty string for invalid dates ([#2022](https://github.com/onecx/onecx-portal-ui-libs/issues/2022)) ([4be356f](https://github.com/onecx/onecx-portal-ui-libs/commit/4be356f71073050cfe90466afeae00639c8a8170))
+
+### Refactoring
+
+* **data-table:** extract column template selection into helpers ([#2044](https://github.com/onecx/onecx-portal-ui-libs/issues/2044)) ([8a63aac](https://github.com/onecx/onecx-portal-ui-libs/commit/8a63aaca8e375ec25afd0dec97d49fe4884804aa))
+* implement issue [#1328](https://github.com/onecx/onecx-portal-ui-libs/issues/1328) - Reduce event-forwarding complexity in InteractiveDataView ([#2001](https://github.com/onecx/onecx-portal-ui-libs/issues/2001)) ([e884e50](https://github.com/onecx/onecx-portal-ui-libs/commit/e884e50f3a81c178e9dcb5b1f1bfc2446e4c219d))
+
+## [9.4.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.3.0...v9.4.0) (2026-11-23)
+
+### Features
+
+* **ci:** add automatic and manual AI pull request reviews ([#1990](https://github.com/onecx/onecx-portal-ui-libs/issues/1990)) ([bbc5340](https://github.com/onecx/onecx-portal-ui-libs/commit/bbc5340030bb805b0ff3c0e18bfafda127397a80))
+
+### Bug Fixes
+
+* **a11y:** dialog accessible name, description and named close button ([#1902](https://github.com/onecx/onecx-portal-ui-libs/issues/1902)) ([42b6c57](https://github.com/onecx/onecx-portal-ui-libs/commit/42b6c57e4f9cadf1c6f19bfdca3aed244c73926a)), closes [onecx/internal-tasks#1099](https://github.com/onecx/internal-tasks/issues/1099) [onecx/internal-tasks#1100](https://github.com/onecx/internal-tasks/issues/1100)
+* **a11y:** dialogs move focus inside and restore it to the opener on close ([#1912](https://github.com/onecx/onecx-portal-ui-libs/issues/1912)) ([a68b547](https://github.com/onecx/onecx-portal-ui-libs/commit/a68b5476ef3c35137ef1b6e29c4310afcd2d77b9)), closes [onecx/internal-tasks#1099](https://github.com/onecx/internal-tasks/issues/1099)
+* **a11y:** Reflow dialog header, content and footer at 320x256 ([#1888](https://github.com/onecx/onecx-portal-ui-libs/issues/1888)) ([7ed08c4](https://github.com/onecx/onecx-portal-ui-libs/commit/7ed08c47204176afda0bd4fd382cc4502ed7c8ac)), closes [onecx/internal-tasks#1114](https://github.com/onecx/internal-tasks/issues/1114)
+* Add shared pre-commit QA hooks to onecx-portal-ui-libs ([#1976](https://github.com/onecx/onecx-portal-ui-libs/issues/1976)) ([6cad4bc](https://github.com/onecx/onecx-portal-ui-libs/commit/6cad4bc75434478699d273bd2cdc49c71a090f52))
+* **angular-accelerator:** disable autofocus in custom-group-column-selector ([#1931](https://github.com/onecx/onecx-portal-ui-libs/issues/1931)) ([17c0bd4](https://github.com/onecx/onecx-portal-ui-libs/commit/17c0bd44b49b1b498ad0501a42cd6aa11ac79d58)), closes [onecx/internal-tasks#515](https://github.com/onecx/internal-tasks/issues/515)
+* **angular-accelerator:** disable autofocus on p-selectbutton in data-layout-selection ([#1932](https://github.com/onecx/onecx-portal-ui-libs/issues/1932)) ([bd46747](https://github.com/onecx/onecx-portal-ui-libs/commit/bd46747390ba38beeafd57daecc91f9f35b07d17)), closes [onecx/internal-tasks#517](https://github.com/onecx/internal-tasks/issues/517)
+* **angular-accelerator:** disable autofocus on table checkboxes in data-table ([#1933](https://github.com/onecx/onecx-portal-ui-libs/issues/1933)) ([cd813a1](https://github.com/onecx/onecx-portal-ui-libs/commit/cd813a106f40b0275e435e1e7b2b888a0eeeaed4)), closes [onecx/internal-tasks#518](https://github.com/onecx/internal-tasks/issues/518)
+* **angular-accelerator:** show data table filter tooltip above the icon ([#1980](https://github.com/onecx/onecx-portal-ui-libs/issues/1980)) ([8485de5](https://github.com/onecx/onecx-portal-ui-libs/commit/8485de598654a1dddcd5751aeccf16897a03dd7d))
+* **angular-utils:** keep guard redirects in every guard mode ([#2008](https://github.com/onecx/onecx-portal-ui-libs/issues/2008)) ([a1d906e](https://github.com/onecx/onecx-portal-ui-libs/commit/a1d906e24d83d13a19abe93fef96c145aa810db2))
+* **ci:** dispatch AI reviews with the PR author's own token ([#1994](https://github.com/onecx/onecx-portal-ui-libs/issues/1994)) ([a7294c2](https://github.com/onecx/onecx-portal-ui-libs/commit/a7294c23e6ecb7e918e928e281962c61d5085bba))
+* **ci:** load AI review automation from main for all PR targets ([#1992](https://github.com/onecx/onecx-portal-ui-libs/issues/1992)) ([ee269fe](https://github.com/onecx/onecx-portal-ui-libs/commit/ee269fe3a5d0a855ed44d66f7a80efd72ebb0cd8))
+* **ci:** verify author access when association hides team membership ([#1991](https://github.com/onecx/onecx-portal-ui-libs/issues/1991)) ([b860d69](https://github.com/onecx/onecx-portal-ui-libs/commit/b860d6944aa8be73567d5cc4d88270e1ec83873e))
+* data table filter icon tooltip ([#1961](https://github.com/onecx/onecx-portal-ui-libs/issues/1961)) ([6501f40](https://github.com/onecx/onecx-portal-ui-libs/commit/6501f4055060b544e5b3a567b4dcc3c45349084d))
+* **data-table:** translate selected translation_key filter when its rows are absent ([#1822](https://github.com/onecx/onecx-portal-ui-libs/issues/1822)) ([49be8d2](https://github.com/onecx/onecx-portal-ui-libs/commit/49be8d2edaa2813243db158e91dc6ac2946e5b38)), closes [#1819](https://github.com/onecx/onecx-portal-ui-libs/issues/1819) [onecx/onecx-portal-ui-libs#1819](https://github.com/onecx/onecx-portal-ui-libs/issues/1819)
+* implement issue [#714](https://github.com/onecx/onecx-portal-ui-libs/issues/714) - Filter action (icon) not accessible via TAB ([#1826](https://github.com/onecx/onecx-portal-ui-libs/issues/1826)) ([49d641b](https://github.com/onecx/onecx-portal-ui-libs/commit/49d641b986742c91c60a63fc7aa2887423421b12))
+* make the pre-commit gates work for new code ([#1996](https://github.com/onecx/onecx-portal-ui-libs/issues/1996)) ([4a07d59](https://github.com/onecx/onecx-portal-ui-libs/commit/4a07d599e99baa4f7ad285eb13553715245509c6))
+* use a branch analysis instead of a synthetic pull request in sonar:staged ([#2009](https://github.com/onecx/onecx-portal-ui-libs/issues/2009)) ([719db1b](https://github.com/onecx/onecx-portal-ui-libs/commit/719db1b3d04036b107c3e906160f78727a53c872))
+
+### Chores
+
+* **deps-dev:** bump jest-environment-jsdom from 30.4.1 to 30.5.2 ([#1831](https://github.com/onecx/onecx-portal-ui-libs/issues/1831)) ([d8398c1](https://github.com/onecx/onecx-portal-ui-libs/commit/d8398c19bdf087c09284af5e1c4efd9fe2e6497c))
+* **deps-dev:** bump jest-environment-node from 30.4.1 to 30.5.2 ([#1975](https://github.com/onecx/onecx-portal-ui-libs/issues/1975)) ([355bca9](https://github.com/onecx/onecx-portal-ui-libs/commit/355bca9794143bcfc045026afa61360f87d8cba7))
+* **deps-dev:** bump postcss-import from 16.1.1 to 16.2.0 ([#1833](https://github.com/onecx/onecx-portal-ui-libs/issues/1833)) ([5612080](https://github.com/onecx/onecx-portal-ui-libs/commit/56120805455a42ecc8499631f0bc65ceda63c226))
+* **deps:** bump zod from 4.4.3 to 4.6.7 ([#1835](https://github.com/onecx/onecx-portal-ui-libs/issues/1835)) ([87783f4](https://github.com/onecx/onecx-portal-ui-libs/commit/87783f46b53ea767d42df2246e4cf2b260c1f372))
+* disable dependabot version update PRs ([#1988](https://github.com/onecx/onecx-portal-ui-libs/issues/1988)) ([785c911](https://github.com/onecx/onecx-portal-ui-libs/commit/785c911c07f9e6025e7237a1b72970247f36f498))
+
+## [9.3.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.2.0...v9.3.0) (2026-11-13)
+
+### Features
+
+* Add pre-commit component verification skill ([#1959](https://github.com/onecx/onecx-portal-ui-libs/issues/1959)) ([95b8e13](https://github.com/onecx/onecx-portal-ui-libs/commit/95b8e13c5b9c9de15c036193aabcaa4cb1020196))
+
+### Bug Fixes
+
+* **a11y:** one results announcement per search, filter or sort, none at load ([#1883](https://github.com/onecx/onecx-portal-ui-libs/issues/1883)) ([c68fc8f](https://github.com/onecx/onecx-portal-ui-libs/commit/c68fc8f74f86eb33d1fcd83f2c3e305849cbed40)), closes [onecx/internal-tasks#1094](https://github.com/onecx/internal-tasks/issues/1094) [onecx/internal-tasks#1111](https://github.com/onecx/internal-tasks/issues/1111)
+* **a11y:** table, list and grid semantics in data table and data list grid ([#1896](https://github.com/onecx/onecx-portal-ui-libs/issues/1896)) ([d329cb7](https://github.com/onecx/onecx-portal-ui-libs/commit/d329cb70c78a1ef85f23fd69b4285e748ef4b06a)), closes [onecx/internal-tasks#1098](https://github.com/onecx/internal-tasks/issues/1098)
+* **angular-accelerator:** disable autofocus on p-select in column-group-selection ([#1927](https://github.com/onecx/onecx-portal-ui-libs/issues/1927)) ([87282e7](https://github.com/onecx/onecx-portal-ui-libs/commit/87282e71a8e2edbfffa8b1b48e3a7ba93727f388)), closes [onecx/internal-tasks#511](https://github.com/onecx/internal-tasks/issues/511) [onecx/internal-tasks#512](https://github.com/onecx/internal-tasks/issues/512)
+* **angular-accelerator:** disable autofocus on p-select in data-list-grid-sorting ([#1929](https://github.com/onecx/onecx-portal-ui-libs/issues/1929)) ([b0bc41f](https://github.com/onecx/onecx-portal-ui-libs/commit/b0bc41f41e627449c44e42d1d0cbb470cc3247b0)), closes [onecx/internal-tasks#513](https://github.com/onecx/internal-tasks/issues/513)
+* **angular-accelerator:** report the search fields to the search config slot (v9) ([#1971](https://github.com/onecx/onecx-portal-ui-libs/issues/1971)) ([0e741aa](https://github.com/onecx/onecx-portal-ui-libs/commit/0e741aaa6dfc69b8c07405c6b803c518ef4b3758))
+* fix data-table header spacing + overflow ([#1972](https://github.com/onecx/onecx-portal-ui-libs/issues/1972)) ([79fb996](https://github.com/onecx/onecx-portal-ui-libs/commit/79fb99627eb5016fde0cb5b22676177e9b657a42))
+* make OcxTooltipDirective host cursor configurable (v9) ([#1942](https://github.com/onecx/onecx-portal-ui-libs/issues/1942)) ([5997529](https://github.com/onecx/onecx-portal-ui-libs/commit/5997529267f286b6c98d7ce8a32ea2b6bc0e8458)), closes [onecx/internal-tasks#1266](https://github.com/onecx/internal-tasks/issues/1266)
+
+### Chores
+
+* configure repository lint and fix stylesheet violations ([#1960](https://github.com/onecx/onecx-portal-ui-libs/issues/1960)) ([a7b75aa](https://github.com/onecx/onecx-portal-ui-libs/commit/a7b75aaa9ca15ad947d17ee49168a346adfa5405))
+
+## [9.2.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.1.0...v9.2.0) (2026-11-06)
+
+### Features
+
+* move tailwind angular 22 app plugins to build-utils ([#1952](https://github.com/onecx/onecx-portal-ui-libs/issues/1952)) ([371b17e](https://github.com/onecx/onecx-portal-ui-libs/commit/371b17ed7dc0bc6d11847cf0cd30d6413ee592e8))
+
+### Bug Fixes
+
+* **angular-accelerator:** disable autofocus in filter-view ([#1928](https://github.com/onecx/onecx-portal-ui-libs/issues/1928)) ([9c64e0d](https://github.com/onecx/onecx-portal-ui-libs/commit/9c64e0db0f8f57d765c3a6d3f7a9d17628d79b7b)), closes [onecx/internal-tasks#514](https://github.com/onecx/internal-tasks/issues/514)
+* v9 column-header getting focused ([#1950](https://github.com/onecx/onecx-portal-ui-libs/issues/1950)) ([abdfd45](https://github.com/onecx/onecx-portal-ui-libs/commit/abdfd45417e3db2254e7db2524e5830e6d07022e))
+
+## [9.1.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.0.0...v9.1.0) (2026-11-03)
+
+### Features
+
+* add tooltips to data table column headers ([#1940](https://github.com/onecx/onecx-portal-ui-libs/issues/1940)) ([5d942c9](https://github.com/onecx/onecx-portal-ui-libs/commit/5d942c9bf32abde07e995232a655035900ede7bf))
+* implement issue [#387](https://github.com/onecx/onecx-portal-ui-libs/issues/387) - Render basic row groups in DataTable ([#1815](https://github.com/onecx/onecx-portal-ui-libs/issues/1815)) ([07df0e9](https://github.com/onecx/onecx-portal-ui-libs/commit/07df0e9be820a89c45e72e1402029a5171c310fc))
+
+## [9.0.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v8.9999.0...v9.0.0) (2026-10-29)
+
+### ⚠ BREAKING CHANGES
+
+* release v9 major (#1938)
+
+### Features
+
+* add AiCompletionGatherer as transport between consumers and AI provider connector ([#1751](https://github.com/onecx/onecx-portal-ui-libs/issues/1751)) ([0fc949a](https://github.com/onecx/onecx-portal-ui-libs/commit/0fc949a0c136ad23ea038a7437d3cf315ab7a279))
+* add fallbackClass to requestIconClassAsync ([#1388](https://github.com/onecx/onecx-portal-ui-libs/issues/1388)) ([e0bf9ea](https://github.com/onecx/onecx-portal-ui-libs/commit/e0bf9eadf6e60ec49e058d095f061ba66e5a73b6))
+* add i18n to workspace topic ([#1427](https://github.com/onecx/onecx-portal-ui-libs/issues/1427)) ([61038bd](https://github.com/onecx/onecx-portal-ui-libs/commit/61038bd6b26d4e332506dec211568bfb5b995bfc))
+* add OneCXAiCompletionService ([#1789](https://github.com/onecx/onecx-portal-ui-libs/issues/1789)) ([a8de67f](https://github.com/onecx/onecx-portal-ui-libs/commit/a8de67f363b4b502d00418c2b4f61c793f988415))
+* add React shared library support with react_XX share scope ([#1607](https://github.com/onecx/onecx-portal-ui-libs/issues/1607)) ([5dd33ea](https://github.com/onecx/onecx-portal-ui-libs/commit/5dd33eacd374169ce9aeb91100a84268080baa7e))
+* Added AiContextGatherer ([#1589](https://github.com/onecx/onecx-portal-ui-libs/issues/1589)) ([2d7dd31](https://github.com/onecx/onecx-portal-ui-libs/commit/2d7dd31d8b092b27c9e5696a2faa2c12b93db0f0))
+* bump release version ([#1522](https://github.com/onecx/onecx-portal-ui-libs/issues/1522)) ([5493376](https://github.com/onecx/onecx-portal-ui-libs/commit/5493376f8f4db876eb0a01c118af0966f949f546))
+* close-dialog-without-secondary-button ([#1514](https://github.com/onecx/onecx-portal-ui-libs/issues/1514)) ([1de3041](https://github.com/onecx/onecx-portal-ui-libs/commit/1de3041307c88fa61e004daffc4306e165d1e981))
+* dynamic app container and dynamic document methods improved ([#1497](https://github.com/onecx/onecx-portal-ui-libs/issues/1497)) ([#1575](https://github.com/onecx/onecx-portal-ui-libs/issues/1575)) ([f976474](https://github.com/onecx/onecx-portal-ui-libs/commit/f976474abc954d77780743beb32016a067eade4b))
+* enhance state management in InteractiveDataView ([#1353](https://github.com/onecx/onecx-portal-ui-libs/issues/1353)) ([db2e042](https://github.com/onecx/onecx-portal-ui-libs/commit/db2e0424df72a2278d53654605d41110a6b8bd57))
+* extend shared config blacklist with React runtime subpaths and onecx subpaths ([#1615](https://github.com/onecx/onecx-portal-ui-libs/issues/1615)) ([90b96c0](https://github.com/onecx/onecx-portal-ui-libs/commit/90b96c02d9813f871bb980cda35512a3ac1c35bd))
+* **filter-view:** add Add Filter dialog ([#1808](https://github.com/onecx/onecx-portal-ui-libs/issues/1808)) ([7d65daf](https://github.com/onecx/onecx-portal-ui-libs/commit/7d65dafa556c74a0c545210cbc240c78ddfb1434))
+* implement issue - Pin [@onecx](https://github.com/onecx) peer dependency versions exactly instead of caret ranges ([#1690](https://github.com/onecx/onecx-portal-ui-libs/issues/1690)) ([a900061](https://github.com/onecx/onecx-portal-ui-libs/commit/a900061d6c756e0c779b21747ac6b7e37ad814f5)), closes [#673](https://github.com/onecx/onecx-portal-ui-libs/issues/673) [onecx/internal-tasks#673](https://github.com/onecx/internal-tasks/issues/673)
+* implement issue [#1047](https://github.com/onecx/onecx-portal-ui-libs/issues/1047) - feat: migrate v9 UI libraries from PrimeFlex to Tailwind CSS ([#1836](https://github.com/onecx/onecx-portal-ui-libs/issues/1836)) ([192b4db](https://github.com/onecx/onecx-portal-ui-libs/commit/192b4db598daf0b06a586cfe47b16c7a42cd0a58))
+* implement issue [#524](https://github.com/onecx/onecx-portal-ui-libs/issues/524) - Add per-button severity support to dialog buttons ([#1665](https://github.com/onecx/onecx-portal-ui-libs/issues/1665)) ([ff4f65d](https://github.com/onecx/onecx-portal-ui-libs/commit/ff4f65def6d437755f6049bafa676cfe3ac112a0))
+* implement issue [#640](https://github.com/onecx/onecx-portal-ui-libs/issues/640) - Restore dynamic-translation fallback in missing-translation handler (main) ([#1685](https://github.com/onecx/onecx-portal-ui-libs/issues/1685)) ([dd6297f](https://github.com/onecx/onecx-portal-ui-libs/commit/dd6297f9a11b562c2b2b694df3a38286c7e99f3f))
+* implement issue [#707](https://github.com/onecx/onecx-portal-ui-libs/issues/707) - Libs — Angular 21→22 migration ([#1738](https://github.com/onecx/onecx-portal-ui-libs/issues/1738)) ([ff97ccc](https://github.com/onecx/onecx-portal-ui-libs/commit/ff97ccc888c5d6fb1bd829fdd4da8f83baaabf22))
+* implement issue [#708](https://github.com/onecx/onecx-portal-ui-libs/issues/708) - Libs - PrimeNG→Optimus UI swap (Phase B) ([#1748](https://github.com/onecx/onecx-portal-ui-libs/issues/1748)) ([1770874](https://github.com/onecx/onecx-portal-ui-libs/commit/17708746ea231a791f3cbcdd1311e41d99ed6d90))
+* react integration interface performance improvement  ([#1538](https://github.com/onecx/onecx-portal-ui-libs/issues/1538)) ([a0c13ef](https://github.com/onecx/onecx-portal-ui-libs/commit/a0c13ef95749b50c19ef8c4bf9e1955bcf2f2b33))
+* shared shell federation instance util ([#1444](https://github.com/onecx/onecx-portal-ui-libs/issues/1444)) ([dfe1497](https://github.com/onecx/onecx-portal-ui-libs/commit/dfe14974bdbbb4478ddd5e0330f30ba3e1895eb6))
+* Sort dropdown loses options when Displayed Columns is empty ([#1668](https://github.com/onecx/onecx-portal-ui-libs/issues/1668)) ([0d62c12](https://github.com/onecx/onecx-portal-ui-libs/commit/0d62c1216bf53730d62696a764e0ba9aa6335ba2))
+* trigger release ([#1422](https://github.com/onecx/onecx-portal-ui-libs/issues/1422)) ([75596b3](https://github.com/onecx/onecx-portal-ui-libs/commit/75596b319f6fd321c3917c5fb79d8903bd5c3a63))
+* v8 build-utils added ([#1513](https://github.com/onecx/onecx-portal-ui-libs/issues/1513)) ([#1525](https://github.com/onecx/onecx-portal-ui-libs/issues/1525)) ([b8b79d7](https://github.com/onecx/onecx-portal-ui-libs/commit/b8b79d757c4d6a9c568b0065e96e7d8503669499))
+* v9 custom column header ([#1506](https://github.com/onecx/onecx-portal-ui-libs/issues/1506)) ([7e80404](https://github.com/onecx/onecx-portal-ui-libs/commit/7e8040406bc4df8fe068310217221af04be37e3a)), closes [#1491](https://github.com/onecx/onecx-portal-ui-libs/issues/1491) [#1516](https://github.com/onecx/onecx-portal-ui-libs/issues/1516)
+
+### Bug Fixes
+
+* a11y - chart legends in high contrast mode ([#1511](https://github.com/onecx/onecx-portal-ui-libs/issues/1511)) ([9d8cce4](https://github.com/onecx/onecx-portal-ui-libs/commit/9d8cce4393ce79fcf5918c6045d82c5eddd3f0aa))
+* a11y - filter count ([#1480](https://github.com/onecx/onecx-portal-ui-libs/issues/1480)) ([7280ffb](https://github.com/onecx/onecx-portal-ui-libs/commit/7280ffb11e5607b3de270ce669cab372d31a96b3))
+* a11y portal dialog enhancement ([#1517](https://github.com/onecx/onecx-portal-ui-libs/issues/1517)) ([5f42e03](https://github.com/onecx/onecx-portal-ui-libs/commit/5f42e03b4097ef403a27bd0f3374aee17003f91e))
+* add router link fields in 3 components, fix tests ([#1527](https://github.com/onecx/onecx-portal-ui-libs/issues/1527)) ([cccce10](https://github.com/onecx/onecx-portal-ui-libs/commit/cccce1049e7c62d2cda174d9f7ffe479e904677f))
+* added new scss to package and project ([#1468](https://github.com/onecx/onecx-portal-ui-libs/issues/1468)) ([#1471](https://github.com/onecx/onecx-portal-ui-libs/issues/1471)) ([12be533](https://github.com/onecx/onecx-portal-ui-libs/commit/12be533aa62198418ed874649db378ccf1fae58b))
+* added onCloseFocus ([#1561](https://github.com/onecx/onecx-portal-ui-libs/issues/1561)) ([dbb1167](https://github.com/onecx/onecx-portal-ui-libs/commit/dbb1167f68b03254acd6a9bb15a23819ab10326b))
+* axe issue ([#1515](https://github.com/onecx/onecx-portal-ui-libs/issues/1515)) ([87225c3](https://github.com/onecx/onecx-portal-ui-libs/commit/87225c3ade625e781d8b0d1c8b6a3087fa6dfb52))
+* data pipe error ([#1459](https://github.com/onecx/onecx-portal-ui-libs/issues/1459)) ([#1464](https://github.com/onecx/onecx-portal-ui-libs/issues/1464)) ([d1b5b27](https://github.com/onecx/onecx-portal-ui-libs/commit/d1b5b2701a781322caa3d73f24bd3775ec0f2f79))
+* data-table stories ([#1432](https://github.com/onecx/onecx-portal-ui-libs/issues/1432)) ([#1434](https://github.com/onecx/onecx-portal-ui-libs/issues/1434)) ([f6ef12e](https://github.com/onecx/onecx-portal-ui-libs/commit/f6ef12e82ea1667cc7eef67db9b03c9634c6931f))
+* dynamic scoping adjustments ([#1500](https://github.com/onecx/onecx-portal-ui-libs/issues/1500)) ([08bd4f0](https://github.com/onecx/onecx-portal-ui-libs/commit/08bd4f0fa2ae1654de431720033ab2a039eafb70))
+* enable Sonar SCM detection and checkout v7 ([#1769](https://github.com/onecx/onecx-portal-ui-libs/issues/1769)) ([6ca2af2](https://github.com/onecx/onecx-portal-ui-libs/commit/6ca2af2e9c36c9bfe54c4eed8f4d572f18cc8e1b))
+* filter view custom no selection template story ([#1433](https://github.com/onecx/onecx-portal-ui-libs/issues/1433)) ([#1435](https://github.com/onecx/onecx-portal-ui-libs/issues/1435)) ([8e218e3](https://github.com/onecx/onecx-portal-ui-libs/commit/8e218e37420a0700760fdc98df5b52c38b4c2c7e))
+* generator related conversions ([#1378](https://github.com/onecx/onecx-portal-ui-libs/issues/1378)) ([a2cbe83](https://github.com/onecx/onecx-portal-ui-libs/commit/a2cbe83f338710f46d561e043c32c0dda6b1d2a4))
+* implement issue [#1011](https://github.com/onecx/onecx-portal-ui-libs/issues/1011) - InteractiveDataView Storybook grid cards render a broken image and a blank title ([#1824](https://github.com/onecx/onecx-portal-ui-libs/issues/1824)) ([a15470f](https://github.com/onecx/onecx-portal-ui-libs/commit/a15470fee1b1e232bbe6d6e152bdf760dc86e3e1))
+* implement issue [#706](https://github.com/onecx/onecx-portal-ui-libs/issues/706) - Libs — Standardize CI on Node 24 ([#1737](https://github.com/onecx/onecx-portal-ui-libs/issues/1737)) ([1b745da](https://github.com/onecx/onecx-portal-ui-libs/commit/1b745da221222d24cb2c41056b37e31b98f0b82a))
+* improve shell instance fallback logic ([#1518](https://github.com/onecx/onecx-portal-ui-libs/issues/1518)) ([4a4c949](https://github.com/onecx/onecx-portal-ui-libs/commit/4a4c94963f35fcb052df32eb98adaf04655ae826))
+* inject in factory for theme overrides fixed ([#1454](https://github.com/onecx/onecx-portal-ui-libs/issues/1454)) ([3fad66a](https://github.com/onecx/onecx-portal-ui-libs/commit/3fad66a37c1a6cee4513f3f7ce9cf71bd4499ff0))
+* issues observed after adapting to state service ([#1573](https://github.com/onecx/onecx-portal-ui-libs/issues/1573)) ([18b9ed4](https://github.com/onecx/onecx-portal-ui-libs/commit/18b9ed41bd417c68106d4912eb0b553f56b37324))
+* make imagePath optional ([4cd5059](https://github.com/onecx/onecx-portal-ui-libs/commit/4cd505909e9ed8609abd3e7d4e1f8ceb60facd1f))
+* missing translation flickering issue ([#1496](https://github.com/onecx/onecx-portal-ui-libs/issues/1496)) ([863f903](https://github.com/onecx/onecx-portal-ui-libs/commit/863f903fdb3fdd9fe7014e8cff8962632f332fe2))
+* React libs typescript ([#1425](https://github.com/onecx/onecx-portal-ui-libs/issues/1425)) ([80ed8b4](https://github.com/onecx/onecx-portal-ui-libs/commit/80ed8b43eeb0ec04b132d169cfb2fcdf9799c2d5))
+* **react:** improve permission provider performance and i18n initiali… ([#1587](https://github.com/onecx/onecx-portal-ui-libs/issues/1587)) ([784b1b8](https://github.com/onecx/onecx-portal-ui-libs/commit/784b1b8ea9706303c3196e3c019b761eb9548ce6))
+* remove ng-reflect and update harnesses ([#1403](https://github.com/onecx/onecx-portal-ui-libs/issues/1403)) ([ca79e9d](https://github.com/onecx/onecx-portal-ui-libs/commit/ca79e9dd955df29809e3a804f49da6c88384f00e))
+* resolve gatherer id issues when using multiple gatherers ([#1812](https://github.com/onecx/onecx-portal-ui-libs/issues/1812)) ([e21d5a7](https://github.com/onecx/onecx-portal-ui-libs/commit/e21d5a777b8627136ebadd8d429d13e13feb0341))
+* restore execute bit on scripts ([#1800](https://github.com/onecx/onecx-portal-ui-libs/issues/1800)) ([477ff88](https://github.com/onecx/onecx-portal-ui-libs/commit/477ff88083c01269376f6a17c412cdfdeb8c9b7e))
+* router link in additional actions ([#1431](https://github.com/onecx/onecx-portal-ui-libs/issues/1431)) ([c828823](https://github.com/onecx/onecx-portal-ui-libs/commit/c828823bffd90dc7deb79a901ad6ce45205738e2))
+* router link in page header ([#1405](https://github.com/onecx/onecx-portal-ui-libs/issues/1405)) ([b5cd64a](https://github.com/onecx/onecx-portal-ui-libs/commit/b5cd64a75a11fa0b29d862899e164953a34057c8))
+* search header viewMode efffect and storybook ([#1453](https://github.com/onecx/onecx-portal-ui-libs/issues/1453)) ([#1479](https://github.com/onecx/onecx-portal-ui-libs/issues/1479)) ([04cb74b](https://github.com/onecx/onecx-portal-ui-libs/commit/04cb74be2a21260d2a26792e242fe0afa2ee5659))
+* Sonarqube difference error [#774](https://github.com/onecx/onecx-portal-ui-libs/issues/774) ([#1724](https://github.com/onecx/onecx-portal-ui-libs/issues/1724)) ([6c3bd63](https://github.com/onecx/onecx-portal-ui-libs/commit/6c3bd637e0ee44bacfc5bf92529c32b295ebc24d))
+* tooltip for disabled menu items ([#1733](https://github.com/onecx/onecx-portal-ui-libs/issues/1733)) ([01e04e6](https://github.com/onecx/onecx-portal-ui-libs/commit/01e04e65cab66af3783e57160db30917c166b787))
+* update build configuration and module exports for react libraries ([#1443](https://github.com/onecx/onecx-portal-ui-libs/issues/1443)) ([2fae388](https://github.com/onecx/onecx-portal-ui-libs/commit/2fae38881aca0ec137d2aea359edaf81a429e24e))
+* update empty message template in data list grid component ([#1705](https://github.com/onecx/onecx-portal-ui-libs/issues/1705)) ([ee04f8a](https://github.com/onecx/onecx-portal-ui-libs/commit/ee04f8a02c8baecaea0985cdb73c865cc6f7f0d8))
+* update js-yaml versions to 4.3.1 or 3.15.1 ([#1650](https://github.com/onecx/onecx-portal-ui-libs/issues/1650)) ([75ed5bd](https://github.com/onecx/onecx-portal-ui-libs/commit/75ed5bd7a5ece8bcf05dfefd326c4255dd967173))
+* v9 draggable dialog in ocx-column-group-selector ([#1700](https://github.com/onecx/onecx-portal-ui-libs/issues/1700)) ([f9432bf](https://github.com/onecx/onecx-portal-ui-libs/commit/f9432bfcb28afb9c81c7b4920af2deeb371a3777))
+* v9 filter column translation issues ([#1633](https://github.com/onecx/onecx-portal-ui-libs/issues/1633)) ([a1f10b4](https://github.com/onecx/onecx-portal-ui-libs/commit/a1f10b410e55851741842fa4f25b9af693290949))
+* v9 filter duplicates ([#1577](https://github.com/onecx/onecx-portal-ui-libs/issues/1577)) ([93bdb04](https://github.com/onecx/onecx-portal-ui-libs/commit/93bdb040df82eb879b6c3694329c1b40ea276c2c))
+* v9 implement issue [#970](https://github.com/onecx/onecx-portal-ui-libs/issues/970) - Column Group Selector Issues ([#1816](https://github.com/onecx/onecx-portal-ui-libs/issues/1816)) ([9165309](https://github.com/onecx/onecx-portal-ui-libs/commit/91653091d3cda6bf3e614da95fada27b6369f889))
+* v9 primeng autofocus issue ([#1708](https://github.com/onecx/onecx-portal-ui-libs/issues/1708)) ([13e3132](https://github.com/onecx/onecx-portal-ui-libs/commit/13e31329a5a758c1b21c50773e87a900f54e7776))
+* v9 resizableColumnGroupSelectorDialog default value ([#1917](https://github.com/onecx/onecx-portal-ui-libs/issues/1917)) ([3c02e1f](https://github.com/onecx/onecx-portal-ui-libs/commit/3c02e1f639bb9a5d8fcdd66fbedcb81ed6ce53af))
+* v9-portal-message-service change to warn ([#1644](https://github.com/onecx/onecx-portal-ui-libs/issues/1644)) ([25e3ce6](https://github.com/onecx/onecx-portal-ui-libs/commit/25e3ce6b60cd6ce58f03b8af4d2ae029f5a3cc9f))
+
+### Chores
+
+* **ci:** add feat/theme-v2 to pull request trigger branches ([#1717](https://github.com/onecx/onecx-portal-ui-libs/issues/1717)) ([645776b](https://github.com/onecx/onecx-portal-ui-libs/commit/645776bbed2fdad16b6370e7ed0c9c542ebb6314))
+* release v9 major ([#1938](https://github.com/onecx/onecx-portal-ui-libs/issues/1938)) ([d7b7583](https://github.com/onecx/onecx-portal-ui-libs/commit/d7b7583ad29b1ab7bc0c6130102a1b4756289288))
+* **release:** -v9.0.0-rc.1 [skip ci] ([d9fe47e](https://github.com/onecx/onecx-portal-ui-libs/commit/d9fe47e82ae1561605e036aefe5c73bc97836b6c)), closes [#1418](https://github.com/onecx/onecx-portal-ui-libs/issues/1418)
+* **release:** -v9.0.0-rc.10 [skip ci] ([064ed86](https://github.com/onecx/onecx-portal-ui-libs/commit/064ed86abd1b7570d08d9c1449df28df4c3d23e7))
+* **release:** -v9.0.0-rc.11 [skip ci] ([dab6cdc](https://github.com/onecx/onecx-portal-ui-libs/commit/dab6cdcbb980066c273007b0eb3dd4edff09a823))
+* **release:** -v9.0.0-rc.12 [skip ci] ([8d22336](https://github.com/onecx/onecx-portal-ui-libs/commit/8d223368ad9136754ccc322af4328788b45950a6))
+* **release:** -v9.0.0-rc.13 [skip ci] ([4525b51](https://github.com/onecx/onecx-portal-ui-libs/commit/4525b51f18ea62b9b11a3a9eda27972d96325b7e))
+* **release:** -v9.0.0-rc.14 [skip ci] ([3e0ed1b](https://github.com/onecx/onecx-portal-ui-libs/commit/3e0ed1bcbfe0fe9c7e47a9bb18c94cbf7d1da0b7))
+* **release:** -v9.0.0-rc.15 [skip ci] ([3580eb5](https://github.com/onecx/onecx-portal-ui-libs/commit/3580eb53a96ead2f0b0a399e7f865654cf5dbf51))
+* **release:** -v9.0.0-rc.16 [skip ci] ([7bd9ce4](https://github.com/onecx/onecx-portal-ui-libs/commit/7bd9ce4397d730f25fe6c8a9c2120be3e3524b1b))
+* **release:** -v9.0.0-rc.2 [skip ci] ([eedac06](https://github.com/onecx/onecx-portal-ui-libs/commit/eedac06ab12dd5d4ed77e024ae9d0e34b3c56d0b))
+* **release:** -v9.0.0-rc.3 [skip ci] ([af3b8c8](https://github.com/onecx/onecx-portal-ui-libs/commit/af3b8c859d640e911ae0fe2ba886cdd6a82fc0c8))
+* **release:** -v9.0.0-rc.4 [skip ci] ([5e27488](https://github.com/onecx/onecx-portal-ui-libs/commit/5e2748865c6e959d75dd7b6e75c48a08118b6453))
+* **release:** -v9.0.0-rc.5 [skip ci] ([a5a8a25](https://github.com/onecx/onecx-portal-ui-libs/commit/a5a8a258cbbf4056e74ec2eb7ffd331ffb94abd9))
+* **release:** -v9.0.0-rc.6 [skip ci] ([68e7882](https://github.com/onecx/onecx-portal-ui-libs/commit/68e7882d96236a7eca63da037f0eea121154fdbb))
+* **release:** -v9.0.0-rc.7 [skip ci] ([0ed4c4e](https://github.com/onecx/onecx-portal-ui-libs/commit/0ed4c4ee8cf7e55db09b1b115dbc2f939b43f6a8))
+* **release:** -v9.0.0-rc.8 [skip ci] ([31afaf2](https://github.com/onecx/onecx-portal-ui-libs/commit/31afaf2fb3cd1ed5599547096f8a0eb2c06cbd9c))
+* **release:** -v9.0.0-rc.9 [skip ci] ([be9adbc](https://github.com/onecx/onecx-portal-ui-libs/commit/be9adbc8285a99c9cc684f69a49b3f3a47ee4215))
+
+### Refactoring
+
+* improve tooltip and aria-label for reset button in ocx-search-header ([#1754](https://github.com/onecx/onecx-portal-ui-libs/issues/1754)) ([2f617e0](https://github.com/onecx/onecx-portal-ui-libs/commit/2f617e05ea4ac7ec5a49b257af6d2ed0300b7d9c))
+
+## [9.0.0-rc.16](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.0.0-rc.15...v9.0.0-rc.16) (2026-10-28)
+
+### Bug Fixes
+
+* v9 implement issue [#970](https://github.com/onecx/onecx-portal-ui-libs/issues/970) - Column Group Selector Issues ([#1816](https://github.com/onecx/onecx-portal-ui-libs/issues/1816)) ([9165309](https://github.com/onecx/onecx-portal-ui-libs/commit/91653091d3cda6bf3e614da95fada27b6369f889))
+* v9 resizableColumnGroupSelectorDialog default value ([#1917](https://github.com/onecx/onecx-portal-ui-libs/issues/1917)) ([3c02e1f](https://github.com/onecx/onecx-portal-ui-libs/commit/3c02e1f639bb9a5d8fcdd66fbedcb81ed6ce53af))
+
+## [9.0.0-rc.15](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.0.0-rc.14...v9.0.0-rc.15) (2026-10-21)
+
+### Features
+
+* **filter-view:** add Add Filter dialog ([#1808](https://github.com/onecx/onecx-portal-ui-libs/issues/1808)) ([7d65daf](https://github.com/onecx/onecx-portal-ui-libs/commit/7d65dafa556c74a0c545210cbc240c78ddfb1434))
+* implement issue [#1047](https://github.com/onecx/onecx-portal-ui-libs/issues/1047) - feat: migrate v9 UI libraries from PrimeFlex to Tailwind CSS ([#1836](https://github.com/onecx/onecx-portal-ui-libs/issues/1836)) ([192b4db](https://github.com/onecx/onecx-portal-ui-libs/commit/192b4db598daf0b06a586cfe47b16c7a42cd0a58))
+
+### Bug Fixes
+
+* enable Sonar SCM detection and checkout v7 ([#1769](https://github.com/onecx/onecx-portal-ui-libs/issues/1769)) ([6ca2af2](https://github.com/onecx/onecx-portal-ui-libs/commit/6ca2af2e9c36c9bfe54c4eed8f4d572f18cc8e1b))
+* implement issue [#1011](https://github.com/onecx/onecx-portal-ui-libs/issues/1011) - InteractiveDataView Storybook grid cards render a broken image and a blank title ([#1824](https://github.com/onecx/onecx-portal-ui-libs/issues/1824)) ([a15470f](https://github.com/onecx/onecx-portal-ui-libs/commit/a15470fee1b1e232bbe6d6e152bdf760dc86e3e1))
+* resolve gatherer id issues when using multiple gatherers ([#1812](https://github.com/onecx/onecx-portal-ui-libs/issues/1812)) ([e21d5a7](https://github.com/onecx/onecx-portal-ui-libs/commit/e21d5a777b8627136ebadd8d429d13e13feb0341))
+
 ## [9.0.0-rc.14](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.0.0-rc.13...v9.0.0-rc.14) (2026-10-07)
 
 ### Features
@@ -104,7 +353,7 @@
 
 ### Features
 
-* add fallbackClass to requestIconAsync ([#1388](https://github.com/onecx/onecx-portal-ui-libs/issues/1388)) ([e0bf9ea](https://github.com/onecx/onecx-portal-ui-libs/commit/e0bf9eadf6e60ec49e058d095f061ba66e5a73b6))
+* add fallbackClass to requestIconClassAsync ([#1388](https://github.com/onecx/onecx-portal-ui-libs/issues/1388)) ([e0bf9ea](https://github.com/onecx/onecx-portal-ui-libs/commit/e0bf9eadf6e60ec49e058d095f061ba66e5a73b6))
 * enhance state management in InteractiveDataView ([#1353](https://github.com/onecx/onecx-portal-ui-libs/issues/1353)) ([db2e042](https://github.com/onecx/onecx-portal-ui-libs/commit/db2e0424df72a2278d53654605d41110a6b8bd57))
 * shared shell federation instance util ([#1444](https://github.com/onecx/onecx-portal-ui-libs/issues/1444)) ([dfe1497](https://github.com/onecx/onecx-portal-ui-libs/commit/dfe14974bdbbb4478ddd5e0330f30ba3e1895eb6))
 

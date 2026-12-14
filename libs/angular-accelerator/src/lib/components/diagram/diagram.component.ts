@@ -22,6 +22,18 @@ export interface DiagramComponentState {
   activeDiagramType?: DiagramType
 }
 
+/**
+ * The payload of the Optimus `p-chart` `onDataSelect` event, narrowed to the parts the component uses.
+ * Optimus declares the output as `EventEmitter<any>`, so nothing in this library pins the shape down.
+ */
+export interface ChartDataSelectEvent {
+  originalEvent?: unknown
+  element?: unknown
+  dataset?: unknown[]
+}
+/* Matches when the user asked the operating system to minimise non-essential motion (WCAG 2.3.3). */
+const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
+
 export type ChartType = 'bar' | 'line' | 'scatter' | 'bubble' | 'pie' | 'doughnut' | 'polarArea' | 'radar'
 
 const allDiagramTypes: DiagramLayouts[] = [
@@ -75,7 +87,8 @@ export class DiagramComponent implements OnDestroy {
 
   selectedDiagramType = computed(() => allDiagramTypes.find((v) => v.layout === this.diagramType()))
   chartType = computed(() => this.diagramTypeToChartType(this.diagramType()))
-  dataSelected = output<any>()
+  /** What was clicked. See `dataClicked` for why the payload is forwarded instead of counted. */
+  dataSelected = output<ChartDataSelectEvent>()
   diagramTypeChanged = output<DiagramType>()
   componentStateChanged = output<DiagramComponentState>()
   chartOptions = signal<ChartOptions>({})
@@ -98,6 +111,8 @@ export class DiagramComponent implements OnDestroy {
   // Changing the colorScale, will change the thematic color appearance of the diagram.
   private colorScale = d3.interpolateCool
 
+  private readonly reducedMotion = globalThis.matchMedia(reducedMotionQuery)
+
   private static nextUniqueId = 0;
   uniqueInstanceId: number;
   legendItems: { label: string | undefined, color: string | undefined, value?: number }[] = []
@@ -106,6 +121,7 @@ export class DiagramComponent implements OnDestroy {
     this.refreshTheme()
     this.uniqueInstanceId = DiagramComponent.nextUniqueId++;
     addHighContrastListener(this.refreshTheme)
+    this.reducedMotion.addEventListener('change', this.refreshTheme)
     effect(() => {
       this.generateChart(this.colorScale, this.colorRangeInfo)
     })
@@ -113,6 +129,7 @@ export class DiagramComponent implements OnDestroy {
 
   ngOnDestroy() {
     removeHighContrastListener(this.refreshTheme)
+    this.reducedMotion.removeEventListener('change', this.refreshTheme)
   }
 
   refreshTheme = () => {
@@ -139,7 +156,10 @@ export class DiagramComponent implements OnDestroy {
 
     this.legendItems = data.map((value, index) => ({
       label: value.label,
-      color: COLORS[index]
+      color: COLORS[index],
+      // The custom legend's screen-reader spans print `value` as the count. Without this the property stays
+      // undefined even though the element type declares it, so the count is announced as empty.
+      value: value.value
     }))
 
     const labelColor = getLabelColor(this.highContrast())
@@ -152,6 +172,8 @@ export class DiagramComponent implements OnDestroy {
         },
       },
       maintainAspectRatio: false,
+      // Render the chart statically when the user prefers reduced motion
+      ...(this.reducedMotion.matches && { animation: false }),
       ...(this.diagramType() === DiagramType.VERTICAL_BAR && {
         scales: { y: { ticks: { precision: 0, color: labelColor } }, x: { ticks: { color: labelColor } } },
       }),
@@ -190,8 +212,20 @@ export class DiagramComponent implements OnDestroy {
     else return 'pie'
   }
 
-  dataClicked(event: []) {
-    this.dataSelected.emit(event.length)
+  /**
+   * Forwards what the click selected.
+   *
+   * `p-chart` emits `{ originalEvent, element, dataset }`, where `element` is the element that was hit and
+   * `dataset` every element sharing its dataset index. This used to read `event.length` off that object,
+   * which is always `undefined` in a browser; the specs passed only because they injected an array through
+   * `triggerEventHandler`.
+   *
+   * The payload is forwarded rather than reduced to a count. `dataset` is chart-wide — for a pie it is the
+   * whole dataset, so its length is the same number for every slice and tells a consumer nothing about what
+   * was clicked. `element` is the part that identifies the click.
+   */
+  dataClicked(event: ChartDataSelectEvent) {
+    this.dataSelected.emit(event)
   }
 
   onDiagramTypeChanged(event: any) {

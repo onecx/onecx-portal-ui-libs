@@ -19,15 +19,16 @@ import {
   signal,
   untracked,
   viewChildren,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core'
+import { normalizeHeadingLevel } from '../../utils/heading-level.utils'
 import { Router } from '@angular/router'
 import { TranslateService } from '@ngx-translate/core'
 import { AppStateService, UserService } from '@onecx/angular-integration-interface'
 import { MfeInfo } from '@onecx/integration-interface'
 import { MenuItem, OpenngIcons, PrimeTemplate } from '@openng/optimus-ui/api'
 import { Menu } from '@openng/optimus-ui/menu'
-import { Observable, combineLatest, debounceTime, firstValueFrom, map, mergeMap, of, switchMap } from 'rxjs'
+import { Observable, combineLatest, debounceTime, map, mergeMap, of, switchMap, tap } from 'rxjs'
 import { ColumnType } from '../../model/column-type.model'
 import { DataAction } from '../../model/data-action'
 import { DataSortDirection } from '../../model/data-sort-direction'
@@ -38,13 +39,14 @@ import { DataSortBase } from '../data-sort-base/data-sort-base'
 import { Row } from '../data-table/data-table.component'
 import { PermissionInput } from '../../model/permission.model'
 import { HAS_PERMISSION_CHECKER } from '@onecx/angular-utils'
-import { LiveAnnouncer } from '@angular/cdk/a11y'
 import { observableOutput, ObservableOutputEmitterRef } from '../../utils/observable-output.utils'
 import { toObservable } from '@angular/core/rxjs-interop'
 import { computedPrevious } from 'ngxtension/computed-previous'
 import equal from 'fast-deep-equal'
 import { handleAction, handleActionSync } from '../../utils/action-router.utils'
+import { getRowLabel, isLabelField, warnOnActionsWithoutLabelKey } from '../../utils/row-action-label.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
+import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
 import { RowListGridData } from '../../model/row-list-grid-data.model'
 
 export type ListGridData = {
@@ -61,6 +63,8 @@ export interface DataListGridComponentState {
   activePage?: number
   pageSize?: number
 }
+
+const DEFAULT_ACTION_LABEL_KEY = 'OCX_DATA_LIST_GRID.MENU.DEFAULT'
 
 @Component({
   standalone: false,
@@ -84,12 +88,36 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
   private readonly injector = inject(Injector)
   private readonly appStateService = inject(AppStateService)
   private readonly hasPermissionChecker = inject(HAS_PERMISSION_CHECKER, { optional: true })
-  private readonly liveAnnouncer = inject(LiveAnnouncer)
 
   titleLineId = input<string>()
+  /**
+   * Heading level (1-6) of the item titles in the default grid and list items. Defaults to 2 as the page header renders the level 1 heading.
+   */
+  itemTitleHeadingLevel = input<number>(2)
+  protected readonly itemTitleLevel = computed(() => normalizeHeadingLevel(this.itemTitleHeadingLevel()))
   subtitleLineIds = input<string[]>()
+  /**
+   * Field of an item whose value is used to name the item in accessible names of item-level buttons (e.g. "Edit: Product A").
+   * It is validated against the column types like every other candidate, so a translation key, date or
+   * relative date column is skipped. Without a usable value the title line, then the subtitle lines and
+   * finally the item id are used.
+   * The resolved label is not guaranteed to be unique: items sharing a value, or items whose only
+   * fallback is an id such as a UUID, still get identical or hard-to-use names. Point this at a field
+   * that distinguishes the items.
+   */
+  rowLabelField = input<string | undefined>()
   clientSideSorting = input<boolean>(true)
   clientSideFiltering = input<boolean>(true)
+  /**
+   * Whether new data is announced to screen readers. By default it is announced
+   * unless a search header on the page announces the search results.
+   * Filter and sort changes are always announced with the displayed item count.
+   */
+  announceResults = input<boolean>()
+  private readonly resultsAnnouncer = new DisplayedResultsAnnouncer(this.announceResults, {
+    results: 'OCX_DATA_LIST_GRID.SEARCH_RESULTS_FOUND',
+    noResults: 'OCX_DATA_LIST_GRID.NO_SEARCH_RESULTS_FOUND',
+  })
   sortStates = input<DataSortDirection[]>([])
 
   @Input()
@@ -112,12 +140,12 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   emptyResultsMessage = input<string | undefined>(undefined)
   fallbackImage = input<string>('placeholder.png')
-  
+
   @Input()
   set layout(value: 'grid' | 'list') {
     this.stateService.layout.set(value)
   }
-  
+
   viewPermission = input<PermissionInput>(undefined)
   editPermission = input<PermissionInput>(undefined)
   deletePermission = input<PermissionInput>(undefined)
@@ -251,6 +279,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   @Input()
   set additionalActions(value: DataAction[]) {
+    warnOnActionsWithoutLabelKey(value)
     this.stateService.additionalActions.set(value)
   }
 
@@ -275,10 +304,10 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
       if (actions.length === 0) {
         return of([])
       }
-      return this.translateService.get([...actions.map((a) => a.labelKey || '')]).pipe(
+      return this.translateService.get([...actions.map((a) => a.labelKey || DEFAULT_ACTION_LABEL_KEY)]).pipe(
         map((translations) => {
           return actions.map((a) => ({
-            label: translations[a.labelKey || ''],
+            label: translations[a.labelKey || DEFAULT_ACTION_LABEL_KEY],
             icon: a.icon,
             styleClass: (a.classes || []).join(' '),
             disabled: a.disabled || (!!a.actionEnabledField && !this.fieldIsTruthy(row, a.actionEnabledField)),
@@ -324,7 +353,10 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   selectedItem = signal<ListGridData | undefined>(undefined)
 
-  permittedAdditionalActions$ = combineLatest([this.permissions$, toObservable(this.stateService.additionalActions)]).pipe(
+  permittedAdditionalActions$ = combineLatest([
+    this.permissions$,
+    toObservable(this.stateService.additionalActions),
+  ]).pipe(
     map(([permissions, additionalActions]) => {
       return this.filterActionsBasedOnPermissions(additionalActions, permissions)
     })
@@ -443,19 +475,25 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
     map(([data, filters, sortField, sortDirection, columns, clientSideFiltering, clientSideSorting]) => {
       return { data, filters, sortField, sortDirection, columns, clientSideFiltering, clientSideSorting }
     }),
-    mergeMap((params) =>
+    switchMap((params) =>
       this.translateItems(params.data, params.columns, params.clientSideFiltering, params.clientSideSorting).pipe(
         map((translatedItems) => ({ ...params, translatedItems }))
       )
     ),
     map((params) => ({
       ...params,
-      data: this.filterItems([params.data, params.filters], params.clientSideFiltering),
+      filteredData: this.filterItems([params.data, params.filters], params.clientSideFiltering),
     })),
+    tap((params) =>
+      this.resultsAnnouncer.update(
+        { ...params, items: params.data, sortColumn: params.sortField },
+        params.filteredData.length
+      )
+    ),
     map((params) => ({
       ...params,
       data: this.sortItems(
-        [params.data, params.sortField, params.sortDirection, params.translatedItems],
+        [params.filteredData, params.sortField, params.sortDirection, params.translatedItems],
         params.columns,
         params.clientSideSorting
       ),
@@ -503,16 +541,6 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
           this.stateService.activePage.set(0)
         }
       })
-
-      const currentResults = data.length
-      const newStatus =
-        currentResults === 0 ? 'OCX_DATA_LIST_GRID.NO_SEARCH_RESULTS_FOUND' : 'OCX_DATA_LIST_GRID.SEARCH_RESULTS_FOUND'
-
-      firstValueFrom(this.translateService.get(newStatus, { results: currentResults })).then(
-        (translatedText: string) => {
-          this.liveAnnouncer.announce(translatedText)
-        }
-      )
     })
 
     effect(() => {
@@ -601,6 +629,20 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
     const page = event.first / event.rows
     this.page = page
     this.pageSize = event.rows
+  }
+
+  private readonly rowLabelFields = computed(() => {
+    const columns = this.stateService.columns()
+    const candidates: (string | undefined)[] = [
+      this.rowLabelField(),
+      this.titleLineId(),
+      ...(this.subtitleLineIds() ?? []),
+    ]
+    return candidates.map((id) => (id && isLabelField(id, columns) ? id : undefined))
+  })
+
+  rowLabel(item: any): string {
+    return getRowLabel(item, this.rowLabelFields())
   }
 
   fieldIsTruthy(object: any, key: any) {
@@ -725,8 +767,10 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
       deleteDisabled =
         !!actionFields.enabled.deleteAction && !this.fieldIsTruthy(selectedItem, actionFields.enabled.deleteAction)
 
-      viewVisible = !actionFields.visible.viewAction || this.fieldIsTruthy(selectedItem, actionFields.visible.viewAction)
-      editVisible = !actionFields.visible.editAction || this.fieldIsTruthy(selectedItem, actionFields.visible.editAction)
+      viewVisible =
+        !actionFields.visible.viewAction || this.fieldIsTruthy(selectedItem, actionFields.visible.viewAction)
+      editVisible =
+        !actionFields.visible.editAction || this.fieldIsTruthy(selectedItem, actionFields.visible.editAction)
       deleteVisible =
         !actionFields.visible.deleteAction || this.fieldIsTruthy(selectedItem, actionFields.visible.deleteAction)
     }
@@ -768,7 +812,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
       additionalActions.map((a) => {
         const isVisible = !a.actionVisibleField || this.fieldIsTruthy(selectedItem, a.actionVisibleField)
         return {
-          label: translations[a.labelKey || ''],
+          label: translations[a.labelKey || DEFAULT_ACTION_LABEL_KEY],
           icon: a.icon,
           styleClass: (a.classes || []).join(' '),
           disabled: a.disabled || (!!a.actionEnabledField && !this.fieldIsTruthy(selectedItem, a.actionEnabledField)),
@@ -794,7 +838,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
       keys.viewMenuItem,
       keys.editMenuItem,
       keys.deleteMenuItem,
-      ...additionalActions.map((a) => a.labelKey || ''),
+      ...additionalActions.map((a) => a.labelKey || DEFAULT_ACTION_LABEL_KEY),
     ])
   }
 

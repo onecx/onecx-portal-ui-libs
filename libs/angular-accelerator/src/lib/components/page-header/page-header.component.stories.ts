@@ -22,6 +22,10 @@ import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 export default {
   title: 'Components/PageHeaderComponent',
   component: PageHeaderComponent,
+  parameters: {
+    // Marks the story for the a11y gate, enforced in CI by the Storybook a11y tests, see dev-docs/testing/a11y-testing.adoc
+    a11y: { test: 'error' },
+  },
   decorators: [
     applicationConfig({
       providers: [
@@ -322,7 +326,8 @@ const TemplateWithFigureProjection: StoryFn<PageHeaderComponent> = (args) => ({
     </div>
     <div>
       The figure is an html with the following content:
-      <textarea readonly class="block w-full"><div [ngStyle]="{backgroundColor:'var(--p-orange-500)'}" class="text-white"><i class="pi pi-user"></i></div></textarea>
+      <!-- aria-label: the code snippet is decorative; the textarea needs an accessible name (axe label rule) -->
+      <textarea readonly aria-label="Figure HTML snippet" class="block w-full"><div [ngStyle]="{backgroundColor:'var(--p-orange-500)'}" class="text-white"><i class="pi pi-user"></i></div></textarea>
     </div>
   </ocx-page-header>`,
 })
@@ -398,7 +403,8 @@ const objectDetailsWithIcons: ObjectDetailItem[] = [
     label: 'Status with style',
     value: 'Completed',
     icon: OpenngIcons.CHECK_SQUARE,
-    valueCssClass: 'bg-green-400 text-white border-round-sm p-1',
+    // Dark green so the white text passes the WCAG AA contrast ratio (the gate checks color-contrast).
+    valueCssClass: 'bg-green-800 text-white rounded-sm p-1',
   },
 ]
 
@@ -431,6 +437,133 @@ export const WithObjectDetailsAndStyledIcons = {
       },
     ],
     showBreadcrumbs: false,
+  },
+}
+
+// A11y: demonstrate that a visible label wins over title/ariaLabel (WCAG 2.5.3).
+// label, title and ariaLabel are intentionally all different so the accessible
+// name can be confirmed to be the visible label, not the tooltip/aria string.
+const actionsWithDifferingLabelAndTitle: Action[] = [
+  {
+    id: 'save',
+    label: 'Save',
+    title: 'Tooltip for Save',
+    ariaLabel: 'Aria label for Save',
+    actionCallback: () => {
+      console.log("you clicked 'Save'")
+      action('actionButtonClick')({ button: 'Save' })
+    },
+    show: 'always',
+  },
+  {
+    id: 'lock',
+    icon: OpenngIcons.LOCK,
+    title: 'Title only',
+    ariaLabel: 'Aria label for lock',
+    actionCallback: () => {
+      console.log("you clicked 'lock'")
+      action('actionButtonClick')({ button: 'lock' })
+    },
+    show: 'always',
+  },
+]
+
+export const ActionsWithDifferingLabelAndTitle = {
+  render: Template,
+
+  args: {
+    header: 'My title',
+    subheader: 'Visible labels win over title/ariaLabel; icon-only actions fall back to ariaLabel then title',
+    loading: false,
+    actions: actionsWithDifferingLabelAndTitle,
+    showBreadcrumbs: false,
+  },
+}
+
+// A11y: an icon-only object detail (no value) with a valueTooltipKey.
+// The component renders the translated tooltip as a sr-only text alternative.
+// Uses a real key so the name also resolves to German in a German-locale run.
+const objectDetailsIconOnlyWithTooltip: ObjectDetailItem[] = [
+  {
+    label: 'Event Completed',
+    icon: OpenngIcons.CHECK_CIRCLE,
+    valueTooltipKey: 'pageheader.valueTooltip',
+  },
+  {
+    label: 'Needs Review',
+    icon: OpenngIcons.INFO_CIRCLE,
+    valueTooltipKey: { key: 'pageheader.statusValueTooltip', parameters: { value: 'needs review' } },
+  },
+]
+
+export const ObjectDetailsIconOnlyWithTooltip = {
+  render: Template,
+
+  args: {
+    header: 'Test Page',
+    subheader: 'Icon-only object details expose their tooltip as a screen-reader-only text alternative',
+    loading: false,
+    objectDetails: objectDetailsIconOnlyWithTooltip,
+    showBreadcrumbs: false,
+  },
+}
+
+// A11y: keyboard reachability of disabled inline actions (WCAG 4.1.2 / 2.1.1).
+// A disabled action that supplies a reason (disabledTooltip/disabledTooltipKey) is wrapped in a
+// keyboard-focusable role=button that announces the reason; a disabled action with no reason stays
+// a plain, non-focusable dead button. Tab through the three cases to feel the difference.
+const disabledActionReachability: Action[] = [
+  {
+    // 1) reachable + already named: disabled WITH a reason, and has a label of its own.
+    id: 'disabled-with-reason',
+    label: 'Delete',
+    icon: OpenngIcons.TRASH,
+    disabled: true,
+    disabledTooltip: 'You do not have permission to delete',
+    show: 'always',
+    actionCallback: () => undefined,
+  },
+  {
+    // 2) reachable + named by the reason (the WCAG 4.1.2 fallback): icon-only, no label/ariaLabel/title,
+    //    so the focusable wrapper falls back to the disabled reason as its accessible name.
+    id: 'icon-only-disabled-with-reason',
+    icon: OpenngIcons.LOCK,
+    disabled: true,
+    disabledTooltip: 'Locked until an approver reviews it',
+    show: 'always',
+    actionCallback: () => undefined,
+  },
+  {
+    // 3) NOT reachable: disabled with NO reason. No focusable wrapper — a plain, dead disabled button.
+    id: 'disabled-without-reason',
+    label: 'Archive',
+    icon: OpenngIcons.BRIEFCASE,
+    disabled: true,
+    show: 'always',
+    actionCallback: () => undefined,
+  },
+]
+
+export const DisabledActionReachability = {
+  render: Template,
+
+  args: {
+    header: 'Disabled inline actions',
+    subheader:
+      'A disabled action with a reason is keyboard-reachable and announces why; a disabled action without a reason is a plain dead button',
+    loading: false,
+    actions: disabledActionReachability,
+    disableDefaultActions: true,
+    showBreadcrumbs: false,
+  },
+
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Tab through the toolbar. The first two actions are disabled **with** a reason, so each is wrapped in a focusable `role="button"` (`tabindex=0`, `aria-disabled=true`) that a keyboard user can reach and that a screen reader announces — including the reason. The second is icon-only with no label/title/ariaLabel, so its accessible name falls back to the disabled reason (WCAG 4.1.2). The third action is disabled **without** a reason, so it is left as a plain disabled button: not in the Tab order and not announced.',
+      },
+    },
   },
 }
 

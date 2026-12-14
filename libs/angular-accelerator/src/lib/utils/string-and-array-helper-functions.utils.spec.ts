@@ -19,7 +19,27 @@ describe('removeKeyword', () => {
     expect(removeKeyword('/onecx-mgmt-page/search/123', 'keyword')).toBe('/onecx-mgmt-page/search/123')
   })
 
+  it('given input and keyword with a dot when the dot is literal then only that exact segment is removed', () => {
+    expect(removeKeyword('/a/x.c/rest', 'x.c')).toBe('/a')
+  })
+
+  it('given input without the literal keyword when the keyword contains a dot then the input is returned unchanged', () => {
+    expect(removeKeyword('/a/xbc/rest', 'x.c')).toBe('/a/xbc/rest')
+  })
+
+  it('given keyword with an opening parenthesis when removing the keyword then no error is thrown', () => {
+    expect(removeKeyword('/a/(b/rest', '(b')).toBe('/a')
+  })
+
+  it('given input with a double slash before the keyword when removing the keyword then the trailing slash is removed', () => {
+    expect(removeKeyword('/a//keyword/rest', 'keyword')).toBe('/a')
+  })
+
   describe('searchPrefixWithSpecialChars', () => {
+    it('given no string starting with the prefix followed by ? or # when searching then null is returned', () => {
+      expect(searchPrefixWithSpecialChars(['test case', 'other?x'], 'test')).toBeNull()
+    })
+
     it('should return the latest string starting with the prefix followed by ? or #', () => {
       const exampleUrls1 = ['onecx-mgmt-page?id', 'onecx-mgmt-page#id', 'ibt-order-mgmt-page#id']
       const exampleUrls2 = ['onecx-mgmt-page#id', 'onecx-mgmt-page#id', 'onecx-mgmt-page?id']

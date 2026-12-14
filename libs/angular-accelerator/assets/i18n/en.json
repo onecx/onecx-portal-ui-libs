@@ -1,7 +1,17 @@
 {
   "OCX_BUTTON_DIALOG": {
     "CONFIRM": "Confirm",
-    "CANCEL": "Cancel"
+    "CANCEL": "Cancel",
+    "DEFAULT_NAME": "Dialog",
+    "CLOSE": "Close dialog",
+    "SEVERITY": {
+      "SUCCESS": "Success",
+      "INFO": "Information",
+      "WARNING": "Warning",
+      "ERROR": "Error",
+      "QUESTION": "Question"
+    },
+    "CONTENT_REGION": "Dialog content"
   },
   "OCX_CONSENT": {
     "TITLE": "Consent required",
@@ -58,7 +68,12 @@
       "DESCENDING_TOOLTIP": "Sort Descending",
       "DEFAULT_TOOLTIP": "Default Sort"
     },
-    "SORTING_BUTTON_ARIA_LABEL": "Current Sorting direction: {{currentDirection}}. Toggle sorting direction to {{nextDirection}}"
+    "DIRECTION": {
+      "ASCENDING": "Ascending",
+      "DESCENDING": "Descending",
+      "NONE": "None"
+    },
+    "SORTING_BUTTON_ARIA_LABEL": "Current sorting direction: {{currentDirection}}. Toggle sorting direction to {{nextDirection}}"
   },
   "OCX_DATA_TABLE": {
     "SEARCH_RESULTS_FOUND": "{{results}} Results Found",
@@ -75,10 +90,13 @@
     "SHOWING": "{{first}} - {{last}} of {{totalRecords}}",
     "SHOWING_WITH_TOTAL_ON_SERVER": "{{first}} - {{last}} of {{totalRecords}} ({{totalRecordsOnServer}})",
     "MORE_ACTIONS": "More actions",
+    "ROW_ACTION_ARIA_LABEL": "{{action}}: {{row}}",
+    "EXPAND_ROW_ARIA_LABEL": "Toggle row details: {{row}}",
     "ACTIONS": {
       "VIEW": "View",
       "EDIT": "Edit",
-      "DELETE": "Delete"
+      "DELETE": "Delete",
+      "DEFAULT": "Action"
     },
     "TOGGLE_BUTTON": {
       "ASCENDING_TITLE": "Sort Ascending",
@@ -103,8 +121,10 @@
     "MENU": {
       "VIEW": "View",
       "EDIT": "Edit",
-      "DELETE": "Delete"
+      "DELETE": "Delete",
+      "DEFAULT": "Action"
     },
+    "ROW_ACTION_ARIA_LABEL": "{{action}}: {{row}}",
     "MORE_ACTIONS_ARIA_LABEL": "More actions",
     "MORE_ACTIONS_TOOLTIP": "Display more actions"
   },
@@ -143,9 +163,32 @@
       "VALUE": "Filter value",
       "ACTIONS": "Actions",
       "REMOVE_FILTER_TITLE": "Remove filter",
-      "REMOVE_FILTER_ARIA_LABEL": "Remove filter"
+      "REMOVE_FILTER_ARIA_LABEL": "Remove filter",
+      "REMOVE_FILTER_COLUMN_ARIA_LABEL": "Remove filter: {{column}}",
+      "REMOVE_FILTER_ROW_ARIA_LABEL": "Remove filter: {{column}}: {{value}}"
     },
-    "PANEL_TITLE": "Filters"
+    "PANEL_TITLE": "Filters",
+    "ADD_FILTER": {
+      "BUTTON": "Add filter",
+      "ARIA_LABEL": "Add a new filter",
+      "DETAIL": "Add a new filter",
+      "NO_FILTERABLE_COLUMNS": "No filterable columns available",
+      "DIALOG": {
+        "TITLE": "Add filter",
+        "COLUMN_LABEL": "Column",
+        "COLUMN_PLACEHOLDER": "Select a column",
+        "COLUMN_ARIA_LABEL": "Select a column to filter",
+        "VALUE_LABEL": "Value(s)",
+        "VALUE_EMPTY_MESSAGE": "No values available for this column",
+        "VALUE_FILTER_PLACEHOLDER": "Search values",
+        "VALUE_PLACEHOLDER": "Select value(s)",
+        "VALUE_FILTER_ARIA_LABEL": "Filter the available values",
+        "VALUE_SELECTION_HEADER": "Select one or more values",
+        "CONFIRM_BUTTON": "Add",
+        "CANCEL_BUTTON": "Cancel",
+        "ARIA_CLOSE_LABEL": "Close add filter dialog"
+      }
+    }
   },
   "OCX_SEARCH_HEADER": {
     "TOGGLE_BUTTON": {
@@ -176,10 +219,12 @@
     "CONTROLS": {
       "ARIA_LABEL": "Search controls"
     },
+    "CRITERIA": {
+      "ARIA_LABEL": "Search criteria"
+    },
     "ANNOUNCEMENTS": {
-      "SEARCHING": "Searching...",
       "NO_RESULTS": "No results found",
-      "RESULTS_FOUND": "{{count}} results found" 
+      "RESULTS_FOUND": "{{count}} results found"
     }
   },
   "OCX_PAGE_HEADER": {
@@ -187,8 +232,7 @@
     "SUBHEADER": "Page Content",
     "MORE_ACTIONS": "More actions",
     "HOME_DEFAULT_ARIA_LABEL": "Go to home page",
-    "HOME_ARIA_LABEL": "Go to home page",
-    "BREADCRUMB_ARIA_LABEL": "Go to {{breadcrumb}} page"
+    "HOME_ARIA_LABEL": "Go to {{page}} page"
   },
   "OCX_DIAGRAM": {
     "ARIA_LABEL": "Chart Summary: Total amount: {{total}}. {{valueString}}.",
@@ -222,6 +266,10 @@
     "MONTHS_AGO": "{{months}} months ago",
     "YEARS_AGO": "{{years}} years ago"
   },
+  "OCX_GLOBAL_ERROR": {
+    "TITLE": "Error",
+    "TRY_AGAIN": "Try again"
+  },
   "OCX_DATA_LOADING_ERROR": {
     "TITLE": "The data could not be loaded.",
     "MESSAGE": "This may have the following reasons:\n The data does not exist or no longer exists.\n The data could not be loaded due to an error in the system.\n You do not have the necessary permission to load the data.\n Please contact the support if you think this happened due to a system error."
@@ -229,5 +277,9 @@
   "OCX_DATA_EXPORT": {
     "EXCEL_TABLE_NAME": "{{fileName}}_table",
     "EXCEL_SHEET_NAME": "{{fileName}}_sheet"
+  },
+  "OCX_LOADING_INDICATOR": {
+    "LOADING_STARTED": "Loading",
+    "LOADING_FINISHED": "Loading finished"
   }
 }

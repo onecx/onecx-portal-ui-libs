@@ -1,3 +1,5 @@
+@use "sass:list";
+
 // core
 .p-listbox-list-wrapper {
   overflow: auto;
@@ -52,11 +54,11 @@
     border-top-left-radius: $borderRadius;
 
     .p-listbox-filter {
-      padding-right: nth($inputPadding, 2) + $primeIconFontSize;
+      padding-right: list.nth($inputPadding, 2) + $primeIconFontSize;
     }
 
     .p-listbox-filter-icon {
-      right: nth($inputPadding, 2);
+      right: list.nth($inputPadding, 2);
       color: $inputIconColor;
     }
   }
@@ -106,12 +108,14 @@
     .p-listbox-item {
       &.p-highlight {
         &.p-focus {
+          @include focused-listitem();
           background: $highlightFocusBg;
         }
       }
 
       &:not(.p-highlight):not(.p-disabled) {
         &.p-focus {
+          @include focused-listitem();
           color: $inputListItemTextHoverColor;
           background: $inputListItemHoverBg;
         }
@@ -121,6 +125,7 @@
           background: $inputListItemHoverBg;
 
           &.p-focus {
+            @include focused-listitem();
             color: $inputListItemTextHoverColor;
             background: $inputListItemHoverBg;
           }
