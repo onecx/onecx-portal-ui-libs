@@ -49,7 +49,9 @@ import {
   getLabelColumnIds,
   getRowLabel,
   getRowLabelFromFields,
+  isLabelField,
   truncateLabel,
+  warnOnActionsWithoutLabelKey,
 } from '../../utils/row-action-label.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
@@ -189,7 +191,15 @@ export class DataTableComponent extends DataSortBase implements OnInit {
   selectionEnabledField = input<string | undefined>(undefined)
   /**
    * Field of a row whose value is used to name the row in accessible names of row-level buttons (e.g. "Edit: Product A").
-   * If not set, the value of the first displayed column that has a value is used, falling back to the row id.
+   * The field is only used when it holds plain text or a number: columns of type translation key,
+   * date or relative date are skipped. If the field is not set, or is skipped, the value of the first
+   * displayed column that has a value is used, falling back to the row id.
+   *
+   * The resolved label is not necessarily unique: rows that share a value in that column, and rows
+   * whose only fallback is an id such as a UUID, still get identical or hard-to-use names like
+   * "Edit: 3f2b1c04-...". Set `rowLabelField` to a field that distinguishes the rows, for example a
+   * name or a code, when the default is not distinctive enough.
+   *
    * The row selection checkbox ("Select row: Product A") uses the same label but never falls back to the row id.
    */
   rowLabelField = input<string | undefined>(undefined)
@@ -305,6 +315,7 @@ export class DataTableComponent extends DataSortBase implements OnInit {
 
   @Input()
   set additionalActions(value: DataAction[]) {
+    warnOnActionsWithoutLabelKey(value)
     this.stateService.additionalActions.set(value)
   }
 
@@ -1150,10 +1161,13 @@ export class DataTableComponent extends DataSortBase implements OnInit {
     return () => handleActionSync(this.router, action, row)
   }
 
-  private readonly rowLabelFields = computed(() => [
-    this.rowLabelField(),
-    ...getLabelColumnIds(this.stateService.columns()),
-  ])
+  private readonly rowLabelFields = computed(() => {
+    const columns = this.stateService.columns()
+    return [
+      isLabelField(this.rowLabelField(), columns) ? this.rowLabelField() : undefined,
+      ...getLabelColumnIds(columns),
+    ]
+  })
 
   /**
    * Label of a row used in the accessible names of its row-level buttons ("Edit: Product A"),

@@ -44,7 +44,12 @@ import { toObservable } from '@angular/core/rxjs-interop'
 import { computedPrevious } from 'ngxtension/computed-previous'
 import equal from 'fast-deep-equal'
 import { handleAction, handleActionSync } from '../../utils/action-router.utils'
-import { getLabelColumnIds, getRowLabel, truncateLabel } from '../../utils/row-action-label.utils'
+import {
+  getRowLabel,
+  isLabelField,
+  truncateLabel,
+  warnOnActionsWithoutLabelKey,
+} from '../../utils/row-action-label.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
 import { RowListGridData } from '../../model/row-list-grid-data.model'
@@ -113,7 +118,12 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
   subtitleLineIds = input<string[]>()
   /**
    * Field of an item whose value is used to name the item in accessible names of item-level buttons (e.g. "Edit: Product A").
-   * If not set, the title line, then the subtitle lines and finally the item id are used.
+   * It is validated against the column types like every other candidate, so a translation key, date or
+   * relative date column is skipped. Without a usable value the title line, then the subtitle lines and
+   * finally the item id are used.
+   * The resolved label is not guaranteed to be unique: items sharing a value, or items whose only
+   * fallback is an id such as a UUID, still get identical or hard-to-use names. Point this at a field
+   * that distinguishes the items.
    */
   rowLabelField = input<string | undefined>()
   clientSideSorting = input<boolean>(true)
@@ -289,6 +299,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   @Input()
   set additionalActions(value: DataAction[]) {
+    warnOnActionsWithoutLabelKey(value)
     this.stateService.additionalActions.set(value)
   }
 
@@ -634,12 +645,13 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   private readonly rowLabelFields = computed(() => {
     // title/subtitle lines may point at translation keys or dates, which make no sense as a label
-    const labelColumnIds = getLabelColumnIds(this.stateService.columns())
-    const isLabelField = (id: string | undefined) =>
-      !!id && (!this.stateService.columns().some((c) => c.id === id) || labelColumnIds.includes(id))
-    return [this.rowLabelField(), this.titleLineId(), ...(this.subtitleLineIds() ?? [])].map((id, i) =>
-      i === 0 || isLabelField(id) ? id : undefined
-    )
+    const columns = this.stateService.columns()
+    const candidates: (string | undefined)[] = [
+      this.rowLabelField(),
+      this.titleLineId(),
+      ...(this.subtitleLineIds() ?? []),
+    ]
+    return candidates.map((id) => (id && isLabelField(id, columns) ? id : undefined))
   })
 
   rowLabel(item: any): string {

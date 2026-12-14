@@ -15,6 +15,7 @@
     [titleLineId]="titleLineId()"
     [rowLabelField]="rowLabelField()"
     [itemTitleHeadingLevel]="itemTitleHeadingLevel()"
+    [rowLabelField]="rowLabelField()"
     [subtitleLineIds]="subtitleLineIds()"
     [clientSideSorting]="true"
     [pageSizes]="pageSizes()"
@@ -282,7 +283,13 @@
     </ng-container>
     }
   </ng-template>
-  <ng-template #columnHeaderTemplate  let-column="column" let-labelTemplate="labelTemplate" let-sortTemplate="sortTemplate" let-filterTemplate="filterTemplate">
+  <ng-template
+    #columnHeaderTemplate
+    let-column="column"
+    let-labelTemplate="labelTemplate"
+    let-sortTemplate="sortTemplate"
+    let-filterTemplate="filterTemplate"
+  >
     @if (columnHeader) {
     <ng-container
       [ngTemplateOutlet]="columnHeader"
