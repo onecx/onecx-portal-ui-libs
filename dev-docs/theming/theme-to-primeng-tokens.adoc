@@ -20,6 +20,7 @@
 :scoped_style_container: {libs}/react-utils/src/lib/styling/primeReact/theme/scopedStyleContainer.ts
 :onecx_variables: {libs}/react-utils/src/lib/styling/primeReact/theme/theme-onecx/onecx-variables.scss
 :react_theme_entry: {libs}/react-utils/src/lib/styling/primeReact/styles.ts
+:theme_contrast: {libs}/angular-utils/theme/optimus/src/utils/theme-contrast.ts
 
 == Question answered
 
@@ -89,6 +90,15 @@ The preset defines one focus ring for the whole platform (WCAG 2.4.7, 1.4.11, 2.
 The colours are resolved from the theme by `resolveFocusRingColors` (`focus-ring.ts`): start at the primary colour (inverse: white) and mix towards black or white until the 3:1 contrast against the backgrounds is reached. `ThemeConfig.getConfig()` runs it for the active theme (`general.primary-color`, `general.content-bg-color`, `general.body-bg-color`, `topbar.topbar-bg-color`). A theme author who wants a different ring colour sets the token via a theme override and is responsible for the contrast.
 
 Components must not hide `overflow` around focusable elements without leaving room for the ring (2px width + 2px offset), see the page header, which inherits its border radius on the first and last child instead of using `overflow: hidden`.
+
+[#contrast-guard]
+==== Theme contrast guard (dev mode only)
+
+`ThemeConfigService` checks the theme variables against the WCAG 2.2 AA contrast thresholds before applying them: 4.5:1 for text pairs, 3:1 for icons (`theme-contrast.ts`). The check runs *only in development mode* (`isDevMode()`) and *only warns*: the theme is applied unchanged, the warning just makes an accessibility problem visible. One warning is logged per theme emission; the same theme repeated does not warn again.
+
+The guard evaluates a fixed list of foreground/background pairs (`THEME_COLOR_PAIRS`, e.g. body text, top bar text and icons, menu text, hover colours). A pair is evaluated only when both colours are set (the default variables fill in values a theme omits) and parsable: `#rgb`, `#rrggbb`, `#rrggbbaa` and `rgb()`/`rgba()` with a comma or slash separated channel list and optional alpha. Translucent colours are flattened over their backdrop first. Everything else (`hsl()`, named colours, CSS `var()` references, ...) is skipped silently — a theme using those formats gets no warning for the affected pairs.
+
+Limitation: the guard reads `theme.properties` and the default variables only. With advanced theming, Optimus overrides (`overridesFolded`) are merged on top afterwards, so an override such as `extend.onecx.topbar.bg.color` can create or fix a contrast problem the guard never sees. It can therefore warn about colours that are not applied, or stay silent about ones that are.
 
 [#angular-overrides]
 ==== Theme overrides (advanced)
@@ -167,3 +177,4 @@ Code::
 * link:{scoped_style_container}[`react-utils/src/lib/styling/primeReact/theme/scopedStyleContainer.ts`]: per-product `document.head` Proxy.
 * link:{onecx_variables}[`react-utils/src/lib/styling/primeReact/theme/theme-onecx/onecx-variables.scss`]: static `--app-*` fallback chains.
 * link:{react_theme_entry}[`react-utils/src/lib/styling/primeReact/styles.ts`]: how the SCSS theme is loaded.
+* link:{theme_contrast}[`angular-utils/theme/optimus/src/utils/theme-contrast.ts`]: the dev-mode contrast guard (`checkThemeContrast`, `warnOnLowThemeContrast`, `THEME_COLOR_PAIRS`).
