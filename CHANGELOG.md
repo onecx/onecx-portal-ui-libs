@@ -1,3 +1,13 @@
+## [9.5.1](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.5.0...v9.5.1) (2026-12-10)
+
+### Bug Fixes
+
+* **a11y:** Loading indicator exposes busy state and announces changes ([#1889](https://github.com/onecx/onecx-portal-ui-libs/issues/1889)) ([b058128](https://github.com/onecx/onecx-portal-ui-libs/commit/b0581286afd72cc00c4cbdd5a9f3d240c748b1fb)), closes [onecx/internal-tasks#1117](https://github.com/onecx/internal-tasks/issues/1117)
+* **a11y:** set html lang for standalone shell apps ([#1900](https://github.com/onecx/onecx-portal-ui-libs/issues/1900)) ([c080aec](https://github.com/onecx/onecx-portal-ui-libs/commit/c080aec0b73b4ec7a950e6538e1460625dcf7d55))
+* implement issue [#1360](https://github.com/onecx/onecx-portal-ui-libs/issues/1360) - bug(react-integration-interface): PortalMessage, RemoteComponents and ImageRepository providers destroy their live instance under React StrictMode ([#2007](https://github.com/onecx/onecx-portal-ui-libs/issues/2007)) ([ac63c56](https://github.com/onecx/onecx-portal-ui-libs/commit/ac63c56a7c66bc891628e77c0bffe60d0fe25f75))
+* implement issue [#1499](https://github.com/onecx/onecx-portal-ui-libs/issues/1499) - Group by count diagram: wire dataSelected and forward customLegends ([#2004](https://github.com/onecx/onecx-portal-ui-libs/issues/2004)) ([f9e8870](https://github.com/onecx/onecx-portal-ui-libs/commit/f9e8870a8a84a11385733012051edbe632c66918))
+* renaming IconService.requestIcon to requestIconClass ([#2052](https://github.com/onecx/onecx-portal-ui-libs/issues/2052)) ([734e084](https://github.com/onecx/onecx-portal-ui-libs/commit/734e084009049a41b58ea9724e09c63efdef7fa4))
+
 ## [9.5.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.4.0...v9.5.0) (2026-12-08)
 
 ### Features

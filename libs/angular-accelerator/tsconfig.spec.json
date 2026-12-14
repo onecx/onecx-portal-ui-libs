@@ -6,6 +6,6 @@
     "types": ["jest", "node"],
     "isolatedModules": true
   },
-  "files": ["src/test-setup.ts"],
+  "files": ["src/test-setup.ts", "src/test-env-flags.ts"],
   "include": ["jest.config.ts", "**/*.test.ts", "**/*.spec.ts", "**/*.d.ts"]
 }
