@@ -12,14 +12,14 @@ describe('CachingTranslateLoader', () => {
   let injector: Injector
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-    declarations: [],
-    imports: [],
-    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
-}).compileComponents()
+      declarations: [],
+      imports: [],
+      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
+    }).compileComponents()
     http = TestBed.inject(HttpClient)
     translationCache = TestBed.inject(TranslationCacheService)
     injector = TestBed.inject(Injector)
-    globalThis.onecxTranslations = {}
+    window['onecxTranslations'] = {}
   })
 
   it('should get translations', (done) => {

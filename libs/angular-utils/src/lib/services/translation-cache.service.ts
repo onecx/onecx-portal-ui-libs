@@ -25,11 +25,12 @@ class TranslationCacheTopic extends Topic<string> {
 // table that has no real translation keys.
 const FAILURE_MARKER_KEY = '__onecxTranslationLoadFailed'
 
-const isFailureMarker = (entry: any): boolean =>
-  entry?.[FAILURE_MARKER_KEY] === true
+const isFailureMarker = (entry: any): boolean => entry?.[FAILURE_MARKER_KEY] === true
 
 declare global {
-  var onecxTranslations: Record<string, any>
+  interface Window {
+    onecxTranslations: Record<string, any>
+  }
 }
 
 @Injectable({ providedIn: 'root' })
@@ -52,7 +53,7 @@ export class TranslationCacheService implements OnDestroy {
   /**
    * Retrieves a translation file from the cache or fetches it if not available.
    *
-   * This method checks if the translation file is already cached in `globalThis.onecxTranslations`.
+   * This method checks if the translation file is already cached in `window['onecxTranslations']`.
    * If it is, it returns the cached version. If not, it calls the provided `cacheMissFunction`
    * to fetch the translation file and caches it for future use.
    *
@@ -69,32 +70,32 @@ export class TranslationCacheService implements OnDestroy {
    * @returns
    */
   getTranslationFile(url: string, cacheMissFunction: () => Observable<any>): Observable<any> {
-    if (isFailureMarker(globalThis.onecxTranslations[url])) {
+    if (isFailureMarker(window['onecxTranslations'][url])) {
       return of({})
     }
 
-    if (globalThis.onecxTranslations[url]) {
-      return of(globalThis.onecxTranslations[url])
+    if (window['onecxTranslations'][url]) {
+      return of(window['onecxTranslations'][url])
     }
 
-    if (globalThis.onecxTranslations[url] === null) {
+    if (window['onecxTranslations'][url] === null) {
       return this.translationTopic$.pipe(
         filter((messageUrl) => messageUrl === url),
-        map(() => (isFailureMarker(globalThis.onecxTranslations[url]) ? {} : globalThis.onecxTranslations[url] ?? {})),
+        map(() => (isFailureMarker(window['onecxTranslations'][url]) ? {} : (window['onecxTranslations'][url] ?? {}))),
         first()
       )
     }
 
-    globalThis.onecxTranslations[url] = null
+    window['onecxTranslations'][url] = null
     return cacheMissFunction().pipe(
       tap((t) => {
-        globalThis.onecxTranslations[url] = t
+        window['onecxTranslations'][url] = t
         this.translationTopic$.publish(url)
       }),
-      map(() => globalThis.onecxTranslations[url]),
+      map(() => window['onecxTranslations'][url]),
       catchError(() => {
         logger.error(`Failed to load translation file: ${url}`)
-        globalThis.onecxTranslations[url] = { [FAILURE_MARKER_KEY]: true }
+        window['onecxTranslations'][url] = { [FAILURE_MARKER_KEY]: true }
         this.translationTopic$.publish(url)
         return of({})
       }),
