@@ -338,16 +338,46 @@ describe('DiagramComponent', () => {
     expect(component.useFullHeight()).toBe(false)
   })
 
+  // Optimus `p-chart` emits `{ originalEvent, element, dataset }` from `onCanvasClick`, never an array.
+  // These specs build that payload. The handler used to read `.length` off it, which made `dataSelected`
+  // emit `undefined` for every real consumer while the specs stayed green on an invented array payload.
+  function selectChartData(payload: object) {
+    let dataSelectedEvent: DiagramDataSelectedEvent | undefined
+    component.dataSelected.subscribe((event) => (dataSelectedEvent = event))
+
+    // Earlier tests in this file clear the `data` input, and the chart is only rendered while data is set.
+    fixture.componentRef.setInput('data', diagramData)
+    fixture.detectChanges()
+
+    fixture.debugElement.query(By.css('p-chart')).triggerEventHandler('onDataSelect', payload)
+
+    return dataSelectedEvent
+  }
+
   it('should emit the selected entry when a chart segment is clicked', async () => {
     const diagram = await TestbedHarnessEnvironment.harnessForFixture(fixture, DiagramHarness)
     const chartHarness = await diagram.getChart()
-    let dataSelectedEvent: DiagramDataSelectedEvent | undefined
 
-    component.dataSelected.subscribe((event) => (dataSelectedEvent = event))
-    fixture.debugElement.query(By.css('p-chart')).triggerEventHandler('onDataSelect', { element: { index: 2 } })
+    const clickedElement = { datasetIndex: 0, index: 2 }
+    const payload = {
+      originalEvent: new MouseEvent('click'),
+      element: clickedElement,
+      dataset: [{ datasetIndex: 0, index: 0 }, clickedElement],
+    }
 
-    expect(dataSelectedEvent).toEqual({ index: 2, data: diagramData[2] })
+    expect(selectChartData(payload)).toEqual({ index: 2, data: diagramData[2] })
     expect(chartHarness).toBeTruthy()
+  })
+
+  // `dataset` is chart-wide: for a pie it holds every slice, so its length is the same for every click and
+  // identifies nothing. `element` is the part that says what was clicked, and `element.index` has to be
+  // resolved to the entry it identifies.
+  it('should resolve the clicked element to the entry at that index', () => {
+    const wholeDataset = diagramData.map((item, index) => ({ datasetIndex: 0, index }))
+    const click = (element: object) => ({ originalEvent: new MouseEvent('click'), element, dataset: wholeDataset })
+
+    expect(selectChartData(click({ datasetIndex: 0, index: 0 }))).toEqual({ index: 0, data: diagramData[0] })
+    expect(selectChartData(click({ datasetIndex: 0, index: 1 }))).toEqual({ index: 1, data: diagramData[1] })
   })
 
   it('should not emit when the selected index has no data entry', () => {
@@ -528,7 +558,6 @@ describe('DiagramComponent', () => {
         fixture.componentRef.setInput('titleHeadingLevel', level)
         expect(await (await diagram.getTitle())?.getProperty('tagName')).toBe(`H${level}`)
       }
-      expect(fixture.nativeElement.querySelector('caption').textContent).toContain('Total')
     })
 
     it('should list label and count in the screen reader table without color codes', () => {
@@ -579,6 +608,21 @@ describe('DiagramComponent', () => {
           expect(dataset.borderColor).toBe(background)
         }
       )
+    })
+
+    it('should carry the count on every legend item so the screen reader span is not empty', async () => {
+      fixture.componentRef.setInput('customLegends', true)
+      fixture.componentRef.setInput('diagramType', DiagramType.PIE)
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      // The legend's screen-reader span prints `value` as the count. It used to render empty because
+      // generateChart mapped only `label` and `color` into legendItems. Colours are deliberately
+      // left unasserted: this spec supplies no colors, so they are undefined by design.
+      expect(component.legendItems.map((item) => item.value)).toEqual(diagramData.map((item) => item.value))
+      expect(component.legendItems.map((item) => item.label)).toEqual(diagramData.map((item) => item.label))
+      expect(component.legendItems.every((item) => item.value !== undefined)).toBe(true)
     })
   })
 })

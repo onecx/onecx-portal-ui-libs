@@ -1,12 +1,4 @@
-import {
-  Component,
-  effect,
-  inject,
-  input,
-  model,
-  output,
-  ChangeDetectionStrategy
-} from '@angular/core'
+import { Component, effect, inject, input, model, output, ChangeDetectionStrategy } from '@angular/core'
 import { TranslateService } from '@ngx-translate/core'
 import { combineLatest, map, mergeMap, of } from 'rxjs'
 import { ColumnType } from '../../model/column-type.model'
@@ -57,11 +49,12 @@ export class GroupByCountDiagramComponent {
   column = input<DiagramColumn>()
 
   fullHeight = input<boolean>(false)
-  
+
   customLegends = input<boolean>(false)
-  
+
   colors = model<Record<string, string>>({})
 
+  /** The entry selected in the embedded diagram, forwarded from it. */
   dataSelected = output<DiagramDataSelectedEvent>()
   diagramTypeChanged = output<DiagramType>()
   componentStateChanged = output<GroupByCountDiagramComponentState>()

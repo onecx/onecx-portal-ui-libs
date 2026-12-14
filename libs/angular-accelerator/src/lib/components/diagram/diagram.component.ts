@@ -236,6 +236,16 @@ export class DiagramComponent implements OnDestroy {
     else return 'pie'
   }
 
+  /**
+   * Translates the chart's click payload into the selected entry.
+   *
+   * `p-chart` emits `{ originalEvent, element, dataset }`, where `element` is the element that was hit and
+   * `dataset` every element sharing its dataset index. This used to read `event.length` off that object,
+   * which is always `undefined` in a browser; the specs passed only because they injected an array through
+   * `triggerEventHandler`. The raw payload is not forwarded to consumers: `dataset` is chart-wide — for a
+   * pie it is the whole dataset, so its length is the same number for every slice and tells a consumer
+   * nothing about what was clicked. `element.index` identifies the click and is resolved to the entry here.
+   */
   dataClicked(event: { element: { index: number } }) {
     this.selectData(event.element.index)
   }
