@@ -169,7 +169,9 @@ export class KeycloakAuthService implements AuthService {
   }
 
   private createTokenExpiredHandler(keycloak: Keycloak): () => void {
-    return () => this.handleTokenExpired(keycloak).catch((err) => this.handleTokenExpiredFailure(err))
+    return () => {
+      void this.handleTokenExpired(keycloak).catch((err) => this.handleTokenExpiredFailure(err))
+    }
   }
 
   private async handleTokenExpired(keycloak: Keycloak): Promise<void> {
