@@ -96,22 +96,23 @@ describe('theme contrast guard', () => {
 
   describe('warnOnLowThemeContrast', () => {
     it('should warn once, listing the failing pairs, for a failing theme override', () => {
-      const logger = { warn: jest.fn() }
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
       const findings = warnOnLowThemeContrast(
         { general: { 'text-color': '#cccccc', 'content-bg-color': '#ffffff' } },
-        logger,
         defaults
       )
       expect(findings.length).toBeGreaterThan(0)
-      expect(logger.warn).toHaveBeenCalledTimes(1)
-      expect(logger.warn.mock.calls[0][0]).toContain('content text')
-      expect(logger.warn.mock.calls[0][0]).toContain('4.5:1')
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      expect(warnSpy.mock.calls[0][0]).toContain('content text')
+      expect(warnSpy.mock.calls[0][0]).toContain('4.5:1')
+      warnSpy.mockRestore()
     })
 
     it('should not warn for the default theme', () => {
-      const logger = { warn: jest.fn() }
-      expect(warnOnLowThemeContrast({}, logger, defaults)).toEqual([])
-      expect(logger.warn).not.toHaveBeenCalled()
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      expect(warnOnLowThemeContrast({}, defaults)).toEqual([])
+      expect(warnSpy).not.toHaveBeenCalled()
+      warnSpy.mockRestore()
     })
   })
 

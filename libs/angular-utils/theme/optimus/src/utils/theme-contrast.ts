@@ -223,15 +223,18 @@ export function formatContrastFinding(finding: ThemeContrastFinding): string {
 /**
  * Logs one warning listing all pairs below the WCAG thresholds. The theme is still applied (no silent change of the
  * colours of a theme owner), the warning only makes the problem visible. Returns the findings.
+ *
+ * The warning goes through `console.warn` (the callers gate it on `isDevMode()`) and not through the library logger:
+ * logger namespaces are opt-in via `localStorage.debug`, so the guard would be silent in a normal dev session, which
+ * would contradict the documentation that the warning makes the problem visible.
  */
 export function warnOnLowThemeContrast(
   variables: ThemeVariablesInput | undefined,
-  logger: { warn: (...args: any[]) => void },
   defaults?: ThemeVariablesInput
 ): ThemeContrastFinding[] {
   const findings = checkThemeContrast(variables, { defaults })
   if (findings.length > 0) {
-    logger.warn(
+    console.warn(
       `Theme contrast below WCAG 2.2 AA (1.4.3 text 4.5:1, 1.4.11 icons 3:1), the theme is applied anyway:\n${findings
         .map(formatContrastFinding)
         .join('\n')}`

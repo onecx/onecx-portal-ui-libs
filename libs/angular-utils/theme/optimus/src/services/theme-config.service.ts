@@ -4,7 +4,6 @@ import { Theme as OneCXTheme, OverrideType, ThemeOverride } from '@onecx/integra
 import { Base } from '@openng/optimus-ui/base'
 import { Optimus } from '@openng/optimus-ui/config'
 import ThemeConfig from '../utils/theme-config'
-import { createLogger } from '../utils/logger.utils'
 import { ThemeVariablesInput } from '../utils/theme-contrast'
 import { CustomUseStyle } from './custom-use-style.service'
 import { UseStyle } from '@openng/optimus-ui/usestyle'
@@ -40,7 +39,6 @@ export class ThemeConfigService {
   private themeService = inject(ThemeService)
   private optimus = inject(Optimus)
   private readonly isAdvancedTheming = inject(IS_ADVANCED_THEMING)
-  private readonly logger = createLogger('ThemeConfigService')
   /** Last theme the contrast guard warned about; an unchanged theme emission must not repeat the warning */
   private lastWarnedThemeKey: string | undefined
   /** The dev-mode contrast guard modules, loaded lazily so they never ship in production bundles */
@@ -100,7 +98,8 @@ export class ThemeConfigService {
 
   private handleGuardFailure(error: unknown): void {
     this.contrastGuard = undefined
-    this.logger.warn('Theme contrast guard failed, the theme is applied anyway:', error)
+    // dev-mode diagnostic like the guard itself, so it warns visibly without an enabled debug namespace
+    console.warn('Theme contrast guard failed, the theme is applied anyway:', error)
   }
 
   private async warnOnLowContrast(theme: OneCXTheme): Promise<void> {
@@ -110,7 +109,7 @@ export class ThemeConfigService {
       import('../preset/default-theme-variables'),
     ]).then(([{ warnOnLowThemeContrast }, { default: defaultThemeVariables }]) => ({
       warn: (variables: ThemeVariablesInput | undefined) =>
-        warnOnLowThemeContrast(variables, this.logger, defaultThemeVariables as ThemeVariablesInput),
+        warnOnLowThemeContrast(variables, defaultThemeVariables as ThemeVariablesInput),
     }))
     const guard = await this.contrastGuard
     const themeKey = JSON.stringify(theme)

@@ -30,9 +30,9 @@ const otherLowContrastTheme: Theme = {
   },
 }
 
-// the guard logs through the service logger (a debug() instance); isDevMode() is true under jest
-const warnSpy = (service: ThemeConfigService) =>
-  jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined)
+// the guard warns through console.warn (the debug logger would need an enabled namespace);
+// isDevMode() is true under jest
+const warnSpy = () => jest.spyOn(console, 'warn').mockImplementation(() => undefined)
 
 beforeEach(() => {
   TestBed.configureTestingModule({
@@ -50,8 +50,8 @@ describe('ThemeConfigService contrast guard failure', () => {
     warnOnLowThemeContrastMock.mockImplementationOnce(() => {
       throw new Error('guard broken')
     })
-    const service = TestBed.inject(ThemeConfigService)
-    const spy = warnSpy(service)
+    TestBed.inject(ThemeConfigService)
+    const spy = warnSpy()
     const setThemeConfigSpy = jest.spyOn(TestBed.inject(Optimus), 'setThemeConfig')
 
     TestBed.inject(ThemeService).currentTheme$.publish(lowContrastTheme)
@@ -61,14 +61,15 @@ describe('ThemeConfigService contrast guard failure', () => {
     expect(spy.mock.calls[0][0]).toContain('guard failed')
     expect(spy.mock.calls[0][1]).toBeInstanceOf(Error)
     expect(setThemeConfigSpy).toHaveBeenCalled()
+    spy.mockRestore()
   }))
 
   it('should retry the guard for a later emission after it failed', fakeAsync(() => {
     warnOnLowThemeContrastMock.mockImplementationOnce(() => {
       throw new Error('guard broken')
     })
-    const service = TestBed.inject(ThemeConfigService)
-    const spy = warnSpy(service)
+    TestBed.inject(ThemeConfigService)
+    const spy = warnSpy()
 
     const themeService = TestBed.inject(ThemeService)
     themeService.currentTheme$.publish(lowContrastTheme)
@@ -78,5 +79,6 @@ describe('ThemeConfigService contrast guard failure', () => {
 
     expect(spy).toHaveBeenCalledTimes(2)
     expect(spy.mock.calls[1][0]).toContain('content text')
+    spy.mockRestore()
   }))
 })
