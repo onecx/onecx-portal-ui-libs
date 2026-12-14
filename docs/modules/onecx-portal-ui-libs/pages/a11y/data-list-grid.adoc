@@ -31,6 +31,37 @@ In both the grid and the list layout the default item title is wrapped in a nati
 
 In the list layout the column values of an item are rendered as a description list: one `<dl>` per item, with a `<div>` per column that contains a `<dt>` (translated column name) and a `<dd>` (value). Screen readers announce each value together with its column name. The deferred-loading placeholder is hidden from assistive technology (`aria-hidden="true"`) so it does not break the `list`/`listitem` structure.
 
+[#a11y-row-action-names]
+== Row and Item Action Names
+
+The row-level action buttons of `ocx-data-table`, `ocx-data-list-grid`, `ocx-data-view` and `ocx-interactive-data-view` are named with their action *and* their row (or item), so they never render an empty accessible name and the buttons of one row are distinguishable from each other. The name is built from the translation keys `OCX_DATA_TABLE.ROW_ACTION_ARIA_LABEL` and `OCX_DATA_LIST_GRID.ROW_ACTION_ARIA_LABEL`, both of which are `{{action}}: {{row}}` — for example "Edit: Product A". The `[title]` tooltip keeps the bare action text; only the accessible name is row-qualified.
+
+[#a11y-row-action-label-field]
+=== The `rowLabelField` input
+
+`rowLabelField` names the field whose value is used as the row (or item) part of those names. The input exists on `ocx-data-table` and `ocx-data-list-grid` and is forwarded by `ocx-data-view` and `ocx-interactive-data-view`, so it can be set on either wrapper.
+
+The label is resolved from the following candidates in order, the first one whose value is a non-empty string or number winning:
+
+* `ocx-data-table`: the explicit `rowLabelField`, then the displayed columns of type `STRING`, `NUMBER` or untyped, then the `id` field of the row.
+* `ocx-data-list-grid`: the explicit `rowLabelField`, then the `titleLineId`, then the `subtitleLineIds` in order, then the `id` field of the item.
+
+An explicitly set `rowLabelField` is validated like every other candidate, so a column of type `TRANSLATION_KEY`, `DATE` or `RELATIVE_DATE` is skipped rather than leaking a key or a formatted date into the accessible name. A field that is not a declared column at all — for example a field the columns do not describe — is kept.
+
+NOTE: The resolved label is only as unique as the column behind it. Rows that share the same value — or rows whose only fallback is an `id` such as a UUID — still get identical or hard-to-use names like "Edit: 3f2b1c04-…". Set `rowLabelField` to a field that distinguishes the rows, for example a name or a code, when the default is not distinctive enough.
+
+[#a11y-row-action-without-label-key]
+=== Actions without a `labelKey`
+
+An additional action without a `labelKey` gets the generic translated fallback "Action" ("Aktion") from `OCX_DATA_TABLE.ACTIONS.DEFAULT` / `OCX_DATA_LIST_GRID.MENU.DEFAULT` for its accessible name, tooltip and overflow menu item. In dev mode a `console.warn` is additionally logged once per action per page session, naming its `id`, when the `additionalActions` input is set on `ocx-data-table` or `ocx-data-list-grid`, so the missing `labelKey` is noticed without a screen reader. Re-creating a view (e.g. on a layout switch) does not repeat the warning.
+
+[#a11y-row-action-filter-view]
+=== Filter view remove button
+
+The remove button of a filter row in `ocx-filter-view` is named with the filtered column and value — "Remove filter: Name: Product A" (`OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_ROW_ARIA_LABEL`), "Remove filter: Order date: 1 Jan 2026" — formatted like the cell of the filtered column, so a `NUMBER` column is formatted for the current locale and a `DATE` column uses its `dateFormat`. When the value has no plain text of its own the name falls back in this order: the translated value key of a `TRANSLATION_KEY` column ("Remove filter: Status: Status active"), "Yes"/"No" (`OCX_FILTER_VIEW.FILTER_YES`/`FILTER_NO`) for an `IS_NOT_EMPTY` filter, then the column name alone ("Remove filter: Created", `OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_COLUMN_ARIA_LABEL`), and only finally the generic "Remove filter" (`OCX_FILTER_VIEW.TABLE.REMOVE_FILTER_ARIA_LABEL`) when even the column is unknown.
+
+NOTE: The row-qualified names apply to the `aria-label` of row-level action buttons; the `title` of those buttons keeps the bare action text. The row expansion toggle is the exception: both its `aria-label` and `title` carry the row-qualified name (or fall back to the state-specific keys), so tests that select it by its old state-specific string should select it by its cell or by `aria-expanded` instead.
+
 [#data-table-a11y-overview]
 == Data Table Accessibility
 
@@ -44,3 +75,10 @@ The `<table>` rendered by `ocx-data-table` always has an accessible name. By def
 The input exists on `ocx-data-table` and is forwarded by `ocx-data-view` and `ocx-interactive-data-view`.
 
 The row expansion toggle sets `aria-expanded` and only references the expanded row with `aria-controls` while that row is rendered, so the reference always points to an existing element.
+
+[#data-table-a11y-expansion-toggle-name]
+=== Expansion toggle name
+
+The state of the row expansion toggle is conveyed by `aria-expanded`, so the name does not have to repeat it. Its accessible name is the row label qualified action (see <<a11y-row-action-label-field, the `rowLabelField` input>>): while a row label exists the toggle is named "Toggle row details: Product A" (`OCX_DATA_TABLE.EXPAND_ROW_ARIA_LABEL`). When no row label can be resolved, the name falls back to the state-specific keys `OCX_DATA_TABLE.COLLAPSED_ROW` ("Toggle row details. Current state: Collapsed") and `OCX_DATA_TABLE.EXPANDED_ROW` ("… Expanded"), which also state the state for screen reader users that rely on the name alone.
+
+NOTE: The toggle name changes with the row it belongs to, so tests that select it by one exact string must select it by its cell or by `aria-expanded` instead.
