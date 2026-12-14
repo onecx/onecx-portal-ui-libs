@@ -1,4 +1,13 @@
-import { Component, effect, inject, input, model, output, ChangeDetectionStrategy } from '@angular/core'
+import {
+  Component,
+  effect,
+  inject,
+  input,
+  model,
+  numberAttribute,
+  output,
+  ChangeDetectionStrategy,
+} from '@angular/core'
 import { TranslateService } from '@ngx-translate/core'
 import { combineLatest, map, mergeMap, of } from 'rxjs'
 import { ColumnType } from '../../model/column-type.model'
@@ -26,7 +35,8 @@ export class GroupByCountDiagramComponent {
   diagramType = model<DiagramType>(DiagramType.PIE)
   chartTitleKey = input<string>('')
   chartDescriptionKey = input<string>('')
-  titleHeadingLevel = input<number>(2)
+  // transform so the static attribute form titleHeadingLevel="3" works like the binding form
+  titleHeadingLevel = input<number, number | string>(2, { transform: numberAttribute })
   /**
    * This property determines if diagram should generate the colors for the data that does not have any set.
    *

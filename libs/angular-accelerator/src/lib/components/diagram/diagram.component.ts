@@ -4,6 +4,7 @@ import {
   effect,
   input,
   model,
+  numberAttribute,
   output,
   signal,
   OnDestroy,
@@ -97,7 +98,8 @@ export class DiagramComponent implements OnDestroy {
   fullHeight = input<boolean>(false)
   chartTitleKey = input<string>('')
   chartDescriptionKey = input<string>('')
-  titleHeadingLevel = input<number>(2)
+  // transform so the static attribute form titleHeadingLevel="3" works like the binding form
+  titleHeadingLevel = input<number, number | string>(2, { transform: numberAttribute })
   customLegends = input<boolean>(false)
   /**
    * This property determines if diagram should generate the colors for the data that does not have any set.

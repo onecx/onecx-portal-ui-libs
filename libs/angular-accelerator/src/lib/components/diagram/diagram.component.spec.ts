@@ -1,5 +1,6 @@
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
+import { Component } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { FormsModule } from '@angular/forms'
 import { NoopAnimationsModule } from '@angular/platform-browser/animations'
@@ -558,6 +559,32 @@ describe('DiagramComponent', () => {
         fixture.componentRef.setInput('titleHeadingLevel', level)
         expect(await (await diagram.getTitle())?.getProperty('tagName')).toBe(`H${level}`)
       }
+    })
+
+    // the static attribute form delivers a string; the numberAttribute transform must convert it
+    it('should honour the heading level set as a static attribute', async () => {
+      @Component({
+        standalone: false,
+        template: '<ocx-diagram chartTitleKey="OCX_DIAGRAM.SUM" titleHeadingLevel="3"></ocx-diagram>',
+      })
+      class StaticHeadingLevelHostComponent {}
+
+      await TestBed.resetTestingModule()
+      await TestBed.configureTestingModule({
+        declarations: [StaticHeadingLevelHostComponent, DiagramComponent],
+        imports: [NoopAnimationsModule, FormsModule, AngularAcceleratorOptimusModule, TranslateModule.forRoot()],
+        providers: [
+          provideHttpClient(withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+          provideTranslateTestingService({ en: require('./../../../../assets/i18n/en.json') }),
+        ],
+      }).compileComponents()
+
+      const attributeFixture = TestBed.createComponent(StaticHeadingLevelHostComponent)
+      attributeFixture.detectChanges()
+      const diagram = await TestbedHarnessEnvironment.harnessForFixture(attributeFixture, DiagramHarness)
+
+      expect(await (await diagram.getTitle())?.getProperty('tagName')).toBe('H3')
     })
 
     it('should list label and count in the screen reader table without color codes', () => {
