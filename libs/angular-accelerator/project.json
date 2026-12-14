@@ -90,7 +90,8 @@
           "libs/angular-accelerator/assets/tailwind.css",
           "libs/angular-accelerator/.storybook/theme_defaults.scss",
           "libs/angular-accelerator/src/lib/directives/loading-indicator.directive.scss",
-          "libs/angular-accelerator/src/lib/directives/content.directive.scss"
+          "libs/angular-accelerator/src/lib/directives/content.directive.scss",
+          "libs/angular-accelerator/assets/reduced-motion.scss"
         ]
       },
       "configurations": {
@@ -113,13 +114,24 @@
           "libs/angular-accelerator/assets/tailwind.css",
           "libs/angular-accelerator/.storybook/theme_defaults.scss",
           "libs/angular-accelerator/src/lib/directives/loading-indicator.directive.scss",
-          "libs/angular-accelerator/src/lib/directives/content.directive.scss"
+          "libs/angular-accelerator/src/lib/directives/content.directive.scss",
+          "libs/angular-accelerator/assets/reduced-motion.scss"
         ]
       },
       "configurations": {
         "ci": {
           "quiet": true
         }
+      }
+    },
+    "test-storybook-a11y": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-storybook"],
+      "options": {
+        "commands": [
+          "npx concurrently -k -s first -n \"SB,TEST\" \"npx http-server dist/storybook/angular-accelerator -p ${SB_PORT:-6006} --silent -c-1\" \"npx wait-on tcp:127.0.0.1:${SB_PORT:-6006} && npx test-storybook --config-dir libs/angular-accelerator/.storybook --url http://127.0.0.1:${SB_PORT:-6006} --ci --disable-telemetry\""
+        ],
+        "parallel": false
       }
     }
   }
