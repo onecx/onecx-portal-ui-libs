@@ -6,12 +6,13 @@ import {
   inject,
   Input,
   input,
+  LOCALE_ID,
   output,
   signal,
   TemplateRef,
   viewChild,
   viewChildren,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core'
 import { normalizeHeadingLevel } from '../../utils/heading-level.utils'
 import { Filter, FilterType } from '../../model/filter.model'
@@ -22,7 +23,7 @@ import { ColumnType } from '../../model/column-type.model'
 import { PrimeTemplate } from '@openng/optimus-ui/api'
 import { findTemplate } from '../../utils/template.utils'
 import { ObjectUtils } from '../../utils/objectutils'
-import { getFilterableColumns, limit } from '../../utils/filter.utils'
+import { formatFilterValueLabel, getFilterableColumns, limit } from '../../utils/filter.utils'
 import { Popover } from '@openng/optimus-ui/popover'
 import { Row } from '../data-table/data-table.component'
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop'
@@ -30,6 +31,7 @@ import { Button } from '@openng/optimus-ui/button'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { LiveAnnouncer } from '@angular/cdk/a11y'
 import { TranslateService } from '@ngx-translate/core'
+import { DecimalPipe } from '@angular/common'
 import { AddFilterDialogComponent } from './add-filter-dialog/add-filter-dialog.component'
 import { PortalDialogService } from '../../services/portal-dialog.service'
 
@@ -59,7 +61,8 @@ export class FilterViewComponent {
   readonly translateService = inject(TranslateService)
   readonly liveAnnouncer = inject(LiveAnnouncer)
   private readonly destroyRef = inject(DestroyRef)
-  
+  private readonly locale = inject(LOCALE_ID)
+
   ColumnType = ColumnType
   FilterType = FilterType
 
@@ -198,7 +201,7 @@ export class FilterViewComponent {
   }
   private readonly tableTemplates: Record<string, Observable<TemplateRef<any> | null>> = {}
 
-  constructor() {    
+  constructor() {
     effect(() => {
       const t = this.templates()
 
@@ -289,7 +292,9 @@ export class FilterViewComponent {
   }
 
   onFilterDelete(row: Row) {
-    const filters = this.stateService.filters().filter((f) => !(f.columnId === row['valueColumnId'] && f.value === row['value']))
+    const filters = this.stateService
+      .filters()
+      .filter((f) => !(f.columnId === row['valueColumnId'] && f.value === row['value']))
     this.stateService.filters.set(filters)
   }
 
@@ -348,10 +353,7 @@ export class FilterViewComponent {
     const currentFilters = this.stateService.filters()
     const editedColumns = new Set(newFilters.map((f) => f.columnId))
 
-    this.stateService.filters.set([
-      ...currentFilters.filter((f) => !editedColumns.has(f.columnId)),
-      ...newFilters,
-    ])
+    this.stateService.filters.set([...currentFilters.filter((f) => !editedColumns.has(f.columnId)), ...newFilters])
   }
 
   focusTrigger() {
@@ -380,6 +382,57 @@ export class FilterViewComponent {
 
   resolveFieldData(object: any, key: any) {
     return ObjectUtils.resolveFieldData(object, key)
+  }
+
+  /**
+   * Returns the filter value formatted like the cell of its column for accessible names, following
+   * the column type. Returns undefined when no plain-text name is available (an unknown column, a
+   * translation key or relative date column, a non-primitive value); the template then falls back to
+   * the value's translation key ({@link removeFilterValueKey}), to the column name, or to the generic
+   * name, in that order.
+   */
+  removeFilterValue(row: Row): string | undefined {
+    const column = this.getColumn(row['valueColumnId'] as string, this.stateService.availableColumns())
+    if (!column || column.columnType === ColumnType.TRANSLATION_KEY || column.columnType === ColumnType.RELATIVE_DATE) {
+      return undefined
+    }
+    return this.filterValueLabel(column, row['value'])
+  }
+
+  /**
+   * Returns the translation key of the filter value for accessible names when the value itself has no
+   * plain text: the raw translation key of a string value on a TRANSLATION_KEY column, or FILTER_YES /
+   * FILTER_NO for an IS_NOT_EMPTY filter. The template resolves the key with the translate pipe, so
+   * missing translations stay async-safe. Returns undefined for a value without any name (e.g. a
+   * relative date column), so the accessible name falls back to the column name or the generic one.
+   */
+  removeFilterValueKey(row: Row): string | undefined {
+    const column = this.getColumn(row['valueColumnId'] as string, this.stateService.availableColumns())
+    if (!column) {
+      return undefined
+    }
+    if (column.filterType === FilterType.IS_NOT_EMPTY) {
+      return this.resolveFieldData(row, 'value') ? 'OCX_FILTER_VIEW.FILTER_YES' : 'OCX_FILTER_VIEW.FILTER_NO'
+    }
+    if (column.columnType === ColumnType.TRANSLATION_KEY && typeof row['value'] === 'string') {
+      return row['value'] as string
+    }
+    return undefined
+  }
+
+  /** Formats one filter value like its column's cell, or undefined when it has no plain-text form. */
+  private filterValueLabel(column: DataTableColumn, value: unknown): string | undefined {
+    if (column.columnType === ColumnType.NUMBER) {
+      return typeof value === 'number' ? (new DecimalPipe(this.locale).transform(value) as string) : undefined
+    }
+    if (column.columnType === ColumnType.DATE) {
+      // formatDate throws for an unparsable value, which would break rendering of the whole filter popover
+      if (typeof value !== 'string' && typeof value !== 'number') {
+        return undefined
+      }
+      return Number.isNaN(new Date(value).getTime()) ? undefined : formatFilterValueLabel(column, value, this.locale)
+    }
+    return typeof value === 'string' ? value.trim() || undefined : undefined
   }
 
   getRowObjectFromFiterData(filter: Filter): Record<string, unknown> {
