@@ -1,0 +1,186 @@
+name: Atlas Preview
+
+# Builds the Atlas map (.atlas/model.json, .claude/skills/atlas) as one
+# self-contained atlas.html: for every pull request (opening on its change, with
+# one sticky comment linking the artifact) and for every push to main.
+# Scripts and the builder come from main; the pull request is checked out as data
+# only and nothing from it is executed, so pull_request_target is safe here. Its
+# model is checked first so the builder scans only the pull request's checkout.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  OUT: ${{ github.workspace }}/atlas-out
+
+jobs:
+  pull-request:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out trusted scripts (main)
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Check out the pull request (data only)
+        uses: actions/checkout@v5
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          path: pr
+          persist-credentials: false
+          fetch-depth: 0
+
+      # GitHub updates the merge ref asynchronously, so it can still be the previous head's merge.
+      - name: Make sure the merge ref is current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          fresh() { [ "$(git -C pr rev-parse HEAD^2 2>/dev/null)" = "$HEAD_SHA" ]; }
+          # The header goes through git's environment config, not argv (visible in the process list).
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          for _ in 1 2 3 4 5 6; do
+            fresh && exit 0
+            sleep 10
+            if GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
+              git -C pr fetch --quiet origin "+refs/pull/$PR/merge:refs/remotes/pull/$PR/merge"; then
+              git -C pr checkout --quiet --detach "refs/remotes/pull/$PR/merge"
+            fi
+          done
+          fresh && exit 0
+          echo "::error::The merge ref for #$PR is not at the pull request head (stale or the pull request has conflicts)."
+          exit 1
+
+      - uses: actions/setup-node@v6
+        with: { node-version: '24' }
+
+      - name: Check the pull request's model
+        run: node trusted/.github/scripts/atlas-preview.mjs check-model pr/.atlas/model.json
+
+      - name: Build the map
+        run: node trusted/.claude/skills/atlas/build.mjs pr/.atlas/model.json --share --summary --out "$OUT/atlas.html"
+
+      - name: Make one file that opens on this pull request
+        run: node trusted/.github/scripts/atlas-preview.mjs inline "$OUT" --focus-latest
+
+      - name: Upload
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-pr-${{ github.event.pull_request.number }}
+          path: ${{ env.OUT }}/atlas.html
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Check model drift
+        id: drift
+        run: |
+          preview=trusted/.github/scripts/atlas-preview.mjs
+          git -C pr diff --name-status -M HEAD^1 HEAD > "$OUT/changed.txt"
+          node "$preview" drift "$OUT" --model pr/.atlas/model.json --changed "$OUT/changed.txt" > "$OUT/drift.json"
+          # Only drift since the agent's last commit may dispatch it again.
+          since=$(git -C pr log -n1 --format=%H --grep='^chore(atlas):' HEAD^1..HEAD^2)
+          if [ -n "$since" ]; then
+            git -C pr diff --name-status -M "$since" HEAD^2 > "$OUT/new-changed.txt"
+          else
+            git -C pr diff --name-status -M HEAD^1...HEAD^2 > "$OUT/new-changed.txt"
+          fi
+          node "$preview" drift "$OUT" --model pr/.atlas/model.json --changed "$OUT/new-changed.txt" > "$OUT/new-drift.json"
+          if git -C pr log -1 --format=%s HEAD^2 | grep -q '^chore(atlas):'; then agent_head=true; else agent_head=false; fi
+          new_drift=$(node -e 'const d = require(process.argv[1]); process.stdout.write(String(d.other.length + d.emptyGroups.length > 0))' "$OUT/new-drift.json")
+          { echo "agent_head=$agent_head"; echo "new_drift=$new_drift"; } >> "$GITHUB_OUTPUT"
+
+      - name: Comment on the pull request
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          preview=trusted/.github/scripts/atlas-preview.mjs
+          body="$RUNNER_TEMP/atlas-comment.md"
+          if [ -n "$ARTIFACT_URL" ] && [ -s "$OUT/drift.json" ]; then
+            node "$preview" comment --drift "$OUT/drift.json" --artifact-url "$ARTIFACT_URL" --artifact "atlas-pr-$PR" --sha "$SHA" > "$body"
+          else
+            node "$preview" comment --failed "$RUN_URL" > "$body"
+          fi
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- atlas-preview -->"))) | .id' | head -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$body" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@"$body" > /dev/null
+          fi
+
+      - name: Ask the drift agent to place new files
+        if: >-
+          ${{ success() && vars.ATLAS_DRIFT_AGENT == 'true'
+          && !github.event.pull_request.draft
+          && github.event.pull_request.user.type != 'Bot'
+          && steps.drift.outputs.agent_head == 'false'
+          && steps.drift.outputs.new_drift == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.CI_PAT }}
+          DEST: ${{ secrets.AI_REVIEW_DISPATCH_REPOSITORY }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if [ -z "$GH_TOKEN" ] || [ -z "$DEST" ]; then
+            echo "::notice::Atlas drift agent is not configured here (CI_PAT or AI_REVIEW_DISPATCH_REPOSITORY missing)."
+            exit 0
+          fi
+          if ! gh workflow run hybrid-agent-pipeline.yml -R "$DEST" --ref main \
+            -f profile=update-atlas-model -f pr_url="$PR_URL" \
+            -f additional_context="$(cat "$OUT/new-drift.json")" > /dev/null 2>&1; then
+            echo "::error::Dispatching the Atlas drift agent failed."
+            exit 1
+          fi
+  main:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: repo
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with: { node-version: '24' }
+
+      - name: Build the map
+        run: node repo/.claude/skills/atlas/build.mjs repo/.atlas/model.json --share --summary --out "$OUT/atlas.html"
+
+      - name: Make one file
+        run: node repo/.github/scripts/atlas-preview.mjs inline "$OUT"
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-main
+          path: ${{ env.OUT }}/atlas.html
+          retention-days: 90
+          if-no-files-found: error
