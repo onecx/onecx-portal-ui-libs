@@ -226,11 +226,14 @@ export class KeycloakAuthService implements AuthService {
   }
 
   private getSilentSSOUrl() {
-    let currentBase = document.getElementsByTagName('base')[0].href
-    if (currentBase === '/') {
-      currentBase = ''
+    const base = document.getElementsByTagName('base')[0]?.href
+    if (base === undefined) {
+      return new URL('assets/silent-check-sso.html', document.baseURI).href
     }
-    return `${currentBase}/assets/silent-check-sso.html`
+    // A base without a trailing slash names a path whose last segment is replaced by URL
+    // resolution, so append the slash to keep the base's full path as the redirect prefix.
+    const normalizedBase = base.endsWith('/') ? base : `${base}/`
+    return new URL('assets/silent-check-sso.html', normalizedBase).href
   }
 
   getIdToken(): string | null {
