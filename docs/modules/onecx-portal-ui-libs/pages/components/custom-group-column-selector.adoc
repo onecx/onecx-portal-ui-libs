@@ -38,3 +38,5 @@ The Save button is enabled only when at least one column is active and the activ
 | `actionColumnConfigChanged` | `EventEmitter<ActionColumnChangedEvent>` | Emits the frozen/position action-column settings when they are saved.
 | `componentStateChanged` | `EventEmitter<CustomGroupColumnSelectorComponentState>` | Emits the combined component state after save or initialization.
 |===
+
+include::../a11y/custom-group-column-selector.adoc[]
