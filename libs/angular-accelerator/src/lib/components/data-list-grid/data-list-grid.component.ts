@@ -662,8 +662,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
   }
 
   findTemplate(templates: PrimeTemplate[], names: string[]): PrimeTemplate | undefined {
-    for (let index = 0; index < names.length; index++) {
-      const name = names[index]
+    for (const name of names) {
       const template = templates.find((template) => template.name === name)
       if (template) {
         return template
@@ -838,7 +837,12 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
     emitter: ObservableOutputEmitterRef<any>,
     userPermissions: string[]
   ): boolean {
-    const permissions = Array.isArray(permission) ? permission : permission ? [permission] : []
+    let permissions: string[] = []
+    if (Array.isArray(permission)) {
+      permissions = permission
+    } else if (permission) {
+      permissions = [permission]
+    }
     return emitter.observed() && permissions.every((p) => userPermissions.includes(p))
   }
 
