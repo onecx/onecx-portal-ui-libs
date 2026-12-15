@@ -45,7 +45,7 @@
       0) {
       <div class="toolbar flex flex-wrap gap-1 sm:gap-2">
         @for (action of inlineActions; track action) { @let ariaSource = getInlineActionAriaLabel(action); @let
-        wrapperName = getInlineActionWrapperAriaLabel(action);
+        wrapperName = getInlineActionWrapperAriaLabel(action); @let buttonName = getInlineActionButtonAriaLabel(action);
         <span
           [ocxTooltip]="action.disabled ? (action.disabledTooltipKey ? (action.disabledTooltipKey | translate) : action.disabledTooltip) : (action.titleKey ? (action.titleKey | translate) : action.title)"
           tooltipPosition="top"
@@ -80,7 +80,7 @@
             [loading]="action.loading ?? false"
             [attr.name]="action.icon ? 'ocx-page-header-inline-action-icon-button' : 'ocx-page-header-inline-action-button'"
             [label]="action.labelKey ? (action.labelKey | translate) : action.label"
-            [ariaLabel]="ariaSource ? (ariaSource.key ? (ariaSource.key | translate: ariaSource.parameters) : ariaSource.text) : undefined"
+            [ariaLabel]="buttonName ? (buttonName.key ? (buttonName.key | translate: buttonName.parameters) : buttonName.text) : undefined"
           ></p-button>
           }
         </span>
@@ -100,6 +100,9 @@
             (click)="menu.toggle($event)"
             name="ocx-page-header-overflow-action-button"
             [attr.aria-label]="'OCX_PAGE_HEADER.MORE_ACTIONS' | translate"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="!!menu.visible"
+            [attr.aria-controls]="menu.visible ? menu.id : null"
             [ocxTooltip]="'OCX_PAGE_HEADER.MORE_ACTIONS' | translate"
             tooltipEvent="hover"
             tooltipPosition="top"

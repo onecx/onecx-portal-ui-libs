@@ -1088,6 +1088,33 @@ describe('PageHeaderComponent', () => {
       expect(wrappers[0].getAttribute('role')).toBe('button')
       expect(wrappers[0].getAttribute('aria-disabled')).toBe('true')
       expect(wrappers[0].getAttribute('aria-label')).toBe('No permission')
+      // the button element itself must also be named (axe button-name rule)
+      expect(wrappers[0].querySelector('button')?.getAttribute('aria-label')).toBe('No permission')
+    })
+
+    it('should not override the button name of a labeled disabled action with the disabled reason', async () => {
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'd-labeled',
+          label: 'Delete',
+          icon: 'pi pi-trash',
+          disabledTooltip: 'No permission',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers.length).toBeGreaterThan(0)
+      // the wrapper announces the reason, but the button keeps its own visible label (WCAG 2.5.3):
+      // a visible label always wins, so no ariaLabel override is set for the button element at all.
+      expect(wrappers[0].getAttribute('role')).toBe('button')
+      expect(wrappers[0].getAttribute('aria-label')).toBe('No permission')
+      expect(wrappers[0].querySelector('button')?.textContent).toContain('Delete')
+      expect(wrappers[0].querySelector('button')?.hasAttribute('aria-label')).toBe(false)
     })
 
     it('should translate the disabled-reason name for an icon-only disabled action via disabledTooltipKey', async () => {
