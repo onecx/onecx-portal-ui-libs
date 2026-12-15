@@ -3,10 +3,11 @@
 // .claude/skills/atlas/build.mjs (atlas.html, index.json, diffs.json, source.json).
 //
 //   node atlas-preview.mjs inline <dir> [--focus-latest]
-//   node atlas-preview.mjs drift <dir> --model <model.json> --changed <name-status file>
+//   node atlas-preview.mjs drift <dir> --model <model.json> --changed <name-status file> [--within <name-status file>]
 //   node atlas-preview.mjs comment --drift <drift.json> --artifact-url <url> --sha <sha> [--artifact <name>]
 //   node atlas-preview.mjs comment --failed <run url>
 //   node atlas-preview.mjs check-model <model.json>
+//   node atlas-preview.mjs dispatch-context <drift.json> [--max-chars N]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,29 +47,63 @@ export function inline(dir, { focusLatest = false } = {}) {
   fs.writeFileSync(page, html);
 }
 
+const entries = (nameStatus) => nameStatus.split("\n").map((line) => line.split("\t")).filter(([status]) => status);
+
 // `git diff --name-status -M` lines -> paths that are new on this side (added, copied, or renamed to).
 export function newPaths(nameStatus) {
   const out = [];
-  for (const line of nameStatus.split("\n")) {
-    const [status, ...paths] = line.split("\t");
-    if (!status) continue;
+  for (const [status, ...paths] of entries(nameStatus)) {
     if (status === "A") out.push(paths[0]);
     else if (/^[RC]\d*$/.test(status)) out.push(paths[1]);
   }
   return out;
 }
 
-export const isOther = (id) => typeof id === "string" && id.startsWith("other");
+// `git diff --name-status -M` lines -> paths that are gone on this side (deleted, or renamed from).
+export function removedPaths(nameStatus) {
+  const out = [];
+  for (const [status, ...paths] of entries(nameStatus)) {
+    if (status === "D" || /^R\d*$/.test(status)) out.push(paths[0]);
+  }
+  return out;
+}
 
-export function drift({ index, model, nameStatus }) {
+// The builder's glob (.claude/skills/atlas/build.mjs, globRe).
+const globRe = (g) => new RegExp("^" + g.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*\/?/g, "\u0000").replace(/\*/g, "[^/]*").replace(/\?/g, "[^/]").replace(/\u0000/g, ".*") + "$");
+
+export const isOther = (id) => typeof id === "string" && /^other(-|$)/.test(id);
+
+// A group is reported empty only if this change removed a path its globs match: a group that was empty before stays
+// out of the report. With `within`, lines whose paths the pull request itself did not change are ignored.
+export function drift({ index, model, nameStatus, within }) {
+  if (within !== undefined) {
+    const own = new Set(entries(within).flatMap(([, ...paths]) => paths));
+    nameStatus = entries(nameStatus).filter(([, ...paths]) => paths.some((p) => own.has(p))).map((e) => e.join("\t")).join("\n");
+  }
   const other = newPaths(nameStatus).filter((p) => isOther(index[p])).sort();
+  const removed = removedPaths(nameStatus);
   const owning = new Set(Object.values(index));
   const emptyGroups = [];
   (function walk(n) {
-    if (Array.isArray(n.paths) && !isOther(n.id) && !owning.has(n.id)) emptyGroups.push(n.id);
+    if (Array.isArray(n.paths) && !isOther(n.id) && !owning.has(n.id) &&
+      n.paths.some((g) => { const re = globRe(g); return removed.some((p) => re.test(p)); })) emptyGroups.push(n.id);
     for (const c of n.children || []) walk(c);
   })(model.root);
   return { other, emptyGroups };
+}
+
+// The drift agent's dispatch input is refused above 4000 characters: drop trailing Other paths, then trailing
+// empty groups, until the JSON fits, and say so.
+export function dispatchContext(d, maxChars = 4000) {
+  const out = { other: [...d.other], emptyGroups: [...d.emptyGroups] };
+  let size = JSON.stringify(out).length;
+  if (size <= maxChars) return JSON.stringify(out);
+  out.truncated = true;
+  size += ',"truncated":true'.length;
+  for (const a of [out.other, out.emptyGroups]) {
+    while (size > maxChars && a.length) size -= JSON.stringify(a.pop()).length + (a.length ? 1 : 0);
+  }
+  return JSON.stringify(out);
 }
 
 // The builder scans model.repo (relative to the model, "~" = $HOME). A pull request's model must not point it
@@ -77,11 +112,15 @@ export function checkModel(model) {
   const problems = [];
   if (model.repo !== undefined && model.repo !== "..") problems.push(`model.repo must be absent or ".." (got ${JSON.stringify(model.repo)})`);
   if (!model.root || typeof model.root !== "object" || typeof model.root.id !== "string") problems.push("model.root.id is missing");
+  // The builder writes the name unescaped into the page's <title>.
+  if (model.name !== undefined && (typeof model.name !== "string" || /[<>&]/.test(model.name))) problems.push("model.name must be plain text without <, > or &");
   return problems;
 }
 
 const LIST_CAP = 20;
-const list = (items) => items.slice(0, LIST_CAP).map((x) => `- \`${x}\``).join("\n") + (items.length > LIST_CAP ? `\n- … and ${items.length - LIST_CAP} more` : "");
+const escapeHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// <code> rather than a backtick code span: a backtick in a file name would end the span.
+const list = (items) => items.slice(0, LIST_CAP).map((x) => `- <code>${escapeHtml(x)}</code>`).join("\n") + (items.length > LIST_CAP ? `\n- … and ${items.length - LIST_CAP} more` : "");
 
 export function comment({ drift: d, artifactUrl, artifact = "atlas preview", sha, failed }) {
   if (failed) return `${MARKER}\n### Atlas preview\n\nThe map for this pull request could not be built. See the [workflow run](${failed}).\n`;
@@ -106,7 +145,9 @@ function main(argv) {
     const index = JSON.parse(fs.readFileSync(path.join(args[0], "index.json"), "utf8"));
     const model = JSON.parse(fs.readFileSync(arg(args, "--model"), "utf8"));
     const nameStatus = fs.readFileSync(arg(args, "--changed"), "utf8");
-    process.stdout.write(JSON.stringify(drift({ index, model, nameStatus })) + "\n");
+    const withinFile = arg(args, "--within");
+    const within = withinFile === undefined ? undefined : fs.readFileSync(withinFile, "utf8");
+    process.stdout.write(JSON.stringify(drift({ index, model, nameStatus, within })) + "\n");
   } else if (cmd === "comment") {
     const failed = arg(args, "--failed");
     const d = failed ? null : JSON.parse(fs.readFileSync(arg(args, "--drift"), "utf8"));
@@ -115,8 +156,11 @@ function main(argv) {
     const problems = checkModel(JSON.parse(fs.readFileSync(args[0], "utf8")));
     for (const p of problems) process.stderr.write(`::error::${p}\n`);
     if (problems.length) process.exitCode = 1;
+  } else if (cmd === "dispatch-context") {
+    const maxChars = arg(args, "--max-chars");
+    process.stdout.write(dispatchContext(JSON.parse(fs.readFileSync(args[0], "utf8")), maxChars === undefined ? 4000 : Number(maxChars)));
   } else {
-    process.stderr.write("usage: atlas-preview.mjs inline|drift|comment|check-model …\n");
+    process.stderr.write("usage: atlas-preview.mjs inline|drift|comment|check-model|dispatch-context …\n");
     process.exitCode = 2;
   }
 }

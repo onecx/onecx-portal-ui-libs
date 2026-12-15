@@ -17,7 +17,7 @@ description: Use after adding, moving, or deleting source files, or when an Atla
    BASE=$(git merge-base HEAD origin/main); [ -n "$BASE" ] || echo "STOP: no merge base with origin/main"
    OUT=$(mktemp -d)
    node .claude/skills/atlas/build.mjs .atlas/model.json --summary --no-history --no-source --out "$OUT/atlas.html"
-   { git diff --name-status -M "$BASE"; git ls-files --others --exclude-standard | awk '{print "A\t" $0}'; } > "$OUT/changed.txt"
+   { git -c core.quotePath=false diff --name-status -M "$BASE"; git -c core.quotePath=false ls-files --others --exclude-standard | awk '{print "A\t" $0}'; } > "$OUT/changed.txt"
    node .github/scripts/atlas-preview.mjs drift "$OUT" --model .atlas/model.json --changed "$OUT/changed.txt"
    rm -r "$OUT"
    ```
@@ -29,7 +29,8 @@ description: Use after adding, moving, or deleting source files, or when an Atla
    - Use a glob only if it captures no file of another group; otherwise list the file path. A glob in an earlier
      group takes files away from later groups, so it must not match any file that belongs to a later group.
    - If no group fits and three or more new files share a purpose, add a group just before the container's Other
-     group: a unique kebab-case `id`, a `name` of 1–3 words, a `summary` of 10 words or fewer saying what it does.
+     group: a unique kebab-case `id` that does not start with `other`, a `name` of 1–3 words, a `summary` of 10
+     words or fewer saying what it does.
    - A file that fits nowhere stays in Other. Report it as "no fitting group".
    - Never rename, remove, or reorder existing ids, except a group whose files were all deleted (step 3). Never
      edit an Other group's `paths`.

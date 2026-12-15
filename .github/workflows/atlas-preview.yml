@@ -9,6 +9,7 @@ name: Atlas Preview
 
 on:
   pull_request_target:
+    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
@@ -32,6 +33,9 @@ jobs:
       contents: read
       pull-requests: write
     steps:
+      - name: Start with an empty output folder
+        run: rm -rf "$OUT" && mkdir -p "$OUT"
+
       - name: Check out trusted scripts (main)
         uses: actions/checkout@v5
         with:
@@ -58,6 +62,7 @@ jobs:
           fresh() { [ "$(git -C pr rev-parse HEAD^2 2>/dev/null)" = "$HEAD_SHA" ]; }
           # The header goes through git's environment config, not argv (visible in the process list).
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
           for _ in 1 2 3 4 5 6; do
             fresh && exit 0
             sleep 10
@@ -90,21 +95,23 @@ jobs:
           path: ${{ env.OUT }}/atlas.html
           retention-days: 14
           if-no-files-found: error
+          overwrite: true
 
       - name: Check model drift
         id: drift
         run: |
           preview=trusted/.github/scripts/atlas-preview.mjs
-          git -C pr diff --name-status -M HEAD^1 HEAD > "$OUT/changed.txt"
+          git -C pr -c core.quotePath=false diff --name-status -M HEAD^1 HEAD > "$OUT/changed.txt"
           node "$preview" drift "$OUT" --model pr/.atlas/model.json --changed "$OUT/changed.txt" > "$OUT/drift.json"
           # Only drift since the agent's last commit may dispatch it again.
           since=$(git -C pr log -n1 --format=%H --grep='^chore(atlas):' HEAD^1..HEAD^2)
           if [ -n "$since" ]; then
-            git -C pr diff --name-status -M "$since" HEAD^2 > "$OUT/new-changed.txt"
+            git -C pr -c core.quotePath=false diff --name-status -M "$since" HEAD^2 > "$OUT/new-changed.txt"
           else
-            git -C pr diff --name-status -M HEAD^1...HEAD^2 > "$OUT/new-changed.txt"
+            git -C pr -c core.quotePath=false diff --name-status -M HEAD^1...HEAD^2 > "$OUT/new-changed.txt"
           fi
-          node "$preview" drift "$OUT" --model pr/.atlas/model.json --changed "$OUT/new-changed.txt" > "$OUT/new-drift.json"
+          # Only paths this pull request changes: not those from main merged into its branch.
+          node "$preview" drift "$OUT" --model pr/.atlas/model.json --changed "$OUT/new-changed.txt" --within "$OUT/changed.txt" > "$OUT/new-drift.json"
           if git -C pr log -1 --format=%s HEAD^2 | grep -q '^chore(atlas):'; then agent_head=true; else agent_head=false; fi
           new_drift=$(node -e 'const d = require(process.argv[1]); process.stdout.write(String(d.other.length + d.emptyGroups.length > 0))' "$OUT/new-drift.json")
           { echo "agent_head=$agent_head"; echo "new_drift=$new_drift"; } >> "$GITHUB_OUTPUT"
@@ -140,6 +147,7 @@ jobs:
           ${{ success() && vars.ATLAS_DRIFT_AGENT == 'true'
           && !github.event.pull_request.draft
           && github.event.pull_request.user.type != 'Bot'
+          && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
           && steps.drift.outputs.agent_head == 'false'
           && steps.drift.outputs.new_drift == 'true' }}
         env:
@@ -153,7 +161,7 @@ jobs:
           fi
           if ! gh workflow run hybrid-agent-pipeline.yml -R "$DEST" --ref main \
             -f profile=update-atlas-model -f pr_url="$PR_URL" \
-            -f additional_context="$(cat "$OUT/new-drift.json")" > /dev/null 2>&1; then
+            -f additional_context="$(node trusted/.github/scripts/atlas-preview.mjs dispatch-context "$OUT/new-drift.json")" > /dev/null 2>&1; then
             echo "::error::Dispatching the Atlas drift agent failed."
             exit 1
           fi
@@ -162,6 +170,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Start with an empty output folder
+        run: rm -rf "$OUT" && mkdir -p "$OUT"
+
       - uses: actions/checkout@v5
         with:
           path: repo
@@ -184,3 +195,4 @@ jobs:
           path: ${{ env.OUT }}/atlas.html
           retention-days: 90
           if-no-files-found: error
+          overwrite: true
