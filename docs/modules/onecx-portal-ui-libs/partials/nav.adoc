@@ -33,3 +33,4 @@
 
 ** Directives
 *** xref:onecx-portal-ui-libs:directives/tooltip.adoc[OcxTooltip]
+*** xref:onecx-portal-ui-libs:directives/loading-indicator.adoc[LoadingIndicator]

@@ -6,17 +6,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
 import { LoadingIndicatorDirective } from './loading-indicator.directive'
 import { LoadingIndicatorComponent } from '../components/loading-indicator/loading-indicator.component'
+import { TranslateService } from '@ngx-translate/core'
+import { loadingIndicatorTranslateProvider } from './loading-indicator.a11y.setup'
 
 @Component({
   selector: 'ocx-test-full-page',
   standalone: false,
-  template: `
-    <div 
-      [ocxLoadingIndicator]="isLoading" 
-      [overlayFullPage]="true">
-      Content
-    </div>
-  `,
+  template: ` <div [ocxLoadingIndicator]="isLoading" [overlayFullPage]="true">Content</div> `,
 })
 class TestFullPageComponent {
   isLoading = false
@@ -25,13 +21,7 @@ class TestFullPageComponent {
 @Component({
   selector: 'ocx-test-element',
   standalone: false,
-  template: `
-    <div 
-      [ocxLoadingIndicator]="isLoading" 
-      [overlayFullPage]="false">
-      Content
-    </div>
-  `,
+  template: ` <div [ocxLoadingIndicator]="isLoading" [overlayFullPage]="false">Content</div> `,
 })
 class TestElementComponent {
   isLoading = false
@@ -40,14 +30,7 @@ class TestElementComponent {
 @Component({
   selector: 'ocx-test-small-loader',
   standalone: false,
-  template: `
-    <div 
-      [ocxLoadingIndicator]="isLoading" 
-      [overlayFullPage]="false"
-      [isLoaderSmall]="true">
-      Content
-    </div>
-  `,
+  template: ` <div [ocxLoadingIndicator]="isLoading" [overlayFullPage]="false" [isLoaderSmall]="true">Content</div> `,
 })
 class TestSmallLoaderComponent {
   isLoading = false
@@ -56,11 +39,7 @@ class TestSmallLoaderComponent {
 @Component({
   selector: 'ocx-test-default',
   standalone: false,
-  template: `
-    <div [ocxLoadingIndicator]="isLoading">
-      Content
-    </div>
-  `,
+  template: ` <div [ocxLoadingIndicator]="isLoading">Content</div> `,
 })
 class TestDefaultComponent {
   isLoading = false
@@ -79,7 +58,9 @@ describe('LoadingIndicatorDirective', () => {
         TestSmallLoaderComponent,
         TestDefaultComponent,
       ],
+      providers: [loadingIndicatorTranslateProvider()],
     })
+    TestBed.inject(TranslateService).use('en')
   })
 
   describe('Full page overlay', () => {
@@ -137,7 +118,7 @@ describe('LoadingIndicatorDirective', () => {
       const nativeElement: HTMLElement = directiveElement.nativeElement
 
       expect(nativeElement.classList.contains('element-overlay')).toBe(true)
-      
+
       const loaderElement = nativeElement.querySelector('.loader')
       expect(loaderElement).toBeTruthy()
     })
