@@ -94,7 +94,7 @@ Components must not hide `overflow` around focusable elements without leaving ro
 [#error-colour-token]
 ==== Error colour token
 
-`semantic.extend.onecx.errorColor` becomes `--p-onecx-error-color`, the same way the focus ring tokens above are named. The preset sets it to `#b00020`, and the form validation components use it for their error text. Components never hard-code a colour: the CSS fallback chain is `var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--p-onecx-text-color, currentColor)))` — the error token, then the danger button colour (`#D32F2F`), then the default text colour. All three are emitted under the `--p-onecx-` prefix, because `extend.onecx` spreads the `general` block into the same node; the bare `--danger-button-bg` and `--text-color` names exist only in Storybook's `theme_defaults.scss`, so the components must not reference them. On a themed page the first token applies; on an unthemed page the fallbacks keep the error readable in the theme's own colours.
+`semantic.extend.onecx.errorColor` becomes `--p-onecx-error-color`, the same way the focus ring tokens above are named. The preset sets it to `#b00020`, and the form validation components use it for their error text. Components never hard-code a colour: the CSS fallback chain is `var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--p-text-color, currentColor)))` — the error token, then the danger button colour (`#D32F2F`), then the default text colour. On a themed page the first token applies; on an unthemed page the fallbacks keep the error readable in the theme's own colours.
 
 [cols="2,2,3"]
 |===
@@ -104,6 +104,31 @@ Components must not hide `overflow` around focusable elements without leaving ro
 |`--p-onecx-error-color`
 |Colour of invalid input, e.g. the error text of `ocx-form-field-error` and `ocx-form-error-summary`. PrimeNG uses the same value for `formField.invalidBorderColor` and `invalidPlaceholderColor`.
 |===
+
+[#css-variable-naming]
+===== Which name to reference
+
+The walker emits a variable under two kinds of name, and only some of them alias each other.
+
+*Keys under `extend.onecx`* (`errorColor`, `dangerButtonBg`, …) are emitted as `--p-onecx-<kebab-name>` with no unprefixed alias: `--p-danger-button-bg` does not exist. The preset spreads the `general` block into `extend.onecx`, which is why the danger button colour carries the `onecx` segment even though it reads like a standard token.
+
+*Standard theme keys* (`textColor`, the `focusRing` block) are emitted unprefixed, and where a standard key also exists under `extend.onecx` the walker adds an alias `--p-<name>: var(--p-onecx-<name>)`. `--p-text-color` is such an alias and resolves to the theme's text colour, so a component reading a plain text colour should use it.
+
+The two families do not always agree, and the difference is not cosmetic. With a theme that sets `primary-color: #ff0000`:
+
+|===
+|Variable |Resolves to |Use it for
+
+|`--p-primary-color`
+|`var(--p-primary-500)`
+|the PrimeNG palette step, not the theme override
+
+|`--p-onecx-primary-color`
+|`#ff0000`
+|the colour the theme author set
+|===
+
+Finally, the bare names without the `p` prefix — `--text-color`, `--primary-color`, `--danger-button-bg` — are not emitted by the theme at all. They exist in Storybook's `theme_defaults.scss` and in the React SCSS naming scheme (`--ocx-theme-definitions-*`), so a themed Angular page never defines them. Referencing one from a component silently falls through to whatever follows it in the `var()`. Always use a `--p-` or `--p-onecx-` name.
 
 [#contrast-guard]
 ==== Theme contrast guard (dev mode only)

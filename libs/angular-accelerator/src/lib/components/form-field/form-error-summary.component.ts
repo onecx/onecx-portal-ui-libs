@@ -44,15 +44,17 @@ export interface FormErrorSummaryItem {
   styles: [
     `
       /* The error colour comes from the theme token, the fallbacks are theme variables themselves:
-         the danger button colour, the default text colour. Both are emitted by the theme under the
-         --p-onecx- prefix, never as the bare names. No hard-coded colour. */
+         the danger button colour, the default text colour. No hard-coded colour.
+         --p-text-color is the alias the theme walker emits for the text colour. The danger button
+         colour has no alias and stays under the --p-onecx- prefix. The bare --danger-button-bg and
+         --primary-color names exist only in Storybook's theme_defaults.scss, never at runtime. */
       .ocx-form-error-summary {
-        color: var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--p-onecx-text-color, currentColor)));
+        color: var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--p-text-color, currentColor)));
       }
       .ocx-form-error-summary:focus-visible {
         /* Theme focus ring; never remove the focus indicator */
         outline: var(--p-focus-ring-width, 2px) var(--p-focus-ring-style, solid)
-          var(--p-focus-ring-color, var(--primary-color, currentColor));
+          var(--p-focus-ring-color, var(--p-onecx-primary-color, currentColor));
         outline-offset: var(--p-focus-ring-offset, 2px);
       }
     `,

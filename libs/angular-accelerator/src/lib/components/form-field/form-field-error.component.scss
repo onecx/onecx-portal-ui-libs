@@ -1,10 +1,11 @@
 /* The error colour comes from the theme token, the fallbacks are theme variables themselves:
-   the danger button colour, the default text colour. Both are emitted by the theme under the
-   `--p-onecx-` prefix (theme/optimus/src/preset/preset-variables.ts, `extend.onecx`), never as the
-   bare names, which only exist in Storybook's theme_defaults.scss. No hard-coded colour, see the
-   "Error colour token" section in dev-docs/theming/theme-to-primeng-tokens.adoc. */
+   the danger button colour, the default text colour. No hard-coded colour, see the
+   "Error colour token" section in dev-docs/theming/theme-to-primeng-tokens.adoc.
+   --p-text-color is the alias the theme walker emits for the text colour. The danger button
+   colour has no alias and stays under the --p-onecx- prefix. The bare --danger-button-bg and
+   --text-color names exist only in Storybook's theme_defaults.scss, never at runtime. */
 .ocx-form-field-error {
-  color: var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--p-onecx-text-color, currentColor)));
+  color: var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--p-text-color, currentColor)));
 }
 
 /* Not by colour alone: a warning sign marks the error text (hidden from assistive technology) */
