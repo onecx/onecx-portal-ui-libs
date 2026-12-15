@@ -27,22 +27,49 @@ export interface FocusRingColors {
   inverseColor: string
 }
 
-type Rgb = [number, number, number]
+export type Rgb = [number, number, number]
 
-// INFO: the alpha channel of rgba() colours is ignored, colours are treated as opaque.
-export function parseColor(color: string | null | undefined): Rgb | undefined {
+export interface ColorWithAlpha {
+  rgb: Rgb
+  /** Alpha in [0, 1]; 1 for colours without an alpha channel */
+  alpha: number
+}
+
+/**
+ * Single definition of the supported colour formats: `#rgb`, `#rrggbb`, `#rrggbbaa`, and `rgb()`/`rgba()` with
+ * comma or space separated channels and an optional alpha (number, `rgb(r g b / a)`, or percentage).
+ * Everything else (`hsl()`, named colours, CSS variables, ...) returns undefined.
+ */
+export function parseColorWithAlpha(color: string | null | undefined): ColorWithAlpha | undefined {
   if (!color) return undefined
   const c = color.trim()
   let m = /^#([0-9a-f]{3})$/i.exec(c)
-  if (m) return [...m[1]].map((h) => parseInt(h + h, 16)) as Rgb
-  m = /^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(c)
+  if (m) return { rgb: [...m[1]].map((h) => parseInt(h + h, 16)) as Rgb, alpha: 1 }
+  m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(c)
   if (m) {
     const hex = m[1]
-    return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb
+    const alpha = m[2] ? clampAlpha(parseInt(m[2], 16) / 255) : 1
+    return { rgb: [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb, alpha }
   }
-  const f = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(c)
-  if (f) return [Number(f[1]), Number(f[2]), Number(f[3])]
+  const f = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)\s*(?:[,/]\s*([^)]+?))?\)$/i.exec(c)
+  if (f) {
+    let alpha = 1
+    if (f[4] !== undefined) {
+      const raw = f[4].trim()
+      alpha = clampAlpha(raw.endsWith('%') ? parseFloat(raw) / 100 : parseFloat(raw))
+    }
+    return { rgb: [Number(f[1]), Number(f[2]), Number(f[3])], alpha }
+  }
   return undefined
+}
+
+function clampAlpha(alpha: number): number {
+  return Number.isNaN(alpha) ? 1 : Math.min(1, Math.max(0, alpha))
+}
+
+// INFO: the alpha channel is ignored, colours are treated as opaque; use parseColorWithAlpha when it matters.
+export function parseColor(color: string | null | undefined): Rgb | undefined {
+  return parseColorWithAlpha(color)?.rgb
 }
 
 export function toHex(rgb: Rgb): string {
