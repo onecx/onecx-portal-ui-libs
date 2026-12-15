@@ -718,7 +718,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
   }
 
   private getListValueTemplate(templates: PrimeTemplate[], columnType: ColumnType): TemplateRef<any> | null {
-    const isKnownType = Object.prototype.hasOwnProperty.call(this.listValueTemplates, columnType)
+    const isKnownType = Object.hasOwn(this.listValueTemplates, columnType)
     const entry = this.listValueTemplates[isKnownType ? columnType : ColumnType.STRING]
     return entry.override() ?? this.findTemplate(templates, entry.names)?.template ?? null
   }
