@@ -94,7 +94,7 @@ Components must not hide `overflow` around focusable elements without leaving ro
 [#error-colour-token]
 ==== Error colour token
 
-`semantic.extend.onecx.errorColor` becomes `--p-onecx-error-color`, the same way the focus ring tokens above are named. The preset sets it to `#b00020`, and the form validation components use it for their error text. Components never hard-code a colour: the CSS fallback chain is `var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--text-color, currentColor)))` — the error token, then the danger button colour, then the default text colour. On a themed page the first token applies; on an unthemed page the fallbacks keep the error readable in the theme's own colours.
+`semantic.extend.onecx.errorColor` becomes `--p-onecx-error-color`, the same way the focus ring tokens above are named. The preset sets it to `#b00020`, and the form validation components use it for their error text. Components never hard-code a colour: the CSS fallback chain is `var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--p-onecx-text-color, currentColor)))` — the error token, then the danger button colour (`#D32F2F`), then the default text colour. All three are emitted under the `--p-onecx-` prefix, because `extend.onecx` spreads the `general` block into the same node; the bare `--danger-button-bg` and `--text-color` names exist only in Storybook's `theme_defaults.scss`, so the components must not reference them. On a themed page the first token applies; on an unthemed page the fallbacks keep the error readable in the theme's own colours.
 
 [cols="2,2,3"]
 |===

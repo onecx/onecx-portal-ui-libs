@@ -44,9 +44,10 @@ export interface FormErrorSummaryItem {
   styles: [
     `
       /* The error colour comes from the theme token, the fallbacks are theme variables themselves:
-         the danger button colour, the default text colour. No hard-coded colour. */
+         the danger button colour, the default text colour. Both are emitted by the theme under the
+         --p-onecx- prefix, never as the bare names. No hard-coded colour. */
       .ocx-form-error-summary {
-        color: var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--text-color, currentColor)));
+        color: var(--p-onecx-error-color, var(--p-onecx-danger-button-bg, var(--p-onecx-text-color, currentColor)));
       }
       .ocx-form-error-summary:focus-visible {
         /* Theme focus ring; never remove the focus indicator */
