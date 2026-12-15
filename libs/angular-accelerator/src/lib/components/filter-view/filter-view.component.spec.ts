@@ -143,6 +143,7 @@ describe('FilterViewComponent (class logic)', () => {
     expect(component.filterViewChipContent()).toBe(chipContentTemplate)
     expect(component.filterViewShowMoreChip()).toBe(showMoreTemplate)
   })
+  // The Object.prototype-collision regression test moved to filter-view.template-dispatch.spec.ts.
 
   it('should reset filters by calling service setFilters when onResetFilersClick is called', () => {
     const setFiltersSpy = jest.spyOn(stateService.filters, 'set')

@@ -10,6 +10,7 @@ import {
   output,
   signal,
   TemplateRef,
+  WritableSignal,
   viewChild,
   viewChildren,
   ChangeDetectionStrategy,
@@ -48,6 +49,8 @@ export type FilterViewRowDetailData = FilterViewRowDisplayData & {
 export interface FilterViewComponentState {
   filters?: Filter[]
 }
+
+let nextPanelId = 0
 
 @Component({
   standalone: false,
@@ -120,12 +123,34 @@ export class FilterViewComponent {
   readonly defaultTemplates$ = toObservable(this.defaultTemplates)
 
   readonly trigger = signal<HTMLElement | undefined>(undefined)
+  /** Unique per instance so aria-controls never points at another filter view's panel. */
+  readonly panelId = `ocxFilterViewPanel-${nextPanelId++}`
+  readonly panelPt = { root: { id: this.panelId } }
+  readonly panelOpen = signal(false)
+  /**
+   * ARIA state of the manage button. Set on the inner native button (pass-through of the root element),
+   * never on the p-button host, which has no role.
+   */
+  readonly manageButtonPt = computed(() => ({
+    root: {
+      'aria-haspopup': 'dialog',
+      'aria-expanded': String(this.panelOpen()),
+      'aria-controls': this.panelOpen() ? this.panelId : null,
+    },
+  }))
 
   private readonly portalDialogService = inject(PortalDialogService)
 
   readonly filterViewNoSelection = signal<TemplateRef<any> | undefined>(undefined)
   readonly filterViewChipContent = signal<TemplateRef<any> | undefined>(undefined)
   readonly filterViewShowMoreChip = signal<TemplateRef<any> | undefined>(undefined)
+
+  /** Dispatch table for applyTemplate; a Map avoids Object.prototype keys (e.g. 'toString') matching. */
+  private readonly templateSignals = new Map<string, WritableSignal<TemplateRef<any> | undefined>>([
+    ['filterViewNoSelection', this.filterViewNoSelection],
+    ['filterViewChipContent', this.filterViewChipContent],
+    ['filterViewShowMoreChip', this.filterViewShowMoreChip],
+  ])
 
   readonly filterableColumns = computed<DataTableColumn[]>(() =>
     getFilterableColumns(this.activeOrAllColumns() ?? this.stateService.availableColumns())
@@ -202,22 +227,16 @@ export class FilterViewComponent {
   private readonly tableTemplates: Record<string, Observable<TemplateRef<any> | null>> = {}
 
   constructor() {
+    // a replaced or gone panel is a template switch: onHide never fires, so reset the trigger state
+    let shown: Popover | undefined
     effect(() => {
-      const t = this.templates()
-
-      t?.forEach((item) => {
-        switch (item.getType()) {
-          case 'filterViewNoSelection':
-            this.filterViewNoSelection.set(item.template)
-            break
-          case 'filterViewChipContent':
-            this.filterViewChipContent.set(item.template)
-            break
-          case 'filterViewShowMoreChip':
-            this.filterViewShowMoreChip.set(item.template)
-            break
-        }
-      })
+      const panel = this.panel()
+      if (panel === shown) return
+      shown = panel
+      this.panelOpen.set(false)
+    })
+    effect(() => {
+      for (const item of this.templates() ?? []) this.applyTemplate(item)
     })
 
     effect(() => {
@@ -254,6 +273,10 @@ export class FilterViewComponent {
       }
       initialFilters = false
     })
+  }
+
+  private applyTemplate(item: PrimeTemplate) {
+    this.templateSignals.get(item.getType())?.set(item.template)
   }
 
   getTemplate(
