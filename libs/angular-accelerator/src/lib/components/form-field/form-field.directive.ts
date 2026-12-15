@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, DestroyRef, Directive, ElementRef, OnDestroy, AfterViewInit, inject } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
-import { AbstractControl, FormControl, FormGroupDirective, NgControl, NgForm } from '@angular/forms'
+import { AbstractControl, FormControl, FormResetEvent, FormGroupDirective, NgControl, NgForm } from '@angular/forms'
 import { OcxFormDirective } from './form.directive'
 
 let nextFieldId = 0
@@ -54,7 +54,7 @@ export class OcxFormFieldDirective implements AfterViewInit, OnDestroy {
   /**
    * The form was submitted since the control was last reset. Angular keeps `FormGroupDirective.submitted`
    * true after a `reset()`, only `resetForm()` clears it, so the directive tracks the submission itself
-   * and drops it again as soon as the control is pristine, i.e. after any reset or a new form value.
+   * and drops it again when the control is reset (a `FormResetEvent`).
    */
   private formSubmitted = false
 
@@ -70,25 +70,31 @@ export class OcxFormFieldDirective implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     // The control is only available after the NgControl has been set up. `events` is the unified control state
     // change stream (value, status, pristine, touched), so it covers `showError`, which reads `touched` as well.
-    const control = this.ngControl.control
-    control?.events
+    this.ngControl.control?.events
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        if (control.pristine) {
-          this.formSubmitted = false
-        }
-        this.cdr.markForCheck()
-      })
-    this.submittable?.ngSubmit
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.formSubmitted = true
-        this.cdr.markForCheck()
-      })
+      .subscribe((event) => this.onControlEvent(event))
+    this.submittable?.ngSubmit.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.onFormSubmitted())
   }
 
   ngOnDestroy(): void {
     this.parentForm?.unregisterField(this)
+  }
+
+  /**
+   * Only a reset (a FormResetEvent on the control) clears the submission. Any other event of a pristine
+   * control is a programmatic setValue/patchValue or a validator result, which must not hide a shown error
+   * from a previous submit.
+   */
+  private onControlEvent(event: unknown): void {
+    if (event instanceof FormResetEvent) {
+      this.formSubmitted = false
+    }
+    this.cdr.markForCheck()
+  }
+
+  private onFormSubmitted(): void {
+    this.formSubmitted = true
+    this.cdr.markForCheck()
   }
 
   get element(): HTMLElement {

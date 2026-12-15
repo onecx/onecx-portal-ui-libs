@@ -107,10 +107,29 @@ describe('form field marks itself for check on control state changes', () => {
     const spy = spyOnMarkForCheck(fixture)
     component.form.reset()
     await fixture.whenStable()
-    // reset() marks the control pristine and touched again; the directive drops the submission and re-renders
+    // reset() emits the control's FormResetEvent; the directive drops the submission and re-renders
     expect(spy).toHaveBeenCalled()
     expect(await (await field()).isInvalid()).toBe(false)
     expect(await (await field()).getErrorText()).toBeNull()
+  })
+
+  it('keeps a shown error when a pristine control receives a programmatic setValue', async () => {
+    // The reviewer scenario: the form was submitted while the untouched field stayed pristine (no blur, no
+    // marking of each control). A later programmatic setValue (app code, an async validator result) must not
+    // hide the shown error.
+    await submit()
+    expect(await (await field()).isInvalid()).toBe(true)
+    // the submission flag survives a value change that keeps the control pristine and invalid
+    name().setValue(null)
+    await fixture.whenStable()
+    expect(name().pristine).toBe(true)
+    expect(await (await field()).isInvalid()).toBe(true)
+    expect(await (await field()).getErrorText()).toBe('Name is required')
+
+    // only a reset clears the submission
+    component.form.reset()
+    await fixture.whenStable()
+    expect(await (await field()).isInvalid()).toBe(false)
   })
 
   it('focuses nothing when the group is invalid but no registered field is', async () => {
@@ -127,9 +146,7 @@ describe('form field marks itself for check on control state changes', () => {
     expect(component.form.controls.name.status).toBe('PENDING')
     expect(component.form.valid).toBe(false)
 
-    const directive = fixture.debugElement
-      .query(By.directive(OcxFormDirective))
-      .injector.get(OcxFormDirective)
+    const directive = fixture.debugElement.query(By.directive(OcxFormDirective)).injector.get(OcxFormDirective)
     expect(directive.validate()).toBe(false)
     fixture.detectChanges()
     await fixture.whenStable()
