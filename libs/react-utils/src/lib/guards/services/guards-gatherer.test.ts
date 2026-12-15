@@ -94,7 +94,23 @@ describe('GuardsGatherer', () => {
     gatherer.activate()
     gatherer.deactivate()
 
+    // gather() short-circuits before reaching the internal gatherer.
     expect(() => gatherer.gather({ url: '/test' })).toThrow('Guards gatherer is not active')
+
+    // The promise executor inside executeGuardsCallback also refuses to
+    // register a resolver once the gatherer is deactivated. Deactivation is
+    // triggered synchronously from within navigate, so the executor's
+    // not-active check is reached after the state was cleared. The throw
+    // happens inside the promise executor and surfaces as a rejected check.
+    const racingGatherer = new GuardsGatherer(() => {
+      racingGatherer.deactivate()
+    })
+    racingGatherer.activate()
+    const racingCheck = (racingGatherer as any).executeGuardsCallback({ url: '/race' }).then(
+      () => undefined,
+      (error: Error) => error
+    )
+    return expect(racingCheck).resolves.toMatchObject({ message: 'Guards gatherer is not active' })
   })
 
   it('resolves pending checks with false when deactivating', async () => {
