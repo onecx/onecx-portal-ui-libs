@@ -739,10 +739,10 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
   private rowActionState(selectedItem: ListGridData | undefined, actionFields: DataListGridActionFields) {
     const enabledField = (action: string) => actionFields[action + 'Enabled'] as string | undefined
     const visibleField = (action: string) => actionFields[action + 'Action'] as string | undefined
+    // Without a selection there is no row to read the fields from, so no action is disabled or hidden
     const enabledOf = (action: string) =>
-      !!enabledField(action) && !this.fieldIsTruthy(selectedItem, enabledField(action))
-    const visibleOf = (action: string) =>
-      !visibleField(action) || this.fieldIsTruthy(selectedItem, visibleField(action))
+      !!selectedItem && !!enabledField(action) && !this.fieldIsTruthy(selectedItem, enabledField(action))
+    const visibleOf = (action: string) => !visibleField(action) || this.fieldIsTruthy(selectedItem, visibleField(action))
     return {
       viewDisabled: enabledOf('view'),
       editDisabled: enabledOf('edit'),
@@ -754,7 +754,15 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
   }
 
   private builtInActionItem(action: DataListGridBuiltInAction): MenuItem {
-    return { ...action, automationId: action.visible ? GRID_ACTION_ID : GRID_ACTION_HIDDEN_ID }
+    // Pick the MenuItem fields explicitly: spreading would leak key/permission/emitter onto p-menu
+    return {
+      label: action.label,
+      icon: action.icon,
+      command: action.command,
+      disabled: action.disabled,
+      visible: action.visible,
+      automationId: action.visible ? GRID_ACTION_ID : GRID_ACTION_HIDDEN_ID,
+    }
   }
 
   private mapGridMenuItems(

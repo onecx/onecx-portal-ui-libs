@@ -1631,6 +1631,48 @@ describe('DataListGridComponent', () => {
       items = await firstValueFrom(component.gridMenuItems$)
       expect(items.find((item) => item.label === 'GRID_EDIT_KEY')?.visible).toBe(true)
     })
+
+    describe('with a row configured for the action fields', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('editMenuItemKey', 'GRID_EDIT_KEY')
+        fixture.componentRef.setInput('editActionEnabledField', 'ready')
+        fixture.componentRef.setInput('editActionVisibleField', 'ready')
+        component.editItem.subscribe(() => undefined)
+      })
+
+      // Without a selection there is no row to read 'ready' from, so the menu must not treat that
+      // as "not ready" and disable the action.
+      it('should not disable the menu item while no row is selected', async () => {
+        fixture.detectChanges()
+        await fixture.whenStable()
+
+        const items = await firstValueFrom(component.gridMenuItems$)
+        const edit = items.find((item) => item.label === 'GRID_EDIT_KEY')
+        expect(edit).toBeDefined()
+        expect(edit?.disabled).toBe(false)
+      })
+
+      it('should disable and hide the menu item for a row whose field is falsy', async () => {
+        component.setSelectedItem({ id: 'r1', name: 'no ready flag' } as any)
+        fixture.detectChanges()
+        await fixture.whenStable()
+
+        const items = await firstValueFrom(component.gridMenuItems$)
+        const edit = items.find((item) => item.label === 'GRID_EDIT_KEY')
+        expect(edit?.disabled).toBe(true)
+      })
+
+      it('should not leak the built-in action internals onto the menu item', async () => {
+        component.viewItem.subscribe(() => undefined)
+        fixture.detectChanges()
+        await fixture.whenStable()
+
+        const items = await firstValueFrom(component.gridMenuItems$)
+        const view = items.find((item) => item.label === 'View')
+        expect(view).toBeDefined()
+        expect(Object.keys(view!)).toEqual(['label', 'icon', 'command', 'disabled', 'visible', 'automationId'])
+      })
+    })
   })
 
   describe('LiveAnnouncer announcements', () => {
