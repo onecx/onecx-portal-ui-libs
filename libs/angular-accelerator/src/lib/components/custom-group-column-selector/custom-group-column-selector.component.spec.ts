@@ -319,7 +319,7 @@ describe('CustomGroupColumnSelectorComponent', () => {
       expect(await dialog.getAccessibleName()).toBe('My visible title')
     })
   })
-  
+
   describe('columnsChanged computed property', () => {
     it('should return false when the active columns match the committed ones in membership and order', () => {
       const c1 = makeColumn('c1')
