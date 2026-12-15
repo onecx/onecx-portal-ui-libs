@@ -1,4 +1,10 @@
-import { contrastRatio, findAccessibleColor, parseColor, resolveFocusRingColors } from './focus-ring'
+import {
+  contrastRatio,
+  findAccessibleColor,
+  parseColor,
+  parseColorWithAlpha,
+  resolveFocusRingColors,
+} from './focus-ring'
 import defaultVariables from '../preset/default-theme-variables'
 import presetVariables from '../preset/preset-variables'
 
@@ -57,6 +63,44 @@ describe('focus ring token resolver', () => {
     const ring = resolveFocusRingColors({ primaryColor: 'not-a-color', topbarBgColor: null })
     expect(contrastRatio(ring.color, '#ffffff')).toBeGreaterThanOrEqual(3)
     expect(contrastRatio(ring.inverseColor, '#0D3650')).toBeGreaterThanOrEqual(3)
+  })
+
+  describe('parseColorWithAlpha', () => {
+    it('parses hex colours, #rrggbbaa included', () => {
+      expect(parseColorWithAlpha('#274b5f')).toEqual({ rgb: [39, 75, 95], alpha: 1 })
+      expect(parseColorWithAlpha('#abc')).toEqual({ rgb: [170, 187, 204], alpha: 1 })
+      expect(parseColorWithAlpha('#274b5f80').alpha).toBeCloseTo(128 / 255)
+    })
+
+    it('parses rgb()/rgba() with commas and with the slash syntax', () => {
+      expect(parseColorWithAlpha('rgb(1, 2, 3)')).toEqual({ rgb: [1, 2, 3], alpha: 1 })
+      expect(parseColorWithAlpha('rgba(1, 2, 3, 0.5)')).toEqual({ rgb: [1, 2, 3], alpha: 0.5 })
+      expect(parseColorWithAlpha('rgb(1 2 3)')).toEqual({ rgb: [1, 2, 3], alpha: 1 })
+      expect(parseColorWithAlpha('rgb(1 2 3 / 0.5)')).toEqual({ rgb: [1, 2, 3], alpha: 0.5 })
+    })
+
+    it('parses percentage alpha and clamps it to [0, 1]', () => {
+      expect(parseColorWithAlpha('rgb(1 2 3 / 50%)')?.alpha).toBeCloseTo(0.5)
+      expect(parseColorWithAlpha('rgba(1, 2, 3, 150%)')?.alpha).toBe(1)
+      expect(parseColorWithAlpha('rgba(1, 2, 3, -10%)')?.alpha).toBe(0)
+    })
+
+    it('treats rgb colours without alpha as opaque', () => {
+      expect(parseColorWithAlpha('rgba(255, 255, 255)')).toEqual({ rgb: [255, 255, 255], alpha: 1 })
+    })
+
+    it('returns undefined for unparsable colours', () => {
+      expect(parseColorWithAlpha('var(--foo)')).toBeUndefined()
+      expect(parseColorWithAlpha('')).toBeUndefined()
+      expect(parseColorWithAlpha(null)).toBeUndefined()
+      expect(parseColorWithAlpha(undefined)).toBeUndefined()
+    })
+
+    it('agrees with parseColor on the colours both support', () => {
+      for (const color of ['#274b5f', '#abc', 'rgb(1, 2, 3)', 'rgb(1 2 3 / 0.5)', '#274b5f80']) {
+        expect(parseColor(color)).toEqual(parseColorWithAlpha(color)?.rgb)
+      }
+    })
   })
 
   describe('default preset', () => {
