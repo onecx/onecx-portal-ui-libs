@@ -1,0 +1,944 @@
+{
+  "name": "OneCX Portal UI Libs",
+  "exclude": [
+    "**/*.spec.ts",
+    "**/*.stories.ts",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.test.cjs",
+    "**/*.d.ts",
+    "**/test-setup.ts",
+    "**/*.spec-setup.ts"
+  ],
+  "open": ["world"],
+  "theme": "auto",
+  "publish": false,
+  "editorUrl": "",
+  "root": {
+    "id": "world",
+    "kind": "world",
+    "name": "OneCX Portal UI Libs",
+    "children": [
+      {
+        "id": "app-devs",
+        "kind": "actor",
+        "name": "App developers",
+        "summary": "Build OneCX apps with these packages"
+      },
+      {
+        "id": "maintainers",
+        "kind": "actor",
+        "name": "Maintainers",
+        "summary": "Build, test and release the packages"
+      },
+      {
+        "id": "libs",
+        "kind": "system",
+        "name": "Portal UI Libs",
+        "summary": "npm packages for building OneCX microfrontends",
+        "children": [
+          {
+            "id": "core",
+            "kind": "container",
+            "name": "Core",
+            "summary": "Framework-free topic bus, shell contract, build helpers",
+            "children": [
+              {
+                "id": "core-accelerator",
+                "quiet": true,
+                "name": "Accelerator",
+                "summary": "Topic bus, logger, locale and path helpers",
+                "paths": ["libs/accelerator/**"]
+              },
+              {
+                "id": "core-ii",
+                "name": "Integration interface",
+                "summary": "Topics and services shared with the shell",
+                "children": [
+                  {
+                    "id": "ii-context",
+                    "name": "App context topics",
+                    "summary": "Workspace, app, page, theme, location",
+                    "paths": [
+                      "libs/integration-interface/src/lib/topics/current-*/**",
+                      "libs/integration-interface/src/lib/topics/configuration/**",
+                      "libs/integration-interface/src/lib/topics/parameters/**",
+                      "libs/integration-interface/src/lib/topics/document-title/**"
+                    ]
+                  },
+                  {
+                    "id": "ii-user",
+                    "name": "User topics",
+                    "summary": "Profile, sign-in state, permissions",
+                    "paths": [
+                      "libs/integration-interface/src/lib/topics/user-profile/**",
+                      "libs/integration-interface/src/lib/topics/permissions*/**",
+                      "libs/integration-interface/src/lib/topics/is-authenticated/**"
+                    ]
+                  },
+                  {
+                    "id": "ii-events",
+                    "name": "UI event topics",
+                    "summary": "Navigation, resize, messages, errors, loading",
+                    "paths": [
+                      "libs/integration-interface/src/lib/topics/events/**",
+                      "libs/integration-interface/src/lib/topics/resized-events/**",
+                      "libs/integration-interface/src/lib/topics/message/**",
+                      "libs/integration-interface/src/lib/topics/notification/**",
+                      "libs/integration-interface/src/lib/topics/global-*/**"
+                    ]
+                  },
+                  {
+                    "id": "ii-assets",
+                    "name": "Asset topics",
+                    "summary": "Icons, images, translations, remote components",
+                    "paths": [
+                      "libs/integration-interface/src/lib/topics/icons/**",
+                      "libs/integration-interface/src/lib/topics/image-repository/**",
+                      "libs/integration-interface/src/lib/topics/dynamic-translations/**",
+                      "libs/integration-interface/src/lib/topics/remote-components/**"
+                    ]
+                  },
+                  {
+                    "id": "ii-ai",
+                    "name": "AI hooks",
+                    "summary": "Agent, completion and context requests to the shell",
+                    "paths": [
+                      "libs/integration-interface/src/lib/gatherers/ai-*/**",
+                      "libs/integration-interface/src/lib/services/ai-*.ts"
+                    ]
+                  },
+                  {
+                    "id": "ii-services",
+                    "name": "Shell services",
+                    "summary": "Framework-free wrappers over the topics",
+                    "paths": [
+                      "libs/integration-interface/src/lib/services/**",
+                      "libs/integration-interface/src/lib/utils/**",
+                      "libs/integration-interface/src/lib/models/**",
+                      "libs/integration-interface/src/lib/declarations.ts",
+                      "libs/integration-interface/src/*.ts",
+                      "libs/integration-interface/*.*"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "core-build",
+                "name": "Build helpers",
+                "summary": "Module Federation sharing and CSS build plugins",
+                "paths": ["libs/build-utils/**"]
+              },
+              {
+                "id": "other-core",
+                "name": "Other",
+                "summary": "Files not yet sorted into a group",
+                "paths": ["libs/accelerator/**", "libs/integration-interface/**", "libs/build-utils/**"]
+              }
+            ]
+          },
+          {
+            "id": "angular",
+            "kind": "container",
+            "name": "Angular",
+            "summary": "Components, services and setup for Angular apps",
+            "children": [
+              {
+                "id": "ng-ui",
+                "name": "UI components",
+                "summary": "Tables, filters, charts, dialogs, page layout",
+                "children": [
+                  {
+                    "id": "ui-data",
+                    "name": "Data views",
+                    "summary": "Tables, grids, filters, sorting, export",
+                    "paths": [
+                      "libs/angular-accelerator/src/lib/components/data-*/**",
+                      "libs/angular-accelerator/src/lib/components/interactive-data-view/**",
+                      "libs/angular-accelerator/src/lib/components/column-group-selection/**",
+                      "libs/angular-accelerator/src/lib/components/custom-group-column-selector/**",
+                      "libs/angular-accelerator/src/lib/components/filter-view/**",
+                      "libs/angular-accelerator/src/lib/model/data-*.ts",
+                      "libs/angular-accelerator/src/lib/model/column-type.model.ts",
+                      "libs/angular-accelerator/src/lib/model/filter.model.ts",
+                      "libs/angular-accelerator/src/lib/model/row-list-grid-data.model.ts",
+                      "libs/angular-accelerator/src/lib/model/view-layout.model.ts",
+                      "libs/angular-accelerator/src/lib/utils/criteria.utils.ts",
+                      "libs/angular-accelerator/src/lib/utils/filter.utils.ts",
+                      "libs/angular-accelerator/src/lib/utils/data-operation-strategy.ts",
+                      "libs/angular-accelerator/src/lib/utils/row-*.ts",
+                      "libs/angular-accelerator/src/lib/services/data-view-state.service.ts",
+                      "libs/angular-accelerator/src/lib/services/export-data.service.ts",
+                      "libs/angular-accelerator/src/lib/services/results-announcement.service.ts"
+                    ]
+                  },
+                  {
+                    "id": "ui-charts",
+                    "name": "Charts",
+                    "summary": "Diagrams and group-by-count charts",
+                    "paths": [
+                      "libs/angular-accelerator/src/lib/components/diagram/**",
+                      "libs/angular-accelerator/src/lib/components/group-by-count-diagram/**",
+                      "libs/angular-accelerator/src/lib/model/diagram-*.ts",
+                      "libs/angular-accelerator/src/lib/utils/diagram-contrast-utils.ts",
+                      "libs/angular-accelerator/src/lib/utils/colorutils.ts"
+                    ]
+                  },
+                  {
+                    "id": "ui-dialogs",
+                    "name": "Dialogs",
+                    "summary": "Portal dialogs, footers, inline dialogs",
+                    "paths": [
+                      "libs/angular-accelerator/src/lib/components/dialog/**",
+                      "libs/angular-accelerator/src/lib/services/portal-dialog.service.ts",
+                      "libs/angular-accelerator/src/lib/utils/dialog.utils.ts",
+                      "libs/angular-accelerator/src/lib/model/button-dialog.ts"
+                    ]
+                  },
+                  {
+                    "id": "ui-page",
+                    "name": "Page layout",
+                    "summary": "Headers, content boxes, loading, errors, consent",
+                    "paths": [
+                      "libs/angular-accelerator/src/lib/components/**",
+                      "libs/angular-accelerator/src/lib/directives/content*.ts",
+                      "libs/angular-accelerator/src/lib/directives/loading-indicator*.ts",
+                      "libs/angular-accelerator/src/lib/services/breadcrumb.service.ts",
+                      "libs/angular-accelerator/src/lib/model/breadcrumb-menu-item.model.ts",
+                      "libs/angular-accelerator/src/lib/utils/heading-level.utils.ts"
+                    ]
+                  },
+                  {
+                    "id": "ui-directives",
+                    "name": "Directives & pipes",
+                    "summary": "Permissions, tooltips, breakpoints, dates",
+                    "paths": [
+                      "libs/angular-accelerator/src/lib/directives/**",
+                      "libs/angular-accelerator/src/lib/pipes/**",
+                      "libs/angular-accelerator/src/lib/injection-tokens/**",
+                      "libs/angular-accelerator/src/lib/model/permission.model.ts"
+                    ]
+                  },
+                  {
+                    "id": "ui-helpers",
+                    "quiet": true,
+                    "name": "UI helpers",
+                    "summary": "Shared models and small utilities",
+                    "paths": [
+                      "libs/angular-accelerator/src/lib/utils/**",
+                      "libs/angular-accelerator/src/lib/model/**",
+                      "libs/angular-accelerator/src/lib/functions/**"
+                    ]
+                  },
+                  {
+                    "id": "ui-harnesses",
+                    "name": "Component harnesses",
+                    "summary": "Test harnesses for every component",
+                    "paths": ["libs/angular-accelerator/testing/**"]
+                  },
+                  {
+                    "id": "ui-setup",
+                    "name": "Package entry",
+                    "summary": "Exports, modules and Storybook setup",
+                    "paths": [
+                      "libs/angular-accelerator/src/lib/*.ts",
+                      "libs/angular-accelerator/src/*.ts",
+                      "libs/angular-accelerator/*.*"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "ng-utils",
+                "name": "Angular utils",
+                "summary": "Translations, permissions, guards, themes, styles",
+                "children": [
+                  {
+                    "id": "nu-translate",
+                    "name": "Translations",
+                    "summary": "Loaders, caching, locales, missing keys",
+                    "paths": [
+                      "libs/angular-utils/src/lib/**/*transl*",
+                      "libs/angular-utils/src/lib/**/multi-language*",
+                      "libs/angular-utils/src/lib/utils/angular-locales.ts",
+                      "libs/angular-utils/src/lib/utils/dynamic-locale-id.utils.ts",
+                      "libs/angular-utils/src/lib/utils/provide-connection-service.ts",
+                      "libs/angular-utils/scripts/**"
+                    ]
+                  },
+                  {
+                    "id": "nu-core",
+                    "name": "Providers & permissions",
+                    "summary": "App providers, permission checks, portal page",
+                    "paths": ["libs/angular-utils/src/**", "libs/angular-utils/*.*"]
+                  },
+                  {
+                    "id": "nu-guards",
+                    "name": "Route guards",
+                    "summary": "Coordinate guards across shell and apps",
+                    "paths": ["libs/angular-utils/guards/**", "libs/angular-utils/mocks/**"]
+                  },
+                  {
+                    "id": "nu-theme",
+                    "name": "Optimus theme",
+                    "summary": "UI kit presets, palettes, theme config",
+                    "paths": ["libs/angular-utils/theme/**"]
+                  },
+                  {
+                    "id": "nu-style",
+                    "name": "App styles",
+                    "summary": "Load and scope each app's CSS",
+                    "paths": ["libs/angular-utils/style/**"]
+                  },
+                  {
+                    "id": "nu-cdk",
+                    "name": "Overlays",
+                    "summary": "Overlay containers for fullscreen and scoped popups",
+                    "paths": ["libs/angular-utils/cdk/**"]
+                  }
+                ]
+              },
+              {
+                "id": "ng-ii",
+                "name": "Shell services",
+                "summary": "Angular services over shell topics, plus mocks",
+                "paths": ["libs/angular-integration-interface/**"]
+              },
+              {
+                "id": "ng-auth",
+                "name": "Auth",
+                "summary": "Keycloak sign-in and token headers",
+                "paths": ["libs/angular-auth/**", "libs/shell-auth/**"]
+              },
+              {
+                "id": "ng-remote",
+                "name": "Remote components",
+                "summary": "Slots that render other apps' components",
+                "paths": ["libs/angular-remote-components/**"]
+              },
+              {
+                "id": "ng-bootstrap",
+                "name": "App bootstrap",
+                "summary": "Run apps as web components or standalone",
+                "paths": ["libs/angular-webcomponents/**", "libs/angular-standalone-shell/**"]
+              },
+              {
+                "id": "ng-testing",
+                "name": "Test harnesses",
+                "summary": "Harnesses for UI kit components, test helpers",
+                "paths": ["libs/angular-testing/**"]
+              },
+              {
+                "id": "ng-lint",
+                "name": "Lint rules",
+                "summary": "ESLint rules for Angular translation and RxJS",
+                "paths": ["libs/angular-linter-rules/**"]
+              },
+              {
+                "id": "other-angular",
+                "name": "Other",
+                "summary": "Files not yet sorted into a group",
+                "paths": ["libs/angular-*/**", "libs/shell-auth/**"]
+              }
+            ]
+          },
+          {
+            "id": "ngrx",
+            "kind": "container",
+            "name": "NgRx",
+            "summary": "Store helpers for Angular apps using NgRx",
+            "children": [
+              {
+                "id": "ngrx-acc",
+                "name": "Store helpers",
+                "summary": "Router effects, selectors, local-storage state",
+                "paths": ["libs/ngrx-accelerator/**"]
+              },
+              {
+                "id": "ngrx-ii",
+                "name": "Store connectors",
+                "summary": "Copy shell topics into the NgRx store",
+                "paths": ["libs/ngrx-integration-interface/**"]
+              },
+              {
+                "id": "ngrx-lint",
+                "name": "Lint rules",
+                "summary": "ESLint rules for effects and dispatch",
+                "paths": ["libs/ngrx-linter-rules/**"]
+              },
+              {
+                "id": "other-ngrx",
+                "name": "Other",
+                "summary": "Files not yet sorted into a group",
+                "paths": ["libs/ngrx-*/**"]
+              }
+            ]
+          },
+          {
+            "id": "react",
+            "kind": "container",
+            "name": "React",
+            "summary": "Hooks, contexts and wrappers for React apps",
+            "children": [
+              {
+                "id": "react-ii",
+                "name": "Shell contexts",
+                "summary": "React contexts over shell services, plus mocks",
+                "paths": ["libs/react-integration-interface/**"]
+              },
+              {
+                "id": "react-utils",
+                "name": "React utils",
+                "summary": "Guards, style isolation, app wrappers",
+                "children": [
+                  {
+                    "id": "ru-guards",
+                    "name": "Route guards",
+                    "summary": "Guard hooks coordinated with the shell",
+                    "paths": ["libs/react-utils/src/lib/guards/**"]
+                  },
+                  {
+                    "id": "ru-styling",
+                    "name": "Style isolation",
+                    "summary": "Scope PrimeReact styles per app and remote",
+                    "paths": ["libs/react-utils/src/lib/styling/**"]
+                  },
+                  {
+                    "id": "ru-wrappers",
+                    "name": "App wrappers",
+                    "summary": "Providers, portal page, translation bridge",
+                    "paths": ["libs/react-utils/src/**", "libs/react-utils/*.*"]
+                  }
+                ]
+              },
+              {
+                "id": "react-remote",
+                "name": "Remote components",
+                "summary": "Slots that render other apps' components",
+                "paths": ["libs/react-remote-components/**"]
+              },
+              {
+                "id": "react-wc",
+                "name": "Web components",
+                "summary": "Bootstrap apps as web components, synced routing",
+                "paths": ["libs/react-webcomponents/**"]
+              },
+              {
+                "id": "react-auth",
+                "name": "Auth",
+                "summary": "Token headers for axios requests",
+                "paths": ["libs/react-auth/**"]
+              },
+              {
+                "id": "other-react",
+                "name": "Other",
+                "summary": "Files not yet sorted into a group",
+                "paths": ["libs/react-*/**"]
+              }
+            ]
+          },
+          {
+            "id": "tooling",
+            "kind": "container",
+            "name": "Repo tooling",
+            "summary": "Dev scripts, release and shared configs",
+            "children": [
+              {
+                "id": "tl-dev",
+                "name": "Dev scripts",
+                "summary": "Staged-file checks, Sonar runs, local build copies",
+                "paths": ["tools/*.js", "sonar-*.js", "copy-build.js"]
+              },
+              {
+                "id": "tl-release",
+                "name": "Release",
+                "summary": "Version, build and publish the packages",
+                "paths": ["tools/release/**", "release.config.js"]
+              },
+              {
+                "id": "tl-config",
+                "quiet": true,
+                "name": "Shared config",
+                "summary": "Root Jest, ESLint and Stylelint setup",
+                "paths": ["*.js", "*.ts", "*.mjs"]
+              },
+              {
+                "id": "other-tooling",
+                "name": "Other",
+                "summary": "Files not yet sorted into a group",
+                "paths": ["tools/**", "*"]
+              }
+            ]
+          },
+          {
+            "id": "other",
+            "name": "Other",
+            "summary": "Files not yet sorted into a container",
+            "paths": ["**"]
+          }
+        ]
+      },
+      {
+        "id": "outside",
+        "kind": "outside",
+        "name": "Outside services",
+        "summary": "Shell, sign-in, remote apps, backends, release services",
+        "children": [
+          {
+            "id": "ext-shell",
+            "kind": "external",
+            "name": "OneCX Shell",
+            "summary": "Host app; exchanges topics with every app",
+            "detect": {
+              "text": "new BroadcastChannel\\(|window\\.postMessage\\(",
+              "label": "topics"
+            }
+          },
+          {
+            "id": "ext-keycloak",
+            "kind": "external",
+            "name": "Keycloak",
+            "summary": "Signs users in, refreshes tokens",
+            "detect": {
+              "packages": ["keycloak-js"],
+              "label": "OIDC"
+            }
+          },
+          {
+            "id": "ext-remotes",
+            "kind": "external",
+            "name": "Remote apps",
+            "summary": "Microfrontends loaded via Module Federation",
+            "detect": {
+              "packages": ["@module-federation/*"],
+              "label": "loads"
+            }
+          },
+          {
+            "id": "ext-http",
+            "kind": "external",
+            "name": "App backends",
+            "summary": "Serve config, translations, styles, images",
+            "detect": {
+              "packages": ["@ngx-translate/http-loader"],
+              "text": "inject\\(HttpClient\\)|\\w+: HttpClient\\b|axios\\.create\\(|\\bfetch\\(url\\)",
+              "label": "HTTP"
+            }
+          },
+          {
+            "id": "ext-npm",
+            "kind": "external",
+            "name": "npm registry",
+            "summary": "Hosts the published packages",
+            "detect": {
+              "text": "npm publish",
+              "label": "publish"
+            }
+          },
+          {
+            "id": "ext-sonar",
+            "kind": "external",
+            "name": "SonarCloud",
+            "summary": "Code quality analysis and issues",
+            "detect": {
+              "hosts": "sonarcloud\\.io",
+              "text": "sonar-scanner",
+              "label": "REST"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "links": [
+    {
+      "from": "app-devs",
+      "to": "angular",
+      "label": "npm"
+    },
+    {
+      "from": "app-devs",
+      "to": "ngrx",
+      "label": "npm"
+    },
+    {
+      "from": "app-devs",
+      "to": "react",
+      "label": "npm"
+    },
+    {
+      "from": "app-devs",
+      "to": "core-build",
+      "label": "build config"
+    },
+    {
+      "from": "maintainers",
+      "to": "tooling",
+      "label": "nx"
+    },
+    {
+      "from": "ext-shell",
+      "to": "ext-remotes",
+      "label": "loads"
+    }
+  ],
+  "labels": [
+    {
+      "from": "libs/**",
+      "to": "libs/integration-interface/**",
+      "label": "topics"
+    },
+    {
+      "from": "libs/**",
+      "to": "libs/angular-integration-interface/**",
+      "label": "services"
+    },
+    {
+      "from": "libs/**",
+      "to": "libs/react-integration-interface/**",
+      "label": "contexts"
+    },
+    {
+      "from": "libs/**/*.harness.ts",
+      "to": "libs/angular-testing/**",
+      "label": "harnesses"
+    }
+  ],
+  "notes": {
+    "accelerator/src/lib/declarations.ts": "Global state for gatherers and topic transport.",
+    "topic/message.ts": "Base topic message with a global running id.",
+    "topic/mocks/broadcast-channel.mock.ts": "In-memory BroadcastChannel stand-in for tests.",
+    "topic/mocks/fake-topic.ts": "Synchronous fake topic for unit tests.",
+    "topic/topic-data-message.ts": "Topic message that carries a data payload.",
+    "topic/topic-message-type.ts": "Kinds of topic messages: data or resolve.",
+    "topic/topic-message.ts": "Topic message with name, version and type.",
+    "topic/topic-publisher.ts": "Publishes topic messages across apps and windows.",
+    "topic/topic-resolve-message.ts": "Message confirming a published value was received.",
+    "accelerator/src/lib/topic/topic.ts": "Observable topic shared between shell and apps.",
+    "utils/create-logger.utils.ts": "Creates leveled loggers prefixed by package and component.",
+    "accelerator/src/lib/utils/date.utils.ts": "Date validity check and timezone-safe UTC dates.",
+    "utils/ensure-property.utils.ts": "Creates nested object properties when missing.",
+    "utils/get-normalized-browser-locales.utils.ts": "Reads browser locales in normalized form.",
+    "accelerator/src/lib/utils/logs.utils.ts": "Counts topic messages and instances for debug stats.",
+    "utils/normalize-locales.utils.ts": "Adds base languages to a locale list.",
+    "accelerator/src/lib/utils/path.utils.ts": "window.location plus deployment and application paths.",
+    "build-utils/src/lib/get-onecx-shared-library-config.ts": "Module Federation shared config for an app's dependencies.",
+    "build-utils/src/lib/get-onecx-shared-recommendations.ts": "Recommended sharing settings per library pattern.",
+    "plugins/merge-global-css.cjs": "Webpack plugin merging global CSS bundles into styles.css.",
+    "plugins/tailwind-postcss.cjs": "PostCSS plugin compiling Tailwind for one stylesheet only.",
+    "integration-interface/src/lib/declarations.ts": "Declares the global icon cache.",
+    "ai-agent/v1/ai-agent.model.ts": "Request and response for listing AI agents.",
+    "ai-completion/v1/ai-completion.model.ts": "Request and response for an AI completion.",
+    "ai-context/v1/ai-context.model.ts": "Request and response for page context for AI.",
+    "models/shell-capability.model.ts": "Features a shell can announce to apps.",
+    "integration-interface/src/lib/services/ai-agent.service.ts": "Collects available AI agents from providers.",
+    "integration-interface/src/lib/services/ai-completion.service.ts": "Requests AI completions from registered providers.",
+    "integration-interface/src/lib/services/icon.service.ts": "Requests icons from the shell and caches them.",
+    "integration-interface/src/lib/services/image-repository.service.ts": "Reads image URLs published by the shell.",
+    "integration-interface/src/lib/services/notification.service.ts": "Publishes and reads user notifications.",
+    "configuration/v1/configuration.topic.ts": "Topic carrying the app's runtime configuration.",
+    "current-location/v1/current-location.model.ts": "Payload: current URL and first navigation flag.",
+    "current-location/v1/current-location.topic.ts": "Topic announcing each navigation.",
+    "current-mfe/v1/current-mfe.topic.ts": "Topic naming the microfrontend now shown.",
+    "current-mfe/v1/mfe-info.model.ts": "Microfrontend mount path, remote and base URLs.",
+    "current-page/v1/current-page.topic.ts": "Topic with info about the current page.",
+    "current-page/v1/page-info.model.ts": "Page path, name, help article and permission.",
+    "current-theme/v1/current-theme.topic.ts": "Topic carrying the active theme.",
+    "current-theme/v1/theme-override.model.ts": "Theme override entries by type.",
+    "current-theme/v1/theme.model.ts": "Theme name, logos, properties and overrides.",
+    "current-workspace/v1/current-workspace.topic.ts": "Topic carrying the active workspace.",
+    "current-workspace/v1/endpoint.model.ts": "Named endpoint path of an app.",
+    "current-workspace/v1/mfe-portal-registration.model.ts": "Deprecated microfrontend registration in a portal.",
+    "current-workspace/v1/route.model.ts": "Route from a URL to a microfrontend.",
+    "current-workspace/v1/workspace.model.ts": "Workspace: name, routes, endpoints, theme.",
+    "dynamic-translations/v1/dynamic-translations.model.ts": "Messages to request and receive translations.",
+    "dynamic-translations/v1/dynamic-translations.topic.ts": "Topic for loading translations on demand.",
+    "events/v1/event-type.ts": "Known event types: navigated, logout clicked.",
+    "events/v1/events-topic.ts": "General-purpose events topic.",
+    "events/v1/navigated-event-payload.ts": "Navigated event payload: URL and first flag.",
+    "events/v1/navigated-event-type.ts": "Deprecated navigated event shape.",
+    "events/v1/topic-event-type.ts": "Union of event shapes on the events topic.",
+    "global-error/v1/global-error.topic.ts": "Topic reporting app-wide errors.",
+    "global-loading/v1/global-loading.topic.ts": "Topic toggling the global loading state.",
+    "icons/v1/icon.model.ts": "Icon cache entries and request messages.",
+    "icons/v1/icon.topic.ts": "Topic to request and receive icons.",
+    "image-repository/image-repository.model.ts": "Image URLs, such as logos, by name.",
+    "image-repository/image-repository.topic.ts": "Topic carrying image repository info.",
+    "is-authenticated/v1/isAuthenticated.topic.ts": "Topic signalling the user is signed in.",
+    "message/v1/message.model.ts": "Toast message: severity, summary, detail.",
+    "message/v1/message.topic.ts": "Topic showing toast messages.",
+    "notification/v1/notification.model.ts": "Notification envelope: address, headers, sender, receiver.",
+    "notification/v1/notification.topic.ts": "Topic delivering user notifications.",
+    "parameters/v1/parameters.topic.ts": "Topic carrying parameters per product and app.",
+    "permissions-rpc/v1/permissions-rpc.model.ts": "Request and reply for permission lookups.",
+    "permissions-rpc/v1/permissions-rpc.topic.ts": "Topic to ask the shell for permissions.",
+    "permissions/v1/permissions.topic.ts": "Topic with the user's permission list.",
+    "remote-components/v1/remote-component.model.ts": "Remote component: name, URL, technology.",
+    "remote-components/v1/remote-components-info.model.ts": "Remote components and the slots they fill.",
+    "remote-components/v1/remote-components.topic.ts": "Topic listing remote components per slot.",
+    "remote-components/v1/slot.model.ts": "Slot name and its assigned components.",
+    "resized-events/v1/resized-event-type.ts": "Kinds of resize events.",
+    "resized-events/v1/resized-events.topic.ts": "Topic for slot and slot-group resize events.",
+    "resized-events/v1/resized-update-requested-type.ts": "Event requesting resize updates for an entity.",
+    "resized-events/v1/slot-groups-resized-type.ts": "Event: a slot group changed size.",
+    "resized-events/v1/slots-resized-type.ts": "Event: a slot changed size.",
+    "resized-events/v1/topic-resized-event-type.ts": "Union of resize event shapes.",
+    "user-profile/v1/user-profile.model.ts": "User profile, account and locale settings.",
+    "user-profile/v1/user-profile.topic.ts": "Topic carrying the user's profile.",
+    "integration-interface/src/lib/utils/configuration.utils.ts": "Reads configuration inlined into the global scope.",
+    "integration-interface/src/lib/utils/parameters.utils.ts": "Finds a parameter for a product and app.",
+    "integration-interface/src/lib/utils/portal-message.utils.ts": "Builds translated toast message payloads.",
+    "integration-interface/src/lib/utils/shell-capability.utils.ts": "Registers and checks shell capabilities globally.",
+    "integration-interface/src/lib/utils/user-language.utils.ts": "Picks the user's language from profile or browser.",
+    "integration-interface/src/lib/utils/workspace.utils.ts": "Builds route and endpoint URLs from a workspace.",
+    "angular-accelerator/src/lib/angular-accelerator-optimus.module.ts": "Optimus UI modules the components need.",
+    "angular-accelerator/src/lib/angular-accelerator.module.ts": "Declares the components and wires translations.",
+    "column-group-selection/column-group-selection.component.ts": "Picks which predefined column group is shown.",
+    "consent/consent.component.ts": "Asks for and remembers consent per external URL.",
+    "content-container/content-container.component.ts": "Lays out content cards in rows or columns.",
+    "components/content/content.component.ts": "Content card with an optional title.",
+    "custom-group-column-selector/custom-group-column-selector.component.ts": "Dialog to choose and order visible columns.",
+    "data-layout-selection/data-layout-selection.component.ts": "Switches between table, list and grid layouts.",
+    "data-list-grid-sorting/data-list-grid-sorting.component.ts": "Sort field and direction for lists and grids.",
+    "data-list-grid/data-list-grid.component.ts": "Shows rows as a list or a card grid.",
+    "data-sort-base/data-sort-base.ts": "Translates row values for client-side filter and sort.",
+    "data-table/data-table.component.ts": "Table with sorting, filters, selection and row actions.",
+    "data-table/overflow-menu-semantics.assertions.ts": "Test assertions for the row overflow menu.",
+    "data-view/data-view.component.ts": "Switches one data set between table, list, grid.",
+    "diagram/diagram.component.ts": "Pie, bar or line chart from labelled data.",
+    "dialog-content/dialog-content.component.ts": "Scrollable dialog body hosting a component.",
+    "dialog-footer/dialog-footer.component.ts": "Dialog buttons: primary, secondary and custom.",
+    "dialog-inline/dialog-inline.component.ts": "Dialog content and footer rendered inline.",
+    "dialog-message-content/dialog-message-content.component.ts": "Dialog body with an icon and a message.",
+    "error-component/global-error.component.ts": "Error page showing the code and a way back.",
+    "filter-view/filter-view.component.ts": "Shows active filters as chips or behind a button.",
+    "group-by-count-diagram/group-by-count-diagram.component.ts": "Counts rows by a column and charts them.",
+    "testing/group-by-count-diagram-test-setup.harness.ts": "Shared fixture for group-by-count diagram specs.",
+    "interactive-data-view/interactive-data-view.component.ts": "Data view plus layout, columns, sorting, filters.",
+    "interactive-data-view/storybook-config.ts": "Storybook arguments for the interactive data view.",
+    "lifecycle/lifecycle.component.ts": "Shows lifecycle steps and highlights the active one.",
+    "loading-indicator/loading-indicator.component.ts": "Spinner shown while content loads.",
+    "search-header/search-header.component.ts": "Search page header with basic and advanced criteria.",
+    "directives/advanced.directive.ts": "Marks content shown in advanced search mode.",
+    "directives/basic.directive.ts": "Marks content shown in basic search mode.",
+    "directives/content-container.directive.ts": "Applies content container layout to any element.",
+    "directives/content.directive.ts": "Applies content card styling to any element.",
+    "directives/if-breakpoint.directive.ts": "Renders content only on mobile or desktop.",
+    "directives/if-permission.directive.ts": "Shows, hides or disables content by permission.",
+    "directives/loading-indicator.a11y.setup.ts": "Test host for loading indicator accessibility specs.",
+    "directives/loading-indicator.directive.ts": "Overlays a spinner and blocks focus while loading.",
+    "directives/src.directive.ts": "Loads images over HTTP, emits error on failure.",
+    "directives/template.directive.ts": "Names an ng-template for lookup by components.",
+    "directives/tooltip.directive.ts": "Accessible tooltip on hover and keyboard focus.",
+    "directives/tooltipOnOverflow.directive.ts": "Shows a tooltip only when text is cut off.",
+    "functions/at-least-one-field-filled-validator.ts": "Form validator requiring at least one filled field.",
+    "functions/flatten-object.ts": "Flattens nested objects into dotted keys.",
+    "angular-accelerator/src/lib/injection-tokens/has-permission-checker.ts": "Deprecated permission checker token re-export.",
+    "model/breadcrumb-menu-item.model.ts": "Breadcrumb item with label key and route.",
+    "model/column-type.model.ts": "Column value types: text, number, dates, translation keys.",
+    "model/data-action.ts": "Row action: label, icon, permission, callback.",
+    "model/data-column-name-id.model.ts": "Column name and id pair.",
+    "model/data-sort-direction.ts": "Sort directions: ascending, descending, none.",
+    "model/data-table-column.model.ts": "Table column definition.",
+    "model/data-table-row-grouping.model.ts": "Row grouping settings and group cell context.",
+    "model/diagram-column.ts": "Column used as a diagram's data source.",
+    "model/diagram-data.ts": "One labelled value in a diagram.",
+    "model/diagram-type.ts": "Diagram types: pie, vertical and horizontal bars.",
+    "model/filter.model.ts": "Filter definitions and filter types.",
+    "angular-accelerator/src/lib/model/permission.model.ts": "Permission input and missing-permission behaviour.",
+    "model/row-list-grid-data.model.ts": "Row data shared by lists and grids.",
+    "model/view-layout.model.ts": "View layouts and expanded row state.",
+    "pipes/dynamic.pipe.ts": "Applies a pipe chosen at runtime.",
+    "pipes/ocxtimeago.pipe.ts": "Formats dates as translated time-ago text.",
+    "pipes/relative-date.pipe.ts": "Formats dates relative to now.",
+    "services/breadcrumb.service.ts": "Builds breadcrumbs from routes or manual items.",
+    "services/data-view-state.service.ts": "Holds interactive data view state: layout, columns, sorting.",
+    "services/export-data.service.ts": "Exports table data to an Excel file.",
+    "storybook-breadcrumb.module.ts": "Breadcrumb setup for Storybook stories.",
+    "utils/colorutils.ts": "Interpolates chart colours along a colour scale.",
+    "utils/criteria.utils.ts": "Builds search criteria from form values.",
+    "utils/data-operation-strategy.ts": "Client-side filtering and sorting per column type.",
+    "utils/dateutils.ts": "Formats dates for the current locale.",
+    "angular-accelerator/src/lib/utils/dynamic-locale-id.ts": "Deprecated locale id that follows the user language.",
+    "utils/enum-to-dropdown-options.utils.ts": "Turns an enum into translated dropdown options.",
+    "utils/filter.utils.ts": "Filterable columns and filter value labels.",
+    "utils/image-logo-url.utils.ts": "Prefixes relative logo URLs with the API path.",
+    "utils/objectutils.ts": "Resolves nested field values on objects.",
+    "utils/observable-output.utils.ts": "Component output that is also an observable.",
+    "utils/optimus-autofocus-patch.utils.ts": "Patches the Optimus AutoFocus directive once.",
+    "angular-accelerator/src/lib/utils/optimus-icon.utils.ts": "Type for Optimus icon names.",
+    "utils/row-action-label.utils.ts": "Readable row labels for accessible action names.",
+    "utils/row-grouping-planner.ts": "Plans row groups and their spans.",
+    "utils/rxjs-utils.ts": "Orders and merges values by timestamp.",
+    "utils/string-and-array-helper-functions.utils.ts": "Keyword search helpers for strings and arrays.",
+    "utils/template.utils.ts": "Finds a named template in a list.",
+    "testing/column-group-selection.harness.ts": "Test harness for the column group selection.",
+    "testing/consent.harness.ts": "Test harness for the consent component.",
+    "testing/content-container.harness.ts": "Test harness for the content container.",
+    "testing/content.harness.ts": "Test harness for the content card.",
+    "testing/custom-group-column-selector.harness.ts": "Test harness for the column selector dialog.",
+    "testing/data-layout-selection.harness.ts": "Test harness for the layout switcher.",
+    "testing/data-list-grid.harness.ts": "Test harness for the list and grid view.",
+    "testing/data-table.harness.ts": "Test harness for the data table.",
+    "testing/data-view.harness.ts": "Test harness for the data view.",
+    "testing/default-grid-item.harness.ts": "Test harness for a grid card.",
+    "testing/default-list-item.harness.ts": "Test harness for a list row.",
+    "testing/diagram.harness.ts": "Test harness for the diagram.",
+    "testing/dialog-content.harness.ts": "Test harness for the dialog content.",
+    "testing/dialog-footer.harness.ts": "Test harness for the dialog footer buttons.",
+    "testing/dialog-inline.harness.ts": "Test harness for the inline dialog.",
+    "testing/dialog-message-content.harness.ts": "Test harness for the dialog message.",
+    "testing/filter-view.harness.ts": "Test harness for the filter view.",
+    "testing/group-by-count-diagram.harness.ts": "Test harness for the group-by-count diagram.",
+    "testing/interactive-data-view.harness.ts": "Test harness for the interactive data view.",
+    "testing/lifecycle.harness.ts": "Test harness for the lifecycle steps.",
+    "testing/more-actions-menu-button.harness.ts": "Test harness for the more-actions menu button.",
+    "testing/ocx-src.directive.harness.ts": "Test harness for images using ocxSrc.",
+    "testing/page-header.harness.ts": "Test harness for the page header.",
+    "testing/search-header.harness.ts": "Test harness for the search header.",
+    "angular-accelerator/testing/slot.harness.ts": "Test harness for a remote component slot.",
+    "testing/tooltip.harness.ts": "Test harness for the tooltip directive.",
+    "angular-auth/src/lib/angular-auth.module.ts": "Registers the token interceptor.",
+    "angular-auth/src/lib/auth-proxy.service.ts": "Calls the shell's auth service through a global proxy.",
+    "angular-auth/src/lib/declarations.ts": "Declares the global auth service proxy.",
+    "angular-auth/src/lib/token.interceptor.ts": "Adds auth headers to outgoing HTTP requests.",
+    "mocks/app-config-service-mock.ts": "Test double for the app config service.",
+    "mocks/app-state-service-mock.ts": "Test double for the app state service.",
+    "mocks/configuration-service-mock.ts": "Test double for the configuration service.",
+    "mocks/portal-message-service-mock.ts": "Test double for the portal message service.",
+    "mocks/remote-components-service-mock.ts": "Test double for the remote components service.",
+    "mocks/shell-capability-service-mock.ts": "Test double for the shell capability service.",
+    "mocks/user-service-mock.ts": "Test double for the user service.",
+    "angular-integration-interface/src/lib/api/constants.ts": "API prefix and default language.",
+    "angular-integration-interface/src/lib/api/injection-tokens.ts": "Tokens for app config, name and container.",
+    "angular-integration-interface/src/lib/model/config-key.model.ts": "Known configuration keys.",
+    "angular-integration-interface/src/lib/services/app-config-service.ts": "Loads the app's env.json configuration.",
+    "angular-integration-interface/src/lib/services/app-state.service.ts": "Current workspace, app, page and loading state.",
+    "angular-integration-interface/src/lib/services/configuration.service.ts": "Reads shell configuration values by key.",
+    "angular-integration-interface/src/lib/services/dynamic-translation.service.ts": "Requests translations from the shell at runtime.",
+    "angular-integration-interface/src/lib/services/icon.service.ts": "Requests icons from the shell.",
+    "angular-integration-interface/src/lib/services/image-repository.service.ts": "Reads image URLs from the shell.",
+    "angular-integration-interface/src/lib/services/notification.service.ts": "Receives user notifications from the shell.",
+    "angular-integration-interface/src/lib/services/parameters.service.ts": "Reads app parameters published by the shell.",
+    "angular-integration-interface/src/lib/services/portal-message.service.ts": "Shows translated toast messages via the shell.",
+    "angular-integration-interface/src/lib/services/remote-components.service.ts": "Remote components assigned to this app's slots.",
+    "angular-integration-interface/src/lib/services/shell-capability.service.ts": "Checks which features the shell supports.",
+    "angular-integration-interface/src/lib/services/theme.service.ts": "Current theme from the shell.",
+    "angular-integration-interface/src/lib/services/user.service.ts": "User profile, language and permission checks.",
+    "angular-integration-interface/src/lib/services/workspace.service.ts": "Builds URLs to other apps in the workspace.",
+    "angular-linter-rules/src/lib/configs.ts": "Recommended rule set for Angular apps.",
+    "rules/no-subscribe-assignment.rule.ts": "Rule: don't assign values inside subscribe callbacks.",
+    "rules/no-translate-instant.rule.ts": "Rule: avoid TranslateService.instant.",
+    "rules/prefer-translate-params.rule.ts": "Rule: use translate params, not string concatenation.",
+    "angular-linter-rules/src/lib/types.ts": "Type of the Angular lint plugin.",
+    "angular-linter-rules/src/lib/utils/translate-service.utils.ts": "Detects calls on ngx-translate's TranslateService.",
+    "angular-linter-rules/src/lib/utils/type-utils.ts": "Checks whether a type is TranslateService.",
+    "mocks/slot-service-mock.ts": "Test double for the slot service.",
+    "angular-remote-components/src/lib/angular-remote-components.module.ts": "Declares the slot component.",
+    "slot/slot.component.ts": "Renders remote components assigned to a named slot.",
+    "angular-remote-components/src/lib/model/remote-component.ts": "Interface a remote Angular component implements.",
+    "angular-remote-components/src/lib/model/remote-webcomponent.ts": "Interface a remote web component implements.",
+    "angular-remote-components/src/lib/services/permission.service.ts": "Permission checks for remote components.",
+    "angular-remote-components/src/lib/services/slot.service.ts": "Loads remote components for each slot.",
+    "angular-remote-components/testing/slot.harness.ts": "Test harness for the slot component.",
+    "standalone-shell-viewport/standalone-shell-viewport.component.ts": "Minimal shell layout for running an app alone.",
+    "angular-standalone-shell/src/lib/standalone-shell.module.ts": "Declares the standalone shell viewport.",
+    "utils/expose-standalone.utils.ts": "Fills shell state and theme when running standalone.",
+    "angular-utils/guards/src/declarations.ts": "Declares the global guards debug flag.",
+    "guards/src/utils/guards-utils.utils.ts": "Combines guard results and logs guard debugging.",
+    "mocks/guards-gatherer-mock.ts": "Test double for the guards gatherer.",
+    "portal-page/portal-page.component.ts": "Page wrapper that checks the page permission.",
+    "injection-tokens/multi-language-identifier.ts": "Token marking multi-language translation keys.",
+    "injection-tokens/translation-path.ts": "Token listing translation file paths.",
+    "angular-utils/src/lib/model/injection-tokens.ts": "Tokens for remote component config and style scoping.",
+    "model/remote-component-config.model.ts": "Remote component app, product, permissions, base URL.",
+    "providers/angular-utils.providers.ts": "One call to provide translations, permissions, locale.",
+    "providers/multi-language-identifier.provider.ts": "Provides the multi-language identifier token.",
+    "providers/permission-service.providers.ts": "Provides the permission service.",
+    "providers/translation-path.providers.ts": "Adds translation file paths.",
+    "services/translation-cache.service.ts": "Caches translation files across apps.",
+    "services/translation-connection.service.ts": "Switches translations when the user language changes.",
+    "utils/caching-translate-loader.utils.ts": "Translation loader that uses the shared cache.",
+    "utils/deep-merge.utils.ts": "Deep-merges plain objects.",
+    "angular-utils/src/lib/utils/dynamic-locale-id.utils.ts": "Locale id that follows the user's language.",
+    "utils/get-load-remote-entry-options.utils.ts": "Registers and loads remotes via Module Federation.",
+    "utils/get-object-injector.utils.ts": "Returns the injector of an object.",
+    "utils/has-permission-checker-factory.ts": "Falls back to the user service for permission checks.",
+    "utils/has-permission-checker.ts": "Permission checker token and always-grant variant.",
+    "utils/onecx-translate-loader.utils.ts": "Loads translations from all configured paths.",
+    "utils/portal-api-configuration.utils.ts": "Generated-API configuration with the workspace base path.",
+    "utils/provide-connection-service.ts": "Provides the translation connection service.",
+    "angular-utils/src/lib/utils/scope.utils.ts": "Scopes CSS to an app or remote container.",
+    "utils/translate.combined.loader.ts": "Merges results of several translation loaders.",
+    "style/src/utils/fetch-app-css.util.ts": "Fetches an app's CSS file.",
+    "component-presets/autocomplete.ts": "Optimus theme tokens for autocomplete.",
+    "component-presets/breadcrumb.ts": "Optimus theme tokens for breadcrumbs.",
+    "component-presets/datatable.ts": "Optimus theme tokens for data tables.",
+    "component-presets/dialog.ts": "Optimus theme tokens for dialogs.",
+    "component-presets/fieldset.ts": "Optimus theme tokens for fieldsets.",
+    "component-presets/fileupload.ts": "Optimus theme tokens for file upload.",
+    "component-presets/floatlabel.ts": "Optimus theme tokens for floating labels.",
+    "component-presets/inputtext.ts": "Optimus theme tokens for text inputs.",
+    "component-presets/paginator.ts": "Optimus theme tokens for paginators.",
+    "preset/custom-preset.ts": "OneCX preset built on Aura with custom variables.",
+    "preset/default-theme-variables.ts": "Default theme colours and fonts.",
+    "services/custom-use-style.service.ts": "Injects Optimus styles scoped to the app.",
+    "services/theme-config.service.ts": "Applies the shell theme to Optimus at runtime.",
+    "utils/app-styles-initializer.ts": "Scopes and updates app styles at startup.",
+    "utils/application-config.ts": "Provides Optimus with theme overrides.",
+    "utils/create-color-palette.ts": "Builds colour palettes from a base colour.",
+    "theme/optimus/src/utils/theme-config.ts": "Turns theme variables into Optimus theme settings.",
+    "utils/dynamic-app-id.utils.ts": "App id string that can change after bootstrap.",
+    "utils/get-dynamic-container.utils.ts": "Finds or removes the app's dynamic container.",
+    "utils/webcomponent-bootstrap.utils.ts": "Bootstraps an app or remote as a web component.",
+    "utils/webcomponent-connector.utils.ts": "Connects a web component app to routing and guards.",
+    "utils/webcomponent-router-initializer.utils.ts": "Starts the router inside a web component.",
+    "utils/webcomponent-router.utils.ts": "Base href helpers for web component routing.",
+    "shell-auth/src/lib/auth-service-wrapper.ts": "Picks and runs the shell's auth service.",
+    "shell-auth/src/lib/auth.service.ts": "Interface every auth service implements.",
+    "auth_services/disabled-auth.service.ts": "Auth service used when sign-in is turned off.",
+    "auth_services/keycloak-auth.service.ts": "Keycloak sign-in, token refresh and storage.",
+    "shell-auth/src/lib/declarations.ts": "Declares the global auth service proxy.",
+    "shell-auth/src/lib/provide-auth-service.ts": "Provides the auth service wrapper.",
+    "harnesses/button.harness.ts": "Test harness for a button.",
+    "harnesses/div.harness.ts": "Test harness for a div.",
+    "harnesses/input.harness.ts": "Test harness for an input.",
+    "harnesses/list-item.harness.ts": "Test harness for a list item.",
+    "harnesses/menu-item-with-icon.harness.ts": "Test harness for a menu item with icon.",
+    "harnesses/menu-item.harness.ts": "Test harness for a menu item.",
+    "optimus/p-accordion-tab.harness.ts": "Test harness for an Optimus accordion tab.",
+    "optimus/p-accordion.harness.ts": "Test harness for an Optimus accordion.",
+    "optimus/p-breadcrumb.harness.ts": "Test harness for Optimus breadcrumbs.",
+    "optimus/p-button-directive.harness.ts": "Test harness for the Optimus button directive.",
+    "optimus/p-chart.harness.ts": "Test harness for an Optimus chart.",
+    "optimus/p-checkbox.harness.ts": "Test harness for an Optimus checkbox.",
+    "optimus/p-chip.harness.ts": "Test harness for an Optimus chip.",
+    "optimus/p-dialog.harness.ts": "Test harness for an Optimus dialog.",
+    "optimus/p-menu-item.harness.ts": "Test harness for an Optimus menu item.",
+    "optimus/p-menu.harness.ts": "Test harness for an Optimus menu.",
+    "optimus/p-menubar.harness.ts": "Test harness for an Optimus menubar.",
+    "optimus/p-multiSelect.harness.ts": "Test harness for an Optimus multi-select.",
+    "optimus/p-multiSelectListItem.harness.ts": "Test harness for a multi-select option.",
+    "optimus/p-paginator.harness.ts": "Test harness for an Optimus paginator.",
+    "optimus/p-panelmenu-item.harness.ts": "Test harness for an Optimus panel menu item.",
+    "optimus/p-panelmenu.harness.ts": "Test harness for an Optimus panel menu.",
+    "optimus/p-password.harness.ts": "Test harness for an Optimus password field.",
+    "optimus/p-picklist.harness.ts": "Test harness for an Optimus pick list.",
+    "optimus/p-select.harness.ts": "Test harness for an Optimus select.",
+    "optimus/p-selectButton.harness.ts": "Test harness for an Optimus select button.",
+    "optimus/p-tableCheckbox.harness.ts": "Test harness for an Optimus table checkbox.",
+    "optimus/p-togglebutton.harness.ts": "Test harness for an Optimus toggle button.",
+    "harnesses/p.harness.ts": "Test harness for a paragraph.",
+    "harnesses/span.harness.ts": "Test harness for a span.",
+    "harnesses/table-header-column.harness.ts": "Test harness for a table header cell.",
+    "harnesses/table-row.harness.ts": "Test harness for a table row.",
+    "harnesses/utils/optimus-icon.utils.ts": "Type for Optimus icon names in harnesses.",
+    "mocks/IntersectionObserverMock.ts": "IntersectionObserver stand-in for tests.",
+    "mocks/OriginMock.ts": "Ensures a global origin exists in tests.",
+    "utils/waitForDeferredViewsToBeRendered.ts": "Waits until deferred views have rendered.",
+    "index.ts": "Public exports of this entry point.",
+    "version.ts": "Package name and version constants.",
+    "eslint.config.mjs": "ESLint rules and parser settings.",
+    "jest.config.ts": "Jest test settings."
+  }
+}
