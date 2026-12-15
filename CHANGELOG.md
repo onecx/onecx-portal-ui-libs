@@ -1,3 +1,22 @@
+## [8.16.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v8.15.2...v8.16.0) (2026-12-14)
+
+### Features
+
+* cherry-pick from main ([#2026](https://github.com/onecx/onecx-portal-ui-libs/issues/2026)) ([f6ee498](https://github.com/onecx/onecx-portal-ui-libs/commit/f6ee49861bd29b23dce6e2cd270eaa11dded8d32))
+* let microfrontends hand their document title to the shell (v8) ([#2031](https://github.com/onecx/onecx-portal-ui-libs/issues/2031)) ([63e6bd1](https://github.com/onecx/onecx-portal-ui-libs/commit/63e6bd1496836ad2542d013ca2d8d1b7581e1597))
+
+### Bug Fixes
+
+* **a11y:** breadcrumb native semantics instead of DOM patching ([#2042](https://github.com/onecx/onecx-portal-ui-libs/issues/2042)) ([777da63](https://github.com/onecx/onecx-portal-ui-libs/commit/777da63784d1c0485f9cac62b46247322024102b))
+* **a11y:** focus ring tokens (2px ring, contrast-checked, inverse tok… ([#2036](https://github.com/onecx/onecx-portal-ui-libs/issues/2036)) ([e252362](https://github.com/onecx/onecx-portal-ui-libs/commit/e252362a687c664073eb451afca467ff52baae8e)), closes [#1909](https://github.com/onecx/onecx-portal-ui-libs/issues/1909) [onecx/internal-tasks#1070](https://github.com/onecx/internal-tasks/issues/1070)
+* **a11y:** React theme: visible, contrast-checked focus ring and input borders ([#1901](https://github.com/onecx/onecx-portal-ui-libs/issues/1901)) ([#2037](https://github.com/onecx/onecx-portal-ui-libs/issues/2037)) ([e2a74ac](https://github.com/onecx/onecx-portal-ui-libs/commit/e2a74ac4ebfb9774e4b3d33edcdd3156a9a2a3db)), closes [onecx/internal-tasks#1070](https://github.com/onecx/internal-tasks/issues/1070) [#274b5f](https://github.com/onecx/onecx-portal-ui-libs/issues/274b5f) [onecx/internal-tasks#1121](https://github.com/onecx/internal-tasks/issues/1121)
+* **a11y:** Reflow dialog header, content and footer at 320x256 ([#1888](https://github.com/onecx/onecx-portal-ui-libs/issues/1888)) ([#1978](https://github.com/onecx/onecx-portal-ui-libs/issues/1978)) ([b836451](https://github.com/onecx/onecx-portal-ui-libs/commit/b836451040da0e9d87142ff57b88cb7e9f6cc8e3)), closes [onecx/internal-tasks#1114](https://github.com/onecx/internal-tasks/issues/1114)
+* **a11y:** Respect prefers-reduced-motion in library animations ([#2025](https://github.com/onecx/onecx-portal-ui-libs/issues/2025)) ([96be8a7](https://github.com/onecx/onecx-portal-ui-libs/commit/96be8a74f88d3ff9386fa9a7f6d2c7c9f23a8318))
+* **a11y:** Translate and align accessible names of data components ([#1891](https://github.com/onecx/onecx-portal-ui-libs/issues/1891)) ([#2045](https://github.com/onecx/onecx-portal-ui-libs/issues/2045)) ([e5d0442](https://github.com/onecx/onecx-portal-ui-libs/commit/e5d044217e1100427cf2ad87a3a6c62f294b2c4e)), closes [onecx/internal-tasks#1112](https://github.com/onecx/internal-tasks/issues/1112)
+* do not throw when sorting an empty translation-key column ([#2002](https://github.com/onecx/onecx-portal-ui-libs/issues/2002)) ([#2047](https://github.com/onecx/onecx-portal-ui-libs/issues/2047)) ([6b02d66](https://github.com/onecx/onecx-portal-ui-libs/commit/6b02d6689cdbb157e6e6e110e650a464a323c423))
+* renaming IconService.requestIcon to requestIconClass ([#2056](https://github.com/onecx/onecx-portal-ui-libs/issues/2056)) ([664a69f](https://github.com/onecx/onecx-portal-ui-libs/commit/664a69ffb06cb2421e094ab53ca1090c2a83a906))
+* show the active group in the column group dropdown ([#1997](https://github.com/onecx/onecx-portal-ui-libs/issues/1997)) ([#2046](https://github.com/onecx/onecx-portal-ui-libs/issues/2046)) ([453868d](https://github.com/onecx/onecx-portal-ui-libs/commit/453868db79f0e2f12d59276ec5ee1b4e49d65fe1))
+
 ## [8.15.2](https://github.com/onecx/onecx-portal-ui-libs/compare/v8.15.1...v8.15.2) (2026-11-23)
 
 ### Bug Fixes
