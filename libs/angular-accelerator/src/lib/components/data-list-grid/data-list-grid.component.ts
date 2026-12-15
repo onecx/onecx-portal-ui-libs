@@ -742,7 +742,8 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
     // Without a selection there is no row to read the fields from, so no action is disabled or hidden
     const enabledOf = (action: string) =>
       !!selectedItem && !!enabledField(action) && !this.fieldIsTruthy(selectedItem, enabledField(action))
-    const visibleOf = (action: string) => !visibleField(action) || this.fieldIsTruthy(selectedItem, visibleField(action))
+    const visibleOf = (action: string) =>
+      !visibleField(action) || this.fieldIsTruthy(selectedItem, visibleField(action))
     return {
       viewDisabled: enabledOf('view'),
       editDisabled: enabledOf('edit'),
@@ -754,14 +755,15 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
   }
 
   private builtInActionItem(action: DataListGridBuiltInAction): MenuItem {
-    // Pick the MenuItem fields explicitly: spreading would leak key/permission/emitter onto p-menu
+    // Pick the MenuItem fields explicitly: spreading would leak key/permission/emitter onto p-menu.
+    // Bracket access because MenuItem carries an index signature, which noPropertyAccessFromIndexSignature forbids dotting into.
     return {
-      label: action.label,
-      icon: action.icon,
-      command: action.command,
-      disabled: action.disabled,
-      visible: action.visible,
-      automationId: action.visible ? GRID_ACTION_ID : GRID_ACTION_HIDDEN_ID,
+      label: action['label'],
+      icon: action['icon'],
+      command: action['command'],
+      disabled: action['disabled'],
+      visible: action['visible'],
+      automationId: action['visible'] ? GRID_ACTION_ID : GRID_ACTION_HIDDEN_ID,
     }
   }
 
