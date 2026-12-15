@@ -36,7 +36,7 @@ const CUSTOM_ACTION: DataAction = {
 const LINK_ACTION: DataAction = { permission: 'LINK#ACTION', labelKey: 'LINK_ACTION', routerLink: '/target' }
 const TRANSLATIONS = {
   en: {
-    OCX_DATA_LIST_GRID: { MENU: { VIEW: 'View', EDIT: 'Edit', DELETE: 'Delete' } },
+    OCX_DATA_LIST_GRID: { MENU: { VIEW: 'View', EDIT: 'Edit', DELETE: 'Delete', DEFAULT: 'Default Action' } },
     CUSTOM_VIEW: 'Custom View',
     CUSTOM_ACTION: 'Custom Action',
     LINK_ACTION: 'Link Action',
@@ -246,5 +246,37 @@ describe('DataListGridComponent menu gating and additional actions', () => {
     expect(action.styleClass).toBe('')
     expect(action.disabled).toBe(false)
     expect(action.visible).toBe(true)
+  })
+
+  it('given an additional action without a label key, when reading menu items, then the default action label is used', async () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    try {
+      const { fixture, component, userServiceMock } = await createGridFixture()
+      userServiceMock.permissionsTopic$.publish([...PERMISSIONS, 'NO#LABEL'])
+      setMenuInputs(fixture, { additionalActions: [{ permission: 'NO#LABEL', routerLink: '/target' }] })
+      fixture.detectChanges()
+
+      const items = await readMenuItems(component)
+
+      expect(items[3].label).toBe('Default Action')
+    } finally {
+      warnSpy.mockRestore()
+    }
+  })
+
+  it('given an additional action with disabled set, when reading menu items, then the item is disabled even without an enabled field', async () => {
+    const { fixture, component, userServiceMock } = await createGridFixture()
+    userServiceMock.permissionsTopic$.publish([...PERMISSIONS, 'DISABLED#ACTION'])
+    setMenuInputs(fixture, {
+      additionalActions: [
+        { permission: 'DISABLED#ACTION', labelKey: 'LINK_ACTION', routerLink: '/target', disabled: true },
+      ],
+    })
+    component.setSelectedItem(MARKER as never)
+    fixture.detectChanges()
+
+    const items = await readMenuItems(component)
+
+    expect(items[3].disabled).toBe(true)
   })
 })
