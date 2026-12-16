@@ -1,0 +1,22 @@
+name: Storybook A11y
+
+on:
+  workflow_call:
+
+jobs:
+  storybook-a11y:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-environment
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Storybook a11y tests
+        run: npx nx run angular-accelerator:test-storybook-a11y

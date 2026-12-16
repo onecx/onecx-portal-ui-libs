@@ -8,6 +8,7 @@ export default {
   displayName: 'react-utils',
   preset: '../../jest.preset.js',
   testEnvironment: 'jsdom',
+  setupFiles: ['<rootDir>/src/test-setup.ts'],
   transform: {
     '^.+\\.[tj]sx?$': [
       'ts-jest',
