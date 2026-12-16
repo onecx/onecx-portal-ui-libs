@@ -86,6 +86,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Report skipped Sonar scan for superseded revision
+        if: github.event.workflow_run.head_sha != fromJson(steps.get_pr_data.outputs.data).head.sha
+        env:
+          TEST_RUN_ID: ${{ github.event.workflow_run.id }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR_HEAD_SHA: ${{ fromJson(steps.get_pr_data.outputs.data).head.sha }}
+        run: |
+          printf '::notice title=Sonar scan skipped::Test run %s covered %s, but the PR head is now %s.\n' \
+            "$TEST_RUN_ID" "$TESTED_SHA" "$PR_HEAD_SHA"
+
       # Required to analyze fork PR heads after GitHub's safer workflow_run checkout defaults.
       - uses: actions/checkout@v7
         if: github.event.workflow_run.head_sha == fromJson(steps.get_pr_data.outputs.data).head.sha
