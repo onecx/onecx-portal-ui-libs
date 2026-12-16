@@ -1,0 +1,14 @@
+[#filter-view-a11y-popup-trigger]
+== Popup trigger semantics
+
+The "Manage filters" button (`<p-button id="ocxFilterViewManage">`) and the "+N more" chip (`<p-chip id="ocxFilterViewShowMore">`, which is itself the focusable trigger — `role="button"` with `tabindex="0"`) both open the filter panel (a `p-popover`). Each carries:
+
+* `aria-haspopup="dialog"`
+* `aria-expanded` — `true` while the panel is open, `false` otherwise
+* `aria-controls` — the panel's id while open, absent while closed
+
+The panel gets a unique id per `FilterViewComponent` instance (`ocxFilterViewPanel-<n>`), so `aria-controls` never points at another filter view's panel when several are rendered on the same page.
+
+NOTE: On the "Manage filters" button the attributes sit on the inner native `<button>`, passed through via the `pt` input (`manageButtonPt`) — never on the `p-button` host, which has no ARIA role.
+
+NOTE: Earlier versions rendered the panel with a fixed, module-wide id. Tests or page objects that selected the old fixed panel id, or that queried `aria-*` on the `p-button` host element, must use the live `aria-controls` value on the inner `button` instead.

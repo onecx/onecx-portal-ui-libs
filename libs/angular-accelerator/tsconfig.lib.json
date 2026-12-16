@@ -12,12 +12,15 @@
   "exclude": [
     "**/*.spec.ts",
     "src/test-setup.ts",
+    "src/test-env-flags.ts",
     "jest.config.ts",
     "**/*.test.ts",
     "**/*.stories.ts",
     "jest.config.ts",
     "storybook-config.ts",
-    "**/*.setup.ts"
+    "**/*.setup.ts",
+    "**/*.spec-setup.ts",
+    "**/*.assertions.ts"
   ],
   "include": ["**/*.ts"],
   "angularCompilerOptions": {
