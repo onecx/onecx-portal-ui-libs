@@ -14,12 +14,17 @@ import {
   provideUserServiceMock,
   UserServiceMock,
 } from '@onecx/angular-integration-interface/mocks'
-import { ensureIntersectionObserverMockExists, ensureOriginMockExists, expectNoAxeViolations } from '@onecx/angular-testing'
+import {
+  ensureIntersectionObserverMockExists,
+  ensureMutationObserverMockExists,
+  ensureOriginMockExists,
+  provideTranslateTestingService,
+  expectNoAxeViolations
+} from '@onecx/angular-testing'
 import { HAS_PERMISSION_CHECKER } from '@onecx/angular-utils'
 import { TooltipStyle } from '@openng/optimus-ui/tooltip'
 import { firstValueFrom, of } from 'rxjs'
 import { DataListGridHarness } from '../../../../testing/data-list-grid.harness'
-import { provideTranslateTestingService } from '@onecx/angular-testing'
 import { AngularAcceleratorOptimusModule } from '../../angular-accelerator-optimus.module'
 import { AngularAcceleratorModule } from '../../angular-accelerator.module'
 import { ColumnType } from '../../model/column-type.model'
@@ -32,21 +37,12 @@ import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 
 ensureOriginMockExists()
 ensureIntersectionObserverMockExists()
+ensureMutationObserverMockExists()
 
 @Component({ standalone: false, changeDetection: ChangeDetectionStrategy.Eager, template: '' })
 class TestRouteComponent {}
 
 describe('DataListGridComponent', () => {
-  const mutationObserverMock = jest.fn(function MutationObserver(callback) {
-    this.observe = jest.fn()
-    this.disconnect = jest.fn()
-    this.trigger = (mockedMutationsList: any) => {
-      callback(mockedMutationsList, this)
-    }
-    return this
-  })
-  globalThis.MutationObserver = mutationObserverMock
-
   let fixture: ComponentFixture<DataListGridComponent>
   let component: DataListGridComponent
   let translateService: TranslateService
@@ -1555,18 +1551,18 @@ describe('DataListGridComponent', () => {
       expect(ocxTooltipTextFor(edit)).toBe('Edit')
     })
 
-    it('should warn when additionalActions changes and an action has no labelKey', async () => {
+    it('given an action without an id or labelKey, when the input changes, then it warns once', async () => {
       fixture.detectChanges()
       warnSpy.mockClear()
 
       fixture.componentRef.setInput('additionalActions', [
         { id: 'labelled', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
-        { id: 'unlabelled', permission: 'INLINE#VIEW', callback: () => undefined },
+        { permission: 'INLINE#VIEW', callback: () => undefined },
       ])
       fixture.detectChanges()
+      await fixture.whenStable()
 
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('"unlabelled"'))
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('has no labelKey'))
+      expect(warnSpy.mock.calls.filter(([message]) => String(message).includes('has no labelKey'))).toHaveLength(1)
     })
 
     it('should not render an empty overflow menu item for actions without labelKey', async () => {
@@ -1626,6 +1622,67 @@ describe('DataListGridComponent', () => {
 
       items = await firstValueFrom(component.gridMenuItems$)
       expect(items.find((item) => item.label === 'GRID_EDIT_KEY')?.visible).toBe(true)
+    })
+
+    describe('with row-dependent built-in action fields', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('editMenuItemKey', 'GRID_EDIT_KEY')
+        fixture.componentRef.setInput('editActionEnabledField', 'ready')
+        fixture.componentRef.setInput('editActionVisibleField', 'ready')
+        fixture.componentRef.setInput('viewActionEnabledField', 'ready')
+        fixture.componentRef.setInput('viewActionVisibleField', 'ready')
+        fixture.componentRef.setInput('deleteActionEnabledField', 'ready')
+        fixture.componentRef.setInput('deleteActionVisibleField', 'ready')
+        component.editItem.subscribe(() => undefined)
+        component.viewItem.subscribe(() => undefined)
+        component.deleteItem.subscribe(() => undefined)
+      })
+
+      it('given row-dependent fields, when no row is selected, then built-in actions remain visible and enabled', async () => {
+        fixture.detectChanges()
+        await fixture.whenStable()
+
+        const items = await firstValueFrom(component.gridMenuItems$)
+        expect(items).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ label: 'View', disabled: false, visible: true }),
+            expect.objectContaining({ label: 'GRID_EDIT_KEY', disabled: false, visible: true }),
+            expect.objectContaining({ label: 'Delete', disabled: false, visible: true }),
+          ])
+        )
+      })
+
+      it.each([
+        { ready: false, outcome: 'disabled and hidden', disabled: true, visible: false },
+        { ready: true, outcome: 'enabled and visible', disabled: false, visible: true },
+      ])(
+        'given row-dependent fields, when the selected row has ready=$ready, then all built-in actions are $outcome',
+        async ({ ready, disabled, visible }) => {
+          component.setSelectedItem({ id: 'r1', name: 'Selected row', ready })
+          fixture.detectChanges()
+          await fixture.whenStable()
+
+          const items = await firstValueFrom(component.gridMenuItems$)
+          expect(items).toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({ label: 'View', disabled, visible }),
+              expect.objectContaining({ label: 'GRID_EDIT_KEY', disabled, visible }),
+              expect.objectContaining({ label: 'Delete', disabled, visible }),
+            ])
+          )
+        }
+      )
+
+      it('should not leak the built-in action internals onto the menu item', async () => {
+        fixture.detectChanges()
+        await fixture.whenStable()
+
+        const items = await firstValueFrom(component.gridMenuItems$)
+        const view = items.find((item) => item.label === 'View')
+        expect(view).toBeDefined()
+        expect(Object.keys(view!)).toEqual(['label', 'icon', 'command', 'disabled', 'visible', 'automationId'])
+      })
+
     })
   })
 
