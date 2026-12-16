@@ -108,6 +108,22 @@ For a module-federation workspace, update the shared-scope pattern for the compo
 The `p-dialog` / `DynamicDialog` `header` input became a **signal** rather than a plain `string`/`TemplateRef` input. Where `header` is bound directly, verify the dialog still renders its header as expected and update the binding if the API changed. This is the area most likely to break silently, so confirm it explicitly before merging.
 ====
 
+[IMPORTANT]
+====
+`FilterViewHarness` (`@onecx/angular-accelerator/testing`) changed its contract. `getChips()` used to return every `p-chip` of the filter view, including the "add filter" chip and the "+N more" chip; it now returns **only the removable filter chips**, because the add-filter and "+N more" controls are no longer `p-chip` elements but native `<button type="button">` elements (`ocxFilterViewAddFilterChip` and `ocxFilterViewShowMore`). They are reached through the new `getAddFilterChip()` and `getShowMoreChip()` members, and the add-filter chip stays focusable when no column is filterable — it is marked with `aria-disabled="true"` instead of being `disabled`, which `isAddFilterChipDisabled()` reports. Tests or page objects that counted chips via `getChips()`, or that indexed the add/more chip through it, silently get a different (shorter) list.
+
+[source,typescript]
+----
+// before
+const chips = harness.getChips() // removable chips + add-filter chip + "+N more" chip
+
+// after
+const chips = harness.getChips() // removable filter chips only
+const addFilterChip = harness.getAddFilterChip()
+const showMoreChip = harness.getShowMoreChip()
+----
+====
+
 `@openng/optimus-ui-themes` types are not a byte-for-byte match with PrimeNG's. Notably, `definePreset(...)` returns Optimus's `Preset` type, whose `semantic` member is typed as `unknown`. Code that reaches into `preset.semantic.colorScheme` (for example to seed a dark-mode block) hits an `Object is of type 'unknown'` compile error. The runtime object is unchanged; narrow the value to the shape it is read as:
 
 [source,typescript]
