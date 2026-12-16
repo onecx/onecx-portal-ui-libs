@@ -743,7 +743,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
     const enabledOf = (action: string) =>
       !!selectedItem && !!enabledField(action) && !this.fieldIsTruthy(selectedItem, enabledField(action))
     const visibleOf = (action: string) =>
-      !visibleField(action) || this.fieldIsTruthy(selectedItem, visibleField(action))
+      !visibleField(action) || !selectedItem || this.fieldIsTruthy(selectedItem, visibleField(action))
     return {
       viewDisabled: enabledOf('view'),
       editDisabled: enabledOf('edit'),
