@@ -1,0 +1,37 @@
+import { getFragmentPrefix, parseFragmentParams } from './fragment-params'
+
+describe('getFragmentPrefix', () => {
+  it('should return the part before the first "?" plus "?"', () => {
+    expect(getFragmentPrefix('search?name=x')).toBe('search?')
+  })
+
+  it('should keep values containing "?" intact', () => {
+    expect(getFragmentPrefix('search?q=a?b')).toBe('search?')
+  })
+
+  it('should return the fragment itself with "?" when there is no separator', () => {
+    expect(getFragmentPrefix('search')).toBe('search?')
+  })
+})
+
+describe('parseFragmentParams', () => {
+  it('parses the params after the first "?" into a record', () => {
+    expect(parseFragmentParams('search?name=x')).toEqual({ name: 'x' })
+  })
+
+  it('collects repeated keys into arrays', () => {
+    expect(parseFragmentParams('search?status=A&status=B')).toEqual({ status: ['A', 'B'] })
+  })
+
+  it('keeps a value containing "?" intact', () => {
+    expect(parseFragmentParams('search?q=a?b')).toEqual({ q: 'a?b' })
+  })
+
+  it('returns an empty record for a fragment without "?"', () => {
+    expect(parseFragmentParams('search')).toEqual({})
+  })
+
+  it('returns an empty record for an empty fragment', () => {
+    expect(parseFragmentParams('')).toEqual({})
+  })
+})

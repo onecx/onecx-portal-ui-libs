@@ -3,6 +3,7 @@ import { Router, RoutesRecognized } from '@angular/router'
 import { ZodType } from 'zod'
 import { MonoTypeOperatorFunction, filter, withLatestFrom, map } from 'rxjs'
 import equal from 'fast-deep-equal'
+import { parseFragmentParams } from './fragment-params'
 
 export function filterOutFragmentParamsHaveNotChanged<A extends RouterNavigatedAction>(
   router: Router,
@@ -18,8 +19,8 @@ export function filterOutFragmentParamsHaveNotChanged<A extends RouterNavigatedA
         )
       ),
       filter(([action, previousRouterState]) => {
-        const currentFragmentParams = getFragmentParams(previousRouterState.snapshot.root.fragment || '');
-        const actionFragmentParams = getFragmentParams(action.payload.routerState.root.fragment || '');
+        const currentFragmentParams = getFragmentParams(previousRouterState.snapshot.root.fragment || '')
+        const actionFragmentParams = getFragmentParams(action.payload.routerState.root.fragment || '')
         if (!allowEmptyFragmentParamsList && Object.keys(actionFragmentParams).length === 0) {
           return false
         }
@@ -44,13 +45,6 @@ export function filterOutFragmentParamsHaveNotChanged<A extends RouterNavigatedA
   }
 }
 
-function getFragmentParams(fragment: string): Record<string, string> {
-  if (!fragment) return {};
-  const queryString = fragment.split('?')[1];
-  if (!queryString) return {};
-  const params = Object.fromEntries(
-    new URLSearchParams(queryString)
-  );
-
-  return params;
+function getFragmentParams(fragment: string): Record<string, string | string[]> {
+  return parseFragmentParams(fragment)
 }
