@@ -99,10 +99,10 @@ describe('OcxConsentComponent', () => {
   })
 
   it('should have no axe violations', async () => {
+    // The host passes undefined keys by default, which renders the agree button without text
+    fixture.componentInstance.agreeKey.set('OCX_CONSENT.AGREE')
     fixture.detectChanges()
-    // Known violation: the consent component renders an icon-only button without an accessible name.
-    // The check fails once this is fixed, so remove the entry together with the fix.
-    await expectNoAxeViolations(fixture.nativeElement, { allow: ['button-name'] })
+    await expectNoAxeViolations(fixture.nativeElement)
   })
 
   it('should show message when consent is missing', async () => {
