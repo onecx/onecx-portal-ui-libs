@@ -356,14 +356,10 @@ describe('OcxConsentComponent', () => {
   })
 
   describe('withdraw control accessibility', () => {
-    let emitted: unknown[]
-
     beforeEach(async () => {
       localStorage.setItem('onecx-consent', JSON.stringify(['https://example.com']))
       fixture = TestBed.createComponent(HostComponent)
       harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OcxConsentHarness)
-      emitted = []
-      fixture.componentInstance.onConsentChanged = (event: unknown) => emitted.push(event)
       fixture.componentInstance.withdrawKey.set('OCX_CONSENT.WITHDRAW')
       fixture.componentInstance.showWithdraw.set(true)
       fixture.detectChanges()
@@ -392,11 +388,17 @@ describe('OcxConsentComponent', () => {
 
     it.each(['{Enter}', ' '])('should emit consent withdrawal once when pressing %s', async (key) => {
       const user = userEvent.setup()
+      const onConsentChanged = jest.spyOn(fixture.componentInstance, 'onConsentChanged')
       getWithdrawButton().focus()
 
       await user.keyboard(key)
 
-      expect(emitted).toEqual([{ url: 'https://example.com', hasConsent: false, purpose: undefined }])
+      expect(onConsentChanged).toHaveBeenCalledTimes(1)
+      expect(fixture.componentInstance.lastConsent()).toEqual({
+        url: 'https://example.com',
+        hasConsent: false,
+        purpose: undefined,
+      })
     })
 
     it('should have no axe button-name, aria-allowed-attr or aria-prohibited-attr violations', async () => {
