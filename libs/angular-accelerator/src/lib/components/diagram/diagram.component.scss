@@ -25,7 +25,7 @@
 }
 
 .diagram-title {
-  margin: 0;
+  margin: 0 0 0.25rem;
   font: inherit;
 }
 
@@ -49,7 +49,7 @@
     gap: 0.5rem;
     padding: 0.25rem 0.5rem;
     border: none;
-    border-radius: var(--p-border-radius-sm);
+    border-radius: var(--p-border-radius-sm, 0.25rem);
     background: transparent;
     color: var(--text-color);
     font-family: var(--font-family);
@@ -62,8 +62,10 @@
     }
 
     &:focus-visible {
-      outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
-      outline-offset: var(--p-focus-ring-offset);
+      /* Theme focus ring; never remove the focus indicator */
+      outline: var(--p-focus-ring-width, 2px) var(--p-focus-ring-style, solid)
+        var(--p-focus-ring-color, var(--p-onecx-primary-color, currentColor));
+      outline-offset: var(--p-focus-ring-offset, 2px);
     }
   }
 
