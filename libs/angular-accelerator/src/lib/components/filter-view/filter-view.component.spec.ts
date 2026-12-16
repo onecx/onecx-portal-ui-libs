@@ -2,11 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
-import {
-  ensureIntersectionObserverMockExists,
-  expectNoAxeViolations,
-  provideTranslateTestingService,
-} from '@onecx/angular-testing'
+import { provideTranslateTestingService } from '@onecx/angular-testing'
 import { FilterViewComponent } from './filter-view.component'
 import { AddFilterDialogComponent } from './add-filter-dialog/add-filter-dialog.component'
 import type { DataTableColumn } from '../../model/data-table-column.model'

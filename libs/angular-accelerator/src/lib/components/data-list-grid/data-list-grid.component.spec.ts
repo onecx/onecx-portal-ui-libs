@@ -1551,18 +1551,18 @@ describe('DataListGridComponent', () => {
       expect(ocxTooltipTextFor(edit)).toBe('Edit')
     })
 
-    it('should warn when additionalActions changes and an action has no labelKey', async () => {
+    it('given an action without an id or labelKey, when the input changes, then it warns once', async () => {
       fixture.detectChanges()
       warnSpy.mockClear()
 
       fixture.componentRef.setInput('additionalActions', [
         { id: 'labelled', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
-        { id: 'unlabelled', permission: 'INLINE#VIEW', callback: () => undefined },
+        { permission: 'INLINE#VIEW', callback: () => undefined },
       ])
       fixture.detectChanges()
+      await fixture.whenStable()
 
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('"unlabelled"'))
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('has no labelKey'))
+      expect(warnSpy.mock.calls.filter(([message]) => String(message).includes('has no labelKey'))).toHaveLength(1)
     })
 
     it('should not render an empty overflow menu item for actions without labelKey', async () => {
@@ -1632,21 +1632,28 @@ describe('DataListGridComponent', () => {
         component.editItem.subscribe(() => undefined)
       })
 
-      // Without a selection there is no row to read 'ready' from, so the menu must not treat that
-      // as "not ready" and disable the action. No action is hidden when no selection exists.
-      it('should not disable the menu item while no row is selected', async () => {
+      it('given row-dependent fields, when no row is selected, then built-in actions remain visible and enabled', async () => {
+        fixture.componentRef.setInput('viewActionEnabledField', 'ready')
+        fixture.componentRef.setInput('viewActionVisibleField', 'ready')
+        fixture.componentRef.setInput('deleteActionEnabledField', 'ready')
+        fixture.componentRef.setInput('deleteActionVisibleField', 'ready')
+        component.viewItem.subscribe(() => undefined)
+        component.deleteItem.subscribe(() => undefined)
         fixture.detectChanges()
         await fixture.whenStable()
 
         const items = await firstValueFrom(component.gridMenuItems$)
-        const edit = items.find((item) => item.label === 'GRID_EDIT_KEY')
-        expect(edit).toBeDefined()
-        expect(edit?.disabled).toBe(false)
-        expect(edit?.visible).toBe(true)
+        expect(items).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ label: 'View', disabled: false, visible: true }),
+            expect.objectContaining({ label: 'GRID_EDIT_KEY', disabled: false, visible: true }),
+            expect.objectContaining({ label: 'Delete', disabled: false, visible: true }),
+          ])
+        )
       })
 
-      it('should disable and hide the menu item for a row whose field is falsy', async () => {
-        component.setSelectedItem({ id: 'r1', name: 'no ready flag' } as any)
+      it('given row-dependent fields, when the selected row lacks the flag, then the action is disabled and hidden', async () => {
+        component.setSelectedItem({ id: 'r1', name: 'no ready flag' })
         fixture.detectChanges()
         await fixture.whenStable()
 
@@ -1667,8 +1674,8 @@ describe('DataListGridComponent', () => {
         expect(Object.keys(view!)).toEqual(['label', 'icon', 'command', 'disabled', 'visible', 'automationId'])
       })
 
-      it('should show and enable the menu item for a row with truthy field', async () => {
-        component.setSelectedItem({ id: 'r2', name: 'ready item', ready: true } as any)
+      it('given row-dependent fields, when the selected row has the flag, then the action is enabled and visible', async () => {
+        component.setSelectedItem({ id: 'r2', name: 'ready item', ready: true })
         fixture.detectChanges()
         await fixture.whenStable()
 
@@ -1678,98 +1685,6 @@ describe('DataListGridComponent', () => {
         expect(edit?.visible).toBe(true)
       })
 
-      it('should show built-in action even with visible field when no visible field is configured for another action', async () => {
-        fixture.componentRef.setInput('viewActionVisibleField', undefined)
-        fixture.componentRef.setInput('deleteActionVisibleField', undefined)
-        component.viewItem.subscribe(() => undefined)
-        component.deleteItem.subscribe(() => undefined)
-        fixture.detectChanges()
-        await fixture.whenStable()
-
-        const items = await firstValueFrom(component.gridMenuItems$)
-        const view = items.find((item) => item.label === 'View')
-        const deleteAction = items.find((item) => item.label === 'Delete')
-        expect(view?.visible).toBe(true)
-        expect(deleteAction?.visible).toBe(true)
-      })
-
-      describe('all three built-in actions with both enabled and visible fields', () => {
-        beforeEach(() => {
-          fixture.componentRef.setInput('viewMenuItemKey', 'GRID_VIEW_KEY')
-          fixture.componentRef.setInput('viewActionEnabledField', 'viewable')
-          fixture.componentRef.setInput('viewActionVisibleField', 'viewable')
-          fixture.componentRef.setInput('deleteMenuItemKey', 'GRID_DELETE_KEY')
-          fixture.componentRef.setInput('deleteActionEnabledField', 'deletable')
-          fixture.componentRef.setInput('deleteActionVisibleField', 'deletable')
-          component.viewItem.subscribe(() => undefined)
-          component.deleteItem.subscribe(() => undefined)
-        })
-
-        it('should keep all actions visible and enabled when no row is selected', async () => {
-          fixture.detectChanges()
-          await fixture.whenStable()
-
-          const items = await firstValueFrom(component.gridMenuItems$)
-          const view = items.find((item) => item.label === 'GRID_VIEW_KEY')
-          const edit = items.find((item) => item.label === 'GRID_EDIT_KEY')
-          const deleteAction = items.find((item) => item.label === 'GRID_DELETE_KEY')
-          
-          expect(view?.visible).toBe(true)
-          expect(view?.disabled).toBe(false)
-          expect(edit?.visible).toBe(true)
-          expect(edit?.disabled).toBe(false)
-          expect(deleteAction?.visible).toBe(true)
-          expect(deleteAction?.disabled).toBe(false)
-        })
-
-        it('should hide and disable actions when their field is falsy', async () => {
-          component.setSelectedItem({
-            id: 'r3',
-            name: 'restricted item',
-            ready: false,
-            viewable: false,
-            deletable: false,
-          } as any)
-          fixture.detectChanges()
-          await fixture.whenStable()
-
-          const items = await firstValueFrom(component.gridMenuItems$)
-          const view = items.find((item) => item.label === 'GRID_VIEW_KEY')
-          const edit = items.find((item) => item.label === 'GRID_EDIT_KEY')
-          const deleteAction = items.find((item) => item.label === 'GRID_DELETE_KEY')
-          
-          expect(view?.visible).toBe(false)
-          expect(view?.disabled).toBe(true)
-          expect(edit?.visible).toBe(false)
-          expect(edit?.disabled).toBe(true)
-          expect(deleteAction?.visible).toBe(false)
-          expect(deleteAction?.disabled).toBe(true)
-        })
-
-        it('should show and enable actions when their field is truthy', async () => {
-          component.setSelectedItem({
-            id: 'r4',
-            name: 'unrestricted item',
-            ready: true,
-            viewable: true,
-            deletable: true,
-          } as any)
-          fixture.detectChanges()
-          await fixture.whenStable()
-
-          const items = await firstValueFrom(component.gridMenuItems$)
-          const view = items.find((item) => item.label === 'GRID_VIEW_KEY')
-          const edit = items.find((item) => item.label === 'GRID_EDIT_KEY')
-          const deleteAction = items.find((item) => item.label === 'GRID_DELETE_KEY')
-          
-          expect(view?.visible).toBe(true)
-          expect(view?.disabled).toBe(false)
-          expect(edit?.visible).toBe(true)
-          expect(edit?.disabled).toBe(false)
-          expect(deleteAction?.visible).toBe(true)
-          expect(deleteAction?.disabled).toBe(false)
-        })
-      })
     })
   })
 

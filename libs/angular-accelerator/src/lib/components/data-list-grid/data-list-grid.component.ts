@@ -44,12 +44,7 @@ import { toObservable } from '@angular/core/rxjs-interop'
 import { computedPrevious } from 'ngxtension/computed-previous'
 import equal from 'fast-deep-equal'
 import { handleAction, handleActionSync } from '../../utils/action-router.utils'
-import {
-  getRowLabel,
-  isLabelField,
-  truncateLabel,
-  warnOnActionsWithoutLabelKey,
-} from '../../utils/row-action-label.utils'
+import { getRowLabel, isLabelField, truncateLabel } from '../../utils/row-action-label.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
 import { RowListGridData } from '../../model/row-list-grid-data.model'
@@ -299,7 +294,6 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
 
   @Input()
   set additionalActions(value: DataAction[]) {
-    warnOnActionsWithoutLabelKey(value)
     this.stateService.additionalActions.set(value)
   }
 

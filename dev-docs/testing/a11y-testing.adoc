@@ -65,7 +65,7 @@ The row-selection checkbox of the data table used to be named with `OCX_DATA_TAB
 `OCX_DATA_TABLE.SELECT_ROW_ARIA_LABEL`:: `"Select row: {{row}}"` / `"Zeile auswählen: {{row}}"`, used when the row has a label.
 `OCX_DATA_TABLE.SELECT_ROW_FALLBACK_ARIA_LABEL`:: `"Select row"` / `"Zeile auswählen"`, used when no label column has a value.
 
-Apps that override `SELECT_ARIA_LABEL` in their own translations have to migrate to the two new keys. If they do not, neither key is translated and the raw key would be shown.
+Apps that override only `SELECT_ARIA_LABEL` fall back to the library's English or German wording; they need to override the two new keys to preserve their custom wording. An app that replaces the entire `OCX_DATA_TABLE` block for a locale can show raw keys if it omits the new keys and no fallback translation is available.
 
 `DataTableComponent.getRowSummary` was removed with it: the template did not use it any more and it dumped the whole row into the accessible name.
 

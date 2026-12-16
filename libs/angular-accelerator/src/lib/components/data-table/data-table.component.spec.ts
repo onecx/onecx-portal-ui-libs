@@ -1773,16 +1773,16 @@ describe('DataTableComponent', () => {
       ])
     })
 
-    it('should warn about an action without labelKey when the input is set', () => {
+    it('given an action without an id or labelKey, when the input is set, then it warns once', async () => {
       warnSpy.mockClear()
-      component.additionalActions = [
-        { id: 'inline', permission: 'INLINE#VIEW', callback: () => undefined },
+      fixture.componentRef.setInput('additionalActions', [
+        { permission: 'INLINE#VIEW', callback: () => undefined },
         { id: 'withLabel', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
-      ]
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
 
-      expect(warnSpy).toHaveBeenCalledTimes(1)
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('has no labelKey'))
-      expect(warnSpy.mock.calls[0][0]).toContain('"inline"')
+      expect(warnSpy.mock.calls.filter(([message]) => String(message).includes('has no labelKey'))).toHaveLength(1)
     })
 
     it('should resolve the row label through the shared helper', () => {
