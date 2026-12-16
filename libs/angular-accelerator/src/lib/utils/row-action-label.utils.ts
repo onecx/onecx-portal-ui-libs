@@ -22,12 +22,7 @@ function toLabel(value: unknown): string {
  */
 export function getRowLabel(row: any, candidateFields: (string | undefined | null)[]): string {
   if (!row) return ''
-  for (const field of candidateFields) {
-    if (!field) continue
-    const label = toLabel(ObjectUtils.resolveFieldData(row, field))
-    if (label) return label
-  }
-  return toLabel(row['id'])
+  return getRowLabelFromFields(row, candidateFields) || toLabel(row['id'])
 }
 
 /**
