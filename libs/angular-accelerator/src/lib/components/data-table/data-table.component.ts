@@ -48,8 +48,9 @@ import { handleAction, handleActionSync } from '../../utils/action-router.utils'
 import {
   getLabelColumnIds,
   getRowLabel,
+  getRowLabelFromFields,
   isLabelField,
-  warnOnActionsWithoutLabelKey,
+  truncateLabel,
 } from '../../utils/row-action-label.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
@@ -197,6 +198,8 @@ export class DataTableComponent extends DataSortBase implements OnInit {
    * whose only fallback is an id such as a UUID, still get identical or hard-to-use names like
    * "Edit: 3f2b1c04-...". Set `rowLabelField` to a field that distinguishes the rows, for example a
    * name or a code, when the default is not distinctive enough.
+   *
+   * The row selection checkbox ("Select row: Product A") uses the same label but never falls back to the row id.
    */
   rowLabelField = input<string | undefined>(undefined)
   allowSelectAll = input<boolean>(true)
@@ -311,7 +314,6 @@ export class DataTableComponent extends DataSortBase implements OnInit {
 
   @Input()
   set additionalActions(value: DataAction[]) {
-    warnOnActionsWithoutLabelKey(value)
     this.stateService.additionalActions.set(value)
   }
 
@@ -1166,22 +1168,19 @@ export class DataTableComponent extends DataSortBase implements OnInit {
   })
 
   /**
-   * Accessible name of the row, built from the first candidate field that yields a value.
-   *
-   * @param rowObject the row to name
-   * @returns the row label or an empty string when no candidate could be resolved
+   * Label of a row used in the accessible names of its row-level buttons ("Edit: Product A"),
+   * shortened to at most 100 characters.
    */
   rowLabel(rowObject: any): string {
-    return getRowLabel(rowObject, this.rowLabelFields())
+    return truncateLabel(getRowLabel(rowObject, this.rowLabelFields()))
   }
 
-  getRowSummary(rowObject: any): string {
-    let summary = ''
-    const columns = Object.entries(rowObject)
-    columns.forEach(([key, value], index) => {
-      summary += `${key}: ${value}${index < columns.length - 1 ? ',' : ''}`
-    })
-
-    return summary.trim()
+  /**
+   * Label of a row used in the accessible name of its selection checkbox ("Select row: Product A").
+   * Only the `rowLabelField` and the displayed text/number columns are used (never the row id or other fields),
+   * shortened to at most 100 characters.
+   */
+  rowSelectionLabel(rowObject: any): string {
+    return truncateLabel(getRowLabelFromFields(rowObject, this.rowLabelFields()))
   }
 }
