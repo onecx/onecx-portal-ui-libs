@@ -2,9 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "../../dist/out-tsc",
-    "module": "commonjs",
-    "moduleResolution": "node",
-    "target": "es2016",
+    "target": "es2022",
     "types": ["jest", "node"],
     "paths": {
       "@onecx/accelerator": ["libs/accelerator/src/index.ts"],
