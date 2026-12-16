@@ -17,11 +17,10 @@ export interface FilterDialogSetup {
   initiatorRef: HTMLElement | undefined
 }
 
-/** The state the filter view reads and writes while the dialog decides which filters to apply. */
+/** The state the filter view reads while the dialog decides which filters to apply. */
 export interface FilterDialogState {
   data(): unknown
   filters(): Filter[]
-  setFilters(filters: Filter[]): void
 }
 
 /**

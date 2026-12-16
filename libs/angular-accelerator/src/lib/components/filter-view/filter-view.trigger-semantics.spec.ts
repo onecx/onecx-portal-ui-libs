@@ -146,4 +146,16 @@ describe('FilterViewComponent focus when the open panel is destroyed', () => {
     expect(moreChip()).toBeNull()
     expect(document.activeElement).toBe(manageButton())
   })
+
+  it('does not throw when the panel disappears and no fallback control remains rendered', async () => {
+    openPanelFrom(moreChip())
+    expect(moreChip().getAttribute('aria-expanded')).toBe('true')
+
+    fixture.componentRef.setInput('filters', undefined)
+    await render(fixture)
+
+    expect(addChip()).toBeNull()
+    expect(manageButton()).toBeNull()
+    expect(fixture.componentInstance.panelOpen()).toBe(false)
+  })
 })

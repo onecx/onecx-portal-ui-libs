@@ -152,12 +152,11 @@ export class FilterViewComponent {
     this.announceFilterChanges()
   }
 
-  /** What the add filter dialog opener reads and writes of the view state. */
+  /** What the add filter dialog opener reads from the view state. */
   private dialogState(): FilterDialogState {
     return {
       data: () => this.stateService.data(),
       filters: () => this.stateService.filters(),
-      setFilters: (filters: Filter[]) => this.stateService.filters.set(filters),
     }
   }
 

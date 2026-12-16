@@ -19,8 +19,6 @@ export interface FilterViewUnderTest {
 
 /** The inputs a spec sets before it starts checking; every one of them has a default. */
 export interface FilterViewSetup {
-  /** A fixture the caller already configured with `configureFilterViewTestBed`. */
-  fixture?: ComponentFixture<FilterViewComponent>
   displayMode?: 'chips' | 'button'
   columns?: DataTableColumn[]
   filters?: Filter[]
@@ -34,7 +32,7 @@ export interface FilterViewSetup {
  * the behaviour they check instead.
  */
 export async function createFilterView(setup: FilterViewSetup = {}): Promise<FilterViewUnderTest> {
-  if (!setup.fixture) await configureFilterViewTestBed()
+  await configureFilterViewTestBed()
   return configureFilterView(setup)
 }
 
@@ -49,7 +47,7 @@ export async function configureFilterViewTestBed(): Promise<void> {
 
 /** Creates one component in the already configured test module and lets its inputs render. */
 export async function configureFilterView(setup: FilterViewSetup = {}): Promise<FilterViewUnderTest> {
-  const fixture = setup.fixture ?? TestBed.createComponent(FilterViewComponent)
+  const fixture = TestBed.createComponent(FilterViewComponent)
   fixture.componentRef.setInput('displayMode', setup.displayMode ?? 'button')
   fixture.componentRef.setInput('columns', setup.columns ?? [])
   fixture.componentRef.setInput('filters', setup.filters ?? [])

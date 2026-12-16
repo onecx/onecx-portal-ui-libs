@@ -62,6 +62,14 @@ describe('FilterViewComponent removeFilterValue (accessible name of a filter row
     expect(component.removeFilterValue(row('STATUS.UNKNOWN', 'cStatus'))).toBe('STATUS.UNKNOWN')
   })
 
+  it('falls back to the key when a translation resolves to a nested object instead of text', () => {
+    const translateService = TestBed.inject(TranslateService)
+    translateService.setTranslation('en', { STATUS: { ACTIVE: 'Active' } })
+    translateService.use('en')
+
+    expect(component.removeFilterValue(row('STATUS', 'cStatus'))).toBe('STATUS')
+  })
+
   it('returns undefined for a value that is not plain text, so a generic name is used', () => {
     expect(component.removeFilterValue(row({ a: 1 }))).toBeUndefined()
     expect(component.removeFilterValue(row(new Date()))).toBeUndefined()

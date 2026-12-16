@@ -67,11 +67,11 @@ export const TABLE_TEMPLATE_NAMES: FilterViewTemplateNames = {
 export class ColumnTemplateResolver {
   private readonly cache: Record<string, ResolvedTemplate> = {}
 
-  private readonly defaultTemplates$: Observable<readonly PrimeTemplate[] | undefined>
+  private readonly defaultTemplates$: Observable<readonly PrimeTemplate[]>
   private readonly inputTemplates$: Observable<readonly PrimeTemplate[] | null | undefined>
 
   constructor(
-    defaultTemplates$: Observable<readonly PrimeTemplate[] | undefined>,
+    defaultTemplates$: Observable<readonly PrimeTemplate[]>,
     inputTemplates$: Observable<readonly PrimeTemplate[] | null | undefined>
   ) {
     this.defaultTemplates$ = defaultTemplates$
@@ -90,9 +90,7 @@ export class ColumnTemplateResolver {
   private resolveForColumn(names: FilterViewTemplateNames, column: DataTableColumn): ResolvedTemplate {
     if (!this.cache[column.id]) {
       this.cache[column.id] = combineLatest([this.defaultTemplates$, this.inputTemplates$]).pipe(
-        map(([declared, passedIn]) =>
-          this.preferredTemplate(names, column, [...(declared ?? []), ...(passedIn ?? [])])
-        ),
+        map(([declared, passedIn]) => this.preferredTemplate(names, column, [...declared, ...(passedIn ?? [])])),
         debounceTime(50)
       )
     }
