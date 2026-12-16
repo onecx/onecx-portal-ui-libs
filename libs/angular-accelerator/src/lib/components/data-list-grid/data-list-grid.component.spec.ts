@@ -1624,21 +1624,21 @@ describe('DataListGridComponent', () => {
       expect(items.find((item) => item.label === 'GRID_EDIT_KEY')?.visible).toBe(true)
     })
 
-    describe('with a row configured for the action fields', () => {
+    describe('with row-dependent built-in action fields', () => {
       beforeEach(() => {
         fixture.componentRef.setInput('editMenuItemKey', 'GRID_EDIT_KEY')
         fixture.componentRef.setInput('editActionEnabledField', 'ready')
         fixture.componentRef.setInput('editActionVisibleField', 'ready')
-        component.editItem.subscribe(() => undefined)
-      })
-
-      it('given row-dependent fields, when no row is selected, then built-in actions remain visible and enabled', async () => {
         fixture.componentRef.setInput('viewActionEnabledField', 'ready')
         fixture.componentRef.setInput('viewActionVisibleField', 'ready')
         fixture.componentRef.setInput('deleteActionEnabledField', 'ready')
         fixture.componentRef.setInput('deleteActionVisibleField', 'ready')
+        component.editItem.subscribe(() => undefined)
         component.viewItem.subscribe(() => undefined)
         component.deleteItem.subscribe(() => undefined)
+      })
+
+      it('given row-dependent fields, when no row is selected, then built-in actions remain visible and enabled', async () => {
         fixture.detectChanges()
         await fixture.whenStable()
 
@@ -1652,19 +1652,28 @@ describe('DataListGridComponent', () => {
         )
       })
 
-      it('given row-dependent fields, when the selected row lacks the flag, then the action is disabled and hidden', async () => {
-        component.setSelectedItem({ id: 'r1', name: 'no ready flag' })
-        fixture.detectChanges()
-        await fixture.whenStable()
+      it.each([
+        { ready: false, outcome: 'disabled and hidden', disabled: true, visible: false },
+        { ready: true, outcome: 'enabled and visible', disabled: false, visible: true },
+      ])(
+        'given row-dependent fields, when the selected row has ready=$ready, then all built-in actions are $outcome',
+        async ({ ready, disabled, visible }) => {
+          component.setSelectedItem({ id: 'r1', name: 'Selected row', ready })
+          fixture.detectChanges()
+          await fixture.whenStable()
 
-        const items = await firstValueFrom(component.gridMenuItems$)
-        const edit = items.find((item) => item.label === 'GRID_EDIT_KEY')
-        expect(edit?.disabled).toBe(true)
-        expect(edit?.visible).toBe(false)
-      })
+          const items = await firstValueFrom(component.gridMenuItems$)
+          expect(items).toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({ label: 'View', disabled, visible }),
+              expect.objectContaining({ label: 'GRID_EDIT_KEY', disabled, visible }),
+              expect.objectContaining({ label: 'Delete', disabled, visible }),
+            ])
+          )
+        }
+      )
 
       it('should not leak the built-in action internals onto the menu item', async () => {
-        component.viewItem.subscribe(() => undefined)
         fixture.detectChanges()
         await fixture.whenStable()
 
@@ -1672,17 +1681,6 @@ describe('DataListGridComponent', () => {
         const view = items.find((item) => item.label === 'View')
         expect(view).toBeDefined()
         expect(Object.keys(view!)).toEqual(['label', 'icon', 'command', 'disabled', 'visible', 'automationId'])
-      })
-
-      it('given row-dependent fields, when the selected row has the flag, then the action is enabled and visible', async () => {
-        component.setSelectedItem({ id: 'r2', name: 'ready item', ready: true })
-        fixture.detectChanges()
-        await fixture.whenStable()
-
-        const items = await firstValueFrom(component.gridMenuItems$)
-        const edit = items.find((item) => item.label === 'GRID_EDIT_KEY')
-        expect(edit?.disabled).toBe(false)
-        expect(edit?.visible).toBe(true)
       })
 
     })
