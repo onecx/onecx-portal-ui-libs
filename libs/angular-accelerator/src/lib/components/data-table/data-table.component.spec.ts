@@ -26,6 +26,7 @@ import { DataViewStateService } from '../../services/data-view-state.service'
 import userEvent from '@testing-library/user-event'
 import { within } from '@testing-library/dom'
 import { planRowGroups } from '../../utils/row-grouping-planner'
+import { resetWarnedActionIds } from '../../utils/row-action-label.utils'
 import { DataTableColumn } from '../../model/data-table-column.model'
 import { DataTableRowGroupingConfig } from '../../model/data-table-row-grouping.model'
 import { ResultsAnnouncementService } from '../../services/results-announcement.service'
@@ -1587,6 +1588,392 @@ describe('DataTableComponent', () => {
     })
   })
 
+  describe('accessible names of row-level buttons', () => {
+    let warnSpy: jest.SpyInstance
+    const buttons = (selector: string): HTMLElement[] =>
+      Array.from(fixture.nativeElement.querySelectorAll(selector)) as HTMLElement[]
+
+    beforeEach(() => {
+      resetWarnedActionIds()
+      warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      translateService.setTranslation(
+        'en',
+        {
+          OCX_DATA_TABLE: {
+            ROW_ACTION_ARIA_LABEL: '{{action}}: {{row}}',
+            EXPAND_ROW_ARIA_LABEL: 'Toggle row details: {{row}}',
+            MORE_ACTIONS: 'More actions',
+            ACTIONS: { VIEW: 'View', EDIT: 'Edit', DELETE: 'Delete', DEFAULT: 'Action' },
+            EXPANDED_ROW: 'Toggle row details. Current state: Expanded',
+            COLLAPSED_ROW: 'Toggle row details. Current state: Collapsed',
+          },
+          INLINE: { OPEN: 'Open' },
+        },
+        true
+      )
+      translateService.setTranslation(
+        'de',
+        {
+          OCX_DATA_TABLE: {
+            ROW_ACTION_ARIA_LABEL: '{{action}}: {{row}}',
+            EXPAND_ROW_ARIA_LABEL: 'Zeilendetails umschalten: {{row}}',
+            MORE_ACTIONS: 'Weitere Aktionen',
+            ACTIONS: { VIEW: 'Anzeigen', EDIT: 'Bearbeiten', DELETE: 'Löschen', DEFAULT: 'Aktion' },
+            EXPANDED_ROW: 'Zeilendetails umschalten. Aktueller Status: Ausgeklappt',
+            COLLAPSED_ROW: 'Zeilendetails umschalten. Aktueller Status: Eingeklappt',
+          },
+          INLINE: { OPEN: 'Öffnen' },
+        },
+        true
+      )
+      translateService.use('en')
+      component.rows.set([
+        { id: 'r1', name: 'First row' },
+        { id: 'r2', name: 'Second row' },
+      ] as any)
+      fixture.componentRef.setInput('rowLabelField', 'name')
+    })
+
+    afterEach(() => {
+      warnSpy.mockRestore()
+      resetWarnedActionIds()
+    })
+
+    it('should name built-in action buttons with the row label and keep them unique', () => {
+      component.editTableRow.subscribe(() => undefined)
+      component.deleteTableRow.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      fixture.componentRef.setInput('deletePermission', 'DELETE')
+      fixture.detectChanges()
+
+      const labels = buttons('[name="data-table-action-button"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toEqual(['Edit: First row', 'Delete: First row', 'Edit: Second row', 'Delete: Second row'])
+      expect(new Set(labels).size).toBe(labels.length)
+      const ids = buttons('button[id]').map((b) => b.id)
+      expect(new Set(ids).size).toBe(ids.length)
+    })
+
+    it('should not use translation key, date or relative date columns as row label', () => {
+      fixture.componentRef.setInput('rowLabelField', undefined)
+      component.columns = [
+        { id: 'status', columnType: ColumnType.TRANSLATION_KEY, nameKey: 'S' },
+        { id: 'startDate', columnType: ColumnType.DATE, nameKey: 'D' },
+        { id: 'modificationDate', columnType: ColumnType.RELATIVE_DATE, nameKey: 'M' },
+        { id: 'name', columnType: ColumnType.STRING, nameKey: 'N' },
+      ] as any
+      fixture.detectChanges()
+      expect(
+        component.rowLabel({ id: 'r1', status: 'STATUS.ACTIVE', startDate: '2023-09-12T09:34:11Z', name: 'Nice name' })
+      ).toBe('Nice name')
+      expect(component.rowLabel({ id: 'r2', status: 'STATUS.ACTIVE' })).toBe('r2')
+    })
+
+    it('should use the translated action name in German without English text', () => {
+      component.editTableRow.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      translateService.use('de')
+      fixture.detectChanges()
+
+      const labels = buttons('[name="data-table-action-button"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toEqual(['Bearbeiten: First row', 'Bearbeiten: Second row'])
+    })
+
+    it('should fall back to the first displayed column value and the row id for the row label', () => {
+      fixture.componentRef.setInput('rowLabelField', undefined)
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'r1', name: 'First row' })).toBe('First row')
+      expect(component.rowLabel({ id: 'only-id' })).toBe('only-id')
+    })
+
+    it('should never render an empty aria-label or title for actions without labelKey and warn', () => {
+      userServiceMockPublish(['ADDITIONAL#VIEW', 'OVERFLOW#VIEW'])
+      component.additionalActions = [
+        { id: 'inline', permission: 'ADDITIONAL#VIEW', callback: () => undefined },
+        { id: 'overflow', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ]
+      fixture.detectChanges()
+
+      const inline = buttons('[name="data-table-action-button"]')
+      expect(inline.map((b) => b.getAttribute('aria-label'))).toEqual(['Action: First row', 'Action: Second row'])
+      inline.forEach((b) => expect(b.getAttribute('title')).toBe('Action'))
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('has no labelKey'))
+    })
+
+    it('should not render an empty overflow menu item for actions without labelKey', async () => {
+      userServiceMockPublish(['OVERFLOW#VIEW'])
+      component.additionalActions = [
+        { id: 'overflow', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ]
+      fixture.detectChanges()
+
+      await (await dataTable.getOverflowActionMenuButton())?.click()
+      const menuItems = (await (await dataTable.getOverflowMenu())?.getAllMenuItems()) ?? []
+      expect(menuItems.length).toBe(1)
+      expect(await menuItems[0].getText()).toBe('Action')
+    })
+
+    it('should name the overflow trigger with the row label', () => {
+      userServiceMockPublish(['OVERFLOW#VIEW'])
+      component.additionalActions = [
+        { id: 'o', labelKey: 'L', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ]
+      fixture.detectChanges()
+
+      const labels = buttons('[name="data-table-overflow-action-button"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toEqual(['More actions: First row', 'More actions: Second row'])
+    })
+
+    it('should name the expand toggle with the row label and the current state', () => {
+      fixture.componentRef.setInput('expandable', true)
+      component.parentTemplates.set([{ getType: () => 'expansion' } as any])
+      fixture.detectChanges()
+
+      const labels = buttons('td[name="expansion-column"] button').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toEqual(['Toggle row details: First row', 'Toggle row details: Second row'])
+      const titles = buttons('td[name="expansion-column"] button').map((b) => b.getAttribute('title'))
+      expect(titles).toEqual(labels)
+
+      translateService.use('de')
+      fixture.detectChanges()
+      expect(buttons('td[name="expansion-column"] button').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Zeilendetails umschalten: First row',
+        'Zeilendetails umschalten: Second row',
+      ])
+    })
+
+    it('should name the expand toggle with the current state when there is no row label', () => {
+      fixture.componentRef.setInput('expandable', true)
+      component.parentTemplates.set([{ getType: () => 'expansion' } as any])
+      component.columns = [{ id: 'empty', columnType: ColumnType.STRING, nameKey: 'E' }] as any
+      component.rows.set([{ empty: '' } as any])
+      fixture.detectChanges()
+
+      const toggle = buttons('td[name="expansion-column"] button')[0]
+      expect(toggle.getAttribute('aria-expanded')).toBe('false')
+      expect(toggle.getAttribute('aria-label')).toBe('Toggle row details. Current state: Collapsed')
+
+      toggle.click()
+      fixture.detectChanges()
+      expect(toggle.getAttribute('aria-expanded')).toBe('true')
+      expect(toggle.getAttribute('aria-label')).toBe('Toggle row details. Current state: Expanded')
+
+      translateService.use('de')
+      fixture.detectChanges()
+      expect(toggle.getAttribute('aria-label')).toBe('Zeilendetails umschalten. Aktueller Status: Ausgeklappt')
+    })
+
+    it('should name the expand toggle with the state only when no row label exists', () => {
+      component.columns = [{ id: 'name', columnType: ColumnType.STRING, nameKey: 'N' }] as any
+      fixture.componentRef.setInput('rowLabelField', undefined)
+      fixture.componentRef.setInput('expandable', true)
+      component.parentTemplates.set([{ getType: () => 'expansion' } as any])
+      component.rows.set([{} as any])
+      fixture.detectChanges()
+
+      const labels = buttons('td[name="expansion-column"] button').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toEqual(['Toggle row details. Current state: Collapsed'])
+
+      translateService.use('de')
+      fixture.detectChanges()
+      expect(buttons('td[name="expansion-column"] button').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Zeilendetails umschalten. Aktueller Status: Eingeklappt',
+      ])
+    })
+
+    it('should skip an explicit rowLabelField on a translation key or date column', () => {
+      component.columns = [
+        { id: 'status', columnType: ColumnType.TRANSLATION_KEY, nameKey: 'S' },
+        { id: 'startDate', columnType: ColumnType.DATE, nameKey: 'D' },
+        { id: 'modificationDate', columnType: ColumnType.RELATIVE_DATE, nameKey: 'M' },
+        { id: 'name', columnType: ColumnType.STRING, nameKey: 'N' },
+      ] as any
+
+      fixture.componentRef.setInput('rowLabelField', 'status')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'r1', status: 'STATUS.ACTIVE', name: 'Nice name' })).toBe('Nice name')
+      expect(component.rowLabel({ id: 'r1', status: 'STATUS.ACTIVE' })).toBe('r1')
+
+      fixture.componentRef.setInput('rowLabelField', 'startDate')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'r1', startDate: '2023-09-12T09:34:11Z', name: 'Nice name' })).toBe('Nice name')
+      expect(component.rowLabel({ id: 'r1', startDate: '2023-09-12T09:34:11Z' })).toBe('r1')
+
+      fixture.componentRef.setInput('rowLabelField', 'modificationDate')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'r1', modificationDate: '2023-09-12T09:34:11Z', name: 'Nice name' })).toBe(
+        'Nice name'
+      )
+    })
+
+    it('should keep an explicit rowLabelField on a string, number or undeclared column', () => {
+      component.columns = [
+        { id: 'status', columnType: ColumnType.TRANSLATION_KEY, nameKey: 'S' },
+        { id: 'name', columnType: ColumnType.STRING, nameKey: 'N' },
+        { id: 'testNumber', columnType: ColumnType.NUMBER, nameKey: 'TN' },
+      ] as any
+
+      fixture.componentRef.setInput('rowLabelField', 'testNumber')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'r1', testNumber: 42, name: 'Nice name' })).toBe('42')
+
+      fixture.componentRef.setInput('rowLabelField', 'code')
+      fixture.detectChanges()
+      expect(component.rowLabel({ id: 'r1', code: 'ABC-1', name: 'Nice name' })).toBe('ABC-1')
+    })
+
+    it('should keep the title of the built-in action buttons the bare action text', () => {
+      component.viewTableRow.subscribe(() => undefined)
+      component.editTableRow.subscribe(() => undefined)
+      component.deleteTableRow.subscribe(() => undefined)
+      fixture.componentRef.setInput('viewPermission', 'VIEW')
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      fixture.componentRef.setInput('deletePermission', 'DELETE')
+      fixture.detectChanges()
+
+      const actionButtons = buttons('[name="data-table-action-button"]')
+      expect(actionButtons.map((b) => b.getAttribute('title'))).toEqual([
+        'View',
+        'Edit',
+        'Delete',
+        'View',
+        'Edit',
+        'Delete',
+      ])
+      expect(actionButtons.map((b) => b.getAttribute('aria-label'))).toEqual([
+        'View: First row',
+        'Edit: First row',
+        'Delete: First row',
+        'View: Second row',
+        'Edit: Second row',
+        'Delete: Second row',
+      ])
+
+      translateService.use('de')
+      fixture.detectChanges()
+      expect(buttons('[name="data-table-action-button"]').map((b) => b.getAttribute('title'))).toEqual([
+        'Anzeigen',
+        'Bearbeiten',
+        'Löschen',
+        'Anzeigen',
+        'Bearbeiten',
+        'Löschen',
+      ])
+      expect(buttons('[name="data-table-action-button"]').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Anzeigen: First row',
+        'Bearbeiten: First row',
+        'Löschen: First row',
+        'Anzeigen: Second row',
+        'Bearbeiten: Second row',
+        'Löschen: Second row',
+      ])
+    })
+
+    it('should name the routerLink inline action with the row label and keep its title', () => {
+      userServiceMockPublish(['INLINE#VIEW'])
+      component.additionalActions = [
+        { id: 'inline', labelKey: 'INLINE.OPEN', routerLink: '/inline', permission: 'INLINE#VIEW' },
+      ]
+      fixture.detectChanges()
+
+      const link = buttons('a[data-testid="data-table-action-button"]')[0]
+      expect(link.getAttribute('title')).toBe('Open')
+      expect(link.getAttribute('aria-label')).toBe('Open: First row')
+
+      translateService.use('de')
+      fixture.detectChanges()
+      const germanLink = buttons('a[data-testid="data-table-action-button"]')[0]
+      expect(germanLink.getAttribute('title')).toBe('Öffnen')
+      expect(germanLink.getAttribute('aria-label')).toBe('Öffnen: First row')
+    })
+
+    it('should name the callback inline action with the row label and keep its title', () => {
+      userServiceMockPublish(['INLINE#VIEW'])
+      component.additionalActions = [
+        { id: 'inline', labelKey: 'INLINE.OPEN', callback: () => undefined, permission: 'INLINE#VIEW' },
+      ]
+      fixture.detectChanges()
+
+      const button = buttons('[name="data-table-action-button"]')[0]
+      expect(button.getAttribute('title')).toBe('Open')
+      expect(button.getAttribute('aria-label')).toBe('Open: First row')
+
+      translateService.use('de')
+      fixture.detectChanges()
+      const germanButton = buttons('[name="data-table-action-button"]')[0]
+      expect(germanButton.getAttribute('title')).toBe('Öffnen')
+      expect(germanButton.getAttribute('aria-label')).toBe('Öffnen: First row')
+    })
+
+    it('should name the overflow trigger with the row label and keep its title', () => {
+      userServiceMockPublish(['OVERFLOW#VIEW'])
+      component.additionalActions = [
+        { id: 'o', labelKey: 'L', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+      ]
+      fixture.detectChanges()
+
+      const triggers = buttons('[name="data-table-overflow-action-button"]')
+      expect(triggers.map((b) => b.getAttribute('title'))).toEqual(['More actions', 'More actions'])
+      expect(triggers.map((b) => b.getAttribute('aria-label'))).toEqual([
+        'More actions: First row',
+        'More actions: Second row',
+      ])
+
+      translateService.use('de')
+      fixture.detectChanges()
+      expect(buttons('[name="data-table-overflow-action-button"]').map((b) => b.getAttribute('title'))).toEqual([
+        'Weitere Aktionen',
+        'Weitere Aktionen',
+      ])
+      expect(buttons('[name="data-table-overflow-action-button"]').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Weitere Aktionen: First row',
+        'Weitere Aktionen: Second row',
+      ])
+    })
+
+    it('should warn about an action without labelKey when the input is set', () => {
+      warnSpy.mockClear()
+      component.additionalActions = [
+        { id: 'inline', permission: 'INLINE#VIEW', callback: () => undefined },
+        { id: 'withLabel', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
+      ]
+
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('has no labelKey'))
+      expect(warnSpy.mock.calls[0][0]).toContain('"inline"')
+    })
+
+    it('should resolve the row label through the shared helper', () => {
+      // the templates resolve the label with rowLabel() via @let, one call per rendered row
+      expect(component.rowLabel({ id: 'r1', name: 'First row' })).toBe('First row')
+      expect(component.rowLabel({ id: 'unlabelled' })).toBe('unlabelled')
+    })
+
+    it('should name the button from a missing-translation handler that resolves asynchronously', async () => {
+      // OneCX's MultiLanguageMissingTranslationHandler returns an Observable, so the
+      // translation of an action key resolves only after the first render.
+      const original = translateService.getParsedResult.bind(translateService)
+      const spy = jest
+        .spyOn(translateService, 'getParsedResult')
+        .mockImplementation((key: any, params?: any) =>
+          key === 'OCX_DATA_TABLE.ACTIONS.EDIT' ? of('Async edit') : (original(key, params) as any)
+        )
+      component.editTableRow.subscribe(() => undefined)
+      fixture.componentRef.setInput('editPermission', 'EDIT')
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const labels = buttons('[name="data-table-action-button"]').map((b) => b.getAttribute('aria-label'))
+      expect(labels).toContain('Async edit: First row')
+      expect(labels).toContain('Async edit: Second row')
+      expect(labels.some((label) => label?.includes('OCX_DATA_TABLE'))).toBe(false)
+      spy.mockRestore()
+    })
+
+    function userServiceMockPublish(permissions: string[]) {
+      TestBed.inject(UserServiceMock).permissionsTopic$.publish(permissions)
+    }
+  })
+
   describe('LiveAnnouncer announcements', () => {
     let liveAnnouncer: LiveAnnouncer
     let announceSpy: jest.SpyInstance
@@ -1947,6 +2334,195 @@ describe('DataTableComponent', () => {
     it('getRowObjectFromMultiselectItem should map label to column id', () => {
       const result = component.getRowObjectFromMultiselectItem({ label: 'X' } as any, { id: 'name' } as any)
       expect(result).toEqual({ name: 'X' })
+    })
+
+    describe('getColumnTypeTemplate', () => {
+      const marker = (name: string) => `__${name}__` as unknown as TemplateRef<any>
+      const makeTemplate = (name: string) => ({ name, template: marker(name) })
+
+      // Distinct marker per injected cell and filter-cell type so a selection
+      // picking the wrong template is observable.
+      const injected: Record<ColumnType, { cell: string; filter: string }> = {
+        [ColumnType.DATE]: { cell: 'dateCell()', filter: 'dateFilterCell()' },
+        [ColumnType.NUMBER]: { cell: 'numberCell()', filter: 'numberFilterCell()' },
+        [ColumnType.RELATIVE_DATE]: { cell: 'relativeDateCell()', filter: 'relativeDateFilterCell()' },
+        [ColumnType.TRANSLATION_KEY]: { cell: 'translationKeyCell()', filter: 'translationKeyFilterCell()' },
+        [ColumnType.STRING]: { cell: 'stringCell()', filter: 'stringFilterCell()' },
+      }
+      const inputBase: Record<ColumnType, string> = {
+        [ColumnType.DATE]: 'date',
+        [ColumnType.NUMBER]: 'number',
+        [ColumnType.RELATIVE_DATE]: 'relativeDate',
+        [ColumnType.TRANSLATION_KEY]: 'translationKey',
+        [ColumnType.STRING]: 'string',
+      }
+      const injectTemplate = (type: 'cell' | 'filter', columnType: ColumnType) =>
+        fixture.componentRef.setInput(
+          `${inputBase[columnType]}${type === 'filter' ? 'Filter' : ''}CellTemplate`,
+          marker(injected[columnType][type])
+        )
+
+      it('given a custom columnHeader template, when the header type is requested, then it is returned', () => {
+        const custom = marker('custom-header')
+        fixture.componentRef.setInput('columnHeaderTemplate', custom)
+
+        expect(component.getColumnTypeTemplate([], ColumnType.STRING, component.TemplateType.HEADER)).toBe(custom)
+      })
+
+      it('given no custom header, when the header type is requested with a named columnHeader, then the named one is returned', () => {
+        const templates: PrimeTemplate[] = [
+          makeTemplate('other'),
+          { name: 'columnHeader', template: marker('named-header') },
+        ]
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.STRING, component.TemplateType.HEADER)).toBe(
+          marker('named-header')
+        )
+      })
+
+      it('given no header template at all, when the header type is requested, then null is returned', () => {
+        expect(component.getColumnTypeTemplate([], ColumnType.STRING, component.TemplateType.HEADER)).toBeNull()
+      })
+
+      it.each(Object.values(ColumnType).filter((type) => type !== ColumnType.STRING))(
+        'given a %s column with no custom cell templates, when the cell type is requested, then the injected %s template is returned',
+        (columnType: ColumnType) => {
+          injectTemplate('cell', columnType)
+
+          expect(component.getColumnTypeTemplate([], columnType, component.TemplateType.CELL)).toBe(
+            marker(injected[columnType].cell)
+          )
+        }
+      )
+
+      it.each(Object.values(ColumnType).filter((type) => type !== ColumnType.STRING))(
+        'given a %s column with no custom filter templates, when the filter type is requested, then the injected %s filter template is returned',
+        (columnType: ColumnType) => {
+          injectTemplate('filter', columnType)
+
+          expect(component.getColumnTypeTemplate([], columnType, component.TemplateType.FILTERCELL)).toBe(
+            marker(injected[columnType].filter)
+          )
+        }
+      )
+
+      // Named-template fallback order, mirroring the component's per-type templateNames.
+      const cellNamed: Record<ColumnType, string[]> = {
+        [ColumnType.DATE]: ['dateCell', 'dateTableCell', 'defaultDateCell'],
+        [ColumnType.NUMBER]: ['numberCell', 'numberTableCell', 'defaultNumberCell'],
+        [ColumnType.RELATIVE_DATE]: ['relativeDateCell', 'relativeDateTableCell', 'defaultRelativeDateCell'],
+        [ColumnType.TRANSLATION_KEY]: ['translationKeyCell', 'translationKeyTableCell', 'defaultTranslationKeyCell'],
+        [ColumnType.STRING]: ['stringCell', 'stringTableCell', 'defaultStringCell'],
+      }
+      const filterNamed: Record<ColumnType, string[]> = {
+        [ColumnType.DATE]: ['dateFilterCell', 'dateTableFilterCell', 'dateCell', 'dateTableCell', 'defaultDateCell'],
+        [ColumnType.NUMBER]: [
+          'numberFilterCell',
+          'numberTableFilterCell',
+          'numberCell',
+          'numberTableCell',
+          'defaultNumberCell',
+        ],
+        [ColumnType.RELATIVE_DATE]: [
+          'relativeDateFilterCell',
+          'relativeDateTableFilterCell',
+          'relativeDateCell',
+          'relativeDateTableCell',
+          'defaultRelativeDateCell',
+        ],
+        [ColumnType.TRANSLATION_KEY]: [
+          'translationKeyFilterCell',
+          'translationKeyTableFilterCell',
+          'defaultTranslationKeyCell',
+          'translationKeyCell',
+          'translationKeyTableCell',
+        ],
+        [ColumnType.STRING]: [
+          'stringFilterCell',
+          'stringTableFilterCell',
+          'stringCell',
+          'stringTableCell',
+          'defaultStringCell',
+        ],
+      }
+      const firstNamed = (names: string[], label: string) =>
+        ({ name: names[0], template: marker(label) }) as unknown as PrimeTemplate
+
+      it.each(Object.values(ColumnType))(
+        'given a %s column with no custom cell template, when the cell type is requested, then its first named cell template is returned',
+        (columnType: ColumnType) => {
+          const templates: PrimeTemplate[] = [firstNamed(cellNamed[columnType], cellNamed[columnType][0])]
+
+          expect(component.getColumnTypeTemplate(templates, columnType, component.TemplateType.CELL)).toBe(
+            marker(cellNamed[columnType][0])
+          )
+        }
+      )
+
+      it.each(Object.values(ColumnType))(
+        'given a %s column with no custom filter template, when the filter type is requested, then its first named filter template is returned',
+        (columnType: ColumnType) => {
+          const templates: PrimeTemplate[] = [firstNamed(filterNamed[columnType], filterNamed[columnType][0])]
+
+          expect(component.getColumnTypeTemplate(templates, columnType, component.TemplateType.FILTERCELL)).toBe(
+            marker(filterNamed[columnType][0])
+          )
+        }
+      )
+
+      it('given a DATE column and no date cell template, when the cell type is requested, then a named string cell template is not used', () => {
+        const templates: PrimeTemplate[] = [{ name: 'stringCell', template: marker('stringCell()') }]
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.DATE, component.TemplateType.CELL)).toBeNull()
+      })
+
+      it('given a STRING column and no string cell template, when the cell type is requested, then a named date cell template is not used', () => {
+        const templates: PrimeTemplate[] = [{ name: 'dateCell', template: marker('dateCell()') }]
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.STRING, component.TemplateType.CELL)).toBeNull()
+      })
+
+      it('given no cell template and no matching named cell template, when the cell type is requested, then null is returned', () => {
+        const templates: PrimeTemplate[] = [makeTemplate('unrelated')]
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.NUMBER, component.TemplateType.CELL)).toBeNull()
+      })
+
+      it('given no filter cell template and no matching named filter template, when the filter type is requested, then null is returned', () => {
+        const templates: PrimeTemplate[] = [makeTemplate('unrelated')]
+
+        expect(
+          component.getColumnTypeTemplate(templates, ColumnType.NUMBER, component.TemplateType.FILTERCELL)
+        ).toBeNull()
+      })
+
+      it('given a DATE column and only a named string filter template, when the filter type is requested, then null is returned', () => {
+        const templates: PrimeTemplate[] = [{ name: 'stringFilterCell', template: marker('stringFilterCell()') }]
+
+        expect(
+          component.getColumnTypeTemplate(templates, ColumnType.DATE, component.TemplateType.FILTERCELL)
+        ).toBeNull()
+      })
+
+      it('given a custom cell template and a named filter template, when the cell type is requested, then only the cell selection is used', () => {
+        const customCell = marker('custom-cell')
+        const templates: PrimeTemplate[] = [{ name: 'stringFilterCell', template: marker('stringFilterCell()') }]
+        fixture.componentRef.setInput('stringCellTemplate', customCell)
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.STRING, component.TemplateType.CELL)).toBe(
+          customCell
+        )
+      })
+
+      it('given a custom filter template and a named cell template, when the filter type is requested, then only the filter selection is used', () => {
+        const customFilter = marker('custom-filter')
+        const templates: PrimeTemplate[] = [{ name: 'stringCell', template: marker('stringCell()') }]
+        fixture.componentRef.setInput('stringFilterCellTemplate', customFilter)
+
+        expect(component.getColumnTypeTemplate(templates, ColumnType.STRING, component.TemplateType.FILTERCELL)).toBe(
+          customFilter
+        )
+      })
     })
   })
 
