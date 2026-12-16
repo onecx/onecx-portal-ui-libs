@@ -150,8 +150,8 @@ export function deferStartTranslation(): { started: Subject<string> } {
   const originalGet = translate.get.bind(translate)
   jest
     .spyOn(translate, 'get')
-    .mockImplementation((key: string | string[]) =>
-      key === 'OCX_LOADING_INDICATOR.LOADING_STARTED' ? started : originalGet(key)
+    .mockImplementation((key: string | string[], interpolateParams?: Record<string, any>) =>
+      key === 'OCX_LOADING_INDICATOR.LOADING_STARTED' ? started : originalGet(key, interpolateParams)
     )
   return { started }
 }

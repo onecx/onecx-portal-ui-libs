@@ -33,9 +33,13 @@ globalThis.MutationObserver = jest.fn(function MutationObserver() {
 })
 
 const TRANSLATIONS = {
-  'OCX_DATA_LIST_GRID.MORE_ACTIONS_ARIA_LABEL': 'More actions',
-  'OCX_DATA_LIST_GRID.MORE_ACTIONS_TOOLTIP': 'More actions',
-  'OCX_DATA_LIST_GRID.EMPTY_RESULT': 'No results',
+  en: {
+    OCX_DATA_LIST_GRID: {
+      MORE_ACTIONS_ARIA_LABEL: 'More actions',
+      MORE_ACTIONS_TOOLTIP: 'More actions',
+      EMPTY_RESULT: 'No results',
+    },
+  },
 }
 const DATA = [
   { id: '1', name: 'first', description: 'd1', status: 's1' },

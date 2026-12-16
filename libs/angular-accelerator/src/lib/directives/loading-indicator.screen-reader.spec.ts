@@ -121,7 +121,7 @@ describe('LoadingIndicatorDirective (screen reader)', () => {
     const finished = new Subject<string>()
     const getSpy = jest
       .spyOn(translate, 'get')
-      .mockImplementation((key: string) =>
+      .mockImplementation((key: string | string[], _interpolateParams?: Record<string, any>) =>
         key === 'OCX_LOADING_INDICATOR.LOADING_STARTED' ? started.asObservable() : finished.asObservable()
       )
 
