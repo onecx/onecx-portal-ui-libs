@@ -1266,26 +1266,22 @@ describe('SyncedRouterProvider', () => {
       })
 
       it('keeps the last page of an App on back/forward to another app', async () => {
-        window.history.replaceState({}, '', '/app/other-app/page')
-        window.history.pushState({}, '', `${appBase}/subpage/record-1`)
+        const otherApp = { url: '/app/other-app/page', isFirst: false }
+        const returned = { url: `${appBase}/subpage/record-1`, isFirst: false }
+        window.history.replaceState({}, '', otherApp.url)
+        window.history.pushState({}, '', returned.url)
         renderResolved('app')
         expect(await screen.findByText('Subpage')).toBeTruthy()
 
         act(() => window.history.back())
-        await waitFor(() =>
-          expect(loggerDebug).toHaveBeenCalledWith(
-            'ignored back/forward to a URL outside the app base:',
-            '/app/other-app/page'
-          )
-        )
-        expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1`)
-        expect(mockPublishedLocations).toEqual([])
+        await waitFor(() => expect(mockPublishedLocations).toEqual([otherApp]))
+        expect(screen.getByTestId('location').textContent).toBe(returned.url)
 
         act(() => window.history.forward())
-        await waitFor(() => expect(window.location.pathname).toBe(`${appBase}/subpage/record-1`))
-        // The App never left record-1, so coming back to it is not a change and is not published.
-        expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1`)
-        expect(mockPublishedLocations).toEqual([])
+        // Every accepted traversal is announced, so the Shell learns that the browser returned to this App.
+        await waitFor(() => expect(mockPublishedLocations).toEqual([otherApp, returned]))
+        expect(window.location.pathname).toBe(returned.url)
+        expect(screen.getByTestId('location').textContent).toBe(returned.url)
         expect(screen.getByText('Subpage')).toBeTruthy()
       })
 
@@ -1412,7 +1408,7 @@ describe('SyncedRouterProvider', () => {
       pushStateSpy.mockRestore()
     })
 
-    it('allows the navigation when guards throw or reject, and warns', async () => {
+    it('cancels the navigation when guards throw or reject, and warns', async () => {
       const { navigator, api } = renderWithApi()
       api.registerNavigationGuard(() => {
         throw new Error('guard crashed')
@@ -1422,9 +1418,9 @@ describe('SyncedRouterProvider', () => {
       act(() => navigator.push(subpage))
       await flushGuards()
 
-      expect(window.location.pathname).toBe(subpage)
+      expect(window.location.pathname).toBe(appBase)
       expect(loggerWarn).toHaveBeenCalledTimes(2)
-      expect(loggerWarn).toHaveBeenCalledWith('navigation guard failed, the navigation is allowed:', expect.any(Error))
+      expect(loggerWarn).toHaveBeenCalledWith('navigation guard failed, the navigation is denied:', expect.any(Error))
     })
 
     it('drops a guarded navigation when a newer one starts', async () => {
@@ -1450,7 +1446,7 @@ describe('SyncedRouterProvider', () => {
       const { navigator, api } = renderWithApi()
       act(() => navigator.push(subpage))
       const decision = deferred<boolean>()
-      api.registerNavigationGuard(() => decision.promise)
+      api.registerNavigationGuard(({ action }) => (action === 'pop' ? true : decision.promise))
 
       act(() => navigator.push(`${appBase}/subpage/record-2`))
       act(() => window.history.back())

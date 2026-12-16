@@ -1,57 +1,17 @@
+import {
+  mockEvents as mockEventsPublished,
+  mockListeners as mockLocationListeners,
+} from '../../../../test-support/guard-transport-mocks'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createContext, type ReactNode } from 'react'
-import { ReplaySubject } from 'rxjs'
-import type { CurrentLocationTopicPayload, MfeInfo } from '@onecx/integration-interface'
+import { createSampleMfe } from '../../../../test-support/sample-mfe'
+import { resetBrowserLocation } from '../../../../test-support/browser-location'
+import type { CanActivateGuardRegistration } from './can-activate-registration.model'
 
 // End-to-end check of the contract between the real SyncedRouterProvider (@onecx/react-webcomponents) and the
 // real GuardsConnector: only the transports (topics and the accelerator Gatherer) are mocked.
 
-jest.mock('react-router', () => {
-  // React Router needs TextEncoder, which jsdom does not provide.
-  const { TextDecoder, TextEncoder } = jest.requireActual<typeof import('node:util')>('node:util')
-  Object.assign(globalThis, { TextDecoder, TextEncoder })
-  return jest.requireActual('react-router')
-})
-
-const mockLocationListeners: ((location: CurrentLocationTopicPayload) => void)[] = []
-const mockEventsPublished: unknown[] = []
-jest.mock('@onecx/integration-interface', () => ({
-  CurrentLocationTopic: class {
-    subscribe(listener: (location: CurrentLocationTopicPayload) => void) {
-      mockLocationListeners.push(listener)
-      return {
-        unsubscribe: () => mockLocationListeners.splice(mockLocationListeners.indexOf(listener), 1),
-      }
-    }
-    publish() {
-      return Promise.resolve()
-    }
-    destroy() {
-      return undefined
-    }
-  },
-  EventsTopic: class {
-    publish(event: unknown) {
-      mockEventsPublished.push(event)
-      return Promise.resolve()
-    }
-    destroy() {
-      return undefined
-    }
-  },
-}))
-
-jest.mock('@onecx/react-integration-interface', () => {
-  const React = jest.requireActual<typeof import('react')>('react')
-  return {
-    AppStateContext: React.createContext({}),
-    useTopic: (_value: unknown, TopicClass: new () => unknown) => React.useState(() => new TopicClass())[0],
-    useAppState: () => ({}),
-    useConfiguration: () => ({ config: undefined }),
-  }
-})
-
-let mockGatherAnswers: boolean[] = []
+let mockGatherAnswers: boolean[] | Error = []
 let mockAnswerGuardCheck: ((request: { url: string }) => Promise<boolean>) | undefined
 jest.mock('@onecx/accelerator', () => ({
   ...jest.requireActual('@onecx/accelerator'),
@@ -60,6 +20,7 @@ jest.mock('@onecx/accelerator', () => ({
       mockAnswerGuardCheck = callback
     }
     gather() {
+      if (mockGatherAnswers instanceof Error) return Promise.reject(mockGatherAnswers)
       return Promise.resolve(mockGatherAnswers)
     }
     destroy() {
@@ -99,23 +60,126 @@ const Page = () => {
   )
 }
 
-const renderApp = (children: ReactNode = <Page />) => {
-  const currentMfe$ = new ReplaySubject<MfeInfo>(1)
-  currentMfe$.next({
-    appId: 'sample-app',
-    productName: 'sample',
-    baseHref: '/sample-app/',
-    mountPath: '',
-    remoteBaseUrl: '',
-    shellName: 'portal',
-  })
+const renderApp = (children: ReactNode = <Page />, guards: readonly CanActivateGuardRegistration[] = []) => {
+  const currentMfe$ = createSampleMfe('sample-app')
   return render(
     <AppStateContext.Provider value={{ currentMfe$ }}>
       <SyncedRouterProvider entrypoint="app">
-        <GuardsConnector>{children}</GuardsConnector>
+        <GuardsConnector canActivateGuards={guards}>{children}</GuardsConnector>
       </SyncedRouterProvider>
     </AppStateContext.Provider>
   )
+}
+
+const testGivenAnAsyncRedirectWhenNavigatingThen1 = async () => {
+  renderApp(<Page />, [
+    { path: `${appBase}/details`, guard: () => Promise.resolve({ redirectTo: `${appBase}/login` }) },
+  ])
+  await screen.findByText('Open details')
+  fireEvent.click(screen.getByText('Open details'))
+  await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`${appBase}/login`))
+  expect(window.location.pathname).toBe(`${appBase}/login`)
+}
+
+const testCancelsAnOwnNavigationWhenALocal2 = async () => {
+  renderApp()
+  await screen.findByText('Open details')
+  const pushStateSpy = jest.spyOn(window.history, 'pushState')
+  allowLeave = false
+
+  fireEvent.click(screen.getByText('Open details'))
+  await waitFor(() => expect(leaveModes).toEqual(['navigationRequested']))
+  expect(pushStateSpy).not.toHaveBeenCalled()
+  expect(screen.getByTestId('location').textContent).toBe(appBase)
+
+  allowLeave = true
+  fireEvent.click(screen.getByText('Open details'))
+  await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(`${appBase}/details`))
+  expect(window.location.pathname).toBe(`${appBase}/details`)
+  pushStateSpy.mockRestore()
+}
+
+const testCancelsAnOwnNavigationWhenAnotherApp3 = async () => {
+  renderApp()
+  await screen.findByText('Open details')
+  mockGatherAnswers = [true, false]
+  const pushStateSpy = jest.spyOn(window.history, 'pushState')
+
+  fireEvent.click(screen.getByText('Open details'))
+  await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+
+  expect(pushStateSpy).not.toHaveBeenCalled()
+  expect(leaveModes).toEqual([])
+  expect(screen.getByTestId('location').textContent).toBe(appBase)
+  pushStateSpy.mockRestore()
+}
+
+const testCancelsAnOwnNavigationWhenGatheringFails4 = async () => {
+  renderApp()
+  await screen.findByText('Open details')
+  mockGatherAnswers = new Error('gather failed')
+  const pushStateSpy = jest.spyOn(window.history, 'pushState')
+
+  fireEvent.click(screen.getByText('Open details'))
+  await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+
+  expect(pushStateSpy).not.toHaveBeenCalled()
+  expect(screen.getByTestId('location').textContent).toBe(appBase)
+  pushStateSpy.mockRestore()
+}
+
+const testAnswersAnotherAppSGuardCheckFrom5 = async () => {
+  renderApp()
+  await screen.findByText('Open details')
+  const pushStateSpy = jest.spyOn(window.history, 'pushState')
+  const replaceStateSpy = jest.spyOn(window.history, 'replaceState')
+
+  allowLeave = false
+  await expect(mockAnswerGuardCheck?.({ url: '/other-app/page' })).resolves.toBe(false)
+  allowLeave = true
+  await expect(mockAnswerGuardCheck?.({ url: '/other-app/page' })).resolves.toBe(true)
+
+  expect(leaveModes).toEqual(['guardCheck', 'guardCheck'])
+  expect(pushStateSpy).not.toHaveBeenCalled()
+  expect(replaceStateSpy).not.toHaveBeenCalled()
+  expect(screen.getByTestId('location').textContent).toBe(appBase)
+  pushStateSpy.mockRestore()
+  replaceStateSpy.mockRestore()
+}
+
+const testRunsTheGuardsOfAShellSync6 = async () => {
+  renderApp()
+  await screen.findByText('Open details')
+  await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+  allowLeave = false
+
+  act(() => {
+    window.history.pushState({ navigationId: 2 }, '', `${appBase}/details`)
+    mockLocationListeners[0]({ url: 'sample-app/details', isFirst: false })
+  })
+
+  await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(`${appBase}/details`))
+  expect(leaveModes).toEqual(['routerSync'])
+}
+
+const testAsksTheShellToRevertTheInitial7 = async () => {
+  renderApp(<Page />, [{ path: `${appBase}/*`, guard: () => false }])
+
+  await waitFor(() => expect(mockEventsPublished).toEqual([{ type: 'revertNavigation' }]))
+}
+
+const testAsksTheShellToRevertWhenAn8 = async () => {
+  renderApp(<Page />, [{ path: `${appBase}/*`, guard: () => Promise.reject(new Error('activation failed')) }])
+
+  await waitFor(() => expect(mockEventsPublished).toEqual([{ type: 'revertNavigation' }]))
+}
+
+const testDoesNotRevertAnInitialNavigationThe9 = async () => {
+  renderApp()
+  await screen.findByText('Open details')
+  await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+
+  expect(mockEventsPublished).toEqual([])
 }
 
 describe('GuardsConnector with SyncedRouterProvider', () => {
@@ -126,92 +190,36 @@ describe('GuardsConnector with SyncedRouterProvider', () => {
     allowLeave = true
     allowActivate = true
     leaveModes.length = 0
-    document.querySelector('base')?.remove()
-    const base = document.createElement('base')
-    base.setAttribute('href', '/app/')
-    document.head.append(base)
-    window.history.replaceState({}, '', appBase)
+    resetBrowserLocation(appBase)
   })
 
-  it('cancels an own navigation when a local canDeactivate guard refuses, and allows it later', async () => {
-    renderApp()
-    await screen.findByText('Open details')
-    const pushStateSpy = jest.spyOn(window.history, 'pushState')
-    allowLeave = false
+  it(
+    'given an async redirect, when navigating, then only renders the redirected destination',
+    testGivenAnAsyncRedirectWhenNavigatingThen1
+  )
 
-    fireEvent.click(screen.getByText('Open details'))
-    await waitFor(() => expect(leaveModes).toEqual(['navigationRequested']))
-    expect(pushStateSpy).not.toHaveBeenCalled()
-    expect(screen.getByTestId('location').textContent).toBe(appBase)
+  it(
+    'cancels an own navigation when a local canDeactivate guard refuses, and allows it later',
+    testCancelsAnOwnNavigationWhenALocal2
+  )
 
-    allowLeave = true
-    fireEvent.click(screen.getByText('Open details'))
-    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(`${appBase}/details`))
-    expect(window.location.pathname).toBe(`${appBase}/details`)
-    pushStateSpy.mockRestore()
-  })
+  it('cancels an own navigation when another app refuses it', testCancelsAnOwnNavigationWhenAnotherApp3)
 
-  it('cancels an own navigation when another app refuses it', async () => {
-    renderApp()
-    await screen.findByText('Open details')
-    mockGatherAnswers = [true, false]
-    const pushStateSpy = jest.spyOn(window.history, 'pushState')
+  it('cancels an own navigation when gathering fails', testCancelsAnOwnNavigationWhenGatheringFails4)
 
-    fireEvent.click(screen.getByText('Open details'))
-    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+  it(
+    "answers another app's guard check from the local guards without navigating",
+    testAnswersAnotherAppSGuardCheckFrom5
+  )
 
-    expect(pushStateSpy).not.toHaveBeenCalled()
-    expect(leaveModes).toEqual([])
-    expect(screen.getByTestId('location').textContent).toBe(appBase)
-    pushStateSpy.mockRestore()
-  })
+  it('runs the guards of a shell sync without letting them veto it', testRunsTheGuardsOfAShellSync6)
 
-  it("answers another app's guard check from the local guards without navigating", async () => {
-    renderApp()
-    await screen.findByText('Open details')
-    const pushStateSpy = jest.spyOn(window.history, 'pushState')
-    const replaceStateSpy = jest.spyOn(window.history, 'replaceState')
+  it(
+    'asks the shell to revert the initial navigation when a canActivate guard refuses it',
+    testAsksTheShellToRevertTheInitial7
+  )
 
-    allowLeave = false
-    await expect(mockAnswerGuardCheck?.({ url: '/other-app/page' })).resolves.toBe(false)
-    allowLeave = true
-    await expect(mockAnswerGuardCheck?.({ url: '/other-app/page' })).resolves.toBe(true)
+  it('asks the shell to revert when an initial activation guard rejects', testAsksTheShellToRevertWhenAn8)
 
-    expect(leaveModes).toEqual(['guardCheck', 'guardCheck'])
-    expect(pushStateSpy).not.toHaveBeenCalled()
-    expect(replaceStateSpy).not.toHaveBeenCalled()
-    expect(screen.getByTestId('location').textContent).toBe(appBase)
-    pushStateSpy.mockRestore()
-    replaceStateSpy.mockRestore()
-  })
-
-  it('runs the guards of a shell sync without letting them veto it', async () => {
-    renderApp()
-    await screen.findByText('Open details')
-    await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
-    allowLeave = false
-
-    act(() => {
-      window.history.pushState({ navigationId: 2 }, '', `${appBase}/details`)
-      mockLocationListeners[0]({ url: 'sample-app/details', isFirst: false })
-    })
-
-    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(`${appBase}/details`))
-    expect(leaveModes).toEqual(['routerSync'])
-  })
-
-  it('asks the shell to revert the initial navigation when a canActivate guard refuses it', async () => {
-    allowActivate = false
-    renderApp()
-
-    await waitFor(() => expect(mockEventsPublished).toEqual([{ type: 'revertNavigation' }]))
-  })
-
-  it('does not revert an initial navigation the guards allow', async () => {
-    renderApp()
-    await screen.findByText('Open details')
-    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
-
-    expect(mockEventsPublished).toEqual([])
-  })
+  it('does not revert an initial navigation the guards allow', testDoesNotRevertAnInitialNavigationThe9)
 })

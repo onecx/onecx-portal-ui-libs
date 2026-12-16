@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { StrictMode } from 'react'
+import { StrictMode, type ReactNode } from 'react'
 import { MemoryRouter, useLocation, useNavigate, type Location, type NavigateFunction } from 'react-router'
 import type { SyncedLocationListener, SyncedNavigationApi, SyncedNavigationGuard } from '@onecx/react-webcomponents'
 import { GUARD_MODE } from '../model/guard-navigation.model'
@@ -65,10 +65,9 @@ function createApi(): SyncedNavigationApi {
   }
 }
 
-function Guards({
-  canDeactivate,
-  canActivate,
-}: Readonly<{ canDeactivate?: SyncedCanDeactivateGuard; canActivate?: SyncedCanActivateGuard }>) {
+type GuardsProps = Readonly<{ canDeactivate?: SyncedCanDeactivateGuard; canActivate?: SyncedCanActivateGuard }>
+
+function Guards({ canDeactivate, canActivate }: GuardsProps) {
   useCanDeactivate(canDeactivate ?? (() => true))
   useCanActivate('/shell/app/orders/:id', canActivate ?? (() => true))
   return null
@@ -87,7 +86,13 @@ function RouterProbe() {
 function renderConnector(guards: Parameters<typeof Guards>[0] = {}, initialEntry = '/shell/app/a') {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      <GuardsConnector>
+      <GuardsConnector
+        canActivateGuards={
+          api.entrypoint === 'app' && guards.canActivate
+            ? [{ path: '/shell/app/orders/:id', guard: guards.canActivate }]
+            : undefined
+        }
+      >
         <Guards {...guards} />
         <RouterProbe />
       </GuardsConnector>
@@ -97,6 +102,19 @@ function renderConnector(guards: Parameters<typeof Guards>[0] = {}, initialEntry
 
 const navigate = (to: Location, from = loc('/shell/app/a')) =>
   Promise.resolve(navigationGuard?.({ action: 'push', from, to }))
+const flush = () => act(async () => undefined)
+const guarded = '/shell/app/orders/5'
+
+function initialGate(guard: SyncedCanActivateGuard, children?: ReactNode) {
+  return (
+    <MemoryRouter initialEntries={[guarded]}>
+      <GuardsConnector canActivateGuards={[{ path: '/shell/app/orders/:id', guard }]}>
+        <Guards />
+        {children}
+      </GuardsConnector>
+    </MemoryRouter>
+  )
+}
 
 describe('GuardsConnector', () => {
   beforeEach(() => {
@@ -200,8 +218,8 @@ describe('GuardsConnector', () => {
       await expect(navigate(loc('/shell/app/orders/1'))).resolves.toBe(false)
     })
 
-    it('lets the local guards decide when gathering throws', async () => {
-      renderConnector({ canDeactivate: () => false })
+    it('denies when gathering fails even if the local guards allow', async () => {
+      renderConnector({ canDeactivate: () => true })
       mockGather.mockRejectedValue(new Error('Gatherer is not initialized'))
 
       await expect(navigate(loc('/shell/app/orders/1'))).resolves.toBe(false)
@@ -265,20 +283,19 @@ describe('GuardsConnector', () => {
       expect(mockGatherer).toHaveBeenCalledTimes(1)
     })
 
-    it('allows when the requested URL cannot be resolved, so the requesting app is not blocked', async () => {
+    it('denies when the requested URL cannot be resolved', async () => {
       renderConnector({ canDeactivate: () => false })
       jest.mocked(api.toAbsoluteUrl).mockImplementationOnce(() => {
         throw new Error('bad url')
       })
 
-      await expect(answer('/app/b')).resolves.toBe(true)
+      await expect(answer('/app/b')).resolves.toBe(false)
     })
   })
 
   describe('Shell follows (ROUTER_SYNC)', () => {
     const from = loc('/shell/app/a')
     const to = loc('/shell/app/orders/3')
-    const flush = () => act(async () => undefined)
 
     it('runs canDeactivate (from → to) and the matching canActivate guards', async () => {
       const canDeactivate = jest.fn(() => true)
@@ -333,9 +350,6 @@ describe('GuardsConnector', () => {
   })
 
   describe('initial router sync (INITIAL_ROUTER_SYNC)', () => {
-    const guarded = '/shell/app/orders/5'
-    const flush = () => act(async () => undefined)
-
     beforeEach(() => {
       api.entrypoint = 'app'
     })
@@ -374,15 +388,7 @@ describe('GuardsConnector', () => {
     })
 
     it('reverts once under StrictMode', async () => {
-      render(
-        <StrictMode>
-          <MemoryRouter initialEntries={[guarded]}>
-            <GuardsConnector>
-              <Guards canActivate={() => false} />
-            </GuardsConnector>
-          </MemoryRouter>
-        </StrictMode>
-      )
+      render(<StrictMode>{initialGate(() => false)}</StrictMode>)
       await flush()
 
       expect(mockPublish).toHaveBeenCalledTimes(1)
@@ -399,17 +405,10 @@ describe('GuardsConnector', () => {
       expect(mockPublish).not.toHaveBeenCalled()
     })
 
-    it('renders the children without waiting for the guards', () => {
-      render(
-        <MemoryRouter initialEntries={[guarded]}>
-          <GuardsConnector>
-            <Guards canActivate={() => new Promise<boolean>(() => undefined)} />
-            <span>content</span>
-          </GuardsConnector>
-        </MemoryRouter>
-      )
+    it('keeps the children hidden while the initial guards are pending', () => {
+      render(initialGate(() => new Promise<boolean>(() => undefined), <span>content</span>))
 
-      expect(screen.getByText('content')).toBeDefined()
+      expect(screen.queryByText('content')).toBeNull()
     })
 
     it.each(['remote', undefined] as const)('does not run for entrypoint %s', async (entrypoint) => {

@@ -19,4 +19,20 @@ describe('withRemote', () => {
 
     expect(withBaseProviders).toHaveBeenCalledWith(Component, { entrypoint: 'remote' })
   })
+
+  it('given pre-registered activation guards, when wrapping a remote, then forwards them to base providers', () => {
+    const Component = () => null
+    const options = {
+      canActivateGuards: [
+        {
+          path: (appBasePath: string | undefined) => (appBasePath ? `${appBasePath}/admin/*` : '/app/admin/*'),
+          guard: () => false,
+        },
+      ],
+    }
+
+    withRemote(Component, {} as Parameters<typeof withRemote>[1], options)
+
+    expect(withBaseProviders).toHaveBeenCalledWith(Component, { ...options, entrypoint: 'remote' })
+  })
 })

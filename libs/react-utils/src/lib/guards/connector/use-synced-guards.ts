@@ -15,7 +15,8 @@ function useGuardsRegistry(hookName: string): GuardsRegistry {
  *
  * The guard runs before the location changes away from the one the router shows: for own navigations
  * (can cancel them), for guard checks requested by other apps (can veto them) and when the Shell moves the URL
- * (result ignored, a sync cannot be vetoed). Back/forward traversals are not guarded.
+ * (result ignored, a sync cannot be vetoed). Back/forward is checked after the browser moves;
+ * a denial attempts to replace the traversed entry with the previous location.
  *
  * Works under `SyncedRouterProvider` (no data router needed). Must be used below a `GuardsConnector`,
  * which `withApp` / `withRemote` provide.
@@ -26,14 +27,40 @@ export function useCanDeactivate(guard: SyncedCanDeactivateGuard): void {
   const registry = useGuardsRegistry('useCanDeactivate')
   const guardRef = useRef(guard)
 
-  // Updated in a layout effect (not during render) so an aborted render cannot leak its guard.
+  // Update after commit so an aborted render cannot leak its guard.
   useLayoutEffect(() => {
     guardRef.current = guard
   })
 
-  // Registered in a layout effect so it is in place before the connector's own effects run.
-  // Registered once: the ref indirection keeps re-renders from re-registering.
   useLayoutEffect(() => registry.addCanDeactivate((context) => guardRef.current(context)), [registry])
+}
+
+/**
+ * Registers a guard that runs when navigation leaves the matched route while this component is mounted.
+ *
+ * A descendant change does not leave its parent route. A change to a matched route parameter does.
+ * @param path - absolute route pattern, including any parent parameters.
+ * @param guard - guard to run; the latest function is used.
+ * @throws Error when used outside a `GuardsConnector`.
+ */
+export function useCanDeactivateRoute(path: string, guard: SyncedCanDeactivateGuard): void {
+  const registry = useGuardsRegistry('useCanDeactivateRoute')
+  const guardRef = useRef(guard)
+  const pathRef = useRef(path)
+
+  useLayoutEffect(() => {
+    guardRef.current = guard
+    pathRef.current = path
+  })
+
+  useLayoutEffect(
+    () =>
+      registry.addRouteCanDeactivate(
+        () => pathRef.current,
+        (context) => guardRef.current(context)
+      ),
+    [registry]
+  )
 }
 
 /**

@@ -19,4 +19,20 @@ describe('withApp', () => {
 
     expect(withBaseProviders).toHaveBeenCalledWith(Component, { entrypoint: 'app' })
   })
+
+  it('given pre-registered activation guards, when wrapping an app, then forwards them to base providers', () => {
+    const Component = () => null
+    const options = {
+      canActivateGuards: [
+        {
+          path: (appBasePath: string | undefined) => (appBasePath ? `${appBasePath}/admin/*` : '/app/admin/*'),
+          guard: () => false,
+        },
+      ],
+    }
+
+    withApp(Component, {} as Parameters<typeof withApp>[1], options)
+
+    expect(withBaseProviders).toHaveBeenCalledWith(Component, { ...options, entrypoint: 'app' })
+  })
 })
