@@ -88,29 +88,30 @@ jobs:
 
       # Required to analyze fork PR heads after GitHub's safer workflow_run checkout defaults.
       - uses: actions/checkout@v7
+        if: github.event.workflow_run.head_sha == fromJson(steps.get_pr_data.outputs.data).head.sha
         with:
           allow-unsafe-pr-checkout: true
           repository: ${{ github.event.workflow_run.head_repository.full_name }}
-          ref: ${{ github.event.workflow_run.head_branch }}
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
 
-      - name: Checkout base branch
+      - name: Fetch base branch for comparison
+        if: github.event.workflow_run.head_sha == fromJson(steps.get_pr_data.outputs.data).head.sha
         env:
-          BRANCH_NAME: ${{ github.event.workflow_run.head_branch }}
+          UPSTREAM_URL: ${{ github.event.repository.clone_url }}
+          BASE_REF: ${{ fromJson(steps.get_pr_data.outputs.data).base.ref }}
         run: |
-          git remote add upstream ${{ github.event.repository.clone_url }}
-          git fetch upstream
-          git checkout -B ${{ fromJson(steps.get_pr_data.outputs.data).base.ref }} upstream/${{ fromJson(steps.get_pr_data.outputs.data).base.ref }}
-          git checkout "$BRANCH_NAME"
-          git clean -ffdx && git reset --hard HEAD
+          git fetch "$UPSTREAM_URL" "refs/heads/$BASE_REF:refs/heads/$BASE_REF"
 
       - name: Download reports
+        if: github.event.workflow_run.head_sha == fromJson(steps.get_pr_data.outputs.data).head.sha
         uses: dawidd6/action-download-artifact@v11
         with:
           run_id: ${{ github.event.workflow_run.id }}
           name: coverage-reports
 
       - name: Normalize lcov.info for SonarCloud
+        if: github.event.workflow_run.head_sha == fromJson(steps.get_pr_data.outputs.data).head.sha
         run: |
           lcov_path="reports/${{matrix.path}}/coverage/lcov.info"
             echo "Normalizing $lcov_path" 
@@ -122,6 +123,7 @@ jobs:
         shell: bash
 
       - name: Run SonarCloud Scan
+        if: github.event.workflow_run.head_sha == fromJson(steps.get_pr_data.outputs.data).head.sha
         uses: SonarSource/sonarqube-scan-action@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -139,7 +141,7 @@ jobs:
             -Dsonar.working.directory=${{ github.workspace }}/reports/${{ matrix.path }}/.scannerwork
             "-Dsonar.exclusions=src/assets/**/*,src/migrations/**/*,src/mocks/**/*,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts"
             "-Dsonar.cpd.exclusions=src/**/*.ts,src/**/*.html"
-            "-Dsonar.coverage.exclusions=*.ts,*.js,*.tsx,src/*.ts,**/*.spec.ts,**/*.spec.tsx,**/*.test.ts,**/*.test.tsx,**/*.stories.ts,**/*.stories.tsx,**/*.harness.ts,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts,**/environments/**,**/assets/**,**/generated/**,**/*.module.ts,**/*.main.ts"
+            "-Dsonar.coverage.exclusions=*.ts,*.js,*.tsx,src/*.ts,**/*.spec.ts,**/*.spec.tsx,**/*.spec-setup.ts,**/*.test.ts,**/*.test.tsx,**/*.stories.ts,**/*.stories.tsx,**/*.harness.ts,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts,**/environments/**,**/assets/**,**/generated/**,**/*.module.ts,**/*.main.ts"
             "-Dsonar.test.inclusions=src/**/*.spec.ts,src/**/*.spec.tsx,src/**/*.test.ts,src/**/*.test.tsx"
             -Dsonar.scm.revision=${{ github.event.workflow_run.head_sha }}
             -Dsonar.pullrequest.key=${{ fromJson(steps.get_pr_data.outputs.data).number }}
