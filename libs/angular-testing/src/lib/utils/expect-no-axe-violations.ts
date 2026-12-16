@@ -73,6 +73,10 @@ function formatViolations(violations: AxeViolation[]): string {
 /**
  * Runs axe-core on the given element and fails if a violation of an enforced rule is found.
  *
+ * With happy-dom and zone.js, disable MutationObserver patching before zone.js loads by setting
+ * `globalThis.__Zone_disable_MutationObserver = true` in a Jest `setupFiles` script. Observer
+ * callbacks will then run outside NgZone.
+ *
  * @param element element (or fixture native element) to check; it must be attached to the document
  * @param options allow-list of known violations and optional rule override
  *
