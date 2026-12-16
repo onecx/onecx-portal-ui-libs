@@ -204,7 +204,8 @@
     },
     "semver": "^7.7.3",
     "uuid": "^11.1.1",
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.1",
+    "ws": "^8.23.0",
     "@eslint/eslintrc": {
       "minimatch": "^3.1.5",
       "brace-expansion": "^2.0.2"
