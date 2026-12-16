@@ -39,6 +39,8 @@ export * from '@angular/cdk/testing'
 export * from '@angular/cdk/testing/testbed'
 
 export * from './lib/mocks/IntersectionObserverMock'
+export * from './lib/mocks/MutationObserverMock'
 export * from './lib/mocks/OriginMock'
 export * from './lib/utils/waitForDeferredViewsToBeRendered'
 export * from './lib/utils/fake-translate-loader'
+export * from './lib/utils/expect-no-axe-violations'
