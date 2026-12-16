@@ -610,10 +610,9 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
     item.imagePath = ''
   }
 
-  getFallbackImagePath(mfeInfo: MfeInfo) {
-    return mfeInfo?.remoteBaseUrl
-      ? `${mfeInfo.remoteBaseUrl}/onecx-portal-lib/assets/images/${this.fallbackImage}`
-      : `./onecx-portal-lib/assets/images/${this.fallbackImage}`
+  getFallbackImagePath(mfeInfo?: MfeInfo) {
+    const baseUrl = mfeInfo?.remoteBaseUrl || '.'
+    return `${baseUrl}/onecx-portal-lib/assets/images/${this.fallbackImage()}`
   }
 
   setSelectedItem(item: ListGridData) {
@@ -687,7 +686,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
         this.parentTemplates$,
       ]).pipe(
         map(([t, vt, pt]) => {
-          const templates = [...(t ?? []), ...(vt ?? []), ...(pt ?? [])]
+          const templates = [...t, ...vt, ...(pt ?? [])]
           const columnTemplate = templates.find((template) => template.name === column.id + 'IdListValue')?.template
           if (columnTemplate) {
             return columnTemplate
