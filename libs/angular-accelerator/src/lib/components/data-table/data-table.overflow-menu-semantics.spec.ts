@@ -17,10 +17,8 @@ import { expectMenuPopupClosed, expectMenuPopupOpen } from './overflow-menu-sema
 jest.setTimeout(60000)
 
 const TRANSLATIONS = {
-  en: {
-    OCX_DATA_TABLE: { MORE_ACTIONS: 'More actions' },
-    COLUMN_HEADER_NAME: { NAME: 'Name' },
-  },
+  'OCX_DATA_TABLE.MORE_ACTIONS': 'More actions',
+  'COLUMN_HEADER_NAME.NAME': 'Name',
 }
 const ROWS = [
   { id: '1', name: 'first' },
@@ -73,9 +71,9 @@ const triggers = (fixture: ComponentFixture<DataTableComponent>): HTMLButtonElem
 function expectExactlyOneExpanded(buttons: HTMLButtonElement[]) {
   const expanded = buttons.filter((b) => b.getAttribute('aria-expanded') === 'true')
   expect(expanded.length).toBe(1)
-  const controlsId = expanded[0]?.getAttribute('aria-controls')
-  expect(controlsId).toBeTruthy()
-  expect(document.getElementById(controlsId!)?.id).toBe(controlsId)
+  expect(document.getElementById(expanded[0].getAttribute('aria-controls')!).id).toBe(
+    expanded[0].getAttribute('aria-controls')
+  )
 }
 
 // The review of #1903 asked to confirm against the real popup that the ARIA state on the overflow

@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'fs'
-import { join } from 'path'
+import { existsSync, readdirSync, readFileSync, statSync } from 'fs'
+import { basename, dirname, join } from 'path'
 
 /**
  * Guards for popup triggers (issue: popup trigger semantics).
@@ -52,25 +52,79 @@ function attributeNames(tag: string): string[] {
   return names
 }
 
+/** Returns the value bound to each attribute name of an opening tag (empty string for valueless attributes). */
+function attributeValues(tag: string): Record<string, string> {
+  const values: Record<string, string> = {}
+  const attr = /(?:^|\s)([[(]?[A-Za-z_@*][\w.:-]*(?:\.[\w-]+)*[\])]?(?:\.[\w-]+)*)(?:\s*=\s*"([^"]*)")?/g
+  let m: RegExpExecArray | null
+  while ((m = attr.exec(tag.replace(/^<[\w-]+/, '')))) values[m[1]] = m[2] ?? ''
+  return values
+}
+
 const forbiddenOnHost = /^(\[attr\.)?aria-|^\[?(attr\.)?tabindex\]?$|^\(key(down|up|press)(\.|\))/i
-const popupToggle = /\((click|onClick)\)="[^"]*\b(menu|op|overlay|popover)\b/
-const ptBinding = /^\[?pt\]?(\.[\w-]+)?$/
+const popupToggles = /\((click|onClick)\)="[^"]*\b(menu|op|overlay|popover)\b/
+const memberName = /^[\w$][\w$]*$/
 
 /**
- * The buttons that toggle a popup through a template reference named menu, op, overlay or popover.
- * A `pt` pass-through binding already puts the attribute on the inner native button, so it is the
- * only thing that exempts a trigger.
+ * True when the tag toggles a popup without announcing it. Only an attribute named exactly `pt` exempts, and then
+ * only when the bound expression carries aria-haspopup, either in the tag or in the component source it names.
  */
-function popupToggleOffenders(files: string[]): string[] {
+function haspopupOffender(tag: string, componentSource = ''): boolean {
+  if (!popupToggles.test(tag)) return false
+  const values = attributeValues(tag)
+  if ('aria-haspopup' in values) return false
+  const bound = values['[pt]']
+  if (bound === undefined) return true
+  if (bound.includes('aria-haspopup')) return false
+  const member = bound.replace(/\(\)$/, '')
+  // a member counts only when its declaration in the component source carries aria-haspopup too
+  return !memberName.test(member) || !declarationHaspopup(componentSource, member)
+}
+
+/** True when the member is declared in the component source and that declaration mentions aria-haspopup. */
+function declarationHaspopup(componentSource: string, member: string): boolean {
+  const declaration = componentSource
+    .split('\n')
+    .filter((line) => new RegExp(`\\b${member}\\s*=`).test(line))
+    .join('\n')
+  return declaration.includes('aria-haspopup')
+}
+
+/** Reads the sibling component source so the guard can resolve a [pt] binding declared in component code. */
+function componentSourceOf(file: string): string {
+  const source = join(dirname(file), basename(file).replace(/\.html$/, '.ts'))
+  return existsSync(source) ? readFileSync(source, 'utf8') : ''
+}
+
+const TOGGLE = '(click)="menu.toggle($event)"'
+const DECLARES_HASPOPUP = 'const openButtonPt = computed(() => ({ root: { "aria-haspopup": "dialog" } }))'
+
+/** [template, component source, expected offender] for the `pt` exemption self-test. */
+const PT_EXEMPTION_CASES: [string, string, boolean][] = [
+  [`<button ${TOGGLE} [pt]="someOtherPt"></button>`, '', true],
+  [`<button ${TOGGLE} [attr.accept]="x"></button>`, '', true],
+  [`<button ${TOGGLE} [pt]="{ root: { 'aria-haspopup': 'dialog' } }"></button>`, '', false],
+  [`<button ${TOGGLE} aria-haspopup="dialog"></button>`, '', false],
+  [`<button ${TOGGLE} [pt]="openButtonPt()"></button>`, DECLARES_HASPOPUP, false],
+  [`<button ${TOGGLE} [pt]="someOtherPt()"></button>`, DECLARES_HASPOPUP, true],
+]
+
+function hostAttributeOffenders(files: string[]): string[] {
+  return files.flatMap((file) =>
+    openingTags(readFileSync(file, 'utf8'), 'p-button').flatMap((tag) =>
+      attributeNames(tag)
+        .filter((name) => forbiddenOnHost.test(name))
+        .map((name) => `${file.replace(componentsDir, '')}: ${name}`)
+    )
+  )
+}
+
+function haspopupOffenders(files: string[]): string[] {
   return files.flatMap((file) => {
     const html = readFileSync(file, 'utf8')
+    const source = componentSourceOf(file)
     return [...openingTags(html, 'button'), ...openingTags(html, 'p-button')]
-      .filter(
-        (tag) =>
-          popupToggle.test(tag) &&
-          !/aria-haspopup=/.test(tag) &&
-          !attributeNames(tag).some((name) => ptBinding.test(name))
-      )
+      .filter((tag) => haspopupOffender(tag, source))
       .map((tag) => `${file.replace(componentsDir, '')}: ${tag.slice(0, 60)}`)
   })
 }
@@ -83,14 +137,7 @@ describe('popup trigger guard', () => {
   })
 
   it('does not allow aria-*, tabindex or key handlers on a p-button host', () => {
-    const offenders = files.flatMap((file) =>
-      openingTags(readFileSync(file, 'utf8'), 'p-button').flatMap((tag) =>
-        attributeNames(tag)
-          .filter((name) => forbiddenOnHost.test(name))
-          .map((name) => `${file.replace(componentsDir, '')}: ${name}`)
-      )
-    )
-    expect(offenders).toEqual([])
+    expect(hostAttributeOffenders(files)).toEqual([])
   })
 
   it('detects offenders (self-test of the guard)', () => {
@@ -106,21 +153,24 @@ describe('popup trigger guard', () => {
   })
 
   it('requires aria-haspopup on buttons that toggle a popup', () => {
-    expect(popupToggleOffenders(files)).toEqual([])
+    expect(haspopupOffenders(files)).toEqual([])
   })
 
-  it('only exempts a genuine pt pass-through binding (self-test of the exemption)', () => {
-    const isExempt = (attribute: string) => {
-      const tag = openingTags(`<button (click)="menu.toggle()" ${attribute}></button>`, 'button')[0]
-      return attributeNames(tag).filter((name) => ptBinding.test(name))
-    }
+  it('only exempts a popup trigger via a pt value that carries aria-haspopup (self-test of the guard)', () => {
+    expect(PT_EXEMPTION_CASES.map(([tag, source, expected]) => [expected, haspopupOffender(tag, source)])).toEqual([
+      [true, true],
+      [true, true],
+      [false, false],
+      [false, false],
+      [false, false],
+      [true, true],
+    ])
+  })
 
-    expect(isExempt('pt="rootPt()"')).toEqual(['pt'])
-    expect(isExempt('[pt]="rootPt()"')).toEqual(['[pt]'])
-    expect(isExempt('[pt].hidden="visible()"')).toEqual(['[pt].hidden'])
-    expect(isExempt('data-pt="x"')).toEqual([])
-    expect(isExempt('some-pt="x"')).toEqual([])
-    expect(isExempt('[data-pt]="x"')).toEqual([])
-    expect(isExempt('(output-pt)="x()"')).toEqual([])
+  it('resolves the sibling component source from an absolute template path (self-test of the guard)', () => {
+    const htmlFile = files.find((file) => file.endsWith('filter-view.component.html'))
+
+    expect(htmlFile).toBeDefined()
+    expect(componentSourceOf(htmlFile as string)).toContain('class FilterViewComponent')
   })
 })

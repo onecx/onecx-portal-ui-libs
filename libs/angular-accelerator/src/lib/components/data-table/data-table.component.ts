@@ -45,7 +45,12 @@ import { observableOutput } from '../../utils/observable-output.utils'
 import { toObservable, toSignal } from '@angular/core/rxjs-interop'
 import equal from 'fast-deep-equal'
 import { handleAction, handleActionSync } from '../../utils/action-router.utils'
-import { getLabelColumnIds, getRowLabel } from '../../utils/row-action-label.utils'
+import {
+  getLabelColumnIds,
+  getRowLabel,
+  isLabelField,
+  warnOnActionsWithoutLabelKey,
+} from '../../utils/row-action-label.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
 import { InteractiveExpandedRows } from '../../model/view-layout.model'
@@ -184,7 +189,14 @@ export class DataTableComponent extends DataSortBase implements OnInit {
   selectionEnabledField = input<string | undefined>(undefined)
   /**
    * Field of a row whose value is used to name the row in accessible names of row-level buttons (e.g. "Edit: Product A").
-   * If not set, the value of the first displayed column that has a value is used, falling back to the row id.
+   * The field is only used when it holds plain text or a number: columns of type translation key,
+   * date or relative date are skipped. If the field is not set, or is skipped, the value of the first
+   * displayed column that has a value is used, falling back to the row id.
+   *
+   * The resolved label is not necessarily unique: rows that share a value in that column, and rows
+   * whose only fallback is an id such as a UUID, still get identical or hard-to-use names like
+   * "Edit: 3f2b1c04-...". Set `rowLabelField` to a field that distinguishes the rows, for example a
+   * name or a code, when the default is not distinctive enough.
    */
   rowLabelField = input<string | undefined>(undefined)
   allowSelectAll = input<boolean>(true)
@@ -299,6 +311,7 @@ export class DataTableComponent extends DataSortBase implements OnInit {
 
   @Input()
   set additionalActions(value: DataAction[]) {
+    warnOnActionsWithoutLabelKey(value)
     this.stateService.additionalActions.set(value)
   }
 
@@ -1020,8 +1033,6 @@ export class DataTableComponent extends DataSortBase implements OnInit {
   }
 
   getColumnTypeTemplate(templates: PrimeTemplate[], columnType: ColumnType, templateType: TemplateType) {
-    let template: TemplateRef<any> | undefined
-
     switch (templateType) {
       case TemplateType.HEADER:
         return (
@@ -1030,44 +1041,57 @@ export class DataTableComponent extends DataSortBase implements OnInit {
           null
         )
       case TemplateType.CELL:
-        switch (columnType) {
-          case ColumnType.DATE:
-            template = this.dateCell()
-            break
-          case ColumnType.NUMBER:
-            template = this.numberCell()
-            break
-          case ColumnType.RELATIVE_DATE:
-            template = this.relativeDateCell()
-            break
-          case ColumnType.TRANSLATION_KEY:
-            template = this.translationKeyCell()
-            break
-          default:
-            template = this.stringCell()
-        }
-        break
+        return this.getCellTypeTemplate(templates, columnType)
       case TemplateType.FILTERCELL:
-        switch (columnType) {
-          case ColumnType.DATE:
-            template = this.dateFilterCell()
-            break
-          case ColumnType.NUMBER:
-            template = this.numberFilterCell()
-            break
-          case ColumnType.RELATIVE_DATE:
-            template = this.relativeDateFilterCell()
-            break
-          case ColumnType.TRANSLATION_KEY:
-            template = this.translationKeyFilterCell()
-            break
-          default:
-            template = this.stringFilterCell()
-        }
+        return this.getFilterCellTypeTemplate(templates, columnType)
+    }
+  }
+
+  private getCellTypeTemplate(templates: PrimeTemplate[], columnType: ColumnType): TemplateRef<any> | null {
+    let template: TemplateRef<any> | undefined
+
+    switch (columnType) {
+      case ColumnType.DATE:
+        template = this.dateCell()
         break
+      case ColumnType.NUMBER:
+        template = this.numberCell()
+        break
+      case ColumnType.RELATIVE_DATE:
+        template = this.relativeDateCell()
+        break
+      case ColumnType.TRANSLATION_KEY:
+        template = this.translationKeyCell()
+        break
+      default:
+        template = this.stringCell()
     }
 
-    const templateNames = this.templatesDataMap[templateType].templateNames as Record<ColumnType, string[]>
+    const templateNames = this.templatesDataMap[TemplateType.CELL].templateNames as Record<ColumnType, string[]>
+    return template ?? findTemplate(templates, templateNames[columnType])?.template ?? null
+  }
+
+  private getFilterCellTypeTemplate(templates: PrimeTemplate[], columnType: ColumnType): TemplateRef<any> | null {
+    let template: TemplateRef<any> | undefined
+
+    switch (columnType) {
+      case ColumnType.DATE:
+        template = this.dateFilterCell()
+        break
+      case ColumnType.NUMBER:
+        template = this.numberFilterCell()
+        break
+      case ColumnType.RELATIVE_DATE:
+        template = this.relativeDateFilterCell()
+        break
+      case ColumnType.TRANSLATION_KEY:
+        template = this.translationKeyFilterCell()
+        break
+      default:
+        template = this.stringFilterCell()
+    }
+
+    const templateNames = this.templatesDataMap[TemplateType.FILTERCELL].templateNames as Record<ColumnType, string[]>
     return template ?? findTemplate(templates, templateNames[columnType])?.template ?? null
   }
 
@@ -1132,11 +1156,21 @@ export class DataTableComponent extends DataSortBase implements OnInit {
   private createMenuItemCommand(action: DataAction, row: any): () => void {
     return () => handleActionSync(this.router, action, row)
   }
-  private readonly rowLabelFields = computed(() => [
-    this.rowLabelField(),
-    ...getLabelColumnIds(this.stateService.columns()),
-  ])
 
+  private readonly rowLabelFields = computed(() => {
+    const columns = this.stateService.columns()
+    return [
+      isLabelField(this.rowLabelField(), columns) ? this.rowLabelField() : undefined,
+      ...getLabelColumnIds(columns),
+    ]
+  })
+
+  /**
+   * Accessible name of the row, built from the first candidate field that yields a value.
+   *
+   * @param rowObject the row to name
+   * @returns the row label or an empty string when no candidate could be resolved
+   */
   rowLabel(rowObject: any): string {
     return getRowLabel(rowObject, this.rowLabelFields())
   }
