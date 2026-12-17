@@ -90,6 +90,23 @@ The remove control of a removable chip is a native `<button class="p-chip-remove
 
 The tab order is the add chip, then one tab stop per removable chip, then the "+N more filters" button; the `p-chip` hosts themselves are no longer focusable. Consumers' CSS that targets `p-chip`, `.p-chip-text` or the PrimeNG remove icon, and e2e selectors that target `p-chip#ocxFilterViewAddFilterChip`, `p-chip#ocxFilterViewShowMore` or the chip remove icon, must be updated.
 
+[#instance-scoped-ids-migration-id-suffix]
+=== `idSuffix` of `ocx-page-header`
+
+`PageHeaderComponent.idSuffix` is a `InputSignal<string>` instead of a `string`, and it became the public template input `[idSuffix]`. Code that read `pageHeader.idSuffix` as a string breaks and must call it: `pageHeader.idSuffix()`.
+
+[source,typescript]
+----
+// before
+const suffix: string = pageHeader.idSuffix
+// after
+const suffix: string = pageHeader.idSuffix()
+----
+
+By default the input derives its value from the instance id registry, so a standalone `ocx-page-header` needs no change. `ocx-search-header` binds its own suffix to the page header it renders, so the ids of that inner header follow the search header instance; a page header rendered inside a search header therefore shares the suffix of its parent instead of counting as an instance of its own. Bind `[idSuffix]` only to override this.
+
+`ocx-search-header` counts as one instance of the `ocx-page-header` scope, because it renders the ids that belong to that scope (`simpleAdvancedButton`, the inner `#page-header`, and the action ids it forwards). Its own button ids (`searchButton`, `resetButton`) are numbered the same way. With one search header and one standalone page header on a page, the search header keeps the legacy ids and the page header gets the suffixed ones.
+
 [#instance-scoped-ids-migration-testing]
 === Testing API
 
