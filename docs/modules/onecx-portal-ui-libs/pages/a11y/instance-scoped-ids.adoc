@@ -30,7 +30,7 @@ Pages with one live instance in each scope therefore keep every id they had befo
 |`pageHeaderBreadcrumb`, `page-header`, `page-subheader`, `pageHeaderMenuButton`, and the `id` of each `Action` (inline action button and overflow menu item), for example `simpleAdvancedButton` of the simple/advanced toggle of `ocx-search-header`
 
 |`ocx-filter-view`
-|`ocxFilterViewReset`, `ocxFilterViewAddFilterChip`, `ocxFilterViewShowMore`, `ocxFilterViewManage`, `ocxFilterViewAddFilter`, `ocxFilterViewOverlayReset`, `ocxFilterViewDataTable`, `ocxFilterViewPanel`, `ocxFilterViewChipRemoveLabel`, `ocxFilterViewChipText-<index>` (the panel, chip remove label and chip text ids are new; the first instance uses them without suffix)
+|`ocxFilterViewReset`, `ocxFilterViewAddFilterChip`, `ocxFilterViewShowMore`, `ocxFilterViewManage`, `ocxFilterViewAddFilter`, `ocxFilterViewOverlayReset`, `ocxFilterViewDataTable`. The panel and chip labels already use a separate counter starting at zero, even for the first instance: `ocxFilterViewPanel-<n>`, `ocxFilterViewChipRemoveLabel-<n>` and `ocxFilterViewChipText-<n>-<index>`.
 
 |Add filter dialog of `ocx-filter-view`
 |`ocxAddFilterColumnSelect`, `ocxAddFilterColumnInput`, `ocxAddFilterValueSelect`, `ocxAddFilterValueInput`
@@ -66,7 +66,7 @@ Pages with one live instance in each scope therefore keep every id they had befo
 [#instance-scoped-ids-migration]
 == Migration
 
-Pages that render each component once keep the legacy ids. The accessible names and the DOM of several components changed anyway, whatever the number of instances.
+This change keeps the legacy ids when there is one live instance in each scope. Pages with multiple live instances cannot rely on exact legacy ids to select an instance. See <<instance-scoped-ids-migration-several-instances>> before upgrading. The accessible-name and filter chip DOM changes below come from the related accessibility work and apply even to single instances.
 
 [#instance-scoped-ids-migration-accessible-names]
 === Accessible names, translation keys and inputs
@@ -84,9 +84,9 @@ The "add filter" chip (`#ocxFilterViewAddFilterChip`) and the "+N more filters" 
 
 * The add chip keeps the class `ocx-filter-view-add-filter-chip` and gains `ocx-filter-view-chip-button`; `cursor-pointer` is gone, the new class supplies the chip look from the theme's chip tokens.
 * Its "no filterable columns" state is `aria-disabled="true"` on a still focusable button (which then does nothing) instead of the `disabled` attribute of a `p-chip`; the reason is added to its name as visually hidden text.
-* The "+N more filters" button gained `ocx-filter-view-chip-button` and lost `cursor-pointer` and `.p-chip-text` on its count; the count is followed by the screen-reader text `more filters` (`OCX_FILTER_VIEW.SHOW_MORE.SR_TEXT`). Its `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` (pointing at `ocxFilterViewPanel`) are unchanged, but the panel popover is no longer rendered inside the chip.
+* The "+N more filters" button gained `ocx-filter-view-chip-button` and lost `cursor-pointer` and `.p-chip-text` on its count; the count is followed by the screen-reader text `more filters` (`OCX_FILTER_VIEW.SHOW_MORE.SR_TEXT`). Its `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` (pointing at `ocxFilterViewPanel-<n>`) are unchanged, but the panel popover is no longer rendered inside the chip.
 
-The remove control of a removable chip is a native `<button class="p-chip-remove-icon ocx-filter-view-chip-remove">` now instead of the PrimeNG remove icon with `role="button"` and the generic name `Remove`. It is named `Remove filter: <column>: <value>` through `aria-labelledby` referencing the new `ocxFilterViewChipRemoveLabel` and `ocxFilterViewChipText-<index>` ids. After a removal the focus moves to the next remove button, or to the add chip when no chip is left.
+The remove control of a removable chip is a native `<button class="p-chip-remove-icon ocx-filter-view-chip-remove">` now instead of the PrimeNG remove icon with `role="button"` and the generic name `Remove`. It is named `Remove filter: <column>: <value>` through `aria-labelledby` referencing `ocxFilterViewChipRemoveLabel-<n>` and `ocxFilterViewChipText-<n>-<index>`. After a removal the focus moves to the next remove button, or to the add chip when no chip is left.
 
 The tab order is the add chip, then one tab stop per removable chip, then the "+N more filters" button; the `p-chip` hosts themselves are no longer focusable. Consumers' CSS that targets `p-chip`, `.p-chip-text` or the PrimeNG remove icon, and e2e selectors that target `p-chip#ocxFilterViewAddFilterChip`, `p-chip#ocxFilterViewShowMore` or the chip remove icon, must be updated.
 
@@ -104,23 +104,21 @@ Where a page renders its own page header next to a search header and addresses i
 
 `FilterViewHarness` of `@onecx/angular-accelerator/testing` changed with the filter view DOM:
 
-* `getNoFiltersMessage` is removed. Its element (`span#ocxFilterViewNoFilters`) had already been deleted from the template; use `OCX_FILTER_VIEW.NO_FILTERS` through the results announcement instead.
-* `getChips` now matches only the removable chips, because the add-filter and the "+N more" chips are no longer `p-chip`. Use the new `getAddFilterChip`, `getShowMoreChip` and `isAddFilterChipDisabled` for them.
+* `getNoFiltersMessage` is deprecated but retained for source compatibility. It returns `null` because the message span was already removed. Use the results announcement for `OCX_FILTER_VIEW.NO_FILTERS` instead.
+* `getChips` matches only the removable chips, because the add-filter and the "+N more" chips are buttons. Use `getAddFilterChip`, `getShowMoreChip` and `isAddFilterChipDisabled` for them.
 
 [#instance-scoped-ids-migration-several-instances]
 === Several instances on one page
 
-If a page renders a component more than once at the same time (for example two search headers, two interactive data views, or a dialog opened on top of another dialog), e2e tests and page objects that address the second instance by id must use the suffixed id, or match the id with a prefix:
+If a page renders multiple instances in the same scope (for example two search headers, two interactive data views, or a dialog opened on top of another dialog), prefer locating the control by role and name inside an app-owned container:
 
 [source,typescript]
 ----
-// before: matched only the first instance
-page.locator('#searchButton')
-// after: any instance
-page.locator('[id="searchButton"], [id^="searchButton-"]')
+// Scope the locator to your app's stable container and use the translated button name.
+page.getByTestId('inventory-search').getByRole('button', { name: 'Search', exact: true })
 ----
 
-WARNING: The suffix depends on the order in which instances are created and destroyed, not on their position on the page. When the first instance is destroyed while a second one is still alive (for example a dialog that closes while the dialog below stays open, or a page section that is re-rendered), the second instance keeps its suffixed id, and the next instance that is created takes over the legacy id. An e2e test that addresses `#searchButton` can then hit a different instance than before. In e2e tests for pages with several instances, address an instance through a stable container (a `data-testid` or a parent element) and the prefix match above, not through a specific suffix.
+WARNING: The suffix depends on the order in which instances are created and destroyed, not on their position on the page. When the first instance is destroyed while a second one is still alive (for example a dialog that closes while the dialog below stays open, or a page section that is re-rendered), the second instance keeps its suffixed id, and the next instance that is created takes over the legacy id. An e2e test that addresses `#searchButton` can then hit a different instance than before. If you need an id selector, match both the base id and its suffixed variants inside a stable container, not across the whole page.
 
 The component harnesses of `@onecx/angular-accelerator/testing` match the legacy id and its suffixed variants, so harness-based tests work for every instance. For own harnesses, `@onecx/angular-accelerator/testing` exports:
 
