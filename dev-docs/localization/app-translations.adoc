@@ -48,13 +48,14 @@ flowchart TD
 * **The path token.** link:{libs}/angular-utils/src/lib/injection-tokens/translation-path.ts[`TRANSLATION_PATH`] is a multi-value `InjectionToken` whose value is an array of `string | Observable<string> | Promise<string>`. Every source, an App, a library, a Remote Component, contributes one base path, so the loader never hard-codes a single location. Apps add their path with link:{libs}/angular-utils/src/lib/providers/translation-path-from-meta.providers.ts[`provideTranslationPathFromMeta(import.meta.url, 'assets/i18n/')`], which strips the file name from `import.meta.url` and appends the segment; the `@onecx/angular-utils` library adds its own path plus a `LOCALE_ID` provider via link:{libs}/angular-utils/src/lib/providers/translation-path.providers.ts[`provideTranslationPaths()`].
 * **The combined loader.** link:{libs}/angular-utils/src/lib/utils/onecx-translate-loader.utils.ts[`OnecxTranslateLoader`] reads all `TRANSLATION_PATH` values, waits for the asynchronous ones to resolve (`zip`), deduplicates them with a `Set`, and builds one link:{libs}/angular-utils/src/lib/utils/caching-translate-loader.utils.ts[`CachingTranslateLoader`] per unique path: the path becomes the loader prefix and `.json` the suffix. All of those are wrapped in a link:{libs}/angular-utils/src/lib/utils/translate.combined.loader.ts[`TranslateCombinedLoader`]. When `getTranslation(lang)` is called, the combined loader fires every child loader in parallel (`forkJoin`) and folds the results with `mergeDeep`.
 * **One file at a time.** link:{libs}/angular-utils/src/lib/utils/caching-translate-loader.utils.ts[`CachingTranslateLoader`] builds the URL as `prefix + lang + suffix` and delegates to the cache service, passing the underlying `TranslateHttpLoader` fetch as the "cache miss" function with two retries (50 ms apart).
-* **The global cache and the coordination rule.** link:{libs}/angular-utils/src/lib/services/translation-cache.service.ts[`TranslationCacheService`] owns `window.onecxTranslations`, a page-wide record. `getTranslationFile(url, cacheMiss)` has three cases:
+* **The global cache and the coordination rule.** link:{libs}/angular-utils/src/lib/services/translation-cache.service.ts[`TranslationCacheService`] owns `window.onecxTranslations`, a page-wide record. `getTranslationFile(url, cacheMiss)` has four cases:
 
-. *Already loaded*: `window.onecxTranslations[url]` is truthy, so it is returned immediately; no HTTP, no message.
-. *In flight elsewhere*: the value is `null`, meaning another subscriber already started the fetch. The caller subscribes to a link:{libs}/accelerator/src/lib/topic/topic.ts[`Topic`] named `translationCache` (v2) and waits until that `url` is published, then reads the now-populated cache.
-. *Not yet seen*, the cache is set to `null` (in-flight marker), the miss function runs, and the result is stored *and* the `url` published on success, or, on failure, the entry is deleted, the `url` published, and an empty object returned.
+. *Already loaded*: `window.onecxTranslations[url]` is truthy and not the failure marker, so it is returned immediately; no HTTP, no message.
+. *Failed to load*: the value is the failure marker `{ __onecxTranslationLoadFailed: true }`; an empty object is returned immediately, with no HTTP request and no cache-miss call, until the page is reloaded.
+. *In flight elsewhere*: the value is `null`, meaning another subscriber already started the fetch. The caller subscribes to a link:{libs}/accelerator/src/lib/topic/topic.ts[`Topic`] named `translationCache` (v2) and waits until that `url` is published, then reads the now-populated cache (or an empty object if the entry became the failure marker).
+. *Not yet seen*, the cache is set to `null` (in-flight marker), the miss function runs, and the result is stored *and* the `url` published on success, or, on failure, the entry is replaced with the failure marker `{ __onecxTranslationLoadFailed: true }`, the `url` published, and an empty object returned.
 
-Publishing on *both* success and failure is the crux: a waiter in case 2 is guaranteed a signal and can never hang. The coordination Topic is defined inside `angular-utils` rather than in `integration-interface` because it is an Angular-specific optimisation, not part of the cross-framework integration contract.
+Publishing on *both* success and failure is the crux: a waiter in case 3 is guaranteed a signal and can never hang. The coordination Topic is defined inside `angular-utils` rather than in `integration-interface` because it is an Angular-specific optimisation, not part of the cross-framework integration contract.
 
 == Libs side / Shell side
 
@@ -83,13 +84,14 @@ Because React has no equivalent of `window.onecxTranslations`, React Apps rely o
 
 * **Duplicate paths**: `OnecxTranslateLoader` deduplicates identical `TRANSLATION_PATH` values with a `Set`, so a path contributed twice is loaded once.
 * **A source that fails to load**: the combined loader catches a per-source failure and substitutes an empty object for that source, so one broken translation file does not prevent the rest of the page from rendering; the failed keys fall through to the missing-translation handler.
+* **A translation file that failed to load is not retried**: the cache keeps the failure marker `{ __onecxTranslationLoadFailed: true }` for the URL, so no app on the page requests that file again until the page is reloaded — including after a transient failure. The marker key is a contract between the apps on the same page and must not be renamed.
 * **Two Apps racing for one file**: the in-flight `null` marker means the second App waits on the `translationCache` Topic instead of issuing a duplicate HTTP request.
 * **Merge order is significant**: `mergeDeep` folds the sources in the order the `TRANSLATION_PATH` values were provided, so a later source overrides an earlier one for the same key. Deliberate ordering of App vs library paths matters.
 * **`import.meta.url` under `file://`**: `provideTranslationPathFromMeta` throws at runtime if `import.meta.url` is unavailable or a `file://` URL; the bundler must expose `import.meta.url` (in tests, `isTest()` falls back to the raw path string instead).
 
 == Debugging
 
-* `window.onecxTranslations` is inspectable from the console; each key is a translation file URL, a `null` value means in-flight, and a missing key means not yet requested.
+* `window.onecxTranslations` is inspectable from the console; each key is a translation file URL, a `null` value means in-flight, a `{ __onecxTranslationLoadFailed: true }` value means the file failed to load and will not be retried until the page is reloaded, and a missing key means not yet requested.
 * The cache service logs under the `TranslationCacheService` namespace and the combined loader under `TranslateCombinedLoader`; a failed file is logged with the offending loader and error.
 * The `translationCache` Topic (v2) traffic shows who published which file URL; combine with the general Topic tooling in link:../diagnostics/tracing-communication.adoc[13. Diagnostics].
 
