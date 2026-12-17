@@ -103,9 +103,13 @@ const suffix: string = pageHeader.idSuffix
 const suffix: string = pageHeader.idSuffix()
 ----
 
-By default the input derives its value from the instance id registry, so a standalone `ocx-page-header` needs no change. `ocx-search-header` binds its own suffix to the page header it renders, so the ids of that inner header follow the search header instance; a page header rendered inside a search header therefore shares the suffix of its parent instead of counting as an instance of its own. Bind `[idSuffix]` only to override this.
+By default the input takes a slot of the `ocx-page-header` scope of the instance registry, so a standalone `ocx-page-header` needs no change and keeps its legacy ids as the first instance of that scope.
 
-`ocx-search-header` counts as one instance of the `ocx-page-header` scope, because it renders the ids that belong to that scope (`simpleAdvancedButton`, the inner `#page-header`, and the action ids it forwards). Its own button ids (`searchButton`, `resetButton`) are numbered the same way. With one search header and one standalone page header on a page, the search header keeps the legacy ids and the page header gets the suffixed ones.
+`ocx-search-header` takes a slot of its own `ocx-search-header` scope and binds it to the page header it renders, so the ids of that inner header (`#page-header`, `page-subheader`, the forwarded action ids such as `simpleAdvancedButton`) are numbered per search header instance, together with `searchButton` and `resetButton`. The inner page header additionally counts as an instance of the `ocx-page-header` scope, because its own registry slot is taken by the default of its `[idSuffix]` input and cannot be suppressed by a binding — a binding is applied while the header renders, the default is resolved before that.
+
+Consequently the numbering of the `ocx-page-header` scope counts every page header, including the ones inside a search header. With one `ocx-search-header` and one standalone `ocx-page-header` on a page, whichever is created first keeps the legacy `#page-header` and the other one gets `#page-header-1`. Where an application renders its own page header next to a search header and addresses it by id, address it through a stable container instead, see <<instance-scoped-ids-migration-several-instances>>.
+
+Bind `[idSuffix]` only where an application has a suffix of its own to contribute; a binding does not remove the header from the `ocx-page-header` scope.
 
 [#instance-scoped-ids-migration-testing]
 === Testing API
