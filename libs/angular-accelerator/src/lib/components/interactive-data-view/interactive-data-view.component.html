@@ -18,6 +18,8 @@
         [tableStyle]="filterViewTableStyle()"
         [panelStyle]="filterViewPanelStyle()"
       ></ocx-filter-view>
+      } @if (_topStart(); as topStartTemplate) {
+      <ng-container [ngTemplateOutlet]="topStartTemplate"></ng-container>
       }
     </div>
 
@@ -73,6 +75,8 @@
         [resizableColumnGroupSelectorDialog]="resizableColumnGroupSelectorDialog()"
         [restoreColumnGroupSelectorOrder]="restoreColumnGroupSelectorOrder()"
       ></ocx-custom-group-column-selector>
+      } @if (_topEnd(); as topEndTemplate) {
+      <ng-container [ngTemplateOutlet]="topEndTemplate"></ng-container>
       }
     </div>
   </div>

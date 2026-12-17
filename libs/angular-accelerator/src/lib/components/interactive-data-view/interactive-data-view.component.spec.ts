@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
 import { By } from '@angular/platform-browser'
 import { TestBed, ComponentFixture } from '@angular/core/testing'
-import { TemplateRef } from '@angular/core'
+import { Component, ChangeDetectionStrategy, TemplateRef } from '@angular/core'
 import { provideTranslateTestingService, expectNoAxeViolations } from '@onecx/angular-testing'
 import { TranslateModule } from '@ngx-translate/core'
 import { SlotService } from '@onecx/angular-remote-components'
@@ -22,6 +22,102 @@ import { provideRouter } from '@angular/router'
 import { provideAppStateServiceMock, provideUserServiceMock } from '@onecx/angular-integration-interface/mocks'
 import { AngularAcceleratorModule } from '../../angular-accelerator.module'
 import { ColumnType } from '../../model/column-type.model'
+
+@Component({
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <ocx-interactive-data-view [columns]="columns" [data]="data">
+      <ng-template #topStart>
+        <span data-testid="top-start-marker">Custom topStart content</span>
+      </ng-template>
+    </ocx-interactive-data-view>
+  `,
+})
+class TopStartLocalTemplateHostComponent {
+  columns = [{ id: 'name', nameKey: 'NAME', columnType: ColumnType.STRING }]
+  data = [{ id: '1', name: 'Alice' }]
+}
+
+@Component({
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <ocx-interactive-data-view [columns]="columns" [data]="data">
+      <ng-template pTemplate="topStart">
+        <span data-testid="top-start-marker">Custom topStart content</span>
+      </ng-template>
+    </ocx-interactive-data-view>
+  `,
+})
+class TopStartPrimeTemplateHostComponent {
+  columns = [{ id: 'name', nameKey: 'NAME', columnType: ColumnType.STRING }]
+  data = [{ id: '1', name: 'Alice' }]
+}
+
+@Component({
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <ocx-interactive-data-view [columns]="columns" [data]="data" [layout]="'table'">
+      <ng-template #topEnd>
+        <span data-testid="top-end-marker">Custom topEnd content</span>
+      </ng-template>
+    </ocx-interactive-data-view>
+  `,
+})
+class TopEndLocalTemplateHostComponent {
+  columns = [{ id: 'name', nameKey: 'NAME', columnType: ColumnType.STRING }]
+  data = [{ id: '1', name: 'Alice' }]
+}
+
+@Component({
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <ocx-interactive-data-view [columns]="columns" [data]="data" [layout]="'table'">
+      <ng-template pTemplate="topEnd">
+        <span data-testid="top-end-marker">Custom topEnd content</span>
+      </ng-template>
+    </ocx-interactive-data-view>
+  `,
+})
+class TopEndPrimeTemplateHostComponent {
+  columns = [{ id: 'name', nameKey: 'NAME', columnType: ColumnType.STRING }]
+  data = [{ id: '1', name: 'Alice' }]
+}
+
+@Component({
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <ocx-interactive-data-view [columns]="columns" [data]="data">
+      <ng-template #topCenter>
+        <span data-testid="top-center-marker">Custom topCenter content</span>
+      </ng-template>
+    </ocx-interactive-data-view>
+  `,
+})
+class TopCenterLocalTemplateHostComponent {
+  columns = [{ id: 'name', nameKey: 'NAME', columnType: ColumnType.STRING }]
+  data = [{ id: '1', name: 'Alice' }]
+}
+
+@Component({
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <ocx-interactive-data-view [columns]="columns" [data]="data">
+      <ng-template pTemplate="topCenter">
+        <span data-testid="top-center-marker">Custom topCenter content</span>
+      </ng-template>
+    </ocx-interactive-data-view>
+  `,
+})
+class TopCenterPrimeTemplateHostComponent {
+  columns = [{ id: 'name', nameKey: 'NAME', columnType: ColumnType.STRING }]
+  data = [{ id: '1', name: 'Alice' }]
+}
 
 describe('InteractiveDataViewComponent (class logic)', () => {
   /**
@@ -929,11 +1025,15 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       const gridItemSubtitleLinesTemplate = {} as TemplateRef<any>
       const listItemSubtitleLinesTemplate = {} as TemplateRef<any>
       const topCenterTemplate = {} as TemplateRef<any>
+      const topStartTemplate = {} as TemplateRef<any>
+      const topEndTemplate = {} as TemplateRef<any>
 
       const templates = [
         { getType: () => 'gridItemSubtitleLines', template: gridItemSubtitleLinesTemplate } as PrimeTemplate,
         { getType: () => 'listItemSubtitleLines', template: listItemSubtitleLinesTemplate } as PrimeTemplate,
         { getType: () => 'topCenter', template: topCenterTemplate } as PrimeTemplate,
+        { getType: () => 'topStart', template: topStartTemplate } as PrimeTemplate,
+        { getType: () => 'topEnd', template: topEndTemplate } as PrimeTemplate,
       ]
 
       setInputSignal(component, 'templates', templates)
@@ -941,6 +1041,8 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       expect(component._gridItemSubtitleLines()).toBe(gridItemSubtitleLinesTemplate)
       expect(component._listItemSubtitleLines()).toBe(listItemSubtitleLinesTemplate)
       expect(component._topCenter()).toBe(topCenterTemplate)
+      expect(component._topStart()).toBe(topStartTemplate)
+      expect(component._topEnd()).toBe(topEndTemplate)
     })
 
     it('should fall back to child template for all template types when no Optimus template is found', () => {
@@ -960,6 +1062,8 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       setInputSignal(component, 'childGridItem', mockTemplate)
       setInputSignal(component, 'childListItem', mockTemplate)
       setInputSignal(component, 'childTopCenter', mockTemplate)
+      setInputSignal(component, 'childTopStart', mockTemplate)
+      setInputSignal(component, 'childTopEnd', mockTemplate)
       setInputSignal(component, 'childListValue', mockTemplate)
       setInputSignal(component, 'childTranslationKeyListValue', mockTemplate)
       setInputSignal(component, 'childNumberListValue', mockTemplate)
@@ -985,6 +1089,8 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       expect(component._gridItem()).toBe(mockTemplate)
       expect(component._listItem()).toBe(mockTemplate)
       expect(component._topCenter()).toBe(mockTemplate)
+      expect(component._topStart()).toBe(mockTemplate)
+      expect(component._topEnd()).toBe(mockTemplate)
       expect(component._listValue()).toBe(mockTemplate)
       expect(component._translationKeyListValue()).toBe(mockTemplate)
       expect(component._numberListValue()).toBe(mockTemplate)
@@ -1015,6 +1121,8 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       setInputSignal(component, 'childGridItem', undefined)
       setInputSignal(component, 'childListItem', undefined)
       setInputSignal(component, 'childTopCenter', undefined)
+      setInputSignal(component, 'childTopStart', undefined)
+      setInputSignal(component, 'childTopEnd', undefined)
       setInputSignal(component, 'childListValue', undefined)
       setInputSignal(component, 'childTranslationKeyListValue', undefined)
       setInputSignal(component, 'childNumberListValue', undefined)
@@ -1040,6 +1148,8 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       expect(component._gridItem()).toBeUndefined()
       expect(component._listItem()).toBeUndefined()
       expect(component._topCenter()).toBeUndefined()
+      expect(component._topStart()).toBeUndefined()
+      expect(component._topEnd()).toBeUndefined()
       expect(component._listValue()).toBeUndefined()
       expect(component._translationKeyListValue()).toBeUndefined()
       expect(component._numberListValue()).toBeUndefined()
@@ -1659,5 +1769,90 @@ describe('InteractiveDataViewComponent (rendering)', () => {
 
     const table = (fixture.nativeElement as HTMLElement).querySelector('table')
     expect(table?.getAttribute('aria-label')).toBe('Orders overview')
+  })
+
+  const configureHostTestBed = async (hostComponent: any) => {
+    const slotService: Pick<SlotService, 'isSomeComponentDefinedForSlot'> = {
+      isSomeComponentDefinedForSlot: () => new BehaviorSubject<boolean>(false).asObservable(),
+    }
+    await TestBed.configureTestingModule({
+      declarations: [hostComponent],
+      imports: [AngularAcceleratorModule, AngularAcceleratorOptimusModule],
+      providers: [
+        provideTranslateTestingService({ en: {} }),
+        provideUserServiceMock(),
+        provideAppStateServiceMock(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: SlotService, useValue: slotService },
+      ],
+    }).compileComponents()
+
+    const fixture = TestBed.createComponent(hostComponent)
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    return fixture
+  }
+
+  it('should render projected content for a local #topStart template reference alongside the built-in left-hand controls', async () => {
+    const fixture = await configureHostTestBed(TopStartLocalTemplateHostComponent)
+    const nativeElement = fixture.nativeElement as HTMLElement
+
+    expect(nativeElement.querySelector('[data-testid="top-start-marker"]')?.textContent).toContain(
+      'Custom topStart content'
+    )
+    expect(nativeElement.querySelector('ocx-data-layout-selection')).toBeTruthy()
+  })
+
+  it('should render projected content for a pTemplate="topStart" template alongside the built-in left-hand controls', async () => {
+    const fixture = await configureHostTestBed(TopStartPrimeTemplateHostComponent)
+    const nativeElement = fixture.nativeElement as HTMLElement
+
+    expect(nativeElement.querySelector('[data-testid="top-start-marker"]')?.textContent).toContain(
+      'Custom topStart content'
+    )
+    expect(nativeElement.querySelector('ocx-data-layout-selection')).toBeTruthy()
+  })
+
+  it('should render projected content for a local #topEnd template reference alongside the built-in right-hand controls', async () => {
+    const fixture = await configureHostTestBed(TopEndLocalTemplateHostComponent)
+    const nativeElement = fixture.nativeElement as HTMLElement
+
+    expect(nativeElement.querySelector('[data-testid="top-end-marker"]')?.textContent).toContain(
+      'Custom topEnd content'
+    )
+    expect(nativeElement.querySelector('ocx-custom-group-column-selector')).toBeTruthy()
+  })
+
+  it('should render projected content for a pTemplate="topEnd" template alongside the built-in right-hand controls', async () => {
+    const fixture = await configureHostTestBed(TopEndPrimeTemplateHostComponent)
+    const nativeElement = fixture.nativeElement as HTMLElement
+
+    expect(nativeElement.querySelector('[data-testid="top-end-marker"]')?.textContent).toContain(
+      'Custom topEnd content'
+    )
+    expect(nativeElement.querySelector('ocx-custom-group-column-selector')).toBeTruthy()
+  })
+
+  it('should render projected content for a local #topCenter template reference alongside the built-in controls', async () => {
+    const fixture = await configureHostTestBed(TopCenterLocalTemplateHostComponent)
+    const nativeElement = fixture.nativeElement as HTMLElement
+
+    expect(nativeElement.querySelector('[data-testid="top-center-marker"]')?.textContent).toContain(
+      'Custom topCenter content'
+    )
+    expect(nativeElement.querySelector('ocx-data-layout-selection')).toBeTruthy()
+  })
+
+  it('should render projected content for a pTemplate="topCenter" template alongside the built-in controls', async () => {
+    const fixture = await configureHostTestBed(TopCenterPrimeTemplateHostComponent)
+    const nativeElement = fixture.nativeElement as HTMLElement
+
+    expect(nativeElement.querySelector('[data-testid="top-center-marker"]')?.textContent).toContain(
+      'Custom topCenter content'
+    )
+    expect(nativeElement.querySelector('ocx-data-layout-selection')).toBeTruthy()
   })
 })

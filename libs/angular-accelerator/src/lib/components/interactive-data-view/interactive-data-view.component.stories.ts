@@ -195,6 +195,12 @@ const CustomContentInteractiveDataView: StoryFn<InteractiveDataViewComponent> = 
   <ng-template #topCenter>
     <input pInputText placeholder="Custom input injected via template" class="rounded-border w-[18rem] p-2" />
   </ng-template>
+  <ng-template #topStart>
+    <span class="rounded-border p-2 bg-primary-50">Custom topStart content</span>
+  </ng-template>
+  <ng-template #topEnd>
+    <span class="rounded-border p-2 bg-primary-50">Custom topEnd content</span>
+  </ng-template>
   </ocx-interactive-data-view>`,
 })
 
