@@ -53,6 +53,7 @@ To find out how to work with the GroupByCountDiagram component, please visit the
 |===
 | Property name | Type | Description
 
+| `dataSelected` | `EventEmitter<<<diagram-data-selected-event, ChartDataSelectEvent>>>` | Emits the diagram element that was clicked, upon clicking a diagram element. The payload is the one the underlying chart raises: `element` identifies the element that was hit and `dataset` holds the elements sharing its dataset. `dataset` covers the whole dataset, so it does not vary between clicks — use `element` to tell clicks apart.
 | `diagramTypeChanged` | `EventEmitter<<<diagram-type, DiagramType>>>` | Emits the `<<diagram-type, DiagramType>>` when one of the supported diagram types is selected to switch the type.
 | `componentStateChanged` | `EventEmitter<<<group-by-count-diagram-component-state, GroupByCountDiagramComponentState>>>` | Emits the selected `<<diagram-type, DiagramType>>` to ensure consistent component state.
 |===
@@ -86,6 +87,15 @@ Set `customLegends` to show the legend in two columns inside a scroll container.
 ----
 
 The payload is what the embedded chart emits for a click and is forwarded unchanged by `ocx-diagram` and `ocx-group-by-count-diagram`. Use `element` to tell which segment was clicked; `dataset` holds every element of the chart, so its length identifies nothing.
+
+[NOTE]
+====
+`element` is the chart's own element instance, not a plain data object. Rendering it with
+Angular's `json` pipe throws `Converting circular structure to JSON` and aborts change
+detection, because the element reaches an animation whose target points back at it. Read the
+primitive fields you need — typically `element.index` and `element.datasetIndex` — instead of
+serialising the payload.
+====
 
 [#diagram-type]
 === DiagramType
