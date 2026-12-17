@@ -1,6 +1,9 @@
-import { DestroyRef, inject } from '@angular/core'
+import { DestroyRef, InjectionToken, inject } from '@angular/core'
 
 const occupiedSlots = new Map<string, Set<number>>()
+
+export const HEADER_ID_SCOPE = 'ocx-page-header'
+export const HEADER_ID_SUFFIX = new InjectionToken<string>('Composed header id suffix')
 
 /**
  * Returns a suffix that makes the static element ids of a component unique per live instance, so that

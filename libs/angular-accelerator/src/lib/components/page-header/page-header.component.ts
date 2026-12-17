@@ -1,4 +1,4 @@
-import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
+import { HEADER_ID_SCOPE, HEADER_ID_SUFFIX, injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import {
   Component,
   OnInit,
@@ -33,8 +33,8 @@ import { handleAction, handleActionSync } from '../../utils/action-router.utils'
  */
 export interface Action {
   /**
-   * Element id of the action button or overflow menu item. The first `ocx-page-header` on a page uses it as is,
-   * further instances add the instance suffix (`<id>-1`, `<id>-2`, ...) so that ids stay unique per page.
+   * Element id of the action button or overflow menu item. The first live header uses it as is;
+   * subsequent page and search headers append a shared-scope suffix (`<id>-1`, `<id>-2`, ...).
    */
   id?: string
   label?: string
@@ -104,12 +104,9 @@ export interface NameSource {
   encapsulation: ViewEncapsulation.None,
 })
 export class PageHeaderComponent implements OnInit {
-  /**
-   * Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}.
-   * A parent that renders this component can pass its own suffix, so that every id of a composed header (e.g.
-   * inside `ocx-search-header`) is scoped by that parent instance instead of by this component's own instance.
-   */
-  readonly idSuffix = input(injectInstanceIdSuffix('ocx-page-header'))
+  /** Suffix for this header's element ids, inherited when rendered inside a search header's view. */
+  readonly idSuffix =
+    inject(HEADER_ID_SUFFIX, { host: true, optional: true }) ?? injectInstanceIdSuffix(HEADER_ID_SCOPE)
   private readonly translateService = inject(TranslateService)
   private readonly appStateService = inject(AppStateService)
   private readonly userService = inject(UserService)
@@ -405,7 +402,7 @@ export class PageHeaderComponent implements OnInit {
    * @returns the instance-scoped id, or `undefined` when the action has no id
    */
   scopedActionId(id: string | undefined): string | undefined {
-    return id ? id + this.idSuffix() : undefined
+    return id ? id + this.idSuffix : undefined
   }
 
   async onActionClick(action: Action): Promise<void> {

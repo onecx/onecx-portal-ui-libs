@@ -8,13 +8,13 @@ These ids are now unique per component instance.
 [#instance-scoped-ids-rule]
 == Rule
 
-* The *first* live instance of a component keeps the existing (legacy) ids, for example `searchButton`.
+* The *first* live instance in an id scope keeps the existing (legacy) ids, for example `searchButton`. A standalone page header and a search header share a scope; see <<instance-scoped-ids-migration-header-scopes>>.
 * Every *further* live instance that exists at the same time gets a numeric suffix: `searchButton-1`, `searchButton-2`, ...
 * When an instance is destroyed, its number is released and reused by the next instance.
 * The numbering is kept per copy of `@onecx/angular-accelerator` in the browser. Two microfrontends that bundle their own copy number their instances independently, so their ids can still collide. The numbering is not meant for server-side rendering.
 * All `for`/`aria-*` references inside a component use the same suffix, so they always point into their own instance.
 
-Pages with one instance of a component therefore keep every id they had before. Other parts of a page did change; see <<instance-scoped-ids-migration-accessible-names>>.
+Pages with one live instance in each scope therefore keep every id they had before. Other parts of a page did change; see <<instance-scoped-ids-migration-accessible-names>>.
 
 [#instance-scoped-ids-components]
 == Affected components and ids
@@ -26,7 +26,7 @@ Pages with one instance of a component therefore keep every id they had before. 
 |`ocx-search-header`
 |`searchButton`, `resetButton`
 
-|`ocx-page-header` (also inside `ocx-search-header`)
+|`ocx-page-header` (also inside `ocx-search-header`; the inner header is numbered by the search header that renders it, see <<instance-scoped-ids-migration-header-scopes>>)
 |`pageHeaderBreadcrumb`, `page-header`, `page-subheader`, `pageHeaderMenuButton`, and the `id` of each `Action` (inline action button and overflow menu item), for example `simpleAdvancedButton` of the simple/advanced toggle of `ocx-search-header`
 
 |`ocx-filter-view`
@@ -90,26 +90,14 @@ The remove control of a removable chip is a native `<button class="p-chip-remove
 
 The tab order is the add chip, then one tab stop per removable chip, then the "+N more filters" button; the `p-chip` hosts themselves are no longer focusable. Consumers' CSS that targets `p-chip`, `.p-chip-text` or the PrimeNG remove icon, and e2e selectors that target `p-chip#ocxFilterViewAddFilterChip`, `p-chip#ocxFilterViewShowMore` or the chip remove icon, must be updated.
 
-[#instance-scoped-ids-migration-id-suffix]
-=== `idSuffix` of `ocx-page-header`
+[#instance-scoped-ids-migration-header-scopes]
+=== Headers on one page
 
-`PageHeaderComponent.idSuffix` is a `InputSignal<string>` instead of a `string`, and it became the public template input `[idSuffix]`. Code that read `pageHeader.idSuffix` as a string breaks and must call it: `pageHeader.idSuffix()`.
+The search controls and the page header rendered by `ocx-search-header` share one suffix. The inner page header does not take a separate slot.
 
-[source,typescript]
-----
-// before
-const suffix: string = pageHeader.idSuffix
-// after
-const suffix: string = pageHeader.idSuffix()
-----
+A standalone `ocx-page-header` and an `ocx-search-header` take one slot each from the same scope. If the standalone header is created first, its heading is `#page-header` and the search header uses `#page-header-1`, `#searchButton-1` and `#resetButton-1`. If the search header is created first, it keeps the legacy ids and the standalone heading is `#page-header-1`. `PageHeaderComponent.idSuffix` remains a string, not a template input.
 
-By default the input takes a slot of the `ocx-page-header` scope of the instance registry, so a standalone `ocx-page-header` needs no change and keeps its legacy ids as the first instance of that scope.
-
-`ocx-search-header` takes a slot of its own `ocx-search-header` scope and binds it to the page header it renders, so the ids of that inner header (`#page-header`, `page-subheader`, the forwarded action ids such as `simpleAdvancedButton`) are numbered per search header instance, together with `searchButton` and `resetButton`. The inner page header additionally counts as an instance of the `ocx-page-header` scope, because its own registry slot is taken by the default of its `[idSuffix]` input and cannot be suppressed by a binding — a binding is applied while the header renders, the default is resolved before that.
-
-Consequently the numbering of the `ocx-page-header` scope counts every page header, including the ones inside a search header. With one `ocx-search-header` and one standalone `ocx-page-header` on a page, whichever is created first keeps the legacy `#page-header` and the other one gets `#page-header-1`. Where an application renders its own page header next to a search header and addresses it by id, address it through a stable container instead, see <<instance-scoped-ids-migration-several-instances>>.
-
-Bind `[idSuffix]` only where an application has a suffix of its own to contribute; a binding does not remove the header from the `ocx-page-header` scope.
+Where a page renders its own page header next to a search header and addresses it by id, address it through a stable container instead, see <<instance-scoped-ids-migration-several-instances>>.
 
 [#instance-scoped-ids-migration-testing]
 === Testing API

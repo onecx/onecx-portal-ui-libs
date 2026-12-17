@@ -4,7 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { RouterTestingModule } from '@angular/router/testing'
 import { expectNoAxeViolations, provideTranslateTestingService } from '@onecx/angular-testing'
-import { AppStateService, CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
+import { AppStateService, CONFIG_KEY } from '@onecx/angular-integration-interface'
 import {
   ConfigurationServiceMock,
   provideAppStateServiceMock,
@@ -19,7 +19,9 @@ import { PageHeaderComponent } from '../page-header/page-header.component'
 import { SearchHeaderComponent } from './search-header.component'
 import { expectInstanceScopedIds, INSTANCE_ID_AXE_RULES, SearchHeaderHarness } from '@onecx/angular-accelerator/testing'
 
-async function createFixture(): Promise<ComponentFixture<SearchHeaderComponent>> {
+const created: ComponentFixture<unknown>[] = []
+
+async function configureTestBed(): Promise<void> {
   await TestBed.configureTestingModule({
     declarations: [SearchHeaderComponent, PageHeaderComponent, IfPermissionDirective],
     imports: [RouterTestingModule, ButtonModule, BreadcrumbModule, AngularAcceleratorModule],
@@ -37,80 +39,77 @@ async function createFixture(): Promise<ComponentFixture<SearchHeaderComponent>>
     ],
   }).compileComponents()
 
-  const configurationService = TestBed.inject(ConfigurationService) as any as ConfigurationServiceMock
+  const configurationService = TestBed.inject(ConfigurationServiceMock)
   await configurationService.setProperty(CONFIG_KEY.ONECX_PORTAL_SEARCH_BUTTONS_REVERSED, 'false')
+}
 
+async function createSearchHeader(): Promise<ComponentFixture<SearchHeaderComponent>> {
   const fixture = TestBed.createComponent(SearchHeaderComponent)
+  created.push(fixture)
+  fixture.componentRef.setInput('subheader', 'Subheader')
+  fixture.componentInstance.hasAdvanced.set(true)
+  fixture.componentInstance.resetted.subscribe()
+  fixture.detectChanges()
+  await fixture.whenStable()
   fixture.detectChanges()
   return fixture
 }
 
-const renderAdvanced = async (f: ComponentFixture<SearchHeaderComponent>): Promise<void> => {
-  f.componentInstance.hasAdvanced.set(true)
-  f.detectChanges()
-  await f.whenStable()
-  f.detectChanges()
+function createPageHeader(header: string): ComponentFixture<PageHeaderComponent> {
+  const fixture = TestBed.createComponent(PageHeaderComponent)
+  created.push(fixture)
+  fixture.componentRef.setInput('header', header)
+  fixture.detectChanges()
+  return fixture
 }
 
-const idsOf = (f: ComponentFixture<SearchHeaderComponent>): Record<string, boolean> => ({
-  legacyPageHeader: f.nativeElement.querySelector('#page-header') !== null,
-  suffixedPageHeader: f.nativeElement.querySelector('#page-header-1') !== null,
-  legacyAdvanced: f.nativeElement.querySelector('#simpleAdvancedButton') !== null,
-  suffixedAdvanced: f.nativeElement.querySelector('#simpleAdvancedButton-1') !== null,
-})
+const headerIds = ['page-header', 'page-subheader', 'simpleAdvancedButton', 'searchButton', 'resetButton']
 
-const LEGACY_IDS = { legacyPageHeader: true, suffixedPageHeader: false, legacyAdvanced: true, suffixedAdvanced: false }
-const SUFFIXED_IDS = {
-  legacyPageHeader: false,
-  suffixedPageHeader: true,
-  legacyAdvanced: false,
-  suffixedAdvanced: true,
+function expectSearchHeaderIds(fixture: ComponentFixture<SearchHeaderComponent>, suffix: string): void {
+  const host: HTMLElement = fixture.nativeElement
+  expect(headerIds.map((id) => host.querySelector(`[id^="${id}"]`)?.id)).toEqual(headerIds.map((id) => id + suffix))
 }
 
-/**
- * The instance id registry is module level state: slot allocation depends on creation order, so the tests in
- * this file create their fixtures in a fixed order and destroy the extra ones again.
- */
 describe('SearchHeaderComponent instance scoped ids', () => {
-  let fixture: ComponentFixture<SearchHeaderComponent>
+  beforeEach(configureTestBed)
 
-  it('should scope the inner page header ids by the search header instance, not by the outer page header instances', async () => {
-    fixture = await createFixture()
-    const second = TestBed.createComponent(SearchHeaderComponent)
-    // the outer page header takes slot 0 of the `ocx-page-header` registry, so the inner page header
-    // of the first search header must not inherit the `-1` suffix from it
-    const outerPageHeader = TestBed.createComponent(PageHeaderComponent)
-    outerPageHeader.detectChanges()
-    await outerPageHeader.whenStable()
+  afterEach(() => {
+    created
+      .splice(0)
+      .reverse()
+      .forEach((fixture) => fixture.destroy())
+  })
 
-    for (const f of [fixture, second]) {
-      f.componentRef.setInput('subheader', 'Subheader')
-      await renderAdvanced(f)
-    }
+  it('given two search headers, when rendered, then each heading and its controls use the same suffix', async () => {
+    const first = await createSearchHeader()
+    const second = await createSearchHeader()
 
-    expect(idsOf(fixture)).toEqual(LEGACY_IDS)
-    expect(idsOf(second)).toEqual(SUFFIXED_IDS)
-    expectInstanceScopedIds([outerPageHeader.nativeElement, fixture.nativeElement, second.nativeElement])
+    expectSearchHeaderIds(first, '')
+    expectSearchHeaderIds(second, '-1')
+    expectInstanceScopedIds([first.nativeElement, second.nativeElement])
     await expectNoAxeViolations(document.body, { rules: [...INSTANCE_ID_AXE_RULES] })
 
     const secondHarness = await TestbedHarnessEnvironment.harnessForFixture(second, SearchHeaderHarness)
     const advancedButton = await secondHarness.getSimpleAdvancedButton()
     expect(await advancedButton?.getId()).toBe('simpleAdvancedButton-1')
-
-    outerPageHeader.destroy()
   })
 
-  it('should keep the legacy ids of the first instance when only two search headers are alive', async () => {
-    // the sibling page header of the previous test is destroyed again, so the slot must not be reused wrongly
-    fixture = await createFixture()
-    const second = TestBed.createComponent(SearchHeaderComponent)
+  it('given a standalone page header, when a search header follows it, then all search header ids are suffixed', async () => {
+    const standalone = createPageHeader('Standalone title')
+    const searchHeader = await createSearchHeader()
 
-    await renderAdvanced(fixture)
-    await renderAdvanced(second)
+    expect(standalone.nativeElement.querySelector('#page-header')).not.toBeNull()
+    expectSearchHeaderIds(searchHeader, '-1')
+    expectInstanceScopedIds([standalone.nativeElement, searchHeader.nativeElement])
+    await expectNoAxeViolations(document.body, { rules: [...INSTANCE_ID_AXE_RULES] })
+  })
 
-    expect(idsOf(fixture)).toMatchObject({ legacyPageHeader: true, legacyAdvanced: true })
-    expect(idsOf(second)).toMatchObject({ suffixedPageHeader: true, suffixedAdvanced: true })
+  it('given a search header, when a standalone header follows it, then only the standalone header is suffixed', async () => {
+    const searchHeader = await createSearchHeader()
+    const standalone = createPageHeader('Standalone title')
 
-    second.destroy()
+    expectSearchHeaderIds(searchHeader, '')
+    expect(standalone.nativeElement.querySelector('#page-header-1')).not.toBeNull()
+    expectInstanceScopedIds([standalone.nativeElement, searchHeader.nativeElement])
   })
 })
