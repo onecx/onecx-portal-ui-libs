@@ -185,22 +185,22 @@ complements, rather than replaces, Jest tests and harnesses.
 
 ### Test Structure Example
 
-```typescript
+```text
 describe('ComponentName', () => {
   describe('methodName', () => {
     it('should handle success case correctly', () => {
       // Arrange
       // Act
       // Assert
-    })
+    });
 
     it('should handle error case gracefully', () => {
       // Arrange
       // Act
       // Assert
-    })
-  })
-})
+    });
+  });
+});
 ```
 
 ## File Organization
