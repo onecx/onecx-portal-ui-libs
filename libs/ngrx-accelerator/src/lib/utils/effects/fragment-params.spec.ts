@@ -34,4 +34,26 @@ describe('parseFragmentParams', () => {
   it('returns an empty record for an empty fragment', () => {
     expect(parseFragmentParams('')).toEqual({})
   })
+
+  it('parses inherited names such as "constructor" and "toString" into plain strings', () => {
+    expect(parseFragmentParams('search?constructor=x&toString=y')).toEqual({
+      constructor: 'x',
+      toString: 'y',
+    })
+  })
+
+  it('treats "__proto__" as an own property instead of setting the prototype', () => {
+    const params = parseFragmentParams('search?__proto__=x')
+
+    expect(Object.keys(params)).toEqual(['__proto__'])
+    expect(Object.prototype.hasOwnProperty.call(params, '__proto__')).toBe(true)
+    expect(params['__proto__']).toBe('x')
+  })
+
+  it('collects a repeated "__proto__" key into an array', () => {
+    const params = parseFragmentParams('search?__proto__=x&__proto__=y')
+
+    expect(Object.keys(params)).toEqual(['__proto__'])
+    expect(params['__proto__']).toEqual(['x', 'y'])
+  })
 })

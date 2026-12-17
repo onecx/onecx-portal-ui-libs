@@ -26,7 +26,7 @@ export function parseFragmentParams(fragment: string): Record<string, string | s
   const separatorIndex = fragment.indexOf('?')
   if (separatorIndex === -1) return {}
 
-  const params: Record<string, string | string[]> = {}
+  const params: Record<string, string | string[]> = Object.create(null)
   for (const [key, value] of new URLSearchParams(fragment.slice(separatorIndex + 1))) {
     const previous = params[key]
     if (previous === undefined) {
