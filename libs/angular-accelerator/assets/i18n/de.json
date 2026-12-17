@@ -82,7 +82,7 @@
     "EMPTY_FILTER_MESSAGE": "Keine Filter gefunden.",
     "ACTIONS_COLUMN_NAME": "Aktionen",
     "EXPAND_COLLAPSE_COLUMN": "Spalte erweitern/zusammenklappen",
-    "COLUMN_FILTER_ARIA_LABEL": "Spaltenfilter",
+    "COLUMN_FILTER_ARIA_LABEL": "Filter {{column}}, {{count}} aktiv",
     "COLUMN_FILTER_PLACEHOLDER": "Zum Filtern eingeben",
     "FILTER_TITLE": "Filter",
     "FILTER_ARIA_LABEL": "Filter {{column}}",
@@ -106,7 +106,8 @@
     },
     "SELECT_ALL_ARIA_LABEL": "Selektiere alle Zeilen der Tabelle",
     "SELECT_ALL_TOOLTIP": "Selektiere alle",
-    "SELECT_ARIA_LABEL": "Selektiere die Tabellenspalte mit der ID {{key}}, Zeilenzusammenfassung: {{rowSummary}}",
+    "SELECT_ROW_ARIA_LABEL": "Zeile auswählen: {{row}}",
+    "SELECT_ROW_FALLBACK_ARIA_LABEL": "Zeile auswählen",
     "FILTER_YES": "Ja",
     "FILTER_NO": "Nein",
     "COLLAPSED_ROW": "Zeilendetails umschalten. Aktueller Status: Eingeklappt",
@@ -166,6 +167,9 @@
       "REMOVE_FILTER_ARIA_LABEL": "Filter löschen",
       "REMOVE_FILTER_COLUMN_ARIA_LABEL": "Filter löschen: {{column}}",
       "REMOVE_FILTER_ROW_ARIA_LABEL": "Filter löschen: {{column}}: {{value}}"
+    },
+    "SHOW_MORE": {
+      "SR_TEXT": "weitere Filter"
     },
     "PANEL_TITLE": "Filter",
     "ADD_FILTER": {

@@ -6,7 +6,6 @@ import {
   defaultInteractiveDataViewArgs,
 } from './storybook-config'
 import { ColumnType } from '../../model/column-type.model'
-import { action } from 'storybook/actions'
 
 const InteractiveDataViewComponentDefaultSBConfig: Meta<InteractiveDataViewComponent> = {
   ...InteractiveDataViewComponentSBConfig,
@@ -21,13 +20,6 @@ const defaultComponentActionsArgs = {
   ...defaultInteractiveDataViewActionsArgs,
 }
 
-const componentStageChangedAction = action('componentStateChanged')
-
-const selectionChangedAction = {
-  observed: () => true,
-  emit: action('selectionChanged'),
-}
-
 export const WithMockData = {
   args: {
     ...defaultComponentArgs,
@@ -37,10 +29,8 @@ export const WithMockData = {
     props: {
       ...args,
       ...defaultComponentActionsArgs,
-      componentStateChanged: componentStageChangedAction,
-      selectionChanged: selectionChangedAction,
     },
-    template: `<ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)" (componentStateChanged)="componentStateChanged($event)" (selectionChanged)="selectionChanged.emit($event)"></ocx-interactive-data-view>`,
+    template: `<ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)" (componentStateChanged)="componentStateChanged.emit($event)" (selectionChanged)="selectionChanged.emit($event)"></ocx-interactive-data-view>`,
   }),
 }
 
@@ -78,10 +68,8 @@ export const TableLayoutWithRestoredColumnOrder = {
     props: {
       ...args,
       ...defaultComponentActionsArgs,
-      componentStateChanged: componentStageChangedAction,
-      selectionChanged: selectionChangedAction,
     },
-    template: `<ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)" (componentStateChanged)="componentStateChanged($event)" (selectionChanged)="selectionChanged.emit($event)"></ocx-interactive-data-view>`,
+    template: `<ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)" (componentStateChanged)="componentStateChanged.emit($event)" (selectionChanged)="selectionChanged.emit($event)"></ocx-interactive-data-view>`,
   }),
 }
 
@@ -137,11 +125,9 @@ const HugeMockDataTemplate: StoryFn<InteractiveDataViewComponent> = (args) => ({
   props: {
     ...args,
     ...defaultComponentActionsArgs,
-    componentStateChanged: componentStageChangedAction,
-    selectionChanged: selectionChangedAction,
   },
   template: `
-  <ocx-interactive-data-view ${argsToTemplate(args)} (componentStateChanged)="componentStateChanged($event)" (selectionChanged)="selectionChanged.emit($event)" (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)">
+  <ocx-interactive-data-view ${argsToTemplate(args)} (componentStateChanged)="componentStateChanged.emit($event)" (selectionChanged)="selectionChanged.emit($event)" (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)">
   ${generateColumnTemplates(Math.ceil(columnCount / 3))}
   </ocx-interactive-data-view>`,
 })
@@ -166,9 +152,8 @@ export const WithPageSizes = {
     props: {
       ...args,
       ...defaultComponentActionsArgs,
-      componentStateChanged: componentStageChangedAction,
     },
-    template: `<ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)" (componentStateChanged)="componentStateChanged($event)" (selectionChanged)="selectionChanged.emit($event)"></ocx-interactive-data-view>`,
+    template: `<ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)" (componentStateChanged)="componentStateChanged.emit($event)" (selectionChanged)="selectionChanged.emit($event)"></ocx-interactive-data-view>`,
   }),
   args: {
     ...defaultComponentArgs,
@@ -181,9 +166,8 @@ export const WithCustomStyleClasses = {
     props: {
       ...args,
       ...defaultComponentActionsArgs,
-      componentStateChanged: componentStageChangedAction,
     },
-    template: `<ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)" (componentStateChanged)="componentStateChanged($event)" (selectionChanged)="selectionChanged.emit($event)"></ocx-interactive-data-view>`,
+    template: `<ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)" (componentStateChanged)="componentStateChanged.emit($event)" (selectionChanged)="selectionChanged.emit($event)"></ocx-interactive-data-view>`,
   }),
   args: {
     ...defaultComponentArgs,
@@ -229,7 +213,6 @@ const CustomTableCellsInteractiveDataView: StoryFn<InteractiveDataViewComponent>
   props: {
     ...args,
     ...defaultComponentActionsArgs,
-    componentStateChanged: componentStageChangedAction,
   },
   template: `
   <ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)">
@@ -256,7 +239,6 @@ const CustomTableFilterCellsInteractiveDataView: StoryFn<InteractiveDataViewComp
   props: {
     ...args,
     ...defaultComponentActionsArgs,
-    componentStateChanged: componentStageChangedAction,
   },
   template: `
   <ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)">
@@ -289,7 +271,6 @@ const CustomTableColumnCellsInteractiveDataView: StoryFn<InteractiveDataViewComp
   props: {
     ...args,
     ...defaultComponentActionsArgs,
-    componentStateChanged: componentStageChangedAction,
   },
   template: `
   <ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)">
@@ -334,7 +315,6 @@ const ExampleTemplate: StoryFn<InteractiveDataViewComponent & { content: any }> 
   props: {
     ...args,
     ...defaultComponentActionsArgs,
-    componentStateChanged: componentStageChangedAction,
   },
   template: `
   <ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)">

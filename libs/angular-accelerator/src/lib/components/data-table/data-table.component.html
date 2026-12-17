@@ -179,13 +179,13 @@
       </th>
       } @if (stateService.actionColumnConfigPosition() === 'left') {
       <ng-container *ngTemplateOutlet="actionColumnHeader"></ng-container>
-      } @for (column of stateService.columns(); track column) { @if (columnHeaderTemplates[column.id]; as
-      columnHeaderTemplate){
+      } @for (column of stateService.columns(); track column) { @let ariaSort = columnAriaSort(column); @if
+      (columnHeaderTemplates[column.id]; as columnHeaderTemplate){
       <th
         scope="col"
         role="columnheader"
-        [attr.aria-sort]="columnAriaSort(column)"
-        [class.p-datatable-column-sorted]="columnAriaSort(column) !== null"
+        [attr.aria-sort]="ariaSort"
+        [class.p-datatable-column-sorted]="ariaSort !== null"
       >
         <ng-container
           [ngTemplateOutlet]="columnHeaderTemplate"
@@ -196,8 +196,8 @@
       <th
         scope="col"
         role="columnheader"
-        [attr.aria-sort]="columnAriaSort(column)"
-        [class.p-datatable-column-sorted]="columnAriaSort(column) !== null"
+        [attr.aria-sort]="ariaSort"
+        [class.p-datatable-column-sorted]="ariaSort !== null"
       >
         <div class="table-header-wrapper flex flex-col justify-between items-start" style="height: 100%">
           <span class="flex" id="{{column.id}}-header-name">
@@ -266,19 +266,17 @@
       <ng-container *ngTemplateOutlet="expansionColumn; context: {localRowObject: rowObject}"></ng-container>
       @if (selectionChangedObserved) {
       <td>
-        @if (isRowSelectionDisabled(rowObject) && isSelected(rowObject)) {
-        <p-checkbox
-          [value]="true"
-          [binary]="true"
-          [disabled]="true"
-          [ariaLabel]="'OCX_DATA_TABLE.SELECT_ARIA_LABEL' | translate : { key: rowObject.id , rowSummary: getRowSummary(rowObject) }"
-        ></p-checkbox>
+        @let selectionLabelText = rowSelectionLabel(rowObject); @let selectionAriaLabel = selectionLabelText ?
+        ('OCX_DATA_TABLE.SELECT_ROW_ARIA_LABEL' | translate: { row: selectionLabelText }) :
+        ('OCX_DATA_TABLE.SELECT_ROW_FALLBACK_ARIA_LABEL' | translate); @if (isRowSelectionDisabled(rowObject) &&
+        isSelected(rowObject)) {
+        <p-checkbox [value]="true" [binary]="true" [disabled]="true" [ariaLabel]="selectionAriaLabel"></p-checkbox>
         } @else {
         <p-tableCheckbox
           autofocus="false"
           [value]="rowObject"
           [disabled]="isRowSelectionDisabled(rowObject)"
-          [ariaLabel]="'OCX_DATA_TABLE.SELECT_ARIA_LABEL' | translate : { key: rowObject.id , rowSummary: getRowSummary(rowObject) }"
+          [ariaLabel]="selectionAriaLabel"
         ></p-tableCheckbox>
         }
       </td>
@@ -336,9 +334,9 @@
 <ng-template #expansionColumn let-rowObject="localRowObject">
   @if (expandable() && expansionTemplate()) {
   <td pFrozenColumn [frozen]="frozenExpandColumn()" alignFrozen="left" [attr.name]="'expansion-column'">
-    @let rowLabelText = rowLabel(rowObject); @let expandToggleLabel = rowLabelText ?
-    ('OCX_DATA_TABLE.EXPAND_ROW_ARIA_LABEL' | translate: { row: rowLabelText }) : isRowExpanded(rowObject) ?
-    ('OCX_DATA_TABLE.EXPANDED_ROW' | translate) : ('OCX_DATA_TABLE.COLLAPSED_ROW' | translate);
+    @let expandToggleLabel = rowSelectionLabel(rowObject) ? ('OCX_DATA_TABLE.EXPAND_ROW_ARIA_LABEL' | translate: { row:
+    rowSelectionLabel(rowObject) }) : isRowExpanded(rowObject) ? ('OCX_DATA_TABLE.EXPANDED_ROW' | translate) :
+    ('OCX_DATA_TABLE.COLLAPSED_ROW' | translate);
     <button
       type="button"
       pButton
@@ -428,7 +426,10 @@
     (onFocus)="onFilterChosen(column)"
     [ocxTooltip]="'OCX_DATA_TABLE.FILTER_TITLE' | translate"
     tooltipPosition="top"
-    [ariaLabel]="'OCX_DATA_TABLE.COLUMN_FILTER_ARIA_LABEL' | translate"
+    [ariaLabel]="
+      'OCX_DATA_TABLE.COLUMN_FILTER_ARIA_LABEL'
+        | translate : { column: (column.nameKey | translate), count: filterAmounts()[column.id] ?? 0 }
+    "
     [filterPlaceHolder]="'OCX_DATA_TABLE.COLUMN_FILTER_PLACEHOLDER' | translate"
     [ariaFilterLabel]="
                     'OCX_DATA_TABLE.FILTER_ARIA_LABEL' | translate : { column: column.nameKey | translate }
@@ -472,7 +473,10 @@
     (onFocus)="onFilterChosen(column)"
     [ocxTooltip]="'OCX_DATA_TABLE.FILTER_TITLE' | translate"
     tooltipPosition="top"
-    [ariaLabel]="'OCX_DATA_TABLE.COLUMN_FILTER_ARIA_LABEL' | translate"
+    [ariaLabel]="
+      'OCX_DATA_TABLE.COLUMN_FILTER_ARIA_LABEL'
+        | translate : { column: (column.nameKey | translate), count: filterAmounts()[column.id] ?? 0 }
+    "
     [ariaFilterLabel]="
             'OCX_DATA_TABLE.FILTER_ARIA_LABEL' | translate : { column: column.nameKey | translate }
           "
@@ -488,4 +492,3 @@
   </p-multiselect>
   }
 </ng-template>
-
