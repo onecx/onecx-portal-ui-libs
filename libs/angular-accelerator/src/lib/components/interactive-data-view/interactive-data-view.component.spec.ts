@@ -15,6 +15,7 @@ import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DataSortDirection } from '../../model/data-sort-direction'
 import * as loggerUtils from '../../utils/logger.utils'
+import { expectNoAxeViolations } from '@onecx/angular-testing'
 import { provideHttpClient } from '@angular/common/http'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { provideRouter } from '@angular/router'
@@ -82,9 +83,10 @@ describe('InteractiveDataViewComponent (class logic)', () => {
   })
 
   describe('DataViewStateService provider factory', () => {
-    const createSlotServiceMock = () => ({
-      isSomeComponentDefinedForSlot: jest.fn(() => new BehaviorSubject<boolean>(true).asObservable()),
-    } as unknown as SlotService)
+    const createSlotServiceMock = () =>
+      ({
+        isSomeComponentDefinedForSlot: jest.fn(() => new BehaviorSubject<boolean>(true).asObservable()),
+      }) as unknown as SlotService
 
     it('should reuse parent DataViewStateService when it exists', () => {
       TestBed.resetTestingModule()
@@ -609,7 +611,13 @@ describe('InteractiveDataViewComponent (class logic)', () => {
 
       TestBed.configureTestingModule({
         declarations: [InteractiveDataViewComponent, CustomGroupColumnSelectorComponent],
-        imports: [CommonModule, AngularAcceleratorOptimusModule, FormsModule, TranslateModule.forRoot(), OcxTooltipDirective],
+        imports: [
+          CommonModule,
+          AngularAcceleratorOptimusModule,
+          FormsModule,
+          TranslateModule.forRoot(),
+          OcxTooltipDirective,
+        ],
         providers: [
           { provide: SlotService, useValue: slotService },
           DataViewStateService,
@@ -623,7 +631,9 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       return fixture
     }
 
-    const querySelectorChild = (fixture: ComponentFixture<InteractiveDataViewComponent>): CustomGroupColumnSelectorComponent => {
+    const querySelectorChild = (
+      fixture: ComponentFixture<InteractiveDataViewComponent>
+    ): CustomGroupColumnSelectorComponent => {
       const selectorDebugElement = fixture.debugElement.query(By.css('ocx-custom-group-column-selector'))
       expect(selectorDebugElement).toBeTruthy()
       return selectorDebugElement.componentInstance as CustomGroupColumnSelectorComponent
@@ -662,7 +672,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       const editEmitSpy = jest.spyOn(component.editItem, 'emit')
 
       const element = { id: 'x' } as any
-      
+
       component.onDeleteElement(element)
       component.onViewElement(element)
       component.onEditElement(element)
@@ -891,8 +901,14 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       const templates = [
         { getType: () => 'tableFilterCell', template: tableFilterCellTemplate } as PrimeTemplate,
         { getType: () => 'dateTableFilterCell', template: dateTableFilterCellTemplate } as PrimeTemplate,
-        { getType: () => 'relativeDateTableFilterCell', template: relativeDateTableFilterCellTemplate } as PrimeTemplate,
-        { getType: () => 'translationKeyTableFilterCell', template: translationKeyTableFilterCellTemplate } as PrimeTemplate,
+        {
+          getType: () => 'relativeDateTableFilterCell',
+          template: relativeDateTableFilterCellTemplate,
+        } as PrimeTemplate,
+        {
+          getType: () => 'translationKeyTableFilterCell',
+          template: translationKeyTableFilterCellTemplate,
+        } as PrimeTemplate,
         { getType: () => 'stringTableFilterCell', template: stringTableFilterCellTemplate } as PrimeTemplate,
         { getType: () => 'numberTableFilterCell', template: numberTableFilterCellTemplate } as PrimeTemplate,
       ]
@@ -1065,9 +1081,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       it('should still render list/grid rows when displayed columns is empty', () => {
         const { fixture, component } = createComponentWithFixture(true)
 
-        fixture.componentRef.setInput('columns', [
-          { id: 'c1', nameKey: 'C1' } as any,
-        ])
+        fixture.componentRef.setInput('columns', [{ id: 'c1', nameKey: 'C1' } as any])
         fixture.componentRef.setInput('data', [{ id: '1', name: 'Item 1' } as any])
         component.ngOnInit()
         fixture.detectChanges()
@@ -1119,9 +1133,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
         component.onColumnSelectionChange({ activeColumns: [] } as any)
         TestBed.tick()
 
-        expect(consoleWarnSpy).toHaveBeenCalledWith(
-          expect.stringContaining('Displayed columns is empty')
-        )
+        expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Displayed columns is empty'))
       })
 
       it('should warn when column group selection changes to empty group (post-initial)', () => {
@@ -1145,9 +1157,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
         } as any)
         TestBed.tick()
 
-        expect(consoleWarnSpy).toHaveBeenCalledWith(
-          expect.stringContaining('Displayed columns is empty')
-        )
+        expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Displayed columns is empty'))
       })
     })
 
@@ -1493,7 +1503,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
   })
 
   describe('empty displayed columns warning', () => {
-    const makeColumn = (id: string) => ({ id, nameKey: id } as any)
+    const makeColumn = (id: string) => ({ id, nameKey: id }) as any
 
     it('should not warn on initial empty displayed columns resolution', () => {
       const consoleWarnSpy = mockLoggerWarn()
@@ -1527,9 +1537,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       TestBed.tick()
 
       expect(consoleWarnSpy).toHaveBeenCalledTimes(1)
-      expect(consoleWarnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Displayed columns is empty')
-      )
+      expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Displayed columns is empty'))
       jest.restoreAllMocks()
     })
 
@@ -1583,9 +1591,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       TestBed.tick()
 
       expect(consoleWarnSpy).toHaveBeenCalledTimes(1)
-      expect(consoleWarnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Displayed columns is empty')
-      )
+      expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Displayed columns is empty'))
       jest.restoreAllMocks()
     })
 
