@@ -23,6 +23,7 @@ export function createReportsConfig(projectName: string) {
       '!<rootDir>/src/lib/**/storybook-config.ts',
       '!<rootDir>/src/lib/**/*.module.ts',
       '!<rootDir>/src/lib/**/*.spec.ts',
+      '!<rootDir>/src/lib/**/*.spec-setup.ts',
       '!<rootDir>/src/lib/**/*.harness.ts',
       '!<rootDir>/src/lib/**/testing/**',
       '!<rootDir>/src/testing/**',
