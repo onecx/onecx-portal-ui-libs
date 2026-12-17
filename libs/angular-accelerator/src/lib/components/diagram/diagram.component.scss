@@ -43,27 +43,15 @@
     list-style: none;
   }
 
+  // plain, non-interactive text: the payload of a chart click cannot be derived from a legend index
   .diagram-legend-item {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
     padding: 0.25rem 0.5rem;
-    border: none;
-    border-radius: var(--p-border-radius-sm);
-    background: transparent;
     color: var(--text-color);
     font-family: var(--font-family);
     font-size: var(--font-size);
-    cursor: pointer;
-
-    &:hover {
-      background: var(--hover-bg-color);
-    }
-
-    &:focus-visible {
-      outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
-      outline-offset: var(--p-focus-ring-offset);
-    }
   }
 
   .box {
@@ -75,7 +63,7 @@
   }
 }
 
-// custom legends: two columns, scrollable when there are many entries (contains focusable buttons)
+// custom legends: two columns, scrollable when there are many entries
 .custom-legends-container .diagram-legend-list {
   display: grid;
   grid-template-columns: repeat(2, auto);

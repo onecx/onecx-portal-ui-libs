@@ -82,7 +82,7 @@
     "EMPTY_FILTER_MESSAGE": "Keine Filter gefunden.",
     "ACTIONS_COLUMN_NAME": "Aktionen",
     "EXPAND_COLLAPSE_COLUMN": "Spalte erweitern/zusammenklappen",
-    "COLUMN_FILTER_ARIA_LABEL": "Spaltenfilter",
+    "COLUMN_FILTER_ARIA_LABEL": "Filter {{column}}, {{count}} aktiv",
     "COLUMN_FILTER_PLACEHOLDER": "Zum Filtern eingeben",
     "FILTER_TITLE": "Filter",
     "FILTER_ARIA_LABEL": "Filter {{column}}",
@@ -106,7 +106,8 @@
     },
     "SELECT_ALL_ARIA_LABEL": "Selektiere alle Zeilen der Tabelle",
     "SELECT_ALL_TOOLTIP": "Selektiere alle",
-    "SELECT_ARIA_LABEL": "Selektiere die Tabellenspalte mit der ID {{key}}, Zeilenzusammenfassung: {{rowSummary}}",
+    "SELECT_ROW_ARIA_LABEL": "Zeile auswählen: {{row}}",
+    "SELECT_ROW_FALLBACK_ARIA_LABEL": "Zeile auswählen",
     "FILTER_YES": "Ja",
     "FILTER_NO": "Nein",
     "COLLAPSED_ROW": "Zeilendetails umschalten. Aktueller Status: Eingeklappt",
@@ -164,6 +165,7 @@
       "ACTIONS": "Aktionen",
       "REMOVE_FILTER_TITLE": "Filter löschen",
       "REMOVE_FILTER_ARIA_LABEL": "Filter löschen",
+      "REMOVE_FILTER_COLUMN_ARIA_LABEL": "Filter löschen: {{column}}",
       "REMOVE_FILTER_ROW_ARIA_LABEL": "Filter löschen: {{column}}: {{value}}"
     },
     "SHOW_MORE": {
@@ -242,7 +244,7 @@
     "SUM": "Gesamtanzahl",
     "NO_DATA": "Es sind keine Daten vorhanden",
     "LEGEND": {
-      "ARIA_LABEL": "Diagrammlegende"
+      "ARIA_LABEL": "Diagramm-Legende"
     },
     "SELECT_BUTTON": {
       "ARIA_LABEL": "Diagrammtyp auswählen"
@@ -282,5 +284,24 @@
   "OCX_DATA_EXPORT": {
     "EXCEL_TABLE_NAME": "{{fileName}}_table",
     "EXCEL_SHEET_NAME": "{{fileName}}_sheet"
+  },
+  "OCX_FORM_FIELD": {
+    "ERROR": {
+      "REQUIRED": "Dieses Feld ist erforderlich.",
+      "EMAIL": "Geben Sie eine gültige E-Mail-Adresse ein.",
+      "MINLENGTH": "Geben Sie mindestens {{requiredLength}} Zeichen ein.",
+      "MAXLENGTH": "Geben Sie höchstens {{requiredLength}} Zeichen ein.",
+      "MIN": "Der Wert muss mindestens {{min}} betragen.",
+      "MAX": "Der Wert darf höchstens {{max}} betragen.",
+      "PATTERN": "Der Wert hat ein ungültiges Format.",
+      "INVALID": "Dieser Wert ist ungültig."
+    },
+    "SUMMARY": {
+      "TITLE": "Bitte korrigieren Sie die folgenden Fehler"
+    }
+  },
+  "OCX_LOADING_INDICATOR": {
+    "LOADING_STARTED": "Wird geladen",
+    "LOADING_FINISHED": "Laden abgeschlossen"
   }
 }

@@ -81,17 +81,17 @@
 }
 </ng-template>
 
-<!-- Legend: every entry is a button, so segments can be selected with the keyboard -->
+<!-- Legend entries are not interactive: the payload the chart click reports cannot be reconstructed from an index -->
 <ng-template #legend>
   @if (legendItems.length) {
   <div class="diagram-legend" [class.custom-legends-container]="customLegends()">
     <ul class="diagram-legend-list" [attr.aria-label]="'OCX_DIAGRAM.LEGEND.ARIA_LABEL' | translate">
-      @for (item of legendItems; track $index; let i = $index) {
+      @for (item of legendItems; track $index) {
       <li>
-        <button type="button" class="diagram-legend-item" (click)="selectData(i)">
+        <span class="diagram-legend-item">
           <span class="box" aria-hidden="true" [style.backgroundColor]="item.color"></span>
           <span>{{ item.label }}</span><span class="sr-only">: {{ item.value }}</span>
-        </button>
+        </span>
       </li>
       }
     </ul>

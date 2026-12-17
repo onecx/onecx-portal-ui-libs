@@ -15,7 +15,7 @@ import { DiagramData } from '../../model/diagram-data'
 import { DiagramType } from '../../model/diagram-type'
 import { ObjectUtils } from '../../utils/objectutils'
 import { toObservable } from '@angular/core/rxjs-interop'
-import { DiagramColorPalette, DiagramDataSelectedEvent } from '../diagram/diagram.component'
+import { ChartDataSelectEvent, DiagramColorPalette } from '../diagram/diagram.component'
 
 export interface GroupByCountDiagramComponentState {
   activeDiagramType?: DiagramType
@@ -69,10 +69,8 @@ export class GroupByCountDiagramComponent {
   
   colors = model<Record<string, string>>({})
 
-  /**
-   * Emits the selected entry when a chart segment is clicked or a legend entry is activated with mouse or keyboard.
-   */
-  dataSelected = output<DiagramDataSelectedEvent>()
+  /** What was clicked, forwarded from the embedded diagram. */
+  dataSelected = output<ChartDataSelectEvent>()
   diagramTypeChanged = output<DiagramType>()
   componentStateChanged = output<GroupByCountDiagramComponentState>()
 
@@ -135,7 +133,7 @@ export class GroupByCountDiagramComponent {
     })
   }
 
-  dataClicked(event: DiagramDataSelectedEvent) {
+  dataClicked(event: ChartDataSelectEvent) {
     this.dataSelected.emit(event)
   }
 

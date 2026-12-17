@@ -27,7 +27,7 @@ export class DiagramHarness extends ComponentHarness {
   }
 
   async getLegendItems() {
-    return await this.locatorForAll('.diagram-legend button.diagram-legend-item')()
+    return await this.locatorForAll('.diagram-legend .diagram-legend-item')()
   }
 
   async getTitle() {

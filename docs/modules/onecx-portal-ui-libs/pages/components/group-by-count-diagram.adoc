@@ -43,6 +43,7 @@ To find out how to work with the GroupByCountDiagram component, please visit the
 | `colors` | `Record<string, string>` | `{}` | Defines custom color for data items.
 | `chartTitleKey` | `string` | `''` | Translation key for the title rendered above the chart as a heading.
 | `titleHeadingLevel` | `number` | `2` | Level (1-6) of the heading rendered for `chartTitleKey`. Choose it so that the heading fits into the heading outline of the page.
+| `customLegends` | `boolean` | `false` | Lays the legend out in two columns inside a scroll container instead of a single row. Applies to every diagram type, see <<legend>>.
 |===
 
 [#outputs]
@@ -52,7 +53,6 @@ To find out how to work with the GroupByCountDiagram component, please visit the
 |===
 | Property name | Type | Description
 
-| `dataSelected` | `OutputEmitterRef<<<diagram-data-selected-event, DiagramDataSelectedEvent>>>` | Emits the selected entry when a chart segment is clicked or a legend entry is activated with the mouse or the keyboard (Enter or Space).
 | `diagramTypeChanged` | `EventEmitter<<<diagram-type, DiagramType>>>` | Emits the `<<diagram-type, DiagramType>>` when one of the supported diagram types is selected to switch the type.
 | `componentStateChanged` | `EventEmitter<<<group-by-count-diagram-component-state, GroupByCountDiagramComponentState>>>` | Emits the selected `<<diagram-type, DiagramType>>` to ensure consistent component state.
 |===
@@ -60,7 +60,9 @@ To find out how to work with the GroupByCountDiagram component, please visit the
 [#legend]
 == Legend
 
-The legend is rendered as an HTML list below the chart for every diagram type (pie, horizontal bar and vertical bar); the built-in Chart.js legend is disabled. Each entry is a native button that shows the color of the segment, its label and, for screen readers, its count. Clicking an entry or activating it with Enter or Space selects the entry and emits `dataSelected`, exactly like clicking the matching chart segment. Entries no longer toggle the visibility of segments. When there is no data, no legend is rendered.
+The legend is rendered as an HTML list below the chart for every diagram type (pie, horizontal bar and vertical bar); the built-in Chart.js legend is disabled. Each entry shows the color of the segment, its label and, for screen readers, its count. Entries are not interactive: they no longer toggle the visibility of segments, and they emit nothing. When there is no data, no legend is rendered.
+
+The chart itself stays selectable: clicking a segment emits `dataSelected` with whatever the underlying chart library reports for that click. A legend entry cannot emit the same payload, because an index alone does not identify the clicked element, so there is no keyboard equivalent of selecting a segment.
 
 Set `customLegends` to show the legend in two columns inside a scroll container.
 
@@ -68,21 +70,22 @@ Set `customLegends` to show the legend in two columns inside a scroll container.
 == Types
 
 [#diagram-data-selected-event]
-=== DiagramDataSelectedEvent
+=== ChartDataSelectEvent
 
-.DiagramDataSelectedEvent interface
+.ChartDataSelectEvent interface
 
 [source, javascript]
 ----
-    export interface DiagramDataSelectedEvent {
-        // position of the selected entry in the diagram data
-        index: number
-        // the selected entry
-        data: DiagramData
+    export interface ChartDataSelectEvent {
+        originalEvent?: unknown
+        element?: unknown
+        dataset?: unknown[]
     }
 
     export type DiagramData = { label: string; value: number; backgroundColor?: string }
 ----
+
+The payload is what the embedded chart emits for a click and is forwarded unchanged by `ocx-diagram` and `ocx-group-by-count-diagram`. Use `element` to tell which segment was clicked; `dataset` holds every element of the chart, so its length identifies nothing.
 
 [#diagram-type]
 === DiagramType

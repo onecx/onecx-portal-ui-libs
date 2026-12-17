@@ -1,5 +1,18 @@
+import { ColumnType } from '../model/column-type.model'
 import { DataAction } from '../model/data-action'
-import { getRowLabel, warnOnActionsWithoutLabelKey } from './row-action-label.utils'
+import { DataTableColumn } from '../model/data-table-column.model'
+import {
+  getRowLabel,
+  getRowLabelFromFields,
+  isLabelField,
+  MAX_ROW_LABEL_LENGTH,
+  resetWarnedActionIds,
+  truncateLabel,
+  warnOnActionsWithoutLabelKey,
+} from './row-action-label.utils'
+
+const makeColumn = (id: string, columnType?: ColumnType): DataTableColumn =>
+  ({ id, nameKey: 'KEY', columnType }) as DataTableColumn
 
 describe('row-action-label utils', () => {
   describe('getRowLabel', () => {
@@ -25,20 +38,81 @@ describe('row-action-label utils', () => {
       expect(getRowLabel({}, ['name'])).toBe('')
       expect(getRowLabel(undefined, ['name'])).toBe('')
     })
+
+    it('should skip a boolean candidate in favour of the next candidate', () => {
+      expect(getRowLabel({ id: 'r1', flag: true, name: 'N' }, ['flag', 'name'])).toBe('N')
+    })
+
+    it('should fall back to the id when the only candidate is boolean', () => {
+      expect(getRowLabel({ id: 'r1', flag: true }, ['flag'])).toBe('r1')
+    })
+  })
+
+  describe('getRowLabelFromFields', () => {
+    it('should use the first candidate field with a primitive value', () => {
+      expect(getRowLabelFromFields({ id: '1', obj: { a: 1 }, name: 'N' }, ['obj', 'name'])).toBe('N')
+    })
+
+    it('should not fall back to the id', () => {
+      expect(getRowLabelFromFields({ id: 'row-7' }, ['name'])).toBe('')
+      expect(getRowLabelFromFields(undefined, ['name'])).toBe('')
+    })
+  })
+
+  describe('truncateLabel', () => {
+    it('should keep short labels and collapse whitespace', () => {
+      expect(truncateLabel('  a \n  b  ')).toBe('a b')
+    })
+
+    it('should shorten long labels to the maximum length with an ellipsis', () => {
+      const label = truncateLabel('x'.repeat(MAX_ROW_LABEL_LENGTH + 20))
+      expect(label.length).toBe(MAX_ROW_LABEL_LENGTH)
+      expect(label.endsWith('\u2026')).toBe(true)
+      expect(truncateLabel('abcdef', 4)).toBe('abc\u2026')
+    })
+  })
+
+  describe('isLabelField', () => {
+    const columns = [makeColumn('name', ColumnType.STRING), makeColumn('amount', ColumnType.NUMBER)]
+
+    it('should keep an id that is not declared as a column', () => {
+      expect(isLabelField('mystery', columns)).toBe(true)
+    })
+
+    it('should keep string, number and untyped declared columns', () => {
+      expect(isLabelField('name', columns)).toBe(true)
+      expect(isLabelField('amount', columns)).toBe(true)
+      expect(isLabelField('legacy', [makeColumn('legacy')])).toBe(true)
+    })
+
+    it('should drop date, relative date and translation key columns', () => {
+      const typed = [
+        makeColumn('created', ColumnType.DATE),
+        makeColumn('createdAgo', ColumnType.RELATIVE_DATE),
+        makeColumn('statusKey', ColumnType.TRANSLATION_KEY),
+      ]
+      expect(isLabelField('created', typed)).toBe(false)
+      expect(isLabelField('createdAgo', typed)).toBe(false)
+      expect(isLabelField('statusKey', typed)).toBe(false)
+    })
   })
 
   describe('warnOnActionsWithoutLabelKey', () => {
     let warnSpy: jest.SpyInstance
 
     beforeEach(() => {
+      resetWarnedActionIds()
       warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
     })
 
-    afterEach(() => warnSpy.mockRestore())
+    afterEach(() => {
+      warnSpy.mockRestore()
+      resetWarnedActionIds()
+    })
 
-    it('should warn for each action with an empty labelKey (JavaScript consumers or empty strings)', () => {
+    it('should warn for each action without labelKey', () => {
       const actions: DataAction[] = [
-        { labelKey: '', id: 'a', permission: 'P' },
+        { id: 'a', permission: 'P' },
         { id: 'b', labelKey: 'KEY', permission: 'P' },
         { labelKey: '', permission: 'P' },
       ]
@@ -49,7 +123,7 @@ describe('row-action-label utils', () => {
     })
 
     it('should warn without an action name if the action has no id', () => {
-      warnOnActionsWithoutLabelKey([{ labelKey: '', permission: 'P' }])
+      warnOnActionsWithoutLabelKey([{ permission: 'P' }])
       expect(warnSpy).toHaveBeenCalledTimes(1)
       expect(warnSpy.mock.calls[0][0]).toContain('Row action has no labelKey')
     })
@@ -59,7 +133,7 @@ describe('row-action-label utils', () => {
       const original = globalWithDevMode.ngDevMode
       globalWithDevMode.ngDevMode = false
       try {
-        warnOnActionsWithoutLabelKey([{ labelKey: '', id: 'a', permission: 'P' }])
+        warnOnActionsWithoutLabelKey([{ id: 'a', permission: 'P' }])
       } finally {
         globalWithDevMode.ngDevMode = original
       }
@@ -70,15 +144,28 @@ describe('row-action-label utils', () => {
       warnOnActionsWithoutLabelKey([{ labelKey: 'KEY', permission: 'P' }])
       expect(warnSpy).not.toHaveBeenCalled()
     })
-  })
 
-  describe('DataAction type (v9: required labelKey)', () => {
-    it('should require a labelKey', () => {
-      const named: DataAction = { labelKey: 'EDIT', permission: 'P' }
-      // @ts-expect-error labelKey is required, it is the accessible name of the action button
-      const unnamed: DataAction = { permission: 'P' }
+    it('should warn only once per action id across repeated sets', () => {
+      const actions: DataAction[] = [{ id: 'a', permission: 'P' }]
+      warnOnActionsWithoutLabelKey(actions)
+      warnOnActionsWithoutLabelKey(actions)
+      warnOnActionsWithoutLabelKey([...actions, { id: 'b', permission: 'P' }])
+      expect(warnSpy).toHaveBeenCalledTimes(2)
+      expect(warnSpy.mock.calls[0][0]).toContain('"a"')
+      expect(warnSpy.mock.calls[1][0]).toContain('"b"')
+    })
 
-      expect([named.labelKey, unnamed.labelKey]).toEqual(['EDIT', undefined])
+    it('should always warn for an action without id', () => {
+      warnOnActionsWithoutLabelKey([{ permission: 'P' }])
+      warnOnActionsWithoutLabelKey([{ permission: 'P' }])
+      expect(warnSpy).toHaveBeenCalledTimes(2)
+    })
+
+    it('should ignore a missing or non-array input', () => {
+      expect(() => warnOnActionsWithoutLabelKey(undefined as any)).not.toThrow()
+      expect(() => warnOnActionsWithoutLabelKey(null as any)).not.toThrow()
+      warnOnActionsWithoutLabelKey([{ id: 'a', permission: 'P' }])
+      expect(warnSpy).toHaveBeenCalledTimes(1)
     })
   })
 })

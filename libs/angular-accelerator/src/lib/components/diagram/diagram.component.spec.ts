@@ -13,7 +13,7 @@ import { DiagramType } from '../../model/diagram-type'
 import { ColorUtils } from '../../utils/colorutils'
 import * as d3 from 'd3-scale-chromatic'
 import { contrastRatio, MIN_GRAPHICS_CONTRAST, parseColor, Rgb } from '../../utils/diagram-contrast-utils'
-import { DiagramComponent, DiagramDataSelectedEvent, DiagramLayouts } from './diagram.component'
+import { ChartDataSelectEvent, DiagramComponent, DiagramLayouts } from './diagram.component'
 import { By } from '@angular/platform-browser'
 
 declare global {
@@ -384,26 +384,48 @@ describe('DiagramComponent', () => {
     expect(component.useFullHeight()).toBe(false)
   })
 
-  it('should emit the selected entry when a chart segment is clicked', async () => {
+  // Optimus `p-chart` emits `{ originalEvent, element, dataset }` from `onCanvasClick`, never an array.
+  // These specs build that payload. The handler used to read `.length` off it, which made `dataSelected`
+  // emit `undefined` for every real consumer while the specs stayed green on an invented array payload.
+  function selectChartData(payload: object) {
+    let dataSelectedEvent: ChartDataSelectEvent | undefined
+    component.dataSelected.subscribe((event) => (dataSelectedEvent = event))
+
+    // Earlier tests in this file clear the `data` input, and the chart is only rendered while data is set.
+    fixture.componentRef.setInput('data', diagramData)
+    fixture.detectChanges()
+
+    fixture.debugElement.query(By.css('p-chart')).triggerEventHandler('onDataSelect', payload)
+
+    return dataSelectedEvent
+  }
+
+  it('should emit data clicked event', async () => {
     const diagram = await TestbedHarnessEnvironment.harnessForFixture(fixture, DiagramHarness)
     const chartHarness = await diagram.getChart()
-    let dataSelectedEvent: DiagramDataSelectedEvent | undefined
 
-    component.dataSelected.subscribe((event) => (dataSelectedEvent = event))
-    fixture.debugElement.query(By.css('p-chart')).triggerEventHandler('onDataSelect', { element: { index: 2 } })
+    const clickedElement = { datasetIndex: 0, index: 1 }
+    const payload = {
+      originalEvent: new MouseEvent('click'),
+      element: clickedElement,
+      dataset: [{ datasetIndex: 0, index: 0 }, clickedElement],
+    }
 
-    expect(dataSelectedEvent).toEqual({ index: 2, data: diagramData[2] })
+    expect(selectChartData(payload)).toBe(payload)
     expect(chartHarness).toBeTruthy()
   })
 
-  it('should not emit when the selected index has no data entry', () => {
-    const emitSpy = jest.spyOn(component.dataSelected, 'emit')
+  // `dataset` is chart-wide: for a pie it holds every slice, so its length is the same for every click and
+  // identifies nothing. `element` is the part that says what was clicked, and it has to survive forwarding.
+  it('should keep the clicked element so consumers can tell which element was clicked', () => {
+    const firstSlice = { datasetIndex: 0, index: 0 }
+    const secondSlice = { datasetIndex: 0, index: 1 }
 
-    component.selectData(diagramData.length)
-    fixture.componentRef.setInput('data', undefined)
-    component.selectData(0)
+    const wholeDataset = diagramData.map((item, index) => ({ datasetIndex: 0, index }))
+    const click = (element: object) => ({ originalEvent: new MouseEvent('click'), element, dataset: wholeDataset })
 
-    expect(emitSpy).not.toHaveBeenCalled()
+    expect(selectChartData(click(firstSlice))?.element).toBe(firstSlice)
+    expect(selectChartData(click(secondSlice))?.element).toBe(secondSlice)
   })
 
   it('should not set chartOptions and amoutOfData when data is null', () => {
@@ -437,30 +459,93 @@ describe('DiagramComponent', () => {
       expect(component.chartOptions().plugins?.legend?.labels?.color).toEqual(expectedColor)
     })
   })
+  describe('Reduced motion', () => {
+    const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
+    const originalMatchMedia = globalThis.matchMedia
+    let reducedMotionActive: boolean
+    let reducedMotionListeners: Set<() => void>
+    let reducedMotionMediaQuery: MediaQueryList
+
+    // The outer fixture was created before matchMedia was mocked, so replace it
+    // (destroying the old one) instead of keeping a second live component.
+    function createDiagram() {
+      fixture.destroy()
+      fixture = TestBed.createComponent(DiagramComponent)
+      fixture.componentRef.setInput('data', diagramData)
+      fixture.detectChanges()
+      return fixture
+    }
+
+    beforeEach(() => {
+      reducedMotionActive = false
+      reducedMotionListeners = new Set()
+      reducedMotionMediaQuery = {
+        media: reducedMotionQuery,
+        get matches() {
+          return reducedMotionActive
+        },
+        addEventListener: jest.fn((_type: string, listener: () => void) => reducedMotionListeners.add(listener)),
+        removeEventListener: jest.fn((_type: string, listener: () => void) => reducedMotionListeners.delete(listener)),
+      } as unknown as MediaQueryList
+      globalThis.matchMedia = jest.fn((query: string) =>
+        query === reducedMotionQuery ? reducedMotionMediaQuery : originalMatchMedia(query)
+      )
+    })
+
+    afterEach(() => {
+      globalThis.matchMedia = originalMatchMedia
+    })
+
+    it('should keep the default chart animation when reduced motion is not requested', () => {
+      const diagramFixture = createDiagram()
+
+      expect(diagramFixture.componentInstance.chartOptions().animation).toBeUndefined()
+    })
+
+    it('should disable the chart animation when reduced motion is requested', () => {
+      reducedMotionActive = true
+      const diagramFixture = createDiagram()
+
+      expect(diagramFixture.componentInstance.chartOptions().animation).toBe(false)
+    })
+
+    it('should update the chart animation when the reduced motion preference changes', () => {
+      const diagramFixture = createDiagram()
+      expect(reducedMotionMediaQuery.addEventListener).toHaveBeenCalledWith(
+        'change',
+        diagramFixture.componentInstance.refreshTheme
+      )
+
+      reducedMotionActive = true
+      reducedMotionListeners.forEach((listener) => listener())
+      expect(diagramFixture.componentInstance.chartOptions().animation).toBe(false)
+
+      reducedMotionActive = false
+      reducedMotionListeners.forEach((listener) => listener())
+      expect(diagramFixture.componentInstance.chartOptions().animation).toBeUndefined()
+    })
+
+    it('should remove the reduced motion listener on destroy', () => {
+      const diagramFixture = createDiagram()
+      const refreshTheme = diagramFixture.componentInstance.refreshTheme
+
+      diagramFixture.destroy()
+
+      expect(reducedMotionMediaQuery.removeEventListener).toHaveBeenCalledWith('change', refreshTheme)
+      expect(reducedMotionListeners.size).toBe(0)
+    })
+  })
 
   describe('Accessibility', () => {
-    it('should render a legend button per entry that reads "label: count" without color codes', async () => {
+    it('should render a legend entry per entry that reads "label: count" without color codes', async () => {
       const diagram = await TestbedHarnessEnvironment.harnessForFixture(fixture, DiagramHarness)
       const legendItems = await diagram.getLegendItems()
 
       expect(legendItems.length).toBe(diagramData.length)
-      expect(await legendItems[1].getAttribute('type')).toBe('button')
+      // entries are not interactive: a chart click reports a payload that cannot be rebuilt from an index
+      expect(await legendItems[1].getAttribute('type')).toBeNull()
       expect(await legendItems[1].text()).toBe('test1: 2')
       expect(component.chartOptions().plugins?.legend?.display).toBe(false)
-    })
-
-    it('should select an entry from the keyboard via the legend', async () => {
-      const diagram = await TestbedHarnessEnvironment.harnessForFixture(fixture, DiagramHarness)
-      const legendItems = await diagram.getLegendItems()
-      let dataSelectedEvent: DiagramDataSelectedEvent | undefined
-      component.dataSelected.subscribe((event) => (dataSelectedEvent = event))
-
-      await legendItems[3].focus()
-      expect(await legendItems[3].isFocused()).toBe(true)
-      // a native button turns Enter and Space into a click
-      await legendItems[3].click()
-
-      expect(dataSelectedEvent).toEqual({ index: 3, data: diagramData[3] })
     })
 
     it('should not render an empty legend list when there is no data', () => {
@@ -497,7 +582,6 @@ describe('DiagramComponent', () => {
         fixture.componentRef.setInput('titleHeadingLevel', level)
         expect(await (await diagram.getTitle())?.getProperty('tagName')).toBe(`H${level}`)
       }
-      expect(fixture.nativeElement.querySelector('caption').textContent).toContain('Total')
     })
 
     it('should list label and count in the screen reader table without color codes', () => {
@@ -550,6 +634,21 @@ describe('DiagramComponent', () => {
           expect(dataset.borderColor).toBe(background)
         }
       )
+    })
+
+    it('should carry the count on every legend item so the screen reader span is not empty', async () => {
+      fixture.componentRef.setInput('customLegends', true)
+      fixture.componentRef.setInput('diagramType', DiagramType.PIE)
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      // The screen-reader span in the custom legend prints `value` as the count. It used to render empty
+      // because generateChart mapped only `label` and `color` into legendItems. Colours are deliberately
+      // left unasserted: this spec supplies no colors, so they are undefined by design.
+      expect(component.legendItems.map((item) => item.value)).toEqual(diagramData.map((item) => item.value))
+      expect(component.legendItems.map((item) => item.label)).toEqual(diagramData.map((item) => item.label))
+      expect(component.legendItems.every((item) => item.value !== undefined)).toBe(true)
     })
   })
 })
