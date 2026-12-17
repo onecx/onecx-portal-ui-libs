@@ -6,11 +6,21 @@ $clr-neutral-700: #262626;
 // Every var() carries a fallback so the ring stays visible if a theme does not define the tokens.
 $header-trigger-min-size: 24px;
 $header-trigger-min-focus-width: 2px;
+$header-trigger-min-focus-offset: 2px;
+// Two adjacent triggers each reach offset + width past their own box, so they need twice that between them.
+$header-trigger-ring-clearance: 2 * ($header-trigger-min-focus-offset + $header-trigger-min-focus-width);
 
+// INFO: The ring is drawn on the trigger's border box. Both triggers must therefore present the same box:
+// square corners and no background of their own, so the ring reads identically on the sort button and on the
+// filter trigger. The filter trigger is a p-multiselect and inherits border-radius and a surface background
+// from the theme, which would otherwise round and offset its ring relative to the sort button.
 @mixin header-trigger-focus-ring {
   outline: max(#{$header-trigger-min-focus-width}, var(--p-focus-ring-width, #{$header-trigger-min-focus-width}))
     var(--p-focus-ring-style, solid) var(--p-focus-ring-color, currentColor);
-  outline-offset: var(--p-focus-ring-offset, 0);
+  outline-offset: max(
+    #{$header-trigger-min-focus-offset},
+    var(--p-focus-ring-offset, #{$header-trigger-min-focus-offset})
+  );
 }
 
 :host ::ng-deep .p-multiselect {
@@ -22,6 +32,8 @@ $header-trigger-min-focus-width: 2px;
   padding: 0;
   background: var(--content-alt-bg-color);
   border: none;
+  // Square the host box so its focus ring matches the sort button's (see header-trigger-focus-ring).
+  border-radius: 0;
 
   .p-multiselect-container {
     height: 20px;
@@ -48,11 +60,19 @@ $header-trigger-min-focus-width: 2px;
     box-shadow: none;
   }
 
-  // The focused element is the <input> inside the trigger, so :focus-visible also matches after a
-  // click; a click opens the overlay, hence :not(.p-multiselect-open). Only keyboard focus shows the ring.
+  // The focusable element is the 0x0 <input> inside the trigger, not the host, so a global rule aimed at
+  // :focus never lands here; :focus-visible matches the input and is lifted onto the host by this rule.
+  // It also matches after a click, and a click opens the overlay, hence :not(.p-multiselect-open) —
+  // only keyboard focus should show the ring.
   &:has(:focus-visible):not(.p-multiselect-open) {
     @include header-trigger-focus-ring;
   }
+}
+
+// The two rings overlap and the later-painted trigger covers the other, so the sort button (position: static)
+// showed half a ring next to the filter trigger (position: relative).
+.icon-button-header-wrapper {
+  gap: $header-trigger-ring-clearance;
 }
 
 .pi.sortButton {
@@ -64,6 +84,9 @@ $header-trigger-min-focus-width: 2px;
 
   &:focus-visible {
     @include header-trigger-focus-ring;
+    // Lift the focused trigger above its un-focused siblings so nothing paints over its ring.
+    position: relative;
+    z-index: 1;
   }
 }
 
