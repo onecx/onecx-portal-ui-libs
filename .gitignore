@@ -40,7 +40,10 @@ bower_components
 build/Release
 
 # Dependency directories
-node_modules/
+# No trailing slash: `node_modules/` matches only a directory, so a tracked
+# symlink of that name slips through and gets committed (this happened in
+# e6b256c1f). Without the slash both forms are ignored.
+node_modules
 jspm_packages/
 
 tmp/
