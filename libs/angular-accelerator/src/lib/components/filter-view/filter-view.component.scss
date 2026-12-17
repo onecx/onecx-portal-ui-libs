@@ -2,19 +2,19 @@
   outline: 1px solid var(--primary-color);
   outline-offset: 2px;
   box-shadow: none;
-  border-radius: var(--p-chip-border-radius);
+  border-radius: var(--p-chip-border-radius, 1rem);
 }
 /* Native buttons that look like chips; sizes and colours come from the theme's chip tokens */
 .ocx-filter-view-chip-button {
   display: inline-flex;
   align-items: center;
-  gap: var(--p-chip-gap);
-  padding-block: var(--p-chip-padding-y);
-  padding-inline: var(--p-chip-padding-x);
+  gap: var(--p-chip-gap, 0.5rem);
+  padding-block: var(--p-chip-padding-y, 0.5rem);
+  padding-inline: var(--p-chip-padding-x, 0.75rem);
   border: 0;
-  border-radius: var(--p-chip-border-radius);
-  background: var(--p-chip-background);
-  color: var(--p-chip-color);
+  border-radius: var(--p-chip-border-radius, 1rem);
+  background: var(--p-chip-background, var(--p-surface-100, var(--content-alt-bg-color)));
+  color: var(--p-chip-color, var(--p-surface-800, var(--p-text-color, var(--text-color))));
   font: inherit;
   cursor: pointer;
 }

@@ -148,10 +148,10 @@
           } } }
         </div>
         <div class="flex flex-row flex-wrap">
-          @let rowLabelText = rowLabel(item);
-          @if (viewItemObserved && (!viewActionVisibleField() || fieldIsTruthy(item, viewActionVisibleField()))) {
+          @let rowLabelText = rowLabel(item); @if (viewItemObserved && (!viewActionVisibleField() || fieldIsTruthy(item,
+          viewActionVisibleField()))) {
           <button
-            [id]="resolveFieldData(item, 'id') + '-viewButton' + idSuffix"
+            id="{{resolveFieldData(item, 'id')}}-viewButton{{idSuffix}}"
             type="button"
             icon="pi pi-eye"
             pButton
@@ -169,7 +169,7 @@
           ></button>
           } @if (editItemObserved && (!editActionVisibleField() || fieldIsTruthy(item, editActionVisibleField()))) {
           <button
-            [id]="resolveFieldData(item, 'id') + '-editButton' + idSuffix"
+            id="{{resolveFieldData(item, 'id')}}-editButton{{idSuffix}}"
             type="button"
             class="p-button-rounded p-button-text mb-1 mr-2 editListItemButton"
             icon="pi pi-pencil"
@@ -188,7 +188,7 @@
           } @if (deleteItemObserved && (!deleteActionVisibleField() || fieldIsTruthy(item, deleteActionVisibleField())))
           {
           <button
-            [id]="resolveFieldData(item, 'id') + '-deleteButton' + idSuffix"
+            id="{{resolveFieldData(item, 'id')}}-deleteButton{{idSuffix}}"
             type="button"
             icon="pi pi-trash"
             class="p-button-rounded p-button-text p-button-danger mb-1 mr-2 deleteListItemButton"

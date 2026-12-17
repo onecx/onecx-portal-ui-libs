@@ -171,7 +171,7 @@ describe('FilterViewComponent chip controls', () => {
     await render(columns, filters.slice(0, 1))
     expect(addChip()).toBeNull()
 
-    fixture.componentInstance.onChipRemoveClick(filters[0], 0)
+    fixture.componentInstance.onChipRemoveClick(filters[0])
     fixture.detectChanges()
 
     expect(fixture.componentInstance.stateService.filters()).toEqual([])

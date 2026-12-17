@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
-import { provideTranslateTestingService, expectNoAxeViolations } from '@onecx/angular-testing'
+import { expectNoAxeViolations, provideTranslateTestingService } from '@onecx/angular-testing'
 import { FilterViewComponent } from './filter-view.component'
 import { AddFilterDialogComponent } from './add-filter-dialog/add-filter-dialog.component'
 import type { DataTableColumn } from '../../model/data-table-column.model'
@@ -86,10 +86,8 @@ describe('FilterViewComponent (class logic)', () => {
   })
 
   it('should initialize columnFilterDataRows and display filters from service', () => {
-    fixture.componentRef.setInput('columns', [
-      makeColumn({ id: 'c1', nameKey: 'C1' }),
-      makeColumn({ id: 'c2', nameKey: 'C2' }),
-    ])
+    const columns = [makeColumn({ id: 'c1', nameKey: 'C1' }), makeColumn({ id: 'c2', nameKey: 'C2' })]
+    fixture.componentRef.setInput('columns', columns)
     fixture.componentRef.setInput('filters', [
       { columnId: 'c2', value: 'v2' } as Filter,
       { columnId: 'c1', value: 'v1' } as Filter,
@@ -170,7 +168,7 @@ describe('FilterViewComponent (class logic)', () => {
     fixture.detectChanges()
 
     expect(component.addFilterChip()).toBeUndefined()
-    component.onChipRemoveClick({ columnId: 'c1', value: 'remove' } as Filter, 0)
+    component.onChipRemoveClick({ columnId: 'c1', value: 'remove' } as Filter)
     fixture.detectChanges()
 
     expect(component.stateService.filters()).toEqual([])
@@ -182,7 +180,7 @@ describe('FilterViewComponent (class logic)', () => {
     fixture.componentRef.setInput('filters', [{ columnId: 'c1', value: 'remove' } as Filter])
     fixture.detectChanges()
 
-    component.onChipRemoveClick({ columnId: 'c1', value: 'remove' } as Filter, 0)
+    component.onChipRemoveClick({ columnId: 'c1', value: 'remove' } as Filter)
     expect(() => fixture.detectChanges()).not.toThrow()
     expect(component.stateService.filters()).toEqual([])
   })
@@ -210,7 +208,7 @@ describe('FilterViewComponent (class logic)', () => {
     })
 
     it('should return undefined for values that are not plain text so the generic name is used', () => {
-      expect(component.removeFilterValue({ id: 'r', value: true } as any)).toBeUndefined()
+      // a boolean is named by its yes/no text, see filter-view.remove-filter-value.spec.ts
       expect(component.removeFilterValue({ id: 'r', value: { a: 1 } } as any)).toBeUndefined()
       expect(component.removeFilterValue({ id: 'r', value: new Date() } as any)).toBeUndefined()
       expect(component.removeFilterValue({ id: 'r', value: '  ' } as any)).toBeUndefined()
@@ -395,6 +393,15 @@ describe('FilterViewComponent (class logic)', () => {
     expect(c1NotEmpty.map((f) => f.value)).toEqual([false])
     // other columns are untouched
     expect(result.some((f) => f.columnId === 'c2' && f.value === 'other')).toBe(true)
+  })
+
+  it('should focus trigger when trigger id is ocxFilterViewShowMore', () => {
+    const focusSpy = jest.fn()
+    component.trigger.set({ id: 'ocxFilterViewShowMore', focus: focusSpy } as any)
+
+    component.focusTrigger()
+
+    expect(focusSpy).toHaveBeenCalled()
   })
 
   it('should toggle panel and set trigger in showPanel', () => {

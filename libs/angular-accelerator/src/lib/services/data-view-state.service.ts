@@ -46,8 +46,7 @@ export class DataViewStateService {
   tablePaginator = signal<boolean>(true)
 
   constructor() {
-    // Central place for the dev-mode warning. This service is provided per component, so the warning is logged
-    // again every time additionalActions re-emits, in each component's service instance separately.
+    // Single place for the dev-mode warning, so it is logged once per change even if several views share this state
     effect(() => warnOnActionsWithoutLabelKey(this.additionalActions()))
   }
 }

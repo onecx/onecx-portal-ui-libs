@@ -94,7 +94,8 @@ describe('SearchHeaderComponent instance scoped ids', () => {
     await expectNoAxeViolations(document.body, { rules: [...INSTANCE_ID_AXE_RULES] })
 
     const secondHarness = await TestbedHarnessEnvironment.harnessForFixture(second, SearchHeaderHarness)
-    expect(await (await secondHarness.getSimpleAdvancedButton()).getId()).toBe('simpleAdvancedButton-1')
+    const advancedButton = await secondHarness.getSimpleAdvancedButton()
+    expect(await advancedButton?.getId()).toBe('simpleAdvancedButton-1')
 
     outerPageHeader.destroy()
   })
