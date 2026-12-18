@@ -5,6 +5,22 @@ import { MonoTypeOperatorFunction, filter, withLatestFrom, map } from 'rxjs'
 import equal from 'fast-deep-equal'
 import { parseFragmentParams } from './fragment-params'
 
+/**
+ * Emits a `RouterNavigatedAction` only when the fragment params changed.
+ *
+ * Compares the params of the previous route with those of the action, both parsed
+ * with the same rules as `createFragmentParamsEffect`: a key that appears once is a
+ * `string`, a repeated key a `string[]`.
+ *
+ * When either side fails `fragmentParamsTypeDef.safeParse`, the action is dropped
+ * without an error, so a schema that accepts only `string` silently ignores a
+ * repeated key. Use a union such as `z.union([z.string(), z.array(z.string())])`
+ * for a multi-value criterion.
+ *
+ * @param router the router whose previous state is compared
+ * @param fragmentParamsTypeDef the Zod type both sides of the comparison must satisfy
+ * @param allowEmptyFragmentParamsList when true, a navigation with no params at all is emitted
+ */
 export function filterOutFragmentParamsHaveNotChanged<A extends RouterNavigatedAction>(
   router: Router,
   fragmentParamsTypeDef: ZodType,
