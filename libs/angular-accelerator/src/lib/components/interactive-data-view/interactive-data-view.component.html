@@ -5,7 +5,9 @@
       <div>
         <ng-container [ngTemplateOutlet]="topStartTemplate"> </ng-container>
       </div>
-      }
+      } @if (_topLeft(); as topLeftTemplate) {
+      <ng-container [ngTemplateOutlet]="topLeftTemplate"></ng-container>
+      } @else {
       <ocx-data-layout-selection
         [supportedViewLayouts]="supportedViewLayouts()"
         [layout]="stateService.layout()"
@@ -23,13 +25,22 @@
         [tableStyle]="filterViewTableStyle()"
         [panelStyle]="filterViewPanelStyle()"
       ></ocx-filter-view>
-      }
+      } }
     </div>
     @if (_topCenter(); as topCenterTemplate) {
     <div>
       <ng-container [ngTemplateOutlet]="topCenterTemplate"> </ng-container>
     </div>
-    } @if (stateService.layout() !== 'table') {
+    } @if (_topRight(); as topRightTemplate) {
+    <div class="flex flex-wrap items-center gap-2">
+      <ng-container [ngTemplateOutlet]="topRightTemplate"></ng-container>
+      @if (_topEnd(); as topEndTemplate) {
+      <div>
+        <ng-container [ngTemplateOutlet]="topEndTemplate"></ng-container>
+      </div>
+      }
+    </div>
+    } @else { @if (stateService.layout() !== 'table') {
     <div class="flex items-center gap-2">
       <ocx-data-list-grid-sorting
         [sortDirection]="stateService.sortDirection()"
@@ -88,6 +99,7 @@
       </div>
       }
     </div>
+    }
   </div>
 </div>
 <div class="p-3" [ngClass]="contentStyleClass()" id="interactiveDataViewContent">

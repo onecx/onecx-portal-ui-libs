@@ -394,40 +394,24 @@ export class InteractiveDataViewComponent implements OnInit {
   })
 
   childTopCenter = contentChild<TemplateRef<any> | undefined>('topCenter')
-  optimusTopCenter = computed(() => {
-    const templates = this.templates()
-    const topCenterTemplate = templates.find((t) => t.getType() === 'topCenter')
-    return topCenterTemplate?.template ?? undefined
-  })
-  _topCenter = computed(() => {
-    const optimusTopCenter = this.optimusTopCenter()
-    const childTopCenter = this.childTopCenter()
-    return optimusTopCenter ?? childTopCenter ?? undefined
-  })
+  optimusTopCenter = computed(() => this.templates().find((t) => t.getType() === 'topCenter')?.template)
+  _topCenter = computed(() => this.optimusTopCenter() ?? this.childTopCenter())
 
   childTopStart = contentChild<TemplateRef<any> | undefined>('topStart')
-  optimusTopStart = computed(() => {
-    const templates = this.templates()
-    const topStartTemplate = templates.find((t) => t.getType() === 'topStart')
-    return topStartTemplate?.template ?? undefined
-  })
-  _topStart = computed(() => {
-    const optimusTopStart = this.optimusTopStart()
-    const childTopStart = this.childTopStart()
-    return optimusTopStart ?? childTopStart ?? undefined
-  })
+  optimusTopStart = computed(() => this.templates().find((t) => t.getType() === 'topStart')?.template)
+  _topStart = computed(() => this.optimusTopStart() ?? this.childTopStart())
 
   childTopEnd = contentChild<TemplateRef<any> | undefined>('topEnd')
-  optimusTopEnd = computed(() => {
-    const templates = this.templates()
-    const topEndTemplate = templates.find((t) => t.getType() === 'topEnd')
-    return topEndTemplate?.template ?? undefined
-  })
-  _topEnd = computed(() => {
-    const optimusTopEnd = this.optimusTopEnd()
-    const childTopEnd = this.childTopEnd()
-    return optimusTopEnd ?? childTopEnd ?? undefined
-  })
+  optimusTopEnd = computed(() => this.templates().find((t) => t.getType() === 'topEnd')?.template)
+  _topEnd = computed(() => this.optimusTopEnd() ?? this.childTopEnd())
+
+  childTopLeft = contentChild<TemplateRef<unknown>>('topLeft')
+  optimusTopLeft = computed(() => this.templates().find((t) => t.getType() === 'topLeft')?.template)
+  _topLeft = computed(() => this.childTopLeft() ?? this.optimusTopLeft())
+
+  childTopRight = contentChild<TemplateRef<unknown>>('topRight')
+  optimusTopRight = computed(() => this.templates().find((t) => t.getType() === 'topRight')?.template)
+  _topRight = computed(() => this.childTopRight() ?? this.optimusTopRight())
 
   childListValue = contentChild<TemplateRef<any> | undefined>('listValue')
   optimusListValue = computed(() => {

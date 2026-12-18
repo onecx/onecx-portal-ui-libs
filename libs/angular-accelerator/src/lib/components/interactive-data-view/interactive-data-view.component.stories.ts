@@ -1,4 +1,5 @@
-import { argsToTemplate, Meta, StoryFn } from '@storybook/angular'
+import { argsToTemplate, Meta, moduleMetadata, StoryFn } from '@storybook/angular'
+import { RippleModule } from '@openng/optimus-ui/ripple'
 import { InteractiveDataViewComponent } from './interactive-data-view.component'
 import {
   InteractiveDataViewComponentSBConfig,
@@ -177,7 +178,7 @@ export const WithCustomStyleClasses = {
 }
 
 const CustomContentInteractiveDataView: StoryFn<InteractiveDataViewComponent> = (args) => ({
-  props: args,
+  props: { ...args, leftClicks: 0, rightClicks: 0 },
   template: `
   <ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)">
     <ng-template #list let-item>
@@ -198,6 +199,12 @@ const CustomContentInteractiveDataView: StoryFn<InteractiveDataViewComponent> = 
   <ng-template #topStart>
     <span class="text-muted">Custom topStart content</span>
   </ng-template>
+  <ng-template #topLeft>
+    <button pButton pRipple type="button" (click)="leftClicks = leftClicks + 1">Left: {{ leftClicks }}</button>
+  </ng-template>
+  <ng-template #topRight>
+    <button pButton pRipple type="button" (click)="rightClicks = rightClicks + 1">Right: {{ rightClicks }}</button>
+  </ng-template>
   <ng-template #topEnd>
     <span class="text-muted">Custom topEnd content</span>
   </ng-template>
@@ -207,6 +214,7 @@ const CustomContentInteractiveDataView: StoryFn<InteractiveDataViewComponent> = 
 export const WithCustomContentTemplates = {
   render: CustomContentInteractiveDataView,
   args: defaultComponentArgs,
+  decorators: [moduleMetadata({ imports: [RippleModule] })],
 }
 
 const CustomTableCellsInteractiveDataView: StoryFn<InteractiveDataViewComponent> = (args) => ({
