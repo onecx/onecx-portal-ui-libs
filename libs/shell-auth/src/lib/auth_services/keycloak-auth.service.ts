@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core'
 import { CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
-import Keycloak, { KeycloakServerConfig } from 'keycloak-js'
+import Keycloak, { KeycloakInitOptions, KeycloakServerConfig } from 'keycloak-js'
 import { AuthService } from '../auth.service'
 import { createLogger } from '../utils/logger.utils'
 import { getRefreshTokenExp, isStoredRefreshTokenExpired, formatStoredRefreshTokenExpiry } from './refresh-token.utils'
@@ -37,37 +37,18 @@ export class KeycloakAuthService implements AuthService {
       kcConfig,
     })
 
-    await this.createKeycloak(kcConfig)
-    await this.setupEventListener()
+    const keycloak = await this.createKeycloak(kcConfig)
+    await this.setupEventListener(keycloak)
 
-    return this.keycloak
-      ?.init({
-        onLoad: 'check-sso',
-        checkLoginIframe: false,
-        silentCheckSsoRedirectUri: enableSilentSSOCheck ? this.getSilentSSOUrl() : undefined,
-        idToken: stored.idToken || undefined,
-        refreshToken: stored.refreshToken || undefined,
-        token: stored.token || undefined,
-        timeSkew: timeSkew,
-      })
-      .catch((err: unknown) => {
-        this.logger.warn(`Keycloak err: ${err}, try force login`)
-        return this.keycloak?.login(this.config)
-      })
-      .then((loginOk: boolean | void | undefined) => {
-        if (loginOk) {
-          return this.keycloak?.token
-        } else {
-          return this.keycloak?.login(this.config).then(() => 'login')
-        }
-      })
-      .then(() => {
-        return true
-      })
-      .catch((err: unknown) => {
-        this.logger.error(`KC ERROR ${err} as json ${JSON.stringify(err)}`)
-        throw err
-      }) as Promise<boolean>
+    return this.completeInit(keycloak, {
+      onLoad: 'check-sso',
+      checkLoginIframe: false,
+      silentCheckSsoRedirectUri: enableSilentSSOCheck ? this.getSilentSSOUrl() : undefined,
+      idToken: stored.idToken || undefined,
+      refreshToken: stored.refreshToken || undefined,
+      token: stored.token || undefined,
+      timeSkew: timeSkew,
+    })
   }
 
   /**
@@ -111,21 +92,36 @@ export class KeycloakAuthService implements AuthService {
     return kcConfig
   }
 
-  private async createKeycloak(kcConfig: KeycloakServerConfig | string): Promise<void> {
+  private async createKeycloak(kcConfig: KeycloakServerConfig | string): Promise<Keycloak> {
     try {
-      await import('keycloak-js').then(({ default: Keycloak }) => {
-        this.keycloak = new Keycloak(kcConfig)
-      })
+      const { default: Keycloak } = await import('keycloak-js')
+      this.keycloak = new Keycloak(kcConfig)
+      return this.keycloak
     } catch (err) {
       const errorMessage =
         'Keycloak initialization failed! Could not load keycloak-js library which is required in the current environment.'
       this.logger.error(errorMessage, err)
       throw new Error(errorMessage)
     }
+  }
 
-    if (!this.keycloak) {
-      throw new Error('Keycloak initialization failed!')
+  private async completeInit(keycloak: Keycloak, options: KeycloakInitOptions): Promise<boolean> {
+    let authenticated
+    try {
+      authenticated = await keycloak.init(options)
+    } catch (err) {
+      this.logger.warn(`Keycloak err: ${err}, try force login`)
     }
+    if (authenticated) {
+      return true
+    }
+    try {
+      await keycloak.login(this.config)
+    } catch (err) {
+      this.logger.error(`KC ERROR ${err} as json ${JSON.stringify(err)}`)
+      throw err
+    }
+    return true
   }
 
   protected async getValidKCConfig(): Promise<KeycloakServerConfig> {
@@ -145,11 +141,10 @@ export class KeycloakAuthService implements AuthService {
     }
   }
 
-  private async setupEventListener() {
-    await registerKeycloakEvents({
+  private async setupEventListener(keycloak: Keycloak) {
+    await registerKeycloakEvents(keycloak, {
       logger: this.logger,
       configService: this.configService,
-      keycloak: () => this.keycloak,
       config: () => this.config,
       clearStoredTokens: () => this.clearKCStateFromLocalstorage(),
       persistTokens: () => this.updateLocalStorage(),
@@ -200,11 +195,14 @@ export class KeycloakAuthService implements AuthService {
   }
 
   private getSilentSSOUrl() {
-    let currentBase = document.getElementsByTagName('base')[0].href
-    if (currentBase === '/') {
-      currentBase = ''
+    const base = document.getElementsByTagName('base')[0]?.href
+    if (base === undefined) {
+      return new URL('assets/silent-check-sso.html', document.baseURI).href
     }
-    return `${currentBase}/assets/silent-check-sso.html`
+    // A base without a trailing slash names a path whose last segment is replaced by URL
+    // resolution, so append the slash to keep the base's full path as the redirect prefix.
+    const normalizedBase = base.endsWith('/') ? base : `${base}/`
+    return new URL('assets/silent-check-sso.html', normalizedBase).href
   }
 
   getIdToken(): string | null {

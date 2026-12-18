@@ -45,6 +45,10 @@ const REFRESH_TOKEN_EXP_NOT_A_NUMBER = `${JWT_HEADER_SEGMENT}.${base64UrlSegment
 const REFRESH_TOKEN_NULL_EXP = `${JWT_HEADER_SEGMENT}.${base64UrlSegment(
   JSON.stringify({ exp: null, sub: 'user-1' })
 )}.b`
+// `exp` beyond the range a Date can represent: formatting it with toISOString() would throw a RangeError.
+const REFRESH_TOKEN_EXP_OUT_OF_RANGE = buildJwt('{"exp":1e20,"sub":"user-1"}')
+// `1e999` parses to Infinity, which a Date cannot represent either.
+const REFRESH_TOKEN_EXP_INFINITE = buildJwt('{"exp":1e999,"sub":"user-1"}')
 // Three dot-separated segments whose header is a JSON object, but whose payload has an `exp` object.
 const REFRESH_TOKEN_OBJECT_EXP = `${JWT_HEADER_SEGMENT}.${base64UrlSegment(
   JSON.stringify({ exp: { from: 0 }, sub: 'user-1' })
@@ -110,6 +114,8 @@ const UNUSABLE_REFRESH_TOKEN_CASES: [string, string, string][] = [
   ['whose exp is not a number', TOKENS_REMOVED, REFRESH_TOKEN_EXP_NOT_A_NUMBER],
   ['whose exp is null', TOKENS_REMOVED, REFRESH_TOKEN_NULL_EXP],
   ['whose exp is an object', TOKENS_REMOVED, REFRESH_TOKEN_OBJECT_EXP],
+  ['whose exp is beyond the range of a date', TOKENS_REMOVED, REFRESH_TOKEN_EXP_OUT_OF_RANGE],
+  ['whose exp is infinite', TOKENS_REMOVED, REFRESH_TOKEN_EXP_INFINITE],
   ['whose payload is not valid json', TOKENS_REMOVED, REFRESH_TOKEN_INVALID_JSON],
   ['that is expired', TOKENS_REMOVED, REFRESH_TOKEN_EXPIRED],
 ]
@@ -150,6 +156,11 @@ describe('getRefreshTokenExp', () => {
     expect(getRefreshTokenExp(REFRESH_TOKEN_NULL_EXP)).toBeUndefined()
     expect(getRefreshTokenExp(REFRESH_TOKEN_OBJECT_EXP)).toBeUndefined()
     expect(getRefreshTokenExp(REFRESH_TOKEN_WITHOUT_EXP)).toBeUndefined()
+  })
+
+  it('given an exp that a date cannot represent, then no expiry is reported', () => {
+    expect(getRefreshTokenExp(REFRESH_TOKEN_EXP_OUT_OF_RANGE)).toBeUndefined()
+    expect(getRefreshTokenExp(REFRESH_TOKEN_EXP_INFINITE)).toBeUndefined()
   })
 
   it('given a payload that is not a json object, then no expiry is reported', () => {

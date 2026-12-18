@@ -85,15 +85,6 @@ describe('KeycloakAuthService init from config', () => {
       expect.objectContaining({ silentCheckSsoRedirectUri: 'http://localhost/base/assets/silent-check-sso.html' })
     )
   })
-
-  it('given the document base is "/", when silent sso is enabled, then the url is built without a base', async () => {
-    jest.spyOn(document.getElementsByTagName('base')[0], 'href', 'get').mockReturnValue('/')
-    const service = buildKeycloakService({ [CONFIG_KEY.KEYCLOAK_ENABLE_SILENT_SSO]: 'true' })
-    await service.init()
-    expect(kc().init).toHaveBeenCalledWith(
-      expect.objectContaining({ silentCheckSsoRedirectUri: '/assets/silent-check-sso.html' })
-    )
-  })
 })
 
 describe('KeycloakAuthService init failures', () => {

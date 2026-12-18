@@ -10,12 +10,17 @@ import {
 import { initializeRouter } from '@onecx/angular-webcomponents'
 import { Router } from '@angular/router'
 import { PermissionsTopic, Theme, UserProfile, Workspace } from '@onecx/integration-interface'
-import { provideAlwaysGrantPermissionChecker, provideMultiLanguageIdentifier, provideTranslationPathFromMeta } from '@onecx/angular-utils'
+import {
+  provideAlwaysGrantPermissionChecker,
+  provideMultiLanguageIdentifier,
+  provideTranslationPathFromMeta,
+} from '@onecx/angular-utils'
 import { provideTokenInterceptor } from '@onecx/angular-auth'
 import { provideAuthService } from '@onecx/shell-auth'
 import { MessageService } from '@openng/optimus-ui/api'
 import { createLogger } from './logger.utils'
 import { LIB_VERSION } from '../../version'
+import { provideStandaloneHtmlLang } from './standalone-html-lang.utils'
 
 const logger = createLogger('expose-standalone')
 
@@ -117,6 +122,7 @@ export function provideStandaloneProviders(config?: Partial<ProvideStandalonePro
     },
     provideTranslationPathFromMeta(import.meta.url, 'assets/i18n/'),
     provideMultiLanguageIdentifier('@onecx/angular-standalone-shell', LIB_VERSION, 'lib'),
+    provideStandaloneHtmlLang(),
     provideAlwaysGrantPermissionChecker(),
     provideTokenInterceptor(),
     provideAuthService(),

@@ -1,6 +1,17 @@
-import { Component, computed, effect, inject, Input, input, OnInit, output, ChangeDetectionStrategy } from '@angular/core'
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  Input,
+  input,
+  OnInit,
+  output,
+  ChangeDetectionStrategy,
+} from '@angular/core'
 import { DataTableColumn } from '../../model/data-table-column.model'
 import { DataViewStateService } from '../../services/data-view-state.service'
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 
 export type GroupSelectionChangedEvent = { activeColumns: DataTableColumn[]; groupKey: string }
 export interface ColumnGroupSelectionComponentState {
@@ -16,11 +27,17 @@ export interface ColumnGroupSelectionComponentState {
   styleUrls: ['./column-group-selection.component.scss'],
 })
 export class ColumnGroupSelectionComponent implements OnInit {
+  /** Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}. */
+  readonly idSuffix = injectInstanceIdSuffix('ocx-column-group-selection')
   readonly stateService = inject(DataViewStateService)
 
   @Input()
   set selectedGroupKey(value: string) {
     this.stateService.activeColumnGroupKey.set(value)
+  }
+
+  get selectedGroupKey() {
+    return this.stateService.activeColumnGroupKey() ?? ''
   }
 
   @Input()
@@ -71,8 +88,10 @@ export class ColumnGroupSelectionComponent implements OnInit {
       return
     }
 
-    const activeColumns = this.stateService.availableColumns().filter((c) => c.predefinedGroupKeys?.includes(selected ?? this.defaultGroupKey()))
-    
+    const activeColumns = this.stateService
+      .availableColumns()
+      .filter((c) => c.predefinedGroupKeys?.includes(selected ?? this.defaultGroupKey()))
+
     this.componentStateChanged.emit({
       activeColumnGroupKey: selected,
       displayedColumns: activeColumns,
@@ -86,7 +105,9 @@ export class ColumnGroupSelectionComponent implements OnInit {
 
     this.stateService.activeColumnGroupKey.set(event.value)
 
-    const activeColumns = this.stateService.availableColumns().filter((c) => c.predefinedGroupKeys?.includes(event.value))
+    const activeColumns = this.stateService
+      .availableColumns()
+      .filter((c) => c.predefinedGroupKeys?.includes(event.value))
 
     this.groupSelectionChanged.emit({ activeColumns, groupKey: event.value })
     this.componentStateChanged.emit({

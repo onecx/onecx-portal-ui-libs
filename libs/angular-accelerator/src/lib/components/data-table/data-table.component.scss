@@ -1,11 +1,45 @@
 $clr-neutral-100: #f7f7f7;
-$clr-neutral-500: #979797;
 $clr-neutral-700: #262626;
 
+// INFO: Sort and filter triggers in the column headers (WCAG 2.5.8, 2.4.7, 1.4.11):
+// at least 24x24 CSS px and a focus ring of at least 2px from the theme focus ring tokens.
+// Every var() carries a fallback so the ring stays visible if a theme does not define the tokens.
+$header-trigger-min-size: 24px;
+$header-trigger-min-focus-width: 2px;
+$header-trigger-min-focus-offset: 2px;
+
+// The ring geometry is a max() of the token and the 2px floor, so the clearance between two adjacent
+// triggers is derived from the same expressions. A theme raising the token raises the gap with it.
+$header-trigger-ring-width: max(
+  #{$header-trigger-min-focus-width},
+  var(--p-focus-ring-width, #{$header-trigger-min-focus-width})
+);
+$header-trigger-ring-offset: max(
+  #{$header-trigger-min-focus-offset},
+  var(--p-focus-ring-offset, #{$header-trigger-min-focus-offset})
+);
+
+// INFO: The ring is drawn on the trigger's border box, so both triggers must present the same box for the
+// ring to read identically on the sort button and on the filter trigger. The filter trigger is a
+// p-multiselect and inherits border-radius from the theme, which would round its ring.
+@mixin header-trigger-focus-ring {
+  outline: $header-trigger-ring-width var(--p-focus-ring-style, solid) var(--p-focus-ring-color, currentColor);
+  // The floor is deliberate: a theme may set a smaller or negative offset, but the two triggers sit adjacent
+  // and a sub-2px offset would let their rings touch. See .icon-button-header-wrapper below.
+  outline-offset: $header-trigger-ring-offset;
+}
+
 :host ::ng-deep .p-multiselect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: $header-trigger-min-size;
+  min-height: $header-trigger-min-size;
   padding: 0;
-  background: $clr-neutral-100;
+  background: var(--content-alt-bg-color);
   border: none;
+  // Square the host box so its focus ring matches the sort button's (see header-trigger-focus-ring).
+  border-radius: 0;
 
   .p-multiselect-container {
     height: 20px;
@@ -21,24 +55,46 @@ $clr-neutral-700: #262626;
   }
 
   .p-multiselect-label.p-placeholder {
-    color: $clr-neutral-700;
+    color: var(--text-color);
     font-size: 0.9rem;
     font-family: Bold, sans-serif;
     font-weight: 700;
     padding: 0;
   }
 
-  &:focus-within {
+  &.p-focus {
     box-shadow: none;
-    background: $clr-neutral-500;
+  }
+
+  // The focusable element is the 0x0 <input> inside the trigger, not the host, so a global rule aimed at
+  // :focus never lands here; :focus-visible matches the input and is lifted onto the host by this rule.
+  // It also matches after a click, and a click opens the overlay, hence :not(.p-multiselect-open) —
+  // only keyboard focus should show the ring.
+  &:has(:focus-visible):not(.p-multiselect-open) {
+    @include header-trigger-focus-ring;
   }
 }
 
-// Restore a keyboard focus ring (the rule above removes the theme one). The focused element is an <input>,
-// so :focus-visible also matches after a click; a click opens the overlay, hence :not(.p-multiselect-open).
-:host ::ng-deep .filterMultiSelect:has(:focus-visible):not(.p-multiselect-open) {
-  outline: 2px solid $clr-neutral-700;
-  outline-offset: 1px;
+// The two rings overlap and the later-painted trigger covers the other, so the sort button (position: static)
+// showed half a ring next to the filter trigger (position: relative).
+.icon-button-header-wrapper {
+  // calc(), not Sass arithmetic: Sass cannot add two var()-containing max() expressions, CSS can.
+  gap: calc(2 * (#{$header-trigger-ring-offset} + #{$header-trigger-ring-width}));
+}
+
+.pi.sortButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: $header-trigger-min-size;
+  min-height: $header-trigger-min-size;
+
+  &:focus-visible {
+    @include header-trigger-focus-ring;
+    // Lift the focused trigger above its un-focused siblings so nothing paints over its ring.
+    position: relative;
+    z-index: 1;
+  }
 }
 
 .pi {

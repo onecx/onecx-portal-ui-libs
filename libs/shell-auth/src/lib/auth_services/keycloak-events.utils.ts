@@ -7,8 +7,6 @@ import { formatStoredRefreshTokenExpiry } from './refresh-token.utils'
 export type KeycloakEventHost = {
   logger: ComponentLogger
   configService: ConfigurationService
-  /** The keycloak instance the callbacks are registered on. */
-  keycloak: () => Keycloak | undefined
   /** Refreshes an expired token; the service serialises this with a semaphore. */
   refresh: (keycloak: Keycloak) => Promise<void>
   config: () => Record<string, unknown> | undefined
@@ -20,8 +18,8 @@ export type KeycloakEventHost = {
 export type KeycloakEventFlags = { onTokenExpired: boolean; onAuthRefreshError: boolean }
 
 /** Describes the tokens keycloak currently holds, in the shape the events log them. */
-function describeTokenExpiry(keycloak: Keycloak | undefined): { expiry: string } {
-  return { expiry: formatStoredRefreshTokenExpiry(keycloak?.tokenParsed?.exp) }
+function describeTokenExpiry(keycloak: Keycloak): { expiry: string } {
+  return { expiry: formatStoredRefreshTokenExpiry(keycloak.tokenParsed?.exp) }
 }
 
 /** Starts a login and logs a failure instead of letting it become an unhandled rejection. */
@@ -103,12 +101,7 @@ function registerSessionEvents(host: KeycloakEventHost, keycloak: Keycloak, flag
  * so the next shell start can reuse them, and the session ending or the refresh token expiring
  * starts a new login.
  */
-export async function registerKeycloakEvents(host: KeycloakEventHost): Promise<void> {
-  const keycloak = host.keycloak()
-  if (!keycloak) {
-    return
-  }
-
+export async function registerKeycloakEvents(keycloak: Keycloak, host: KeycloakEventHost): Promise<void> {
   const flags: KeycloakEventFlags = {
     onTokenExpired: (await host.configService.getProperty(CONFIG_KEY.KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED)) === 'true',
     onAuthRefreshError:

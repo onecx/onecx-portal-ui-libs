@@ -18,6 +18,17 @@ function decodeJwtSegment(segment: string): unknown {
   return JSON.parse(atob(padded))
 }
 
+/** The largest time value, in milliseconds, a `Date` can represent (ECMAScript 21.4.1.1). */
+const MAX_DATE_MS = 8.64e15
+
+/**
+ * `exp` has to be a finite number a `Date` can represent. Otherwise formatting it for the log
+ * (`toISOString`) throws a RangeError while the shell starts, e.g. for `1e20` or `Infinity`.
+ */
+function isRepresentableExp(exp: unknown): exp is number {
+  return typeof exp === 'number' && Number.isFinite(exp) && Math.abs(exp * 1000) <= MAX_DATE_MS
+}
+
 function isJsonObject(decoded: unknown): decoded is Record<string, unknown> {
   return typeof decoded === 'object' && decoded !== null
 }
@@ -39,7 +50,7 @@ export function getRefreshTokenExp(refreshToken: string): number | undefined {
     }
     const payload = decodeJwtSegment(segments[1])
     const exp = isJsonObject(payload) ? payload['exp'] : undefined
-    return typeof exp === 'number' ? exp : undefined
+    return isRepresentableExp(exp) ? exp : undefined
   } catch {
     return undefined
   }
