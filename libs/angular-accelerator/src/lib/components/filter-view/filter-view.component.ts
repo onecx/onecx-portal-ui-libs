@@ -32,6 +32,7 @@ import { focusTargetAfterPanelDestroyed } from '../../utils/filter-focus.utils'
 import { chipFocusTarget, renderedChips } from './filter-view-chip-focus.utils'
 import type { ChipRemovalClicked } from './filter-view-chip-focus.utils'
 import { filterValueLabel } from '../../utils/filter-value-label.utils'
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import type { FilterValueLabelContext } from '../../utils/filter-value-label.utils'
 import { Popover } from '@openng/optimus-ui/popover'
 import type { Row } from '../data-table/data-table.component'
@@ -69,6 +70,13 @@ let nextInstanceId = 0
   providers: [DataViewStateService],
 })
 export class FilterViewComponent {
+  /**
+   * Suffix for the static element ids of this template, empty for the first live instance.
+   * The dynamic ids (`panelId`, `chipRemoveLabelId`, `chipTextId`) use `instanceId` instead: they are
+   * never looked up by a literal id, so a stable monotonic value is enough there.
+   * See {@link injectInstanceIdSuffix}.
+   */
+  readonly idSuffix = injectInstanceIdSuffix('ocx-filter-view')
   readonly translateService = inject(TranslateService)
   readonly liveAnnouncer = inject(LiveAnnouncer)
   private readonly destroyRef = inject(DestroyRef)
@@ -312,7 +320,7 @@ export class FilterViewComponent {
   focusTrigger() {
     const trigger = this.trigger()
     const manageButton = this.manageButton()
-    if (trigger?.id === 'ocxFilterViewShowMore') {
+    if (trigger?.id === 'ocxFilterViewShowMore' + this.idSuffix) {
       trigger.focus()
       return
     }
