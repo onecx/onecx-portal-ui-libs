@@ -1069,7 +1069,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
     })
   })
 
-  describe('header content projection (topStart / topEnd / topCenter)', () => {
+  describe('header content projection (topCenter)', () => {
     const createHostFixture = (Host: any) => {
       const slotService = {
         isSomeComponentDefinedForSlot: jest.fn(() => new BehaviorSubject<boolean>(true).asObservable()),
@@ -1091,50 +1091,6 @@ describe('InteractiveDataViewComponent (class logic)', () => {
         standalone: false,
         template: `<ocx-interactive-data-view>${innerTemplate}</ocx-interactive-data-view>`,
       })(class {})
-
-    describe('topStart', () => {
-      it('should render projected #topStart content alongside the default left-hand controls', () => {
-        const fixture = createHostFixture(
-          hostWith(`<ng-template #topStart><span data-testid="top-start-custom">TOP_START</span></ng-template>`)
-        )
-
-        expect(fixture.nativeElement.textContent).toContain('TOP_START')
-        expect(fixture.nativeElement.querySelector('ocx-data-layout-selection')).not.toBeNull()
-      })
-
-      it('should render projected pTemplate="topStart" content alongside the default left-hand controls', () => {
-        const fixture = createHostFixture(
-          hostWith(
-            `<ng-template pTemplate="topStart"><span data-testid="top-start-custom">TOP_START_PRIME</span></ng-template>`
-          )
-        )
-
-        expect(fixture.nativeElement.textContent).toContain('TOP_START_PRIME')
-        expect(fixture.nativeElement.querySelector('ocx-data-layout-selection')).not.toBeNull()
-      })
-    })
-
-    describe('topEnd', () => {
-      it('should render projected #topEnd content alongside the default right-hand controls', () => {
-        const fixture = createHostFixture(
-          hostWith(`<ng-template #topEnd><span data-testid="top-end-custom">TOP_END</span></ng-template>`)
-        )
-
-        expect(fixture.nativeElement.textContent).toContain('TOP_END')
-        expect(fixture.nativeElement.querySelector('ocx-data-list-grid-sorting')).not.toBeNull()
-      })
-
-      it('should render projected pTemplate="topEnd" content alongside the default right-hand controls', () => {
-        const fixture = createHostFixture(
-          hostWith(
-            `<ng-template pTemplate="topEnd"><span data-testid="top-end-custom">TOP_END_PRIME</span></ng-template>`
-          )
-        )
-
-        expect(fixture.nativeElement.textContent).toContain('TOP_END_PRIME')
-        expect(fixture.nativeElement.querySelector('ocx-data-list-grid-sorting')).not.toBeNull()
-      })
-    })
 
     describe('topCenter', () => {
       it('should render projected #topCenter content', () => {

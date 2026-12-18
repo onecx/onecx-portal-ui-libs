@@ -37,9 +37,22 @@ class ReferenceHost extends HeaderSlotHost {}
 })
 class PrimeTemplateHost extends HeaderSlotHost {}
 
+@Component({
+  standalone: false,
+  template: `
+    <ocx-interactive-data-view [layout]="layout">
+      <ng-template #topStart><span data-testid="reference-start">Reference start</span></ng-template>
+      <ng-template pTemplate="topStart"><span data-testid="prime-start">Prime start</span></ng-template>
+      <ng-template #topEnd><span data-testid="reference-end">Reference end</span></ng-template>
+      <ng-template pTemplate="topEnd"><span data-testid="prime-end">Prime end</span></ng-template>
+    </ocx-interactive-data-view>
+  `,
+})
+class BothTemplatesHost extends HeaderSlotHost {}
+
 async function renderHeader(host: Type<HeaderSlotHost>, layout: ViewLayout): Promise<HTMLElement> {
   await TestBed.configureTestingModule({
-    declarations: [ReferenceHost, PrimeTemplateHost],
+    declarations: [ReferenceHost, PrimeTemplateHost, BothTemplatesHost],
     imports: [AngularAcceleratorModule, PrimeTemplate],
     providers: [
       provideTranslateTestingService({ en: {} }),
@@ -103,4 +116,23 @@ describe.each([
     expect(selector.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(root.querySelector('#interactiveDataViewHeader ocx-data-list-grid-sorting')).toBeNull()
   })
+})
+
+describe('InteractiveDataView header template precedence', () => {
+  it('given both topStart forms, when the header renders, then the pTemplate content is shown', async () => {
+    const root = await renderHeader(BothTemplatesHost, 'grid')
+
+    expect(root.querySelector('[data-testid="prime-start"]')).not.toBeNull()
+    expect(root.querySelector('[data-testid="reference-start"]')).toBeNull()
+  })
+
+  it.each(['grid', 'table'] as const)(
+    'given both topEnd forms in %s layout, when the header renders, then the pTemplate content is shown',
+    async (layout) => {
+      const root = await renderHeader(BothTemplatesHost, layout)
+
+      expect(root.querySelector('[data-testid="prime-end"]')).not.toBeNull()
+      expect(root.querySelector('[data-testid="reference-end"]')).toBeNull()
+    }
+  )
 })
