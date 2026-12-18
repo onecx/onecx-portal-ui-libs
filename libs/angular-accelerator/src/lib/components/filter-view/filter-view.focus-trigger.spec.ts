@@ -1,8 +1,15 @@
-import { TestBed } from '@angular/core/testing'
 import { FilterViewComponent } from './filter-view.component'
-import { configureFilterViewTestBed } from './filter-view-spec-support/filter-view-test-setup'
+import {
+  configureFilterView,
+  configureFilterViewTestBed,
+  filterColumn,
+} from './filter-view-spec-support/filter-view-test-setup'
 
 // Split out of this file to keep that legacy file from growing.
+/** One column and five filters, so more than the three displayed chips remain for the show-more button. */
+const columns = [filterColumn('status')]
+const filters = ['a', 'b', 'c', 'd', 'e'].map((value) => ({ columnId: 'status', value }))
+
 describe('FilterViewComponent focusTrigger', () => {
   let component: FilterViewComponent
 
@@ -20,9 +27,11 @@ describe('FilterViewComponent focusTrigger', () => {
     return focusSpy
   }
 
+  // Rendered like the other filter view specs, so this instance is the first live one of its scope
+  // and keeps the unsuffixed trigger id the first test compares against.
   beforeEach(async () => {
     await configureFilterViewTestBed()
-    component = TestBed.createComponent(FilterViewComponent).componentInstance
+    component = (await configureFilterView({ columns, filters })).fixture.componentInstance
   })
 
   it('should focus trigger when trigger id is the base show-more id (first instance)', () => {
@@ -34,12 +43,13 @@ describe('FilterViewComponent focusTrigger', () => {
     expect(manageFocus).not.toHaveBeenCalled()
   })
 
-  it('should focus the show-more trigger when its id carries the instance suffix', () => {
+  it('should focus the show-more trigger when its id carries the instance suffix', async () => {
     // A second live filter-view instance gets a suffixed show-more id, so focusTrigger must compare
     // against the suffixed id instead of the unsuffixed literal.
-    const suffixed = TestBed.createComponent(FilterViewComponent).componentInstance
-    // this fixture must be a later instance (the first live instance gets an empty suffix)
-    expect(suffixed.idSuffix).not.toBe('')
+    const suffixedView = await configureFilterView({ displayMode: 'chips', columns, filters })
+    const suffixed = suffixedView.fixture.componentInstance
+    // this instance is the second live one, so the chips branch renders its trigger suffixed
+    expect(suffixedView.host.querySelector('#ocxFilterViewShowMore-1')).not.toBeNull()
     component = suffixed
     const manageFocus = stubManageButton()
 

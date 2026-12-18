@@ -98,5 +98,8 @@ describe('DataTableComponent instance scoped ids', () => {
     // each table names the row it controls with its own suffix instead of the shared, unsuffixed id
     expect(expansionToggle(first).getAttribute('aria-controls')).toBe(`ocx-expanded-row-${row.id}`)
     expect(expansionToggle(second).getAttribute('aria-controls')).toBe(`ocx-expanded-row-${row.id}-1`)
+    // and the row each toggle names is rendered, so the reference resolves inside its own table
+    expect(first.nativeElement.querySelector(`[id="ocx-expanded-row-${row.id}"]`)).not.toBeNull()
+    expect(second.nativeElement.querySelector(`[id="ocx-expanded-row-${row.id}-1"]`)).not.toBeNull()
   })
 })

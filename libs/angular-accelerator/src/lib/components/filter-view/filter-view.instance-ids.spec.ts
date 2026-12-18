@@ -29,9 +29,7 @@ describe('FilterViewComponent instance scoped ids', () => {
     const chips = await createChipsView()
     const buttons = await configureFilterView({ columns, filters })
 
-    expect(
-      buttons.host.querySelector(`#ocxFilterViewManage${buttons.fixture.componentInstance.idSuffix}`)
-    ).not.toBeNull()
+    expect(buttons.host.querySelector('#ocxFilterViewManage-1')?.id).toBe('ocxFilterViewManage-1')
     expectInstanceScopedIds([chips.host, buttons.host])
   })
 })
