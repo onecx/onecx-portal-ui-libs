@@ -6,7 +6,14 @@ import { DiagramData } from '../../model/diagram-data'
 import { DiagramType } from '../../model/diagram-type'
 import { ColorUtils } from '../../utils/colorutils'
 import { OptimusIcon } from '../../utils/optimus-icon.utils'
-import { addHighContrastListener, getLabelColor, hasHighContrast, removeHighContrastListener } from '../../utils/diagram-contrast-utils'
+import {
+  addHighContrastListener,
+  ensureGraphicsContrast,
+  getLabelColor,
+  getThemeColor,
+  hasHighContrast,
+  removeHighContrastListener,
+} from '../../utils/diagram-contrast-utils'
 
 export interface DiagramLayouts {
   id: string
@@ -31,6 +38,23 @@ export interface ChartDataSelectEvent {
   element?: unknown
   dataset?: unknown[]
 }
+
+export interface DiagramLegendItem {
+  label: string
+  value: number
+  color: string | undefined
+}
+
+/**
+ * Palette of the colors the diagram generates for data without a `backgroundColor`.
+ *
+ * - `categorical` (default since v9): distinct hues (d3 Tableau10), so neighbouring segments are told apart by hue rather than by lightness.
+ *   Light hues of this palette (e.g. yellow, pink, grey) may be darkened on light themes to reach the contrast below, so they can look different from the reference palette.
+ * - `sequential`: the cool gradient used before v9 (opt-out), for data with a natural order.
+ *
+ * With both palettes every generated color is adjusted to the theme so it reaches at least 3:1 against `--content-bg-color` (WCAG 1.4.11).
+ */
+export type DiagramColorPalette = 'categorical' | 'sequential'
 /* Matches when the user asked the operating system to minimise non-essential motion (WCAG 2.3.3). */
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
 
@@ -73,6 +97,10 @@ export class DiagramComponent implements OnDestroy {
   fullHeight = input<boolean>(false)
   chartTitleKey = input<string>('')
   chartDescriptionKey = input<string>('')
+  /**
+   * Level (1-6) of the heading rendered for `chartTitleKey`. Choose it so that the heading fits into the page outline.
+   */
+  titleHeadingLevel = input<number>(2)
   customLegends = input<boolean>(false)
   /**
    * This property determines if diagram should generate the colors for the data that does not have any set.
@@ -80,6 +108,10 @@ export class DiagramComponent implements OnDestroy {
    * Setting this property to false will result in using the provided colors only if every data item has one. In the scenario where at least one item does not have a color set, diagram will generate all colors.
    */
   fillMissingColors = input<boolean>(true)
+  /**
+   * Palette of the generated colors, see {@link DiagramColorPalette}. Defaults to `categorical`; set `sequential` to keep the pre-v9 gradient.
+   */
+  colorPalette = input<DiagramColorPalette>('categorical')
 
   diagramType = model<DiagramType>(DiagramType.PIE)
 
@@ -115,7 +147,7 @@ export class DiagramComponent implements OnDestroy {
 
   private static nextUniqueId = 0;
   uniqueInstanceId: number;
-  legendItems: { label: string | undefined, color: string | undefined, value?: number }[] = []
+  legendItems: DiagramLegendItem[] = []
 
   constructor() {
     this.refreshTheme()
@@ -144,12 +176,15 @@ export class DiagramComponent implements OnDestroy {
 
     this.amountOfData.set(data.reduce((acc, current) => acc + current.value, 0))
     const COLORS = this.generateColors(data, colorScale, colorRangeInfo)
+    // Segments are separated by a border in the background color, so adjacent segments stay distinguishable
+    const segmentBorderColor = getThemeColor('--content-bg-color')
     this.chartData.set({
       labels: data.map((d) => d.label),
       datasets: [
         {
           data: inputData,
           backgroundColor: COLORS,
+          ...(segmentBorderColor && { borderColor: segmentBorderColor }),
         },
       ],
     })
@@ -159,15 +194,15 @@ export class DiagramComponent implements OnDestroy {
       color: COLORS[index],
       // The custom legend's screen-reader spans print `value` as the count. Without this the property stays
       // undefined even though the element type declares it, so the count is announced as empty.
-      value: value.value
+      value: value.value,
     }))
 
     const labelColor = getLabelColor(this.highContrast())
     this.chartOptions.set({
       plugins: {
+        // the legend is rendered as keyboard accessible HTML below the chart
         legend: {
-          display: !this.customLegends(),
-          position: 'bottom',                    
+          display: false,
           labels: { color: labelColor },
         },
       },
@@ -190,12 +225,24 @@ export class DiagramComponent implements OnDestroy {
       return dataColors
     } else if (this.fillMissingColors()) {
       // it is intended to generate more colors than needed, so interval for generated colors is same as amount of items on the diagram
-      const interpolatedColors = interpolateColors(dataColors.length, colorScale, colorRangeInfo)
+      const interpolatedColors = this.paletteColors(dataColors.length, colorScale, colorRangeInfo)
       let interpolatedIndex = 0
       return dataColors.map((color) => (color === undefined ? interpolatedColors[interpolatedIndex++] : color))
     } else {
-      return interpolateColors(data.length, colorScale, colorRangeInfo)
+      return this.paletteColors(data.length, colorScale, colorRangeInfo)
     }
+  }
+
+  private paletteColors(
+    amountOfData: number,
+    colorScale: (point: number) => string,
+    colorRangeInfo: { colorStart: number; colorEnd: number; useEndAsStart: boolean }
+  ): string[] {
+    const colors =
+      this.colorPalette() === 'sequential'
+        ? ColorUtils.interpolateColors(amountOfData, colorScale, colorRangeInfo)
+        : categoricalColors(amountOfData)
+    return withThemeContrast(colors)
   }
 
   generateTotal(data: DiagramData[]): number {
@@ -203,7 +250,7 @@ export class DiagramComponent implements OnDestroy {
   }
 
   generateDiagramValueString(data: DiagramData[]): string {
-    return data.map((item) => `${item.label}:${item.value}`).join(', ')
+    return data.map((item) => `${item.label}: ${item.value}`).join(', ')
   }
 
   private diagramTypeToChartType(value: DiagramType): ChartType {
@@ -236,6 +283,15 @@ export class DiagramComponent implements OnDestroy {
     })
   }
 }
-function interpolateColors(amountOfData: number, colorScale: any, colorRangeInfo: any) {
-  return ColorUtils.interpolateColors(amountOfData, colorScale, colorRangeInfo)
+// Distinct hues, repeated when there are more entries than hues (segments stay separated by a background border)
+function categoricalColors(amountOfData: number): string[] {
+  const scheme = d3.schemeTableau10
+  return Array.from({ length: amountOfData }, (_, index) => scheme[index % scheme.length])
+}
+
+// Generated colors are adjusted to the theme so every segment reaches 3:1 against the background (WCAG 1.4.11)
+function withThemeContrast(colors: string[]): string[] {
+  const background = getThemeColor('--content-bg-color')
+  const towards = getThemeColor('--text-color')
+  return colors.map((color) => ensureGraphicsContrast(color, background, towards))
 }

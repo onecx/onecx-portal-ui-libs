@@ -213,10 +213,10 @@ describe('GroupByCountDiagramComponent', () => {
     fixture.detectChanges()
     const ariaLabel = await getCanvasAriaLabel()
 
-    expect(ariaLabel).toContain('test0:1')
-    expect(ariaLabel).toContain('test1:2')
-    expect(ariaLabel).toContain('test2:4')
-    expect(ariaLabel).toContain('testNone:0')
+    expect(ariaLabel).toContain('test0: 1')
+    expect(ariaLabel).toContain('test1: 2')
+    expect(ariaLabel).toContain('test2: 4')
+    expect(ariaLabel).toContain('testNone: 0')
     expect(ariaLabel).toContain('Total amount: 7')
     expect(component.allLabelKeys()).toEqual(labelsMock)
     expect(component.showAllLabels()).toBe(true)
@@ -229,7 +229,7 @@ describe('GroupByCountDiagramComponent', () => {
     fixture.detectChanges()
     const ariaLabel = await getCanvasAriaLabel()
 
-    expect(ariaLabel).not.toContain('testNone:0')
+    expect(ariaLabel).not.toContain('testNone: 0')
     expect(ariaLabel).toContain('Total amount: 7')
     expect(component.allLabelKeys()).toEqual(labelsMock)
     expect(component.showAllLabels()).toBe(false)

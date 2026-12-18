@@ -34,6 +34,7 @@ import { DataAction } from '../../model/data-action'
 import { DataSortDirection } from '../../model/data-sort-direction'
 import { DataTableColumn } from '../../model/data-table-column.model'
 import { Filter } from '../../model/filter.model'
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import { ObjectUtils } from '../../utils/objectutils'
 import { DataSortBase } from '../data-sort-base/data-sort-base'
 import { Row } from '../data-table/data-table.component'
@@ -96,6 +97,8 @@ const DEFAULT_ACTION_LABEL_KEY = 'OCX_DATA_LIST_GRID.MENU.DEFAULT'
   ],
 })
 export class DataListGridComponent extends DataSortBase implements OnInit {
+  /** Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}. */
+  readonly idSuffix = injectInstanceIdSuffix('ocx-data-list-grid')
   readonly stateService = inject(DataViewStateService)
 
   private readonly userService = inject(UserService)

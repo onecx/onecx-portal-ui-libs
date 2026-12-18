@@ -25,6 +25,7 @@ import { ColumnType } from '../../model/column-type.model'
 import { PrimeTemplate } from '@openng/optimus-ui/api'
 import { ObjectUtils } from '../../utils/objectutils'
 import { getFilterableColumns, limit } from '../../utils/filter.utils'
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import { filterRows, PANEL_TABLE_COLUMNS } from '../../utils/filter-rows.utils'
 import { ColumnTemplateResolver, CHIP_TEMPLATE_NAMES, TABLE_TEMPLATE_NAMES } from './filter-view-template-names.utils'
 import type { ColumnTemplates } from './filter-view-template-names.utils'
@@ -122,6 +123,8 @@ export class FilterViewComponent {
   readonly defaultTemplates$ = toObservable(this.defaultTemplates)
 
   readonly trigger = signal<HTMLElement | undefined>(undefined)
+  /** Suffix making every static element id unique per filter-view instance (see instance-id.utils). */
+  readonly idSuffix = injectInstanceIdSuffix('ocx-filter-view')
   /** Unique per instance so aria-controls never points at another filter view's panel. */
   private readonly instanceId = nextInstanceId++
   readonly panelId = `ocxFilterViewPanel-${this.instanceId}`
