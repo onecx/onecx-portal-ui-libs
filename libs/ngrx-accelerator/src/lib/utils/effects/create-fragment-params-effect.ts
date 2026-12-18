@@ -17,6 +17,15 @@ function getUrlParams(searchParam: Record<string, any>): string {
   ).toString()
 }
 
+function fragmentNavigationOptions(activatedRoute: ActivatedRoute, fragment: string, params: Record<string, any>) {
+  return {
+    relativeTo: activatedRoute,
+    fragment: getFragmentPrefix(fragment) + getUrlParams(params),
+    replaceUrl: true,
+    onSameUrlNavigation: 'reload' as const,
+  }
+}
+
 /**
  * Writes the criteria of `actionType` into the URL fragment as `<prefix>?a=b&c=d`.
  *
@@ -45,27 +54,17 @@ export function createFragmentParamsEffect<AC extends ActionCreator<string, Crea
   reducer: (state: Record<string, any>, action: ReturnType<AC>) => Record<string, any>
 ) {
   return createEffect(
-    () => {
-      return actions$.pipe(
+    () =>
+      actions$.pipe(
         ofType(actionType),
         concatLatestFrom(() => activatedRoute.fragment),
         tap(([action, fragment]) => {
           if (!fragment) return
-          // sample fragment: search?sort=asc&filter=active
-          const fragmentPrefix = getFragmentPrefix(fragment)
-          const fragmentParams = parseFragmentParams(fragment)
-          const searchParamFromReducer = reducer(fragmentParams, action)
-          const formattedFragmentParams = getUrlParams(searchParamFromReducer)
 
-          router.navigate([], {
-            relativeTo: activatedRoute,
-            fragment: fragmentPrefix + formattedFragmentParams,
-            replaceUrl: true,
-            onSameUrlNavigation: 'reload',
-          })
+          const params = reducer(parseFragmentParams(fragment), action)
+          router.navigate([], fragmentNavigationOptions(activatedRoute, fragment, params))
         })
-      )
-    },
+      ),
     { dispatch: false }
   )
 }

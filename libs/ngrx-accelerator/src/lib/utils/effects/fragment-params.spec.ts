@@ -23,12 +23,20 @@ describe('parseFragmentParams', () => {
     expect(parseFragmentParams('search?status=A&status=B')).toEqual({ status: ['A', 'B'] })
   })
 
+  it('collects a key that appears three times into an array of three values', () => {
+    expect(parseFragmentParams('search?ids=1&ids=2&ids=3')).toEqual({ ids: ['1', '2', '3'] })
+  })
+
   it('keeps a value containing "?" intact', () => {
     expect(parseFragmentParams('search?q=a?b')).toEqual({ q: 'a?b' })
   })
 
   it('returns an empty record for a fragment without "?"', () => {
     expect(parseFragmentParams('search')).toEqual({})
+  })
+
+  it('returns an empty record for a fragment that is only a "?"', () => {
+    expect(parseFragmentParams('search?')).toEqual({})
   })
 
   it('returns an empty record for an empty fragment', () => {
