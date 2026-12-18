@@ -12,10 +12,25 @@ import { expectInstanceScopedIds, INSTANCE_ID_AXE_RULES } from '../../../../test
 import { CustomGroupColumnSelectorHarness } from '../../../../testing/custom-group-column-selector.harness'
 
 // Split out of custom-group-column-selector.component.spec.ts to keep that legacy file from growing.
-describe('CustomGroupColumnSelectorComponent [a11y] open button popup semantics', () => {
-  let component: CustomGroupColumnSelectorComponent
-  let fixture: ComponentFixture<CustomGroupColumnSelectorComponent>
+let fixture: ComponentFixture<CustomGroupColumnSelectorComponent>
+let component: CustomGroupColumnSelectorComponent
 
+/** The button of the p-button host of the instance. */
+const getTrigger = (root: HTMLElement): HTMLButtonElement => root.querySelector('p-button button') as HTMLButtonElement
+/** The id the trigger of the root controls, absent while its dialog is closed. */
+const getControls = (root: HTMLElement): string | null => getTrigger(root).getAttribute('aria-controls')
+
+/** Opens the popup of both instances, which both have to be in the document to be compared. */
+async function openBothPopups(): Promise<[HTMLElement, HTMLElement]> {
+  const second = TestBed.createComponent(CustomGroupColumnSelectorComponent)
+  const firstHarness = await TestbedHarnessEnvironment.harnessForFixture(fixture, CustomGroupColumnSelectorHarness)
+  const secondHarness = await TestbedHarnessEnvironment.harnessForFixture(second, CustomGroupColumnSelectorHarness)
+  await firstHarness.openCustomGroupColumnSelectorDialog()
+  await secondHarness.openCustomGroupColumnSelectorDialog()
+  return [fixture.nativeElement, second.nativeElement]
+}
+
+describe('CustomGroupColumnSelectorComponent [a11y] open button popup semantics', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [CustomGroupColumnSelectorComponent],
@@ -39,13 +54,9 @@ describe('CustomGroupColumnSelectorComponent [a11y] open button popup semantics'
     component = fixture.componentInstance
   })
 
-  function getTrigger(root: HTMLElement): HTMLButtonElement | null {
-    return root.querySelector('p-button button')
-  }
-
   it('announces haspopup/expanded on the inner button and sets aria-controls only while open', () => {
     fixture.detectChanges()
-    const innerButton = getTrigger(fixture.nativeElement)!
+    const innerButton = getTrigger(fixture.nativeElement)
     const pButton = fixture.nativeElement.querySelector('#customGroupColumnSelectorButton') as HTMLElement
     expect(pButton.getAttributeNames().filter((n) => n.startsWith('aria-') && n !== 'aria-describedby')).toEqual([])
     expect(innerButton.getAttribute('aria-haspopup')).toBe('dialog')
@@ -65,17 +76,15 @@ describe('CustomGroupColumnSelectorComponent [a11y] open button popup semantics'
   })
 
   it('given two selectors, when both dialogs open, then each trigger controls its own dialog', async () => {
-    const second = TestBed.createComponent(CustomGroupColumnSelectorComponent)
-    const firstRoot: HTMLElement = fixture.nativeElement
-    const secondRoot: HTMLElement = second.nativeElement
+    const [firstRoot, secondRoot] = await openBothPopups()
 
-    const firstHarness = await TestbedHarnessEnvironment.harnessForFixture(fixture, CustomGroupColumnSelectorHarness)
-    const secondHarness = await TestbedHarnessEnvironment.harnessForFixture(second, CustomGroupColumnSelectorHarness)
-    await firstHarness.openCustomGroupColumnSelectorDialog()
-    await secondHarness.openCustomGroupColumnSelectorDialog()
-
-    expect(getTrigger(firstRoot)?.getAttribute('aria-controls')).toBe(firstRoot.querySelector('p-dialog')?.id)
-    expect(getTrigger(secondRoot)?.getAttribute('aria-controls')).toBe(secondRoot.querySelector('p-dialog')?.id)
+    // an absent trigger, dialog or reference would compare equal to each other and prove nothing
+    expect([getControls(firstRoot), getControls(secondRoot)]).toEqual([expect.any(String), expect.any(String)])
+    expect(getControls(firstRoot)).not.toBe(getControls(secondRoot))
+    expect([firstRoot.querySelector('p-dialog')?.id, secondRoot.querySelector('p-dialog')?.id]).toEqual([
+      getControls(firstRoot),
+      getControls(secondRoot),
+    ])
     expectInstanceScopedIds([firstRoot, secondRoot])
     await expectNoAxeViolations(document.body, { rules: [...INSTANCE_ID_AXE_RULES] })
   })
