@@ -19,13 +19,17 @@ export function getFragmentPrefix(fragment: string): string {
  * `status=A&status=B` survive a round trip.
  *
  * @param fragment the fragment after the `#`, without the `#` itself
- * @returns the params after the first `?`; a repeated key maps to `string[]`, a single key to `string`
+ * @returns the params after the first `?`; a repeated key maps to `string[]`, a single key to `string`.
+ * When the fragment contains a `?`, the record has no prototype (`Object.create(null)`), so consumer
+ * code must use own-property checks (e.g. `Object.hasOwn(params, key)`) instead of prototype methods
+ * such as `hasOwnProperty` on the record itself.
  */
 export function parseFragmentParams(fragment: string): Record<string, string | string[]> {
   if (!fragment) return {}
   const separatorIndex = fragment.indexOf('?')
   if (separatorIndex === -1) return {}
 
+  // Own-key record so fragment keys such as `__proto__` or `constructor` cannot alter the prototype
   const params: Record<string, string | string[]> = Object.create(null)
   for (const [key, value] of new URLSearchParams(fragment.slice(separatorIndex + 1))) {
     const previous = params[key]

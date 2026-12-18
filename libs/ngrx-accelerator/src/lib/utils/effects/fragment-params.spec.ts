@@ -42,6 +42,13 @@ describe('parseFragmentParams', () => {
     })
   })
 
+  it('returns a record without a prototype when the fragment contains a "?"', () => {
+    const params = parseFragmentParams('search?name=x')
+
+    expect(Object.getPrototypeOf(params)).toBeNull()
+    expect(Object.prototype.hasOwnProperty.call(params, 'name')).toBe(true)
+  })
+
   it('treats "__proto__" as an own property instead of setting the prototype', () => {
     const params = parseFragmentParams('search?__proto__=x')
 
