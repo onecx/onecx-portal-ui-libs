@@ -179,13 +179,13 @@
       </th>
       } @if (stateService.actionColumnConfigPosition() === 'left') {
       <ng-container *ngTemplateOutlet="actionColumnHeader"></ng-container>
-      } @for (column of stateService.columns(); track column) { @if (columnHeaderTemplates[column.id]; as
-      columnHeaderTemplate){
+      } @for (column of stateService.columns(); track column) { @let ariaSort = columnAriaSort(column); @if
+      (columnHeaderTemplates[column.id]; as columnHeaderTemplate){
       <th
         scope="col"
         role="columnheader"
-        [attr.aria-sort]="columnAriaSort(column)"
-        [class.p-datatable-column-sorted]="columnAriaSort(column) !== null"
+        [attr.aria-sort]="ariaSort"
+        [class.p-datatable-column-sorted]="ariaSort !== null"
       >
         <ng-container
           [ngTemplateOutlet]="columnHeaderTemplate"
@@ -196,8 +196,8 @@
       <th
         scope="col"
         role="columnheader"
-        [attr.aria-sort]="columnAriaSort(column)"
-        [class.p-datatable-column-sorted]="columnAriaSort(column) !== null"
+        [attr.aria-sort]="ariaSort"
+        [class.p-datatable-column-sorted]="ariaSort !== null"
       >
         <div class="table-header-wrapper flex flex-col justify-between items-start" style="height: 100%">
           <span class="flex" id="{{column.id}}-header-name">
@@ -426,7 +426,10 @@
     (onFocus)="onFilterChosen(column)"
     [ocxTooltip]="'OCX_DATA_TABLE.FILTER_TITLE' | translate"
     tooltipPosition="top"
-    [ariaLabel]="'OCX_DATA_TABLE.COLUMN_FILTER_ARIA_LABEL' | translate"
+    [ariaLabel]="
+      'OCX_DATA_TABLE.COLUMN_FILTER_ARIA_LABEL'
+        | translate : { column: (column.nameKey | translate), count: filterAmounts()[column.id] ?? 0 }
+    "
     [filterPlaceHolder]="'OCX_DATA_TABLE.COLUMN_FILTER_PLACEHOLDER' | translate"
     [ariaFilterLabel]="
                     'OCX_DATA_TABLE.FILTER_ARIA_LABEL' | translate : { column: column.nameKey | translate }
@@ -470,7 +473,10 @@
     (onFocus)="onFilterChosen(column)"
     [ocxTooltip]="'OCX_DATA_TABLE.FILTER_TITLE' | translate"
     tooltipPosition="top"
-    [ariaLabel]="'OCX_DATA_TABLE.COLUMN_FILTER_ARIA_LABEL' | translate"
+    [ariaLabel]="
+      'OCX_DATA_TABLE.COLUMN_FILTER_ARIA_LABEL'
+        | translate : { column: (column.nameKey | translate), count: filterAmounts()[column.id] ?? 0 }
+    "
     [ariaFilterLabel]="
             'OCX_DATA_TABLE.FILTER_ARIA_LABEL' | translate : { column: column.nameKey | translate }
           "
@@ -486,4 +492,3 @@
   </p-multiselect>
   }
 </ng-template>
-
