@@ -1,6 +1,13 @@
 <div class="p-3 border-b border-surface" [ngClass]="headerStyleClass()" [id]="'interactiveDataViewHeader' + idSuffix">
   <div class="flex flex-wrap justify-between items-center py-1 gap-2">
     <div class="flex flex-wrap justify-start items-center gap-2">
+      @if (_topStart(); as topStartTemplate) {
+      <div>
+        <ng-container [ngTemplateOutlet]="topStartTemplate"> </ng-container>
+      </div>
+      } @if (_topLeft(); as topLeftTemplate) {
+      <ng-container [ngTemplateOutlet]="topLeftTemplate"></ng-container>
+      } @else {
       <ocx-data-layout-selection
         [supportedViewLayouts]="supportedViewLayouts()"
         [layout]="stateService.layout()"
@@ -18,14 +25,22 @@
         [tableStyle]="filterViewTableStyle()"
         [panelStyle]="filterViewPanelStyle()"
       ></ocx-filter-view>
-      }
+      } }
     </div>
-
     @if (_topCenter(); as topCenterTemplate) {
     <div>
       <ng-container [ngTemplateOutlet]="topCenterTemplate"> </ng-container>
     </div>
-    } @if (stateService.layout() !== 'table') {
+    } @if (_topRight(); as topRightTemplate) {
+    <div class="flex flex-wrap items-center gap-2">
+      <ng-container [ngTemplateOutlet]="topRightTemplate"></ng-container>
+      @if (_topEnd(); as topEndTemplate) {
+      <div>
+        <ng-container [ngTemplateOutlet]="topEndTemplate"></ng-container>
+      </div>
+      }
+    </div>
+    } @else { @if (stateService.layout() !== 'table') {
     <div class="flex items-center gap-2">
       <ocx-data-list-grid-sorting
         [sortDirection]="stateService.sortDirection()"
@@ -35,6 +50,11 @@
         (sortChange)="onSortChange($event)"
         (sortDirectionChange)="onSortDirectionChange($event)"
       ></ocx-data-list-grid-sorting>
+      @if (_topEnd(); as topEndTemplate) {
+      <div>
+        <ng-container [ngTemplateOutlet]="topEndTemplate"> </ng-container>
+      </div>
+      }
     </div>
     }
 
@@ -73,8 +93,13 @@
         [resizableColumnGroupSelectorDialog]="resizableColumnGroupSelectorDialog()"
         [restoreColumnGroupSelectorOrder]="restoreColumnGroupSelectorOrder()"
       ></ocx-custom-group-column-selector>
+      } @if (stateService.layout() === 'table' && _topEnd(); as topEndTemplate) {
+      <div>
+        <ng-container [ngTemplateOutlet]="topEndTemplate"> </ng-container>
+      </div>
       }
     </div>
+    }
   </div>
 </div>
 <div class="p-3" [ngClass]="contentStyleClass()" [id]="'interactiveDataViewContent' + idSuffix">

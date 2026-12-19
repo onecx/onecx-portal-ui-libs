@@ -305,6 +305,20 @@ h| Notes
 
 === Template Transformation
 
+The optional `topStart` and `topEnd` header templates add content without replacing the built-in controls.
+`topStart` appears before the layout and filter controls.
+`topEnd` appears after the sorting control in list and grid layouts, or after the column/group selector in table layout.
+Use either template references (`#topStart` and `#topEnd`) or `pTemplate="topStart"` and `pTemplate="topEnd"`.
+If both forms are provided for the same slot, `pTemplate` takes precedence.
+
+[source,html]
+----
+<ocx-interactive-data-view>
+  <ng-template #topStart>Start content</ng-template>
+  <ng-template pTemplate="topEnd">End content</ng-template>
+</ocx-interactive-data-view>
+----
+
 [%collapsible, title="For p-dataView"]
 ====
 
