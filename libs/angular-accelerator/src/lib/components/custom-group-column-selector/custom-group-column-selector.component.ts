@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, Input, input, model, OnInit, outpu
 import { normalizeHeadingLevel } from '../../utils/heading-level.utils'
 import { DataTableColumn } from '../../model/data-table-column.model'
 import { DataViewStateService } from '../../services/data-view-state.service'
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import { PickList } from '@openng/optimus-ui/picklist'
 
 export type ColumnSelectionChangedEvent = { activeColumns: DataTableColumn[] }
@@ -27,6 +28,8 @@ export interface CustomGroupColumnSelectorComponentState {
   styleUrls: ['./custom-group-column-selector.component.scss'],
 })
 export class CustomGroupColumnSelectorComponent implements OnInit {
+  /** Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}. */
+  readonly idSuffix = injectInstanceIdSuffix('ocx-custom-group-column-selector')
   readonly stateService = inject(DataViewStateService)
 
   @Input()
@@ -128,7 +131,7 @@ export class CustomGroupColumnSelectorComponent implements OnInit {
     root: {
       'aria-haspopup': 'dialog',
       'aria-expanded': String(this.visible()),
-      'aria-controls': this.visible() ? 'customGroupColumnSelectorDialog' : null,
+      'aria-controls': this.visible() ? `customGroupColumnSelectorDialog${this.idSuffix}` : null,
     },
   }))
 

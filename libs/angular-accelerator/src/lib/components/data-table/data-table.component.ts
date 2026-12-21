@@ -52,6 +52,7 @@ import {
   isLabelField,
   truncateLabel,
 } from '../../utils/row-action-label.utils'
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
 import { InteractiveExpandedRows } from '../../model/view-layout.model'
@@ -105,6 +106,8 @@ const DEFAULT_ACTION_LABEL_KEY = 'OCX_DATA_TABLE.ACTIONS.DEFAULT'
   ],
 })
 export class DataTableComponent extends DataSortBase implements OnInit {
+  /** Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}. */
+  readonly idSuffix = injectInstanceIdSuffix('ocx-data-table')
   private readonly router = inject(Router)
   private readonly injector = inject(Injector)
   private readonly userService = inject(UserService)

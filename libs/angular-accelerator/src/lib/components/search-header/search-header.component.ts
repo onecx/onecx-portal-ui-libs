@@ -1,3 +1,4 @@
+import { HEADER_ID_SCOPE, HEADER_ID_SUFFIX, injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import {
   Component,
   DestroyRef,
@@ -15,7 +16,7 @@ import {
   output,
   signal,
   untracked,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core'
 import { toObservable } from '@angular/core/rxjs-interop'
 import { FormControlName, FormGroup, FormGroupDirective } from '@angular/forms'
@@ -69,9 +70,11 @@ export interface SearchConfigData {
   selector: 'ocx-search-header',
   templateUrl: './search-header.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  providers: [],
+  viewProviders: [{ provide: HEADER_ID_SUFFIX, useFactory: () => injectInstanceIdSuffix(HEADER_ID_SCOPE) }],
 })
 export class SearchHeaderComponent {
+  /** Suffix shared by the search controls and the page header rendered in the toolbar. */
+  readonly idSuffix = inject(HEADER_ID_SUFFIX, { self: true })
   private readonly translate = inject(TranslateService)
   private readonly liveAnnouncer = inject(LiveAnnouncer)
   private readonly resultsAnnouncement = inject(ResultsAnnouncementService)

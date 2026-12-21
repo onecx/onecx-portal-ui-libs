@@ -45,6 +45,7 @@ import { computedPrevious } from 'ngxtension/computed-previous'
 import equal from 'fast-deep-equal'
 import { handleAction, handleActionSync } from '../../utils/action-router.utils'
 import { getRowLabel, isLabelField, truncateLabel } from '../../utils/row-action-label.utils'
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
 import { RowListGridData } from '../../model/row-list-grid-data.model'
@@ -96,6 +97,8 @@ const DEFAULT_ACTION_LABEL_KEY = 'OCX_DATA_LIST_GRID.MENU.DEFAULT'
   ],
 })
 export class DataListGridComponent extends DataSortBase implements OnInit {
+  /** Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}. */
+  readonly idSuffix = injectInstanceIdSuffix('ocx-data-list-grid')
   readonly stateService = inject(DataViewStateService)
 
   private readonly userService = inject(UserService)

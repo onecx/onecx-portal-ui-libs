@@ -1,7 +1,7 @@
 import { BaseHarnessFilters, ComponentHarness, HarnessPredicate } from '@angular/cdk/testing'
 
 export interface SpanHarnessFilters extends BaseHarnessFilters {
-  id?: string
+  id?: string | RegExp
   class?: string
   classes?: Array<string>
 }
