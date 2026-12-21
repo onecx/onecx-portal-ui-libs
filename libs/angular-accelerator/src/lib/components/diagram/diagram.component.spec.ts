@@ -689,7 +689,10 @@ describe('DiagramComponent', () => {
           )
           fixture.detectChanges()
 
-          const dataset = component.chartData()?.datasets[0] as { backgroundColor: string[]; borderColor?: string }
+          const dataset = component.chartData()?.datasets[0] as unknown as {
+            backgroundColor: string[]
+            borderColor?: string
+          }
           const bg = parseColor(background) as Rgb
           expect(dataset.backgroundColor.length).toBe(12)
           dataset.backgroundColor.forEach((color) => {
