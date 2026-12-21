@@ -26,12 +26,15 @@ export type MockKeycloak = {
   onReady?: (authenticated: boolean | undefined) => void
 }
 
+const defaultInit = (): Promise<boolean> => Promise.resolve(true)
+const defaultLogin = (): Promise<void> => Promise.resolve()
+
 export const mockKeycloakInstances: MockKeycloak[] = []
 export const mockKeycloakState = {
   constructorError: undefined as Error | undefined,
   constructorArgs: [] as unknown[],
-  init: (): Promise<boolean> => Promise.resolve(true),
-  login: (): Promise<void> => Promise.resolve(),
+  init: defaultInit,
+  login: defaultLogin,
 }
 
 jest.mock('keycloak-js', () => {
@@ -66,8 +69,8 @@ export function resetKeycloakMocks(): void {
   mockKeycloakInstances.length = 0
   mockKeycloakState.constructorError = undefined
   mockKeycloakState.constructorArgs = []
-  mockKeycloakState.init = () => Promise.resolve(true)
-  mockKeycloakState.login = async () => undefined
+  mockKeycloakState.init = defaultInit
+  mockKeycloakState.login = defaultLogin
   localStorage.clear()
 }
 
