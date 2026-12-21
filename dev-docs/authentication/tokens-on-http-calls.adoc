@@ -36,7 +36,7 @@ sequenceDiagram
   I->>T: isInitialized (Angular)
   I->>P: updateTokenIfNeeded()
   I->>P: getHeaderValues()
-  P-->>I: {Authorization, apm-principal-token, ...}
+  P-->>I: {apm-principal-token, Authorization (only with an access token), ...}
   I->>B: request + auth headers
 ----
 
