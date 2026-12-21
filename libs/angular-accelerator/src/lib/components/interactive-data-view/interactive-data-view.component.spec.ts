@@ -18,9 +18,18 @@ import * as loggerUtils from '../../utils/logger.utils'
 import { provideHttpClient } from '@angular/common/http'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { provideRouter } from '@angular/router'
-import { provideAppStateServiceMock, provideUserServiceMock } from '@onecx/angular-integration-interface/mocks'
+import {
+  provideAppStateServiceMock,
+  provideUserServiceMock,
+  UserServiceMock,
+} from '@onecx/angular-integration-interface/mocks'
 import { AngularAcceleratorModule } from '../../angular-accelerator.module'
 import { ColumnType } from '../../model/column-type.model'
+import { FilterViewComponent } from '../filter-view/filter-view.component'
+import { expectInstanceScopedIds, INSTANCE_ID_AXE_RULES } from '../../../../testing/instance-scoped-id'
+import { InteractiveDataViewHarness } from '../../../../testing/interactive-data-view.harness'
+import { FilterViewHarness } from '../../../../testing/filter-view.harness'
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 
 describe('InteractiveDataViewComponent (class logic)', () => {
   /**
@@ -82,9 +91,10 @@ describe('InteractiveDataViewComponent (class logic)', () => {
   })
 
   describe('DataViewStateService provider factory', () => {
-    const createSlotServiceMock = () => ({
-      isSomeComponentDefinedForSlot: jest.fn(() => new BehaviorSubject<boolean>(true).asObservable()),
-    } as unknown as SlotService)
+    const createSlotServiceMock = () =>
+      ({
+        isSomeComponentDefinedForSlot: jest.fn(() => new BehaviorSubject<boolean>(true).asObservable()),
+      }) as unknown as SlotService
 
     it('should reuse parent DataViewStateService when it exists', () => {
       TestBed.resetTestingModule()
@@ -609,7 +619,13 @@ describe('InteractiveDataViewComponent (class logic)', () => {
 
       TestBed.configureTestingModule({
         declarations: [InteractiveDataViewComponent, CustomGroupColumnSelectorComponent],
-        imports: [CommonModule, AngularAcceleratorOptimusModule, FormsModule, TranslateModule.forRoot(), OcxTooltipDirective],
+        imports: [
+          CommonModule,
+          AngularAcceleratorOptimusModule,
+          FormsModule,
+          TranslateModule.forRoot(),
+          OcxTooltipDirective,
+        ],
         providers: [
           { provide: SlotService, useValue: slotService },
           DataViewStateService,
@@ -623,7 +639,9 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       return fixture
     }
 
-    const querySelectorChild = (fixture: ComponentFixture<InteractiveDataViewComponent>): CustomGroupColumnSelectorComponent => {
+    const querySelectorChild = (
+      fixture: ComponentFixture<InteractiveDataViewComponent>
+    ): CustomGroupColumnSelectorComponent => {
       const selectorDebugElement = fixture.debugElement.query(By.css('ocx-custom-group-column-selector'))
       expect(selectorDebugElement).toBeTruthy()
       return selectorDebugElement.componentInstance as CustomGroupColumnSelectorComponent
@@ -662,7 +680,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       const editEmitSpy = jest.spyOn(component.editItem, 'emit')
 
       const element = { id: 'x' } as any
-      
+
       component.onDeleteElement(element)
       component.onViewElement(element)
       component.onEditElement(element)
@@ -891,8 +909,14 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       const templates = [
         { getType: () => 'tableFilterCell', template: tableFilterCellTemplate } as PrimeTemplate,
         { getType: () => 'dateTableFilterCell', template: dateTableFilterCellTemplate } as PrimeTemplate,
-        { getType: () => 'relativeDateTableFilterCell', template: relativeDateTableFilterCellTemplate } as PrimeTemplate,
-        { getType: () => 'translationKeyTableFilterCell', template: translationKeyTableFilterCellTemplate } as PrimeTemplate,
+        {
+          getType: () => 'relativeDateTableFilterCell',
+          template: relativeDateTableFilterCellTemplate,
+        } as PrimeTemplate,
+        {
+          getType: () => 'translationKeyTableFilterCell',
+          template: translationKeyTableFilterCellTemplate,
+        } as PrimeTemplate,
         { getType: () => 'stringTableFilterCell', template: stringTableFilterCellTemplate } as PrimeTemplate,
         { getType: () => 'numberTableFilterCell', template: numberTableFilterCellTemplate } as PrimeTemplate,
       ]
@@ -1065,9 +1089,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       it('should still render list/grid rows when displayed columns is empty', () => {
         const { fixture, component } = createComponentWithFixture(true)
 
-        fixture.componentRef.setInput('columns', [
-          { id: 'c1', nameKey: 'C1' } as any,
-        ])
+        fixture.componentRef.setInput('columns', [{ id: 'c1', nameKey: 'C1' } as any])
         fixture.componentRef.setInput('data', [{ id: '1', name: 'Item 1' } as any])
         component.ngOnInit()
         fixture.detectChanges()
@@ -1119,9 +1141,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
         component.onColumnSelectionChange({ activeColumns: [] } as any)
         TestBed.tick()
 
-        expect(consoleWarnSpy).toHaveBeenCalledWith(
-          expect.stringContaining('Displayed columns is empty')
-        )
+        expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Displayed columns is empty'))
       })
 
       it('should warn when column group selection changes to empty group (post-initial)', () => {
@@ -1145,9 +1165,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
         } as any)
         TestBed.tick()
 
-        expect(consoleWarnSpy).toHaveBeenCalledWith(
-          expect.stringContaining('Displayed columns is empty')
-        )
+        expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Displayed columns is empty'))
       })
     })
 
@@ -1493,7 +1511,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
   })
 
   describe('empty displayed columns warning', () => {
-    const makeColumn = (id: string) => ({ id, nameKey: id } as any)
+    const makeColumn = (id: string) => ({ id, nameKey: id }) as any
 
     it('should not warn on initial empty displayed columns resolution', () => {
       const consoleWarnSpy = mockLoggerWarn()
@@ -1527,9 +1545,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       TestBed.tick()
 
       expect(consoleWarnSpy).toHaveBeenCalledTimes(1)
-      expect(consoleWarnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Displayed columns is empty')
-      )
+      expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Displayed columns is empty'))
       jest.restoreAllMocks()
     })
 
@@ -1583,9 +1599,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       TestBed.tick()
 
       expect(consoleWarnSpy).toHaveBeenCalledTimes(1)
-      expect(consoleWarnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Displayed columns is empty')
-      )
+      expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Displayed columns is empty'))
       jest.restoreAllMocks()
     })
 
@@ -1653,5 +1667,142 @@ describe('InteractiveDataViewComponent (rendering)', () => {
 
     const table = (fixture.nativeElement as HTMLElement).querySelector('table')
     expect(table?.getAttribute('aria-label')).toBe('Orders overview')
+  })
+})
+
+describe('InteractiveDataViewComponent [a11y] two instances on one page', () => {
+  const columns = [
+    {
+      id: 'name',
+      nameKey: 'NAME',
+      columnType: ColumnType.STRING,
+      sortable: true,
+      filterable: true,
+      predefinedGroupKeys: ['PREDEFINED_GROUP'],
+    },
+    {
+      id: 'city',
+      nameKey: 'CITY',
+      columnType: ColumnType.STRING,
+      sortable: true,
+      predefinedGroupKeys: ['PREDEFINED_GROUP'],
+    },
+  ]
+  const data = [
+    { id: '1', name: 'Alice', city: 'Berlin' },
+    { id: '2', name: 'Bob', city: 'Paris' },
+  ]
+
+  const createInstances = async (layout: 'table' | 'list') => {
+    const slotService: Pick<SlotService, 'isSomeComponentDefinedForSlot'> = {
+      isSomeComponentDefinedForSlot: () => new BehaviorSubject<boolean>(false).asObservable(),
+    }
+    await TestBed.configureTestingModule({
+      imports: [AngularAcceleratorModule],
+      providers: [
+        provideTranslateTestingService({ en: {} }),
+        provideUserServiceMock(),
+        provideAppStateServiceMock(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: SlotService, useValue: slotService },
+      ],
+    }).compileComponents()
+    TestBed.inject(UserServiceMock).permissionsTopic$.publish(['VIEW'])
+
+    const fixtures = [
+      TestBed.createComponent(InteractiveDataViewComponent),
+      TestBed.createComponent(InteractiveDataViewComponent),
+    ]
+    for (const fixture of fixtures) {
+      fixture.componentRef.setInput('columns', columns)
+      fixture.componentRef.setInput('data', data)
+      fixture.componentRef.setInput('disableFilterView', false)
+      fixture.componentRef.setInput('viewPermission', 'VIEW')
+      fixture.componentRef.setInput('filterViewDisplayMode', 'chips')
+      fixture.componentInstance.filters = [{ columnId: 'name', value: 'Alice' }]
+      fixture.componentInstance.layout = layout
+      fixture.componentInstance.viewItem.subscribe(() => undefined)
+      fixture.componentInstance.editItem.subscribe(() => undefined)
+      fixture.componentInstance.deleteItem.subscribe(() => undefined)
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+    }
+    return fixtures
+  }
+
+  const roots = (fixtures: { nativeElement: Element }[]) => fixtures.map((fixture) => fixture.nativeElement)
+
+  it('should keep ids unique and id associations within each instance in table layout', async () => {
+    const [first, second] = await createInstances('table')
+    for (const fixture of [first, second]) {
+      fixture.debugElement.query(By.directive(CustomGroupColumnSelectorComponent)).componentInstance.visible.set(true)
+      fixture.detectChanges()
+    }
+
+    const secondEl: HTMLElement = second.nativeElement
+    expect(first.nativeElement.querySelector('#interactiveDataViewHeader')).not.toBeNull()
+    expect(secondEl.querySelector('#interactiveDataViewHeader-1')).not.toBeNull()
+    expect(secondEl.querySelector('#interactiveDataViewContent-1')).not.toBeNull()
+    expect(secondEl.querySelector('label[for="columnGroupSelectionDropdown-1"]')).not.toBeNull()
+    expect(secondEl.querySelector('#columnGroupSelectionDropdown-1')).not.toBeNull()
+    expect(secondEl.querySelector('#frozenActionColumn-1')?.getAttribute('aria-labelledby')).toBe(
+      'frozenActionColumnLabel-1'
+    )
+    expect(secondEl.querySelector('#frozenActionColumnLabel-1')).not.toBeNull()
+    expect(secondEl.querySelector('#actionColumnPositionLabel-1')).not.toBeNull()
+    expect(secondEl.querySelector('#customGroupColumnSelectorButton-1 button')?.getAttribute('aria-controls')).toBe(
+      'customGroupColumnSelectorDialog-1'
+    )
+    expect(secondEl.querySelector('#customGroupColumnSelectorDialog-1')).not.toBeNull()
+    expect(secondEl.querySelector('#ocxFilterViewReset-1')).not.toBeNull()
+    expect(secondEl.querySelector('[id="1-viewButton-1"]')).not.toBeNull()
+    expect(secondEl.querySelector('#dataTable_Data-1')).not.toBeNull()
+
+    // The chip remove button names itself with the ids of this instance's filter view, never with another one's.
+    const filterViewOf = (fixture: ComponentFixture<InteractiveDataViewComponent>): FilterViewComponent =>
+      fixture.debugElement.query(By.directive(FilterViewComponent)).componentInstance
+    const labelledby = secondEl.querySelector('.ocx-filter-view-chip-remove')?.getAttribute('aria-labelledby')
+    expect(labelledby).toContain(filterViewOf(second).chipRemoveLabelId)
+    expect(labelledby).toContain(filterViewOf(second).chipTextId(0))
+    expect(labelledby).not.toContain(filterViewOf(first).chipRemoveLabelId)
+
+    expectInstanceScopedIds(roots([first, second]))
+    await expectNoAxeViolations(document.body, { rules: [...INSTANCE_ID_AXE_RULES] })
+
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(second, InteractiveDataViewHarness)
+    expect(await harness.getHeaderStyleClasses()).toBeTruthy()
+    expect(await (await harness.getCustomGroupColumnSelector())?.getCancelButton()).toBeTruthy()
+    const columnGroupSelect = await harness.getColumnGroupSelectionSelect()
+    expect(await columnGroupSelect?.getId()).toBe('columnGroupSelectionDropdownElement-1')
+    const filterView = await TestbedHarnessEnvironment.harnessForFixture(second, FilterViewHarness)
+    expect(await filterView.getChipsResetFiltersButton()).toBeTruthy()
+    expect(await filterView.isAddFilterChipDisabled()).toBe(false)
+  })
+
+  it('should keep ids unique and id associations within each instance in list layout', async () => {
+    const [first, second] = await createInstances('list')
+    for (const fixture of [first, second]) {
+      fixture.debugElement.query(By.directive(FilterViewComponent)).componentInstance.panelOpen.set(true)
+      fixture.detectChanges()
+    }
+
+    const secondEl: HTMLElement = second.nativeElement
+    expect(first.nativeElement.querySelector('#dataListGridSortingDropdownInput')).not.toBeNull()
+    expect(secondEl.querySelector('label[for="dataListGridSortingDropdownInput-1"]')).not.toBeNull()
+    expect(secondEl.querySelector('#dataListGridSortingDropdownInput-1')).not.toBeNull()
+    expect(secondEl.querySelector('#dataListGridSortingButton-1')).not.toBeNull()
+    expect(secondEl.querySelector('[id="1-viewButton-1"]')).not.toBeNull()
+
+    expectInstanceScopedIds(roots([first, second]))
+    await expectNoAxeViolations(document.body, { rules: [...INSTANCE_ID_AXE_RULES] })
+
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(second, InteractiveDataViewHarness)
+    expect(await harness.getDataListGridSortingButton()).toBeTruthy()
+    expect(await (await harness.getDataListGridSortingSelect())?.getId()).toBe('dataListGridSortingDropdown-1')
   })
 })

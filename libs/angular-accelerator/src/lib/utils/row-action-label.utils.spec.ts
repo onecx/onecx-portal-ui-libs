@@ -1,7 +1,15 @@
 import { ColumnType } from '../model/column-type.model'
 import { DataAction } from '../model/data-action'
 import { DataTableColumn } from '../model/data-table-column.model'
-import { getRowLabel, isLabelField, resetWarnedActionIds, warnOnActionsWithoutLabelKey } from './row-action-label.utils'
+import {
+  getRowLabel,
+  getRowLabelFromFields,
+  isLabelField,
+  MAX_ROW_LABEL_LENGTH,
+  resetWarnedActionIds,
+  truncateLabel,
+  warnOnActionsWithoutLabelKey,
+} from './row-action-label.utils'
 
 const makeColumn = (id: string, columnType?: ColumnType): DataTableColumn =>
   ({ id, nameKey: 'KEY', columnType }) as DataTableColumn
@@ -37,6 +45,30 @@ describe('row-action-label utils', () => {
 
     it('should fall back to the id when the only candidate is boolean', () => {
       expect(getRowLabel({ id: 'r1', flag: true }, ['flag'])).toBe('r1')
+    })
+  })
+
+  describe('getRowLabelFromFields', () => {
+    it('should use the first candidate field with a primitive value', () => {
+      expect(getRowLabelFromFields({ id: '1', obj: { a: 1 }, name: 'N' }, ['obj', 'name'])).toBe('N')
+    })
+
+    it('should not fall back to the id', () => {
+      expect(getRowLabelFromFields({ id: 'row-7' }, ['name'])).toBe('')
+      expect(getRowLabelFromFields(undefined, ['name'])).toBe('')
+    })
+  })
+
+  describe('truncateLabel', () => {
+    it('should keep short labels and collapse whitespace', () => {
+      expect(truncateLabel('  a \n  b  ')).toBe('a b')
+    })
+
+    it('should shorten long labels to the maximum length with an ellipsis', () => {
+      const label = truncateLabel('x'.repeat(MAX_ROW_LABEL_LENGTH + 20))
+      expect(label.length).toBe(MAX_ROW_LABEL_LENGTH)
+      expect(label.endsWith('\u2026')).toBe(true)
+      expect(truncateLabel('abcdef', 4)).toBe('abc\u2026')
     })
   })
 

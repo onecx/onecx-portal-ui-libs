@@ -10,7 +10,11 @@ import {
 import { initializeRouter } from '@onecx/angular-webcomponents'
 import { Router } from '@angular/router'
 import { PermissionsTopic, Theme, UserProfile, Workspace } from '@onecx/integration-interface'
-import { provideAlwaysGrantPermissionChecker, provideMultiLanguageIdentifier, provideTranslationPathFromMeta } from '@onecx/angular-utils'
+import {
+  provideAlwaysGrantPermissionChecker,
+  provideMultiLanguageIdentifier,
+  provideTranslationPathFromMeta,
+} from '@onecx/angular-utils'
 import { provideTokenInterceptor } from '@onecx/angular-auth'
 import { provideAuthService } from '@onecx/shell-auth'
 import { MessageService } from '@openng/optimus-ui/api'

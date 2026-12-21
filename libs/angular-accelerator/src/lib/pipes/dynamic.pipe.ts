@@ -41,11 +41,7 @@ export class DynamicPipe implements PipeTransform {
       // eslint-disable-next-line no-prototype-builtins
       if (pipeToken && this.knownPipes.hasOwnProperty(pipeToken)) {
         const pipe = this.knownPipes[pipeToken]
-        if (Array.isArray(pipeArgs)) {
-          return pipe.transform(value, ...pipeArgs)
-        } else {
-          return pipe.transform(value, pipeArgs)
-        }
+        return pipe.transform(value, ...pipeArgs)
       } else {
         return value
       }
