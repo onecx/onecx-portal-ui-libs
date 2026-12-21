@@ -198,15 +198,11 @@ const CustomContentInteractiveDataView: StoryFn<InteractiveDataViewComponent> = 
   </ng-template>
   <ng-template #topStart>
     <span class="text-muted">Custom topStart content</span>
-  </ng-template>
-  <ng-template #topLeft>
     <button pButton pRipple type="button" (click)="leftClicks = leftClicks + 1">Left: {{ leftClicks }}</button>
-  </ng-template>
-  <ng-template #topRight>
-    <button pButton pRipple type="button" (click)="rightClicks = rightClicks + 1">Right: {{ rightClicks }}</button>
   </ng-template>
   <ng-template #topEnd>
     <span class="text-muted">Custom topEnd content</span>
+    <button pButton pRipple type="button" (click)="rightClicks = rightClicks + 1">Right: {{ rightClicks }}</button>
   </ng-template>
   </ocx-interactive-data-view>`,
 })

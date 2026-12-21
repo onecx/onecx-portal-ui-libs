@@ -405,14 +405,6 @@ export class InteractiveDataViewComponent implements OnInit {
   optimusTopEnd = computed(() => this.templates().find((t) => t.getType() === 'topEnd')?.template)
   _topEnd = computed(() => this.optimusTopEnd() ?? this.childTopEnd())
 
-  childTopLeft = contentChild<TemplateRef<unknown>>('topLeft')
-  optimusTopLeft = computed(() => this.templates().find((t) => t.getType() === 'topLeft')?.template)
-  _topLeft = computed(() => this.childTopLeft() ?? this.optimusTopLeft())
-
-  childTopRight = contentChild<TemplateRef<unknown>>('topRight')
-  optimusTopRight = computed(() => this.templates().find((t) => t.getType() === 'topRight')?.template)
-  _topRight = computed(() => this.childTopRight() ?? this.optimusTopRight())
-
   childListValue = contentChild<TemplateRef<any> | undefined>('listValue')
   optimusListValue = computed(() => {
     const templates = this.templates()
