@@ -30,7 +30,7 @@ function isRepresentableExp(exp: unknown): exp is number {
 }
 
 function isJsonObject(decoded: unknown): decoded is Record<string, unknown> {
-  return typeof decoded === 'object' && decoded !== null
+  return typeof decoded === 'object' && decoded !== null && !Array.isArray(decoded)
 }
 
 /**

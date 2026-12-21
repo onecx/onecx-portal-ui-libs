@@ -1,5 +1,5 @@
 import { CONFIG_KEY } from '@onecx/angular-integration-interface'
-import { buildKeycloakService, kc, resetKeycloakMocks } from '../../test-setup'
+import { buildKeycloakService, kc, resetKeycloakMocks } from './keycloak-auth.test-helpers'
 import * as loggerUtils from '../utils/logger.utils'
 
 type ComponentLogger = ReturnType<typeof loggerUtils.createLogger>

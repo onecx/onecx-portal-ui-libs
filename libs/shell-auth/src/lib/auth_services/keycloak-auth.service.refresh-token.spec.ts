@@ -5,7 +5,7 @@ import {
   KC_REFRESH_TOKEN_LS,
   KC_TOKEN_LS,
   resetKeycloakMocks,
-} from '../../test-setup'
+} from './keycloak-auth.test-helpers'
 import { getRefreshTokenExp, isStoredRefreshTokenExpired, formatStoredRefreshTokenExpiry } from './refresh-token.utils'
 import { KeycloakAuthService } from './keycloak-auth.service'
 
@@ -179,6 +179,12 @@ describe('getRefreshTokenExp', () => {
     expect(
       getRefreshTokenExp(`${base64UrlSegment('null')}.${base64UrlSegment(JSON.stringify({ exp: 1 }))}.b`)
     ).toBeUndefined()
+  })
+
+  it('given a header that is a json array, then no expiry is reported', () => {
+    const token = `${base64UrlSegment('[]')}.${base64UrlSegment(JSON.stringify({ exp: 4102444800 }))}.b`
+
+    expect(getRefreshTokenExp(token)).toBeUndefined()
   })
 
   it('given a segment that is not decodable, then no expiry is reported', () => {
