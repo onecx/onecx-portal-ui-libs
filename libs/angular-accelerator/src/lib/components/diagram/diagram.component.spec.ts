@@ -1,5 +1,6 @@
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
+import { Component } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { FormsModule } from '@angular/forms'
 import { NoopAnimationsModule } from '@angular/platform-browser/animations'
@@ -12,8 +13,15 @@ import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 import { DiagramType } from '../../model/diagram-type'
 import { ColorUtils } from '../../utils/colorutils'
 import * as d3 from 'd3-scale-chromatic'
-import { contrastRatio, MIN_GRAPHICS_CONTRAST, parseColor, Rgb } from '../../utils/diagram-contrast-utils'
-import { ChartDataSelectEvent, DiagramComponent, DiagramLayouts } from './diagram.component'
+import {
+  contrastRatio,
+  ensureGraphicsContrast,
+  getThemeColor,
+  MIN_GRAPHICS_CONTRAST,
+  parseColor,
+  Rgb,
+} from '../../utils/diagram-contrast-utils'
+import { DiagramComponent, DiagramDataSelectedEvent, DiagramLayouts } from './diagram.component'
 import { By } from '@angular/platform-browser'
 
 declare global {
@@ -249,6 +257,16 @@ describe('DiagramComponent', () => {
     expect(await diagramTypeSelectButtonOptions[1].hasClass('p-togglebutton-checked')).toEqual(true)
   })
 
+  /**
+   * The rendered colors are the Tableau hues run through `ensureGraphicsContrast`, so a light hue comes back
+   * as a darkened `rgb(...)` string and a dark one is returned verbatim. This walks the expected hue through
+   * the same adjustment, which keeps the assertion about which palette was used and not about the theme the
+   * test happens to run under. `getThemeColor` returns `undefined` when a variable is unset, which is what
+   * the component itself sees in this spec, so both sides take the same `ensureGraphicsContrast` fallback.
+   */
+  const expectedHue = (hue: string): string =>
+    ensureGraphicsContrast(hue, getThemeColor('--content-bg-color'), getThemeColor('--text-color'))
+
   it('should use the categorical palette by default', () => {
     const interpolateSpy = jest.spyOn(ColorUtils, 'interpolateColors')
 
@@ -256,12 +274,9 @@ describe('DiagramComponent', () => {
 
     expect(component.colorPalette()).toBe('categorical')
     expect(interpolateSpy).not.toHaveBeenCalled()
-    expect(component.chartData()?.datasets).toEqual([
-      {
-        data: diagramData.map((d) => d.value),
-        backgroundColor: d3.schemeTableau10.slice(0, diagramData.length),
-      },
-    ])
+    const hues = d3.schemeTableau10.slice(0, diagramData.length)
+    const colors = (component.chartData()?.datasets[0] as unknown as { backgroundColor: string[] }).backgroundColor
+    expect(colors).toEqual(hues.map(expectedHue))
   })
 
   it('should repeat the categorical hues when there are more entries than hues', () => {
@@ -273,7 +288,8 @@ describe('DiagramComponent', () => {
     fixture.detectChanges()
 
     const colors = (component.chartData()?.datasets[0] as unknown as { backgroundColor: string[] }).backgroundColor
-    expect(colors.slice(-2)).toEqual(d3.schemeTableau10.slice(0, 2))
+    const repeatedHues = d3.schemeTableau10.slice(0, 2)
+    expect(colors.slice(-2)).toEqual(repeatedHues.map(expectedHue))
   })
 
   it('should interpolate colors with the sequential palette (opt-out)', () => {
@@ -388,7 +404,7 @@ describe('DiagramComponent', () => {
   // These specs build that payload. The handler used to read `.length` off it, which made `dataSelected`
   // emit `undefined` for every real consumer while the specs stayed green on an invented array payload.
   function selectChartData(payload: object) {
-    let dataSelectedEvent: ChartDataSelectEvent | undefined
+    let dataSelectedEvent: DiagramDataSelectedEvent | undefined
     component.dataSelected.subscribe((event) => (dataSelectedEvent = event))
 
     // Earlier tests in this file clear the `data` input, and the chart is only rendered while data is set.
@@ -400,32 +416,40 @@ describe('DiagramComponent', () => {
     return dataSelectedEvent
   }
 
-  it('should emit data clicked event', async () => {
+  it('should emit the selected entry when a chart segment is clicked', async () => {
     const diagram = await TestbedHarnessEnvironment.harnessForFixture(fixture, DiagramHarness)
     const chartHarness = await diagram.getChart()
 
-    const clickedElement = { datasetIndex: 0, index: 1 }
+    const clickedElement = { datasetIndex: 0, index: 2 }
     const payload = {
       originalEvent: new MouseEvent('click'),
       element: clickedElement,
       dataset: [{ datasetIndex: 0, index: 0 }, clickedElement],
     }
 
-    expect(selectChartData(payload)).toBe(payload)
+    expect(selectChartData(payload)).toEqual({ index: 2, data: diagramData[2] })
     expect(chartHarness).toBeTruthy()
   })
 
   // `dataset` is chart-wide: for a pie it holds every slice, so its length is the same for every click and
-  // identifies nothing. `element` is the part that says what was clicked, and it has to survive forwarding.
-  it('should keep the clicked element so consumers can tell which element was clicked', () => {
-    const firstSlice = { datasetIndex: 0, index: 0 }
-    const secondSlice = { datasetIndex: 0, index: 1 }
-
+  // identifies nothing. `element` is the part that says what was clicked, and `element.index` has to be
+  // resolved to the entry it identifies.
+  it('should resolve the clicked element to the entry at that index', () => {
     const wholeDataset = diagramData.map((item, index) => ({ datasetIndex: 0, index }))
     const click = (element: object) => ({ originalEvent: new MouseEvent('click'), element, dataset: wholeDataset })
 
-    expect(selectChartData(click(firstSlice))?.element).toBe(firstSlice)
-    expect(selectChartData(click(secondSlice))?.element).toBe(secondSlice)
+    expect(selectChartData(click({ datasetIndex: 0, index: 0 }))).toEqual({ index: 0, data: diagramData[0] })
+    expect(selectChartData(click({ datasetIndex: 0, index: 1 }))).toEqual({ index: 1, data: diagramData[1] })
+  })
+
+  it('should not emit when the selected index has no data entry', () => {
+    const emitSpy = jest.spyOn(component.dataSelected, 'emit')
+
+    component.selectData(diagramData.length)
+    fixture.componentRef.setInput('data', undefined)
+    component.selectData(0)
+
+    expect(emitSpy).not.toHaveBeenCalled()
   })
 
   it('should not set chartOptions and amoutOfData when data is null', () => {
@@ -537,15 +561,29 @@ describe('DiagramComponent', () => {
   })
 
   describe('Accessibility', () => {
-    it('should render a legend entry per entry that reads "label: count" without color codes', async () => {
+    it('should render a legend button per entry that reads "label: count" without color codes', async () => {
       const diagram = await TestbedHarnessEnvironment.harnessForFixture(fixture, DiagramHarness)
       const legendItems = await diagram.getLegendItems()
 
       expect(legendItems.length).toBe(diagramData.length)
-      // entries are not interactive: a chart click reports a payload that cannot be rebuilt from an index
-      expect(await legendItems[1].getAttribute('type')).toBeNull()
-      expect(await legendItems[1].text()).toBe('test1: 2')
+      expect(await legendItems[1].getAttribute('type')).toBe('button')
+      // the count label itself is covered in diagram-legend-a11y.spec.ts
+      expect((await legendItems[1].text()).trimEnd()).toBe('test1: Count 2')
       expect(component.chartOptions().plugins?.legend?.display).toBe(false)
+    })
+
+    it('should select an entry from the keyboard via the legend', async () => {
+      const diagram = await TestbedHarnessEnvironment.harnessForFixture(fixture, DiagramHarness)
+      const legendItems = await diagram.getLegendItems()
+      let dataSelectedEvent: DiagramDataSelectedEvent | undefined
+      component.dataSelected.subscribe((event) => (dataSelectedEvent = event))
+
+      await legendItems[3].focus()
+      expect(await legendItems[3].isFocused()).toBe(true)
+      // a native button turns Enter and Space into a click
+      await legendItems[3].click()
+
+      expect(dataSelectedEvent).toEqual({ index: 3, data: diagramData[3] })
     })
 
     it('should not render an empty legend list when there is no data', () => {
@@ -582,6 +620,32 @@ describe('DiagramComponent', () => {
         fixture.componentRef.setInput('titleHeadingLevel', level)
         expect(await (await diagram.getTitle())?.getProperty('tagName')).toBe(`H${level}`)
       }
+    })
+
+    // the static attribute form delivers a string; the numberAttribute transform must convert it
+    it('should honour the heading level set as a static attribute', async () => {
+      @Component({
+        standalone: false,
+        template: '<ocx-diagram chartTitleKey="OCX_DIAGRAM.SUM" titleHeadingLevel="3"></ocx-diagram>',
+      })
+      class StaticHeadingLevelHostComponent {}
+
+      await TestBed.resetTestingModule()
+      await TestBed.configureTestingModule({
+        declarations: [StaticHeadingLevelHostComponent, DiagramComponent],
+        imports: [NoopAnimationsModule, FormsModule, AngularAcceleratorOptimusModule, TranslateModule.forRoot()],
+        providers: [
+          provideHttpClient(withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+          provideTranslateTestingService({ en: require('./../../../../assets/i18n/en.json') }),
+        ],
+      }).compileComponents()
+
+      const attributeFixture = TestBed.createComponent(StaticHeadingLevelHostComponent)
+      attributeFixture.detectChanges()
+      const diagram = await TestbedHarnessEnvironment.harnessForFixture(attributeFixture, DiagramHarness)
+
+      expect(await (await diagram.getTitle())?.getProperty('tagName')).toBe('H3')
     })
 
     it('should list label and count in the screen reader table without color codes', () => {
@@ -643,8 +707,8 @@ describe('DiagramComponent', () => {
       await fixture.whenStable()
       fixture.detectChanges()
 
-      // The screen-reader span in the custom legend prints `value` as the count. It used to render empty
-      // because generateChart mapped only `label` and `color` into legendItems. Colours are deliberately
+      // The legend's screen-reader span prints `value` as the count. It used to render empty because
+      // generateChart mapped only `label` and `color` into legendItems. Colours are deliberately
       // left unasserted: this spec supplies no colors, so they are undefined by design.
       expect(component.legendItems.map((item) => item.value)).toEqual(diagramData.map((item) => item.value))
       expect(component.legendItems.map((item) => item.label)).toEqual(diagramData.map((item) => item.label))

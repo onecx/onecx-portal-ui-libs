@@ -4,8 +4,9 @@ import {
   inject,
   input,
   model,
+  numberAttribute,
   output,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core'
 import { TranslateService } from '@ngx-translate/core'
 import { combineLatest, map, mergeMap, of } from 'rxjs'
@@ -15,7 +16,7 @@ import { DiagramData } from '../../model/diagram-data'
 import { DiagramType } from '../../model/diagram-type'
 import { ObjectUtils } from '../../utils/objectutils'
 import { toObservable } from '@angular/core/rxjs-interop'
-import { ChartDataSelectEvent, DiagramColorPalette } from '../diagram/diagram.component'
+import { DiagramColorPalette, DiagramDataSelectedEvent } from '../diagram/diagram.component'
 
 export interface GroupByCountDiagramComponentState {
   activeDiagramType?: DiagramType
@@ -34,10 +35,8 @@ export class GroupByCountDiagramComponent {
   diagramType = model<DiagramType>(DiagramType.PIE)
   chartTitleKey = input<string>('')
   chartDescriptionKey = input<string>('')
-  /**
-   * Level (1-6) of the heading rendered for `chartTitleKey`. Choose it so that the heading fits into the page outline.
-   */
-  titleHeadingLevel = input<number>(2)
+  // transform so the static attribute form titleHeadingLevel="3" works like the binding form
+  titleHeadingLevel = input<number, number | string>(2, { transform: numberAttribute })
   /**
    * This property determines if diagram should generate the colors for the data that does not have any set.
    *
@@ -64,13 +63,13 @@ export class GroupByCountDiagramComponent {
   column = input<DiagramColumn>()
 
   fullHeight = input<boolean>(false)
-  
+
   customLegends = input<boolean>(false)
-  
+
   colors = model<Record<string, string>>({})
 
-  /** What was clicked, forwarded from the embedded diagram. */
-  dataSelected = output<ChartDataSelectEvent>()
+  /** The entry selected in the embedded diagram, forwarded from it. */
+  dataSelected = output<DiagramDataSelectedEvent>()
   diagramTypeChanged = output<DiagramType>()
   componentStateChanged = output<GroupByCountDiagramComponentState>()
 
@@ -133,7 +132,7 @@ export class GroupByCountDiagramComponent {
     })
   }
 
-  dataClicked(event: ChartDataSelectEvent) {
+  dataClicked(event: DiagramDataSelectedEvent) {
     this.dataSelected.emit(event)
   }
 

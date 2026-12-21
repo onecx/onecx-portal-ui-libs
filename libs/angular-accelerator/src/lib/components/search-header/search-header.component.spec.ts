@@ -1,5 +1,4 @@
 import userEvent from '@testing-library/user-event'
-import { Component } from '@angular/core'
 import { HarnessLoader } from '@angular/cdk/testing'
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'

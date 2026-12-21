@@ -49,7 +49,7 @@ sequenceDiagram
   App->>WIN: getHeaderValues()
   WIN->>W: getHeaderValues()
   W->>S: getHeaderValues()
-  S-->>App: {Authorization, apm-principal-token, ...}
+  S-->>App: {apm-principal-token, Authorization (only with an access token), ...}
   App->>WIN: updateTokenIfNeeded()
   WIN->>W: updateTokenIfNeeded()
   W->>S: updateTokenIfNeeded()

@@ -1675,7 +1675,13 @@ describe('InteractiveDataViewComponent [a11y] two instances on one page', () => 
       filterable: true,
       predefinedGroupKeys: ['PREDEFINED_GROUP'],
     },
-    { id: 'city', nameKey: 'CITY', columnType: ColumnType.STRING, sortable: true, predefinedGroupKeys: ['PREDEFINED_GROUP'] },
+    {
+      id: 'city',
+      nameKey: 'CITY',
+      columnType: ColumnType.STRING,
+      sortable: true,
+      predefinedGroupKeys: ['PREDEFINED_GROUP'],
+    },
   ]
   const data = [
     { id: '1', name: 'Alice', city: 'Berlin' },
@@ -1748,9 +1754,15 @@ describe('InteractiveDataViewComponent [a11y] two instances on one page', () => 
     expect(secondEl.querySelector('#ocxFilterViewReset-1')).not.toBeNull()
     expect(secondEl.querySelector('[id="1-viewButton-1"]')).not.toBeNull()
     expect(secondEl.querySelector('#dataTable_Data-1')).not.toBeNull()
-    const chipRemove = secondEl.querySelector('[aria-labelledby^="ocxFilterViewChipRemoveLabel-1"]')
-    expect(chipRemove?.getAttribute('aria-labelledby')).toBe('ocxFilterViewChipRemoveLabel-1 ocxFilterViewChipText-1-0')
     expect(secondEl.querySelector('.sr-only[id^="ocx-data-layout-selection-"][id$="-1"]')).not.toBeNull()
+
+    // The chip remove button names itself with the ids of this instance's filter view, never with another one's.
+    const filterViewOf = (fixture: ComponentFixture<InteractiveDataViewComponent>): FilterViewComponent =>
+      fixture.debugElement.query(By.directive(FilterViewComponent)).componentInstance
+    const labelledby = secondEl.querySelector('.ocx-filter-view-chip-remove')?.getAttribute('aria-labelledby')
+    expect(labelledby).toContain(filterViewOf(second).chipRemoveLabelId)
+    expect(labelledby).toContain(filterViewOf(second).chipTextId(0))
+    expect(labelledby).not.toContain(filterViewOf(first).chipRemoveLabelId)
 
     expectInstanceScopedIds(roots([first, second]))
     await expectNoAxeViolations(document.body, { rules: [...INSTANCE_ID_AXE_RULES] })
@@ -1768,8 +1780,7 @@ describe('InteractiveDataViewComponent [a11y] two instances on one page', () => 
   it('should keep ids unique and id associations within each instance in list layout', async () => {
     const [first, second] = await createInstances('list')
     for (const fixture of [first, second]) {
-      const filterView: FilterViewComponent = fixture.debugElement.query(By.directive(FilterViewComponent)).componentInstance
-      filterView.panelOpen.set(true)
+      fixture.debugElement.query(By.directive(FilterViewComponent)).componentInstance.panelOpen.set(true)
       fixture.detectChanges()
     }
 

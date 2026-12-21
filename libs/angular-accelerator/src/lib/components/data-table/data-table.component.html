@@ -9,8 +9,8 @@
     [ngClass]="(stateService.actionColumnConfigFrozen() && stateService.actionColumnConfigPosition() === 'left') ? 'border-right-1' : (stateService.actionColumnConfigFrozen() && stateService.actionColumnConfigPosition() === 'right') ? 'border-left-1' : ''"
   >
     <div class="icon-button-row-wrapper">
-      @let rowLabelText = rowLabel(rowObject); @if (viewTableRowObserved && (!viewActionVisibleField() ||
-      fieldIsTruthy(rowObject, viewActionVisibleField()))) {
+      @let rowLabelText = rowLabel(rowObject);
+      @if (viewTableRowObserved && (!viewActionVisibleField() || fieldIsTruthy(rowObject, viewActionVisibleField()))) {
       <button
         [id]="resolveFieldData(rowObject, 'id') + '-viewButton' + idSuffix"
         *ocxIfPermission="viewPermission()"
@@ -200,7 +200,7 @@
         [class.p-datatable-column-sorted]="ariaSort !== null"
       >
         <div class="table-header-wrapper flex flex-col justify-between items-start" style="height: 100%">
-          <span class="flex" [id]="column.id + '-header-name' + idSuffix">
+          <span class="flex" id="{{column.id}}-header-name{{idSuffix}}">
             <ng-container
               [ngTemplateOutlet]="columnHeaderLabel"
               [ngTemplateOutletContext]="{ column: column }"
@@ -334,9 +334,11 @@
 <ng-template #expansionColumn let-rowObject="localRowObject">
   @if (expandable() && expansionTemplate()) {
   <td pFrozenColumn [frozen]="frozenExpandColumn()" alignFrozen="left" [attr.name]="'expansion-column'">
-    @let expandToggleLabel = rowSelectionLabel(rowObject) ? ('OCX_DATA_TABLE.EXPAND_ROW_ARIA_LABEL' | translate: { row:
-    rowSelectionLabel(rowObject) }) : isRowExpanded(rowObject) ? ('OCX_DATA_TABLE.EXPANDED_ROW' | translate) :
-    ('OCX_DATA_TABLE.COLLAPSED_ROW' | translate);
+    @let expandToggleLabel = rowSelectionLabel(rowObject)
+      ? ('OCX_DATA_TABLE.EXPAND_ROW_ARIA_LABEL' | translate: { row: rowSelectionLabel(rowObject) })
+      : isRowExpanded(rowObject)
+        ? ('OCX_DATA_TABLE.EXPANDED_ROW' | translate)
+        : ('OCX_DATA_TABLE.COLLAPSED_ROW' | translate);
     <button
       type="button"
       pButton

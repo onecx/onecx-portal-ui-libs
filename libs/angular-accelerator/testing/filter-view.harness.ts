@@ -10,12 +10,15 @@ export class FilterViewHarness extends ContentContainerComponentHarness {
     PButtonHarness.with({ id: instanceScopedId('ocxFilterViewOverlayReset') })
   )
   getFiltersButton = this.locatorForOptional(PButtonHarness.with({ id: instanceScopedId('ocxFilterViewManage') }))
-  getChipsResetFiltersButton = this.locatorForOptional(PButtonHarness.with({ id: instanceScopedId('ocxFilterViewReset') }))
+  getChipsResetFiltersButton = this.locatorForOptional(
+    PButtonHarness.with({ id: instanceScopedId('ocxFilterViewReset') })
+  )
   /** The removable filter chips. The "add filter" and "+N more" chips are buttons, see the getters below. */
   getChips = this.locatorForAll(PChipHarness)
   getAddFilterChip = this.locatorForOptional(ButtonHarness.with({ id: instanceScopedId('ocxFilterViewAddFilterChip') }))
   getShowMoreChip = this.locatorForOptional(ButtonHarness.with({ id: instanceScopedId('ocxFilterViewShowMore') }))
-  getNoFiltersMessage = this.locatorForOptional(SpanHarness.with({ id: instanceScopedId('ocxFilterViewNoFilters') }))
+  /** @deprecated The message span is no longer rendered. Assert the results announcement instead. */
+  getNoFiltersMessage = this.locatorForOptional(SpanHarness.with({ id: 'ocxFilterViewNoFilters' }))
 
   /** The add filter chip stays focusable when no column is filterable and is marked with aria-disabled. */
   async isAddFilterChipDisabled(): Promise<boolean> {

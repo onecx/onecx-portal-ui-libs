@@ -1,4 +1,15 @@
-import { Component, computed, effect, input, model, output, signal, OnDestroy, ChangeDetectionStrategy } from '@angular/core'
+import {
+  Component,
+  computed,
+  effect,
+  input,
+  model,
+  numberAttribute,
+  output,
+  signal,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core'
 import { ChartData, ChartOptions } from 'chart.js'
 import * as d3 from 'd3-scale-chromatic'
 import { OpenngIcons } from '@openng/optimus-ui/api'
@@ -30,13 +41,13 @@ export interface DiagramComponentState {
 }
 
 /**
- * The payload of the Optimus `p-chart` `onDataSelect` event, narrowed to the parts the component uses.
- * Optimus declares the output as `EventEmitter<any>`, so nothing in this library pins the shape down.
+ * Payload of the `dataSelected` output.
+ *
+ * Emitted when a chart segment is clicked and when a legend entry is activated (click, Enter or Space).
  */
-export interface ChartDataSelectEvent {
-  originalEvent?: unknown
-  element?: unknown
-  dataset?: unknown[]
+export interface DiagramDataSelectedEvent {
+  index: number
+  data: DiagramData
 }
 
 export interface DiagramLegendItem {
@@ -55,6 +66,7 @@ export interface DiagramLegendItem {
  * With both palettes every generated color is adjusted to the theme so it reaches at least 3:1 against `--content-bg-color` (WCAG 1.4.11).
  */
 export type DiagramColorPalette = 'categorical' | 'sequential'
+
 /* Matches when the user asked the operating system to minimise non-essential motion (WCAG 2.3.3). */
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
 
@@ -97,10 +109,8 @@ export class DiagramComponent implements OnDestroy {
   fullHeight = input<boolean>(false)
   chartTitleKey = input<string>('')
   chartDescriptionKey = input<string>('')
-  /**
-   * Level (1-6) of the heading rendered for `chartTitleKey`. Choose it so that the heading fits into the page outline.
-   */
-  titleHeadingLevel = input<number>(2)
+  // transform so the static attribute form titleHeadingLevel="3" works like the binding form
+  titleHeadingLevel = input<number, number | string>(2, { transform: numberAttribute })
   customLegends = input<boolean>(false)
   /**
    * This property determines if diagram should generate the colors for the data that does not have any set.
@@ -119,21 +129,21 @@ export class DiagramComponent implements OnDestroy {
 
   selectedDiagramType = computed(() => allDiagramTypes.find((v) => v.layout === this.diagramType()))
   chartType = computed(() => this.diagramTypeToChartType(this.diagramType()))
-  /** What was clicked. See `dataClicked` for why the payload is forwarded instead of counted. */
-  dataSelected = output<ChartDataSelectEvent>()
+  // A non-integer or out-of-range level falls back to the default heading level 2.
+  titleHeadingLevelSafe = computed(() => {
+    const level = this.titleHeadingLevel()
+    return Number.isInteger(level) && level >= 1 && level <= 6 ? level : 2
+  })
+  dataSelected = output<DiagramDataSelectedEvent>()
   diagramTypeChanged = output<DiagramType>()
   componentStateChanged = output<DiagramComponentState>()
   chartOptions = signal<ChartOptions>({})
   chartData = signal<ChartData | undefined>(undefined)
   amountOfData = signal<number | undefined | null>(undefined)
-  shownDiagramTypes = computed(() => 
-    allDiagramTypes.filter((vl) => this.supportedDiagramTypes().includes(vl.layout))
-  )
+  shownDiagramTypes = computed(() => allDiagramTypes.filter((vl) => this.supportedDiagramTypes().includes(vl.layout)))
   highContrast = signal(false)
   // enabled for only pie chart as it contains legends which are hidden
-  useFullHeight = computed(() =>
-    this.diagramType() === DiagramType.PIE && this.fullHeight()
-  )
+  useFullHeight = computed(() => this.diagramType() === DiagramType.PIE && this.fullHeight())
   // Changing the colorRangeInfo, will change the range of the color palette of the diagram.
   private colorRangeInfo = {
     colorStart: 0,
@@ -145,13 +155,13 @@ export class DiagramComponent implements OnDestroy {
 
   private readonly reducedMotion = globalThis.matchMedia(reducedMotionQuery)
 
-  private static nextUniqueId = 0;
-  uniqueInstanceId: number;
+  private static nextUniqueId = 0
+  uniqueInstanceId: number
   legendItems: DiagramLegendItem[] = []
 
   constructor() {
     this.refreshTheme()
-    this.uniqueInstanceId = DiagramComponent.nextUniqueId++;
+    this.uniqueInstanceId = DiagramComponent.nextUniqueId++
     addHighContrastListener(this.refreshTheme)
     this.reducedMotion.addEventListener('change', this.refreshTheme)
     effect(() => {
@@ -176,7 +186,6 @@ export class DiagramComponent implements OnDestroy {
 
     this.amountOfData.set(data.reduce((acc, current) => acc + current.value, 0))
     const COLORS = this.generateColors(data, colorScale, colorRangeInfo)
-    // Segments are separated by a border in the background color, so adjacent segments stay distinguishable
     const segmentBorderColor = getThemeColor('--content-bg-color')
     this.chartData.set({
       labels: data.map((d) => d.label),
@@ -191,16 +200,13 @@ export class DiagramComponent implements OnDestroy {
 
     this.legendItems = data.map((value, index) => ({
       label: value.label,
-      color: COLORS[index],
-      // The custom legend's screen-reader spans print `value` as the count. Without this the property stays
-      // undefined even though the element type declares it, so the count is announced as empty.
       value: value.value,
+      color: COLORS[index],
     }))
 
     const labelColor = getLabelColor(this.highContrast())
     this.chartOptions.set({
       plugins: {
-        // the legend is rendered as keyboard accessible HTML below the chart
         legend: {
           display: false,
           labels: { color: labelColor },
@@ -215,7 +221,7 @@ export class DiagramComponent implements OnDestroy {
       ...(this.diagramType() === DiagramType.HORIZONTAL_BAR && {
         indexAxis: 'y',
         scales: { x: { ticks: { precision: 0, color: labelColor } }, y: { ticks: { color: labelColor } } },
-      })
+      }),
     })
   }
 
@@ -260,19 +266,24 @@ export class DiagramComponent implements OnDestroy {
   }
 
   /**
-   * Forwards what the click selected.
+   * Translates the chart's click payload into the selected entry.
    *
    * `p-chart` emits `{ originalEvent, element, dataset }`, where `element` is the element that was hit and
    * `dataset` every element sharing its dataset index. This used to read `event.length` off that object,
    * which is always `undefined` in a browser; the specs passed only because they injected an array through
-   * `triggerEventHandler`.
-   *
-   * The payload is forwarded rather than reduced to a count. `dataset` is chart-wide — for a pie it is the
-   * whole dataset, so its length is the same number for every slice and tells a consumer nothing about what
-   * was clicked. `element` is the part that identifies the click.
+   * `triggerEventHandler`. The raw payload is not forwarded to consumers: `dataset` is chart-wide — for a
+   * pie it is the whole dataset, so its length is the same number for every slice and tells a consumer
+   * nothing about what was clicked. `element.index` identifies the click and is resolved to the entry here.
    */
-  dataClicked(event: ChartDataSelectEvent) {
-    this.dataSelected.emit(event)
+  dataClicked(event: { element: { index: number } }) {
+    this.selectData(event.element.index)
+  }
+
+  selectData(index: number) {
+    const selected = this.data()?.[index]
+    if (selected) {
+      this.dataSelected.emit({ index, data: selected })
+    }
   }
 
   onDiagramTypeChanged(event: any) {

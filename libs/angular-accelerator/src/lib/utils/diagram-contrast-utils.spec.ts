@@ -1,13 +1,13 @@
 import {
+  MIN_GRAPHICS_CONTRAST,
+  Rgb,
   contrastRatio,
   ensureGraphicsContrast,
   getThemeColor,
-  MIN_GRAPHICS_CONTRAST,
-  parseColor,
-  Rgb,
+  parseColor
 } from './diagram-contrast-utils'
 
-describe('diagram-contrast-utils', () => {
+describe('diagram-contrast-utils color parsing', () => {
   describe('parseColor', () => {
     it('should parse short and long hex colors', () => {
       expect(parseColor('#fff')).toEqual([255, 255, 255])
@@ -55,10 +55,15 @@ describe('diagram-contrast-utils', () => {
       expect(ensureGraphicsContrast('#ffffff', '#ffffff', '#eeeeee')).toBe('rgb(238, 238, 238)')
     })
 
-    it('should return the color unchanged when a color cannot be parsed', () => {
+    it('should return the color unchanged when the color itself cannot be parsed', () => {
       expect(ensureGraphicsContrast('red', '#ffffff', '#000000')).toBe('red')
-      expect(ensureGraphicsContrast('#ffffff', '', '#000000')).toBe('#ffffff')
-      expect(ensureGraphicsContrast('#ffffff', '#ffffff', '')).toBe('#ffffff')
+    })
+
+    it('should still guarantee contrast when a theme variable is empty', () => {
+      expect(contrastRatio(parseColor(ensureGraphicsContrast('#6efa96', '', '#212529')) as Rgb, [255, 255, 255]))
+        .toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST)
+      expect(contrastRatio(parseColor(ensureGraphicsContrast('#6efa96', '#ffffff', '')) as Rgb, [255, 255, 255]))
+        .toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST)
     })
   })
 

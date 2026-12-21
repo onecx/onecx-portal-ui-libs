@@ -1,4 +1,4 @@
-import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
+import { HEADER_ID_SCOPE, HEADER_ID_SUFFIX, injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import {
   Component,
   OnInit,
@@ -33,8 +33,8 @@ import { handleAction, handleActionSync } from '../../utils/action-router.utils'
  */
 export interface Action {
   /**
-   * Element id of the action button or overflow menu item. The first `ocx-page-header` on a page uses it as is,
-   * further instances add the instance suffix (`<id>-1`, `<id>-2`, ...) so that ids stay unique per page.
+   * Element id of the action button or overflow menu item. The first live header uses it as is;
+   * subsequent page and search headers append a shared-scope suffix (`<id>-1`, `<id>-2`, ...).
    */
   id?: string
   label?: string
@@ -125,8 +125,9 @@ export interface NameSource {
   encapsulation: ViewEncapsulation.None,
 })
 export class PageHeaderComponent implements OnInit {
-  /** Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}. */
-  readonly idSuffix = injectInstanceIdSuffix('ocx-page-header')
+  /** Suffix for this header's element ids, inherited when rendered inside a search header's view. */
+  readonly idSuffix =
+    inject(HEADER_ID_SUFFIX, { host: true, optional: true }) ?? injectInstanceIdSuffix(HEADER_ID_SCOPE)
   private readonly translateService = inject(TranslateService)
   private readonly appStateService = inject(AppStateService)
   private readonly userService = inject(UserService)
@@ -258,11 +259,6 @@ export class PageHeaderComponent implements OnInit {
 
   private readonly warnedItems = new Set<string>()
 
-  /** A disabled action that explains why; its wrapper is made keyboard-focusable to expose the reason. */
-  hasDisabledReason(action: Action): boolean {
-    return !!action.disabled && !!(action.disabledTooltipKey || action.disabledTooltip)
-  }
-
   private toNameSource(key: TranslationKey | undefined): NameSource | undefined {
     if (!key) return undefined
     return typeof key === 'string' ? { key } : { key: key.key, parameters: key.parameters }
@@ -281,6 +277,11 @@ export class PageHeaderComponent implements OnInit {
       this.toNameSource(action.titleKey) ||
       (action.title ? { text: action.title } : undefined)
     )
+  }
+
+  /** A disabled action that explains why; its wrapper is made keyboard-focusable to expose the reason. */
+  hasDisabledReason(action: Action): boolean {
+    return !!action.disabled && !!(action.disabledTooltipKey || action.disabledTooltip)
   }
 
   /**

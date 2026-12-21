@@ -12,11 +12,12 @@ import { StorybookTranslateModule } from '../../storybook-translate.module'
 import { DynamicPipe } from '../../pipes/dynamic.pipe'
 import { DiagramType } from '../../model/diagram-type'
 import { GroupByCountDiagramComponent, GroupByCountDiagramComponentState } from './group-by-count-diagram.component'
-import { ChartDataSelectEvent, DiagramComponent } from '../diagram/diagram.component'
+import { DiagramComponent, DiagramDataSelectedEvent } from '../diagram/diagram.component'
 import { ColumnType } from '../../model/column-type.model'
 import { StorybookThemeModule } from '../../storybook-theme.module'
 import { TooltipModule } from '@openng/optimus-ui/tooltip'
 import { FormsModule } from '@angular/forms'
+import { action } from 'storybook/actions'
 
 const FRUIT_TYPE: string[] = []
 
@@ -40,34 +41,6 @@ function generateGroupByCountMockData(fruitCount = 10, itemsPerFruit = 2) {
   })
 
   return data
-}
-
-/**
- * Flattens the chart payload to the fields that identify the click. Only primitives are read — see
- * `selected` for why the payload cannot be serialised.
- *
- * `labels` resolves `element.index` to the group it names, so a click can be matched against a slice that
- * is visible on the page. It mirrors the component's own grouping: count of rows per distinct value of
- * `column.id`, in first-appearance order.
- */
-function describeSelected(event: ChartDataSelectEvent | null, labels: string[]): SelectedDescription {
-  const element = event?.element as { index?: number; datasetIndex?: number } | undefined
-  const index = element?.index
-  const label = typeof index === 'number' ? labels[index] : undefined
-  return {
-    index,
-    datasetIndex: element?.datasetIndex,
-    // `dataset` is chart-wide, so this is the same number on every click. Shown only to make that visible.
-    datasetLength: Array.isArray(event?.dataset) ? event.dataset.length : undefined,
-    label,
-  }
-}
-
-interface SelectedDescription {
-  index?: number
-  datasetIndex?: number
-  datasetLength?: number
-  label?: string
 }
 
 /**
@@ -101,9 +74,9 @@ interface SelectedDescription {
         <span class="event-panel__key">dataSelected</span>
         @if (hasDataSelected()) {
           <span class="event-panel__value">
-            <strong>{{ selected().label ?? 'element #' + selected().index }}</strong>
+            <strong>{{ selected()?.data?.label }}</strong>
             <span class="event-panel__muted">
-              (element.index {{ selected().index }}, element.datasetIndex {{ selected().datasetIndex }})
+              (index {{ selected()?.index }}, value {{ selected()?.data?.value }})
             </span>
           </span>
         } @else {
@@ -121,8 +94,8 @@ interface SelectedDescription {
         </span>
       </div>
       <p class="event-panel__hint">
-        <code>dataset.length</code> is chart-wide — it is the same number on every click, so it does not identify the
-        clicked slice. <code>element.index</code> does: {{ hasDataSelected() ? selected().datasetLength : '—' }} here.
+        The diagram resolves the clicked chart element to the entry at that index and emits an
+        <code>index</code> and <code>data</code> payload — the same one a keyboard activation of a legend entry emits.
       </p>
     </div>
   `,
@@ -173,34 +146,17 @@ class GroupByCountDiagramEventHostComponent {
   @Input() supportedDiagramTypes: DiagramType[] = []
   @Input() colors: Record<string, string> = {}
 
-  readonly dataSelectedValue = signal<ChartDataSelectEvent | null>(null)
+  readonly dataSelectedValue = signal<DiagramDataSelectedEvent | null>(null)
   readonly diagramTypeChangedValue = signal<DiagramType | null>(null)
   readonly componentStateChangedValue = signal<GroupByCountDiagramComponentState | null>(null)
   // A separate flag rather than testing the value for null, so "never clicked" stays distinguishable from a
   // click whose payload is present but empty.
   readonly hasDataSelected = signal(false)
 
-  /** The group labels in the order the chart draws them, so `element.index` can be read against the pie. */
-  readonly groupLabels = computed(() => {
-    const rows = Array.isArray(this.data) ? this.data : []
-    const field = this.column?.id
-    const labels: string[] = []
-    for (const row of rows) {
-      const value = field ? (row as Record<string, unknown>)[field] : undefined
-      if (!labels.includes(value as string)) labels.push(value as string)
-    }
-    return labels
-  })
+  /** The last payload. */
+  readonly selected = computed(() => this.dataSelectedValue())
 
-  /**
-   * The last payload, flattened. Deliberately not `{{ value | json }}`: `element` is a live Chart.js
-   * `ArcElement`, which reaches an `Animation` whose `_target` points back at the element, so `json` throws
-   * "converting circular structure to JSON", aborts change detection and leaves the panel frozen on its
-   * previous text — which reads as "the click never arrived".
-   */
-  readonly selected = computed(() => describeSelected(this.dataSelectedValue(), this.groupLabels()))
-
-  onDataSelected(value: ChartDataSelectEvent) {
+  onDataSelected(value: DiagramDataSelectedEvent) {
     this.hasDataSelected.set(true)
     this.dataSelectedValue.set(value)
   }
@@ -224,6 +180,10 @@ export default {
     },
     colorPalette: {
       options: ['categorical', 'sequential'],
+      control: { type: 'select' },
+    },
+    titleHeadingLevel: {
+      options: [1, 2, 3, 4, 5, 6],
       control: { type: 'select' },
     },
   },
@@ -291,7 +251,7 @@ const mockData = [
 
 /**
  * Eight distinct groups with distinct counts. `WithDataSelection` uses this rather than `mockData` on
- * purpose: with two slices `element.index` is only ever 0 or 1, so any value looks plausible and a payload
+ * purpose: with two slices the index is only ever 0 or 1, so any value looks plausible and a payload
  * that is not really tracking the click cannot be told apart from one that is. Eight slices make it visible.
  */
 const mockDataEightGroups = [
@@ -347,6 +307,35 @@ export const PieChart = {
       type: ColumnType.STRING,
     },
     sumKey: 'Total',
+  },
+}
+
+export const WithAccessibilityImprovements = {
+  render: (args: any) => ({
+    props: { ...args, onDataSelected: action('dataSelected') },
+    template: `
+      <ocx-group-by-count-diagram
+        [data]="data"
+        [column]="column"
+        [diagramType]="diagramType"
+        [sumKey]="sumKey"
+        [chartTitleKey]="chartTitleKey"
+        [titleHeadingLevel]="titleHeadingLevel"
+        (dataSelected)="onDataSelected($event)"
+      ></ocx-group-by-count-diagram>
+    `,
+  }),
+
+  args: {
+    diagramType: DiagramType.PIE,
+    data: mockData,
+    column: {
+      id: 'fruitType',
+      type: ColumnType.STRING,
+    },
+    sumKey: 'Total',
+    chartTitleKey: 'OCX_DIAGRAM.ACCESSIBILITY_TITLE',
+    titleHeadingLevel: 3,
   },
 }
 
