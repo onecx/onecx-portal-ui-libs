@@ -110,5 +110,38 @@ describe('OnecxTranslateLoader', () => {
       const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
       expect((onecxTranslateLoader as any).translationPaths).toEqual([])
     })
+
+    it('given no TRANSLATION_PATH provided, when a translation is requested, then an empty object is emitted and the stream completes', (done) => {
+      const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
+
+      onecxTranslateLoader.getTranslation('en').subscribe({
+        next: (t) => {
+          expect(t).toEqual({})
+        },
+        error: done,
+        complete: done,
+      })
+    })
+  })
+
+  describe('with empty TRANSLATION_PATH', () => {
+    beforeEach(() => {
+      TestBed.resetTestingModule()
+      TestBed.configureTestingModule({
+        providers: [OnecxTranslateLoader, { provide: TRANSLATION_PATH, useValue: [] }],
+      })
+    })
+
+    it('given an empty path list provided, when a translation is requested, then an empty object is emitted', (done) => {
+      const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
+
+      onecxTranslateLoader.getTranslation('en').subscribe({
+        next: (t) => {
+          expect(t).toEqual({})
+        },
+        error: done,
+        complete: done,
+      })
+    })
   })
 })
