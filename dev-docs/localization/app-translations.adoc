@@ -84,14 +84,14 @@ Because React has no equivalent of `window.onecxTranslations`, React Apps rely o
 
 * **Duplicate paths**: `OnecxTranslateLoader` deduplicates identical `TRANSLATION_PATH` values with a `Set`, so a path contributed twice is loaded once.
 * **A source that fails to load**: the combined loader catches a per-source failure and substitutes an empty object for that source, so one broken translation file does not prevent the rest of the page from rendering; the failed keys fall through to the missing-translation handler.
-* **A translation file that failed to load is not retried**: the cache keeps the failure marker `{ __onecxTranslationLoadFailed: true }` for the URL, so no app on the page requests that file again until the page is reloaded — including after a transient failure. The marker key is a contract between the apps on the same page and must not be renamed.
+* **A translation file that failed to load is not retried**: the cache keeps the failure marker `{ __onecxTranslationLoadFailed: true }` for the URL, so no app running this `@onecx/angular-utils` version requests that file again until the page is reloaded — including after a transient failure. This guarantee only holds for bundles running this library version: an app bundling an older `@onecx/angular-utils` still deletes the entry on its own failure and re-issues the request, so on a mixed-version module-federation page the file may still be requested again by those older bundles. The marker key is a contract between the apps on the same page and must not be renamed.
 * **Two Apps racing for one file**: the in-flight `null` marker means the second App waits on the `translationCache` Topic instead of issuing a duplicate HTTP request.
 * **Merge order is significant**: `mergeDeep` folds the sources in the order the `TRANSLATION_PATH` values were provided, so a later source overrides an earlier one for the same key. Deliberate ordering of App vs library paths matters.
 * **`import.meta.url` under `file://`**: `provideTranslationPathFromMeta` throws at runtime if `import.meta.url` is unavailable or a `file://` URL; the bundler must expose `import.meta.url` (in tests, `isTest()` falls back to the raw path string instead).
 
 == Debugging
 
-* `window.onecxTranslations` is inspectable from the console; each key is a translation file URL, a `null` value means in-flight, a `{ __onecxTranslationLoadFailed: true }` value means the file failed to load and will not be retried until the page is reloaded, and a missing key means not yet requested.
+* `window.onecxTranslations` is inspectable from the console; each key is a translation file URL, a `null` value means in-flight, a `{ __onecxTranslationLoadFailed: true }` value means the file failed to load and will not be retried by apps running this library version until the page is reloaded, and a missing key means not yet requested.
 * The cache service logs under the `TranslationCacheService` namespace and the combined loader under `TranslateCombinedLoader`; a failed file is logged with the offending loader and error.
 * The `translationCache` Topic (v2) traffic shows who published which file URL; combine with the general Topic tooling in link:../diagnostics/tracing-communication.adoc[13. Diagnostics].
 

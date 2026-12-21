@@ -23,9 +23,25 @@ class TranslationCacheTopic extends Topic<string> {
 // an object rather than a scalar so that apps bundling an older library version, which
 // treat any truthy cache entry as a loaded translation table, read the marker as a
 // table that has no real translation keys.
-const FAILURE_MARKER_KEY = '__onecxTranslationLoadFailed'
+/**
+ * Reserved key of the failure marker stored in the page-wide translation cache
+ * (`window.onecxTranslations`) for a translation file that failed to load.
+ *
+ * Exported so that all bundles on the same page share one definition instead of
+ * hardcoding the literal. The value is part of the page-wide cache contract
+ * (ADR 0001) between apps running this `@onecx/angular-utils` version and
+ * must never change or be renamed.
+ */
+export const FAILURE_MARKER_KEY = '__onecxTranslationLoadFailed'
 
-const isFailureMarker = (entry: any): boolean => entry?.[FAILURE_MARKER_KEY] === true
+/**
+ * Checks whether a `window.onecxTranslations` cache entry is the failure marker
+ * written for a translation file that failed to load.
+ *
+ * @param entry the cache entry to check, possibly `null` (in-flight) or `undefined` (not requested)
+ * @returns `true` if the entry is the failure marker, `false` otherwise
+ */
+export const isFailureMarker = (entry: any): boolean => entry?.[FAILURE_MARKER_KEY] === true
 
 declare global {
   interface Window {

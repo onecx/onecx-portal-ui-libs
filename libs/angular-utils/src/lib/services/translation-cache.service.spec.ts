@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing'
 import { ReplaySubject, of } from 'rxjs'
-import { TranslationCacheService } from './translation-cache.service'
+import { FAILURE_MARKER_KEY, TranslationCacheService, isFailureMarker } from './translation-cache.service'
 import { FakeTopic } from '@onecx/accelerator'
 
 describe('TranslationCacheService', () => {
@@ -72,7 +72,8 @@ describe('TranslationCacheService', () => {
         .getTranslationFile('testUrl', () => subject)
         .subscribe((result) => {
           expect(result).toEqual({})
-          expect(window['onecxTranslations']['testUrl']).toEqual({ __onecxTranslationLoadFailed: true })
+          expect(window['onecxTranslations']['testUrl']).toEqual({ [FAILURE_MARKER_KEY]: true })
+          expect(isFailureMarker(window['onecxTranslations']['testUrl'])).toBe(true)
           done()
         })
 
@@ -110,7 +111,7 @@ describe('TranslationCacheService', () => {
     it('should honour a failure marker written by another app', (done) => {
       let cacheMissCalls = 0
       // Simulate another app on the page having recorded the failure
-      window['onecxTranslations'] = { testUrl: { __onecxTranslationLoadFailed: true } }
+      window['onecxTranslations'] = { testUrl: { [FAILURE_MARKER_KEY]: true } }
       translationCache
         .getTranslationFile('testUrl', () => {
           cacheMissCalls++
@@ -135,7 +136,7 @@ describe('TranslationCacheService', () => {
         if (firstCompleted && secondCompleted) {
           expect(firstResult).toEqual({})
           expect(secondResult).toEqual({})
-          expect(secondResult).not.toEqual({ __onecxTranslationLoadFailed: true })
+          expect(secondResult).not.toEqual({ [FAILURE_MARKER_KEY]: true })
           done()
         }
       }
@@ -184,6 +185,20 @@ describe('TranslationCacheService', () => {
           done()
         })
       ;(translationCache as any).translationTopic$.publish('testUrl')
+    })
+  })
+
+  describe('failure marker contract', () => {
+    it('should expose the reserved failure-marker key for consumers sharing the page-wide cache', () => {
+      expect(FAILURE_MARKER_KEY).toBe('__onecxTranslationLoadFailed')
+    })
+
+    it('should identify failure markers with isFailureMarker', () => {
+      expect(isFailureMarker({ [FAILURE_MARKER_KEY]: true })).toBe(true)
+      expect(isFailureMarker({ [FAILURE_MARKER_KEY]: false })).toBe(false)
+      expect(isFailureMarker({ key: 'value' })).toBe(false)
+      expect(isFailureMarker(null)).toBe(false)
+      expect(isFailureMarker(undefined)).toBe(false)
     })
   })
 })
