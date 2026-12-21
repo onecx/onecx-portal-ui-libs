@@ -1,18 +1,15 @@
 import { HarnessLoader } from '@angular/cdk/testing'
-import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
-import { provideHttpClientTesting } from '@angular/common/http/testing'
+import { Component } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { TranslateService } from '@ngx-translate/core'
 import 'jest-canvas-mock'
 import { firstValueFrom, of } from 'rxjs'
-import { DiagramHarness, provideTranslateTestingService } from '../../../../testing'
+import { DiagramHarness, provideTranslateTestingService, TestbedHarnessEnvironment } from '../../../../testing'
 import { AngularAcceleratorModule } from '../../angular-accelerator.module'
-import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 import { ColumnType } from '../../model/column-type.model'
 import { DiagramType } from '../../model/diagram-type'
-import { DiagramComponent } from '../diagram/diagram.component'
 import { GroupByCountDiagramComponent } from './group-by-count-diagram.component'
+import { setupGroupByCountDiagram } from './testing/group-by-count-diagram-test-setup.harness'
 
 describe('GroupByCountDiagramComponent', () => {
   let translateService: TranslateService
@@ -158,34 +155,16 @@ describe('GroupByCountDiagramComponent', () => {
   }
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [GroupByCountDiagramComponent, DiagramComponent],
-      imports: [AngularAcceleratorModule, OcxTooltipDirective],
-      providers: [
-        provideHttpClient(withInterceptorsFromDi()),
-        provideHttpClientTesting(),
-        provideTranslateTestingService({
-          en: require('./../../../../assets/i18n/en.json'),
-          de: require('./../../../../assets/i18n/de.json'),
-        }),
-      ],
-    }).compileComponents()
-
-    fixture = TestBed.createComponent(GroupByCountDiagramComponent)
-    component = fixture.componentInstance
-
-    fixture.componentRef.setInput('data', originalData)
-    fixture.componentRef.setInput('column', inputColumn)
-    fixture.componentRef.setInput('sumKey', definedSumKey)
-    fixture.componentRef.setInput('fullHeight', false)
-    component.colors.set({ test0: 'green', test1: 'darkgreen' })
-
-    translateService = TestBed.inject(TranslateService)
-    translateService.setFallbackLang('en')
-    translateService.use('en')
-
-    fixture.detectChanges()
-    loader = TestbedHarnessEnvironment.loader(fixture)
+    const setup = await setupGroupByCountDiagram({
+      data: originalData,
+      column: inputColumn,
+      sumKey: definedSumKey,
+      colors: { test0: 'green', test1: 'darkgreen' },
+    })
+    fixture = setup.fixture
+    component = setup.component
+    translateService = setup.translateService
+    loader = setup.loader
   })
 
   it('should create the group-by-count-diagram component', () => {
@@ -236,10 +215,10 @@ describe('GroupByCountDiagramComponent', () => {
     fixture.detectChanges()
     const ariaLabel = await getCanvasAriaLabel()
 
-    expect(ariaLabel).toContain('test0:1')
-    expect(ariaLabel).toContain('test1:2')
-    expect(ariaLabel).toContain('test2:4')
-    expect(ariaLabel).toContain('testNone:0')
+    expect(ariaLabel).toContain('test0: 1')
+    expect(ariaLabel).toContain('test1: 2')
+    expect(ariaLabel).toContain('test2: 4')
+    expect(ariaLabel).toContain('testNone: 0')
     expect(ariaLabel).toContain('Total amount: 7')
     expect(component.allLabelKeys()).toEqual(labelsMock)
     expect(component.showAllLabels()).toBe(true)
@@ -252,20 +231,66 @@ describe('GroupByCountDiagramComponent', () => {
     fixture.detectChanges()
     const ariaLabel = await getCanvasAriaLabel()
 
-    expect(ariaLabel).not.toContain('testNone:0')
+    expect(ariaLabel).not.toContain('testNone: 0')
     expect(ariaLabel).toContain('Total amount: 7')
     expect(component.allLabelKeys()).toEqual(labelsMock)
     expect(component.showAllLabels()).toBe(false)
   })
 
+  // `dataClicked` forwards the `p-chart` payload unchanged. This used to pass a `{ label, value }` object
+  // through, which is neither the input nor the output of the real handler, so it asserted nothing.
   it('should emit dataSelected event when dataClicked is called', () => {
     const emitSpy = jest.spyOn(component.dataSelected, 'emit')
-    const clickEvent = { label: 'test0', value: 1 }
+    const payload = { index: 0, data: { label: 'test0', value: 1 } }
 
-    component.dataClicked(clickEvent)
+    component.dataClicked(payload)
 
-    expect(emitSpy).toHaveBeenCalledWith(clickEvent)
+    expect(emitSpy).toHaveBeenCalledWith(payload)
     expect(emitSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('should forward a legend selection of the diagram as dataSelected', async () => {
+    const emitSpy = jest.spyOn(component.dataSelected, 'emit')
+    const legendItems = await (await getHarness()).getLegendItems()
+
+    await legendItems[1].click()
+
+    expect(emitSpy).toHaveBeenCalledWith({ index: 1, data: diagramData[1] })
+  })
+
+  it('should pass title heading level and custom legends to the diagram', async () => {
+    fixture.componentRef.setInput('chartTitleKey', 'Total')
+    fixture.componentRef.setInput('titleHeadingLevel', 4)
+    fixture.componentRef.setInput('customLegends', true)
+    const diagram = await getHarness()
+
+    expect(await (await diagram.getTitle())?.getProperty('tagName')).toBe('H4')
+    expect(fixture.nativeElement.querySelector('.diagram-legend.custom-legends-container')).toBeTruthy()
+  })
+
+  // the static attribute form delivers a string; the numberAttribute transform must convert it
+  it('should pass a heading level set as a static attribute to the diagram', async () => {
+    @Component({
+      standalone: true,
+      imports: [AngularAcceleratorModule],
+      template: '<ocx-group-by-count-diagram chartTitleKey="Total" titleHeadingLevel="5"></ocx-group-by-count-diagram>',
+    })
+    class StaticHeadingLevelHostComponent {}
+
+    await TestBed.resetTestingModule()
+    await TestBed.configureTestingModule({
+      imports: [StaticHeadingLevelHostComponent],
+      providers: [
+        provideTranslateTestingService({
+          en: require('../../../../assets/i18n/en.json'),
+        }),
+      ],
+    }).compileComponents()
+    const attributeFixture = TestBed.createComponent(StaticHeadingLevelHostComponent)
+    attributeFixture.detectChanges()
+    const diagram = await TestbedHarnessEnvironment.harnessForFixture(attributeFixture, DiagramHarness)
+
+    expect(await (await diagram.getTitle())?.getProperty('tagName')).toBe('H5')
   })
 
   it('should emit diagramTypeChanged event when diagram type is changed', async () => {
@@ -328,7 +353,7 @@ describe('GroupByCountDiagramComponent', () => {
 
     fixture.detectChanges()
 
-    expect(component.columnType()).toEqual(ColumnType.STRING);
-    expect(component.columnField()).toEqual('');
+    expect(component.columnType()).toEqual(ColumnType.STRING)
+    expect(component.columnField()).toEqual('')
   })
 })

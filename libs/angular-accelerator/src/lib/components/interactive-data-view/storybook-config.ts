@@ -245,4 +245,12 @@ export const defaultInteractiveDataViewActionsArgs = {
     observed: () => true,
     emit: action('viewItem'),
   },
+  componentStateChanged: {
+    observed: () => true,
+    emit: action('componentStateChanged'),
+  },
+  selectionChanged: {
+    observed: () => true,
+    emit: action('selectionChanged'),
+  },
 }

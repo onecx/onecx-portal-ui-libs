@@ -1,6 +1,6 @@
 <ng-template #searchBtn>
   <p-button
-    id="searchButton"
+    [id]="'searchButton' + idSuffix"
     icon="pi pi-search"
     (onClick)="onSearchClicked()"
     [disabled]="searchButtonDisabled() || formGroup()?.invalid"
@@ -13,7 +13,7 @@
 </ng-template>
 <ng-template #resetBtn>
   <p-button
-    id="resetButton"
+    [id]="'resetButton' + idSuffix"
     icon="pi pi-eraser"
     (onClick)="onResetClicked()"
     [disabled]="resetButtonDisabled()"
@@ -66,20 +66,16 @@
       [ngClass]="'flex-row'"
       [attr.aria-label]="'OCX_SEARCH_HEADER.CONTROLS.ARIA_LABEL' | translate"
     >
-      @let searchButtonsReversed = (searchButtonsReversed$ | async);
-      @if (searchButtonsReversed !== null) {
-        @if (searchButtonsReversed) {
-          <ng-container [ngTemplateOutlet]="searchBtn"></ng-container>
-          @if (resetted.observed()) {
-            <ng-container [ngTemplateOutlet]="resetBtn"></ng-container>
-          }
-        } @else {
-          @if (resetted.observed()) {
-            <ng-container [ngTemplateOutlet]="resetBtn"></ng-container>
-          }
-          <ng-container [ngTemplateOutlet]="searchBtn"></ng-container>
-        }
+      @let searchButtonsReversed = (searchButtonsReversed$ | async); @if (searchButtonsReversed !== null) { @if
+      (searchButtonsReversed) {
+      <ng-container [ngTemplateOutlet]="searchBtn"></ng-container>
+      @if (resetted.observed()) {
+      <ng-container [ngTemplateOutlet]="resetBtn"></ng-container>
+      } } @else { @if (resetted.observed()) {
+      <ng-container [ngTemplateOutlet]="resetBtn"></ng-container>
       }
+      <ng-container [ngTemplateOutlet]="searchBtn"></ng-container>
+      } }
     </section>
   </div>
 </ocx-page-header>

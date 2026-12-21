@@ -1,3 +1,4 @@
+import { HEADER_ID_SCOPE, HEADER_ID_SUFFIX, injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import {
   Component,
   OnInit,
@@ -31,6 +32,10 @@ import { handleAction, handleActionSync } from '../../utils/action-router.utils'
  * Action definition.
  */
 export interface Action {
+  /**
+   * Element id of the action button or overflow menu item. The first live header uses it as is;
+   * subsequent page and search headers append a shared-scope suffix (`<id>-1`, `<id>-2`, ...).
+   */
   id?: string
   label?: string
   labelKey?: string
@@ -99,6 +104,9 @@ export interface NameSource {
   encapsulation: ViewEncapsulation.None,
 })
 export class PageHeaderComponent implements OnInit {
+  /** Suffix for this header's element ids, inherited when rendered inside a search header's view. */
+  readonly idSuffix =
+    inject(HEADER_ID_SUFFIX, { host: true, optional: true }) ?? injectInstanceIdSuffix(HEADER_ID_SCOPE)
   private readonly translateService = inject(TranslateService)
   private readonly appStateService = inject(AppStateService)
   private readonly userService = inject(UserService)
@@ -256,10 +264,10 @@ export class PageHeaderComponent implements OnInit {
   }
 
   /**
-   * Accessible name source for the keyboard-focusable wrapper of a disabled inline action.
+   * Accessible name source for the keyboard-focusable wrapper (role=button) of a disabled inline action.
    * It reuses the action's own accessible name; when the action is icon-only and has no name of its own
-   * (no label, ariaLabel or title) it falls back to the disabled reason, so the focusable wrapper
-   * (role=button) is never left without an accessible name (WCAG 4.1.2).
+   * (no label, ariaLabel or title) it falls back to the disabled reason, so the wrapper is never left
+   * without an accessible name (WCAG 4.1.2). For the button element itself, see getInlineActionButtonAriaLabel.
    */
   getInlineActionWrapperAriaLabel(action: Action): NameSource | undefined {
     if (!this.hasDisabledReason(action)) return undefined
@@ -267,6 +275,17 @@ export class PageHeaderComponent implements OnInit {
       this.getInlineActionAriaLabel(action) ??
       this.toNameSource(action.disabledTooltipKey) ?? { text: action.disabledTooltip }
     )
+  }
+
+  /**
+   * Accessible name source for the inline action button itself. A visible label always wins (WCAG 2.5.3),
+   * so no override is set then. Otherwise it uses the action's own name (ariaLabelKey, ariaLabel,
+   * titleKey, title); a nameless disabled action falls back to the disabled reason, so the button element
+   * is never left without an accessible name (WCAG 4.1.2).
+   */
+  getInlineActionButtonAriaLabel(action: Action): NameSource | undefined {
+    if (action.labelKey || action.label) return undefined
+    return this.getInlineActionAriaLabel(action) ?? this.getInlineActionWrapperAriaLabel(action)
   }
 
   /**
@@ -361,7 +380,7 @@ export class PageHeaderComponent implements OnInit {
     ariaNames: Map<Action, string | undefined>
   ): MenuItem[] {
     return actions.map<MenuItem>((a) => ({
-      id: a.id,
+      id: this.scopedActionId(a.id),
       label: a.labelKey ? translations[a.labelKey] : a.label || ariaNames.get(a),
       icon: a.icon,
       tooltipOptions: {
@@ -373,6 +392,17 @@ export class PageHeaderComponent implements OnInit {
       command: typeof a.routerLink === 'string' ? undefined : () => handleActionSync(this.router, a),
       disabled: a.disabled,
     }))
+  }
+
+  /**
+   * Element id of an action button or overflow menu item: the `id` of the action plus the instance suffix,
+   * so the first page header keeps the given id and further instances get `<id>-1`, `<id>-2`, ...
+   *
+   * @param id the `id` of the action
+   * @returns the instance-scoped id, or `undefined` when the action has no id
+   */
+  scopedActionId(id: string | undefined): string | undefined {
+    return id ? id + this.idSuffix : undefined
   }
 
   async onActionClick(action: Action): Promise<void> {
