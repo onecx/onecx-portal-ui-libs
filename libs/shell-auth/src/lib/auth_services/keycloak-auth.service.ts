@@ -249,7 +249,12 @@ export class KeycloakAuthService implements AuthService {
   }
 
   getHeaderValues(): Record<string, string> {
-    return { 'apm-principal-token': this.getIdToken() ?? '', Authorization: `Bearer ${this.getAccessToken()}` }
+    const headerValues: Record<string, string> = { 'apm-principal-token': this.getIdToken() ?? '' }
+    const accessToken = this.getAccessToken()
+    if (accessToken) {
+      headerValues['Authorization'] = `Bearer ${accessToken}`
+    }
+    return headerValues
   }
 
   async getConfigValueNumberOrUndefined(configKey: CONFIG_KEY): Promise<number | undefined> {
