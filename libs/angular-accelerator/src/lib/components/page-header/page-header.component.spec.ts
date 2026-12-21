@@ -20,11 +20,12 @@ import { AngularAcceleratorModule } from '../../angular-accelerator.module'
 import { DynamicPipe } from '../../pipes/dynamic.pipe'
 import { Action, ObjectDetailItem, PageHeaderComponent } from './page-header.component'
 import { provideRouter, Router } from '@angular/router'
-import { BehaviorSubject, of } from 'rxjs'
+import { BehaviorSubject, firstValueFrom, of } from 'rxjs'
 import { BreadcrumbService } from '../../services/breadcrumb.service'
 import { Component, Injectable, ChangeDetectionStrategy } from '@angular/core'
 import { By } from '@angular/platform-browser'
 import { expectNoAxeViolations } from '@onecx/angular-testing'
+import { expectInstanceScopedIds } from '../../../../testing/instance-scoped-id'
 
 export function provideBreadcrumbServiceMock() {
   return [BreadcrumbServiceMock, { provide: BreadcrumbService, useExisting: BreadcrumbServiceMock }]
@@ -786,6 +787,30 @@ describe('PageHeaderComponent', () => {
     expect(await objectInfo.getActionItemTooltipContent()).toBeNull()
   })
 
+  it('should scope action ids per instance', async () => {
+    const actionsWithIds: Action[] = [
+      { id: 'inlineAction', label: 'Inline', show: 'always', actionCallback: () => undefined },
+      { id: 'overflowAction', label: 'Overflow', show: 'asOverflow', actionCallback: () => undefined },
+      { label: 'Overflow without id', show: 'asOverflow', actionCallback: () => undefined },
+    ]
+    const second = TestBed.createComponent(PageHeaderComponent)
+    for (const f of [fixture, second]) {
+      f.componentRef.setInput('actions', actionsWithIds)
+      f.detectChanges()
+      await f.whenStable()
+      f.detectChanges()
+    }
+
+    expect(component.scopedActionId(undefined)).toBeUndefined()
+    expect(fixture.nativeElement.querySelector('#inlineAction')).not.toBeNull()
+    expect(second.nativeElement.querySelector('#inlineAction-1')).not.toBeNull()
+    expect(second.nativeElement.querySelector('#inlineAction')).toBeNull()
+    const secondOverflowItems = await firstValueFrom(second.componentInstance.overflowActions$)
+    expect(secondOverflowItems.map((item) => item.id)).toEqual(['overflowAction-1', undefined])
+    expect((await firstValueFrom(component.overflowActions$))[0].id).toBe('overflowAction')
+    expectInstanceScopedIds([fixture.nativeElement, second.nativeElement])
+  })
+
   describe('layout classes', () => {
     it('should use the default object panel and object info layout when grid view is not set', () => {
       expect(component.objectPanelLayoutClasses()).toBe('flex flex-col gap-y-2 md:flex-row md:justify-between')
@@ -1088,6 +1113,33 @@ describe('PageHeaderComponent', () => {
       expect(wrappers[0].getAttribute('role')).toBe('button')
       expect(wrappers[0].getAttribute('aria-disabled')).toBe('true')
       expect(wrappers[0].getAttribute('aria-label')).toBe('No permission')
+      // the button element itself must also be named (axe button-name rule)
+      expect(wrappers[0].querySelector('button')?.getAttribute('aria-label')).toBe('No permission')
+    })
+
+    it('should not override the button name of a labeled disabled action with the disabled reason', async () => {
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'd-labeled',
+          label: 'Delete',
+          icon: 'pi pi-trash',
+          disabledTooltip: 'No permission',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers.length).toBeGreaterThan(0)
+      // the wrapper announces the reason, but the button keeps its own visible label (WCAG 2.5.3):
+      // a visible label always wins, so no ariaLabel override is set for the button element at all.
+      expect(wrappers[0].getAttribute('role')).toBe('button')
+      expect(wrappers[0].getAttribute('aria-label')).toBe('No permission')
+      expect(wrappers[0].querySelector('button')?.textContent).toContain('Delete')
+      expect(wrappers[0].querySelector('button')?.hasAttribute('aria-label')).toBe(false)
     })
 
     it('should translate the disabled-reason name for an icon-only disabled action via disabledTooltipKey', async () => {

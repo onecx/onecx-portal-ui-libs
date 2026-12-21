@@ -45,6 +45,14 @@ import { observableOutput } from '../../utils/observable-output.utils'
 import { toObservable, toSignal } from '@angular/core/rxjs-interop'
 import equal from 'fast-deep-equal'
 import { handleAction, handleActionSync } from '../../utils/action-router.utils'
+import {
+  getLabelColumnIds,
+  getRowLabel,
+  getRowLabelFromFields,
+  isLabelField,
+  truncateLabel,
+} from '../../utils/row-action-label.utils'
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
 import { InteractiveExpandedRows } from '../../model/view-layout.model'
@@ -81,6 +89,8 @@ export interface DataTableComponentState {
   pageSize?: number
 }
 
+const DEFAULT_ACTION_LABEL_KEY = 'OCX_DATA_TABLE.ACTIONS.DEFAULT'
+
 @Component({
   standalone: false,
   selector: 'ocx-data-table',
@@ -96,6 +106,8 @@ export interface DataTableComponentState {
   ],
 })
 export class DataTableComponent extends DataSortBase implements OnInit {
+  /** Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}. */
+  readonly idSuffix = injectInstanceIdSuffix('ocx-data-table')
   private readonly router = inject(Router)
   private readonly injector = inject(Injector)
   private readonly userService = inject(UserService)
@@ -179,6 +191,20 @@ export class DataTableComponent extends DataSortBase implements OnInit {
   editActionVisibleField = input<string | undefined>(undefined)
   editActionEnabledField = input<string | undefined>(undefined)
   selectionEnabledField = input<string | undefined>(undefined)
+  /**
+   * Field of a row whose value is used to name the row in accessible names of row-level buttons (e.g. "Edit: Product A").
+   * The field is only used when it holds plain text or a number: columns of type translation key,
+   * date or relative date are skipped. If the field is not set, or is skipped, the value of the first
+   * displayed column that has a value is used, falling back to the row id.
+   *
+   * The resolved label is not necessarily unique: rows that share a value in that column, and rows
+   * whose only fallback is an id such as a UUID, still get identical or hard-to-use names like
+   * "Edit: 3f2b1c04-...". Set `rowLabelField` to a field that distinguishes the rows, for example a
+   * name or a code, when the default is not distinctive enough.
+   *
+   * The row selection checkbox ("Select row: Product A") uses the same label but never falls back to the row id.
+   */
+  rowLabelField = input<string | undefined>(undefined)
   allowSelectAll = input<boolean>(true)
   paginator = input<boolean>(true)
 
@@ -559,10 +585,11 @@ export class DataTableComponent extends DataSortBase implements OnInit {
         return of([])
       }
 
-      return this.translateService.get([...actions.map((a) => a.labelKey || '')]).pipe(
+      const labelKeyOf = (a: DataAction) => a.labelKey || DEFAULT_ACTION_LABEL_KEY
+      return this.translateService.get([...actions.map(labelKeyOf)]).pipe(
         map((translations) => {
           return actions.map((a) => ({
-            label: translations[a.labelKey || ''],
+            label: translations[labelKeyOf(a)],
             icon: a.icon,
             styleClass: (a.classes || []).join(' '),
             disabled: a.disabled || (!!a.actionEnabledField && !this.fieldIsTruthy(row, a.actionEnabledField)),
@@ -1011,8 +1038,6 @@ export class DataTableComponent extends DataSortBase implements OnInit {
   }
 
   getColumnTypeTemplate(templates: PrimeTemplate[], columnType: ColumnType, templateType: TemplateType) {
-    let template: TemplateRef<any> | undefined
-
     switch (templateType) {
       case TemplateType.HEADER:
         return (
@@ -1021,44 +1046,57 @@ export class DataTableComponent extends DataSortBase implements OnInit {
           null
         )
       case TemplateType.CELL:
-        switch (columnType) {
-          case ColumnType.DATE:
-            template = this.dateCell()
-            break
-          case ColumnType.NUMBER:
-            template = this.numberCell()
-            break
-          case ColumnType.RELATIVE_DATE:
-            template = this.relativeDateCell()
-            break
-          case ColumnType.TRANSLATION_KEY:
-            template = this.translationKeyCell()
-            break
-          default:
-            template = this.stringCell()
-        }
-        break
+        return this.getCellTypeTemplate(templates, columnType)
       case TemplateType.FILTERCELL:
-        switch (columnType) {
-          case ColumnType.DATE:
-            template = this.dateFilterCell()
-            break
-          case ColumnType.NUMBER:
-            template = this.numberFilterCell()
-            break
-          case ColumnType.RELATIVE_DATE:
-            template = this.relativeDateFilterCell()
-            break
-          case ColumnType.TRANSLATION_KEY:
-            template = this.translationKeyFilterCell()
-            break
-          default:
-            template = this.stringFilterCell()
-        }
+        return this.getFilterCellTypeTemplate(templates, columnType)
+    }
+  }
+
+  private getCellTypeTemplate(templates: PrimeTemplate[], columnType: ColumnType): TemplateRef<any> | null {
+    let template: TemplateRef<any> | undefined
+
+    switch (columnType) {
+      case ColumnType.DATE:
+        template = this.dateCell()
         break
+      case ColumnType.NUMBER:
+        template = this.numberCell()
+        break
+      case ColumnType.RELATIVE_DATE:
+        template = this.relativeDateCell()
+        break
+      case ColumnType.TRANSLATION_KEY:
+        template = this.translationKeyCell()
+        break
+      default:
+        template = this.stringCell()
     }
 
-    const templateNames = this.templatesDataMap[templateType].templateNames as Record<ColumnType, string[]>
+    const templateNames = this.templatesDataMap[TemplateType.CELL].templateNames as Record<ColumnType, string[]>
+    return template ?? findTemplate(templates, templateNames[columnType])?.template ?? null
+  }
+
+  private getFilterCellTypeTemplate(templates: PrimeTemplate[], columnType: ColumnType): TemplateRef<any> | null {
+    let template: TemplateRef<any> | undefined
+
+    switch (columnType) {
+      case ColumnType.DATE:
+        template = this.dateFilterCell()
+        break
+      case ColumnType.NUMBER:
+        template = this.numberFilterCell()
+        break
+      case ColumnType.RELATIVE_DATE:
+        template = this.relativeDateFilterCell()
+        break
+      case ColumnType.TRANSLATION_KEY:
+        template = this.translationKeyFilterCell()
+        break
+      default:
+        template = this.stringFilterCell()
+    }
+
+    const templateNames = this.templatesDataMap[TemplateType.FILTERCELL].templateNames as Record<ColumnType, string[]>
     return template ?? findTemplate(templates, templateNames[columnType])?.template ?? null
   }
 
@@ -1124,13 +1162,28 @@ export class DataTableComponent extends DataSortBase implements OnInit {
     return () => handleActionSync(this.router, action, row)
   }
 
-  getRowSummary(rowObject: any): string {
-    let summary = ''
-    const columns = Object.entries(rowObject)
-    columns.forEach(([key, value], index) => {
-      summary += `${key}: ${value}${index < columns.length - 1 ? ',' : ''}`
-    })
+  private readonly rowLabelFields = computed(() => {
+    const columns = this.stateService.columns()
+    return [
+      isLabelField(this.rowLabelField(), columns) ? this.rowLabelField() : undefined,
+      ...getLabelColumnIds(columns),
+    ]
+  })
 
-    return summary.trim()
+  /**
+   * Label of a row used in the accessible names of its row-level buttons ("Edit: Product A"),
+   * shortened to at most 100 characters.
+   */
+  rowLabel(rowObject: any): string {
+    return truncateLabel(getRowLabel(rowObject, this.rowLabelFields()))
+  }
+
+  /**
+   * Label of a row used in the accessible name of its selection checkbox ("Select row: Product A").
+   * Only the `rowLabelField` and the displayed text/number columns are used (never the row id or other fields),
+   * shortened to at most 100 characters.
+   */
+  rowSelectionLabel(rowObject: any): string {
+    return truncateLabel(getRowLabelFromFields(rowObject, this.rowLabelFields()))
   }
 }
