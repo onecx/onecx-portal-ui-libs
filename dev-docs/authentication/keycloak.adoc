@@ -25,7 +25,12 @@ The whole flow lives in `link:{libs}/shell-auth/src/lib/auth_services/keycloak-a
 
 === 1. Reuse the stored tokens
 
-`init()` first reads three keys from `localStorage`: `onecx_kc_token`, `onecx_kc_idToken` and `onecx_kc_refreshToken`. If both a token and a refresh token are present it decodes the refresh token's JWT payload and reads its `exp` claim (converted to milliseconds). If that `exp` is in the past the stored tokens are dropped from `localStorage` and `init` proceeds as a fresh login; otherwise the stored tokens are passed to `keycloak.init` and reused. If nothing is stored, a fresh login is expected.
+`init()` first reads three keys from `localStorage`: `onecx_kc_token`, `onecx_kc_idToken` and `onecx_kc_refreshToken`. If both a token and a refresh token are present it reads the `exp` claim of the refresh token with `link:{libs}/shell-auth/src/lib/auth_services/refresh-token.utils.ts[`getRefreshTokenExp`]`. JWT segments are base64url encoded (RFC 4648 section 5: `-` and `_` instead of `+` and `/`, padding omitted), so the segment is translated back to standard base64 and re-padded before it is decoded. The stored session is dropped from `localStorage` and `init` proceeds as a fresh login when the refresh token is either:
+
+* *expired*: its `exp` (converted to milliseconds) is in the past, or
+* *undecodable*: it does not have exactly three segments, the header or payload is not base64url-encoded JSON object, or `exp` is missing, not a number, or not a date a `Date` can represent.
+
+An undecodable token is treated like an expired one and never makes `init()` reject, so a corrupt `localStorage` entry cannot stop the Shell from starting. Otherwise the stored tokens are passed to `keycloak.init` and reused. If nothing is stored, a fresh login is expected.
 
 === 2. Resolve the Keycloak server config
 
@@ -53,7 +58,7 @@ sequenceDiagram
   participant KC as keycloak-js
   W->>K: init()
   K->>LS: read onecx_kc_token / idToken / refreshToken
-  alt refresh token expired
+  alt refresh token expired or undecodable
     K->>LS: clear stored tokens
   end
   K->>KC: init({onLoad:'check-sso', tokens, timeSkew, silentSso?})
@@ -77,6 +82,8 @@ sequenceDiagram
 | `onAuthRefreshError` | Writes `localStorage`; if `KEYCLOAK_ON_AUTH_REFRESH_ERROR_ENABLED === 'true'`, calls `login()`.
 | `onTokenExpired` | Writes `localStorage`; if `KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED === 'true'`, proactively refreshes (see below).
 |===
+
+The callbacks are registered by `link:{libs}/shell-auth/src/lib/auth_services/keycloak-events.utils.ts[`registerKeycloakEvents`]`. A `login()` that rejects, or a proactive `updateToken()` that fails, is logged instead of becoming an unhandled promise rejection.
 
 `updateLocalStorage()` sets each of the three keys when the corresponding `keycloak` property exists and removes it otherwise, so a token that has been cleared is not left behind in `localStorage`.
 
@@ -111,6 +118,7 @@ The Keycloak mechanism itself is identical on both frameworks: it runs once in t
 == Edge cases & pitfalls
 
 * *The fallback asset path.* When the resolved config has no `clientId`, `realm` or `url`, `keycloak-js` is pointed at `'./assets/keycloak.json'` instead of a server: a misconfigured page will look for that file.
+* *An undecodable refresh token logs the user out.* A stored refresh token that cannot be decoded is discarded together with the other two stored tokens, so the user goes through a fresh login instead of the Shell failing to start.
 * *The expiry check needs both tokens.* The refresh-token `exp` check only runs when *both* a token and a refresh token are stored. A partial set (for example a stored access token with no refresh token) is not cleared; the code simply logs a fresh login and passes the tokens it has to `keycloak.init`.
 * *Silent SSO needs an asset.* The silent-SSO check only runs when `KEYCLOAK_ENABLE_SILENT_SSO` is `'true'` *and* the `/assets/silent-check-sso.html` asset exists at the page base.
 * *Refresh errors by default do not re-login.* `onAuthRefreshError` triggers a re-login only when `KEYCLOAK_ON_AUTH_REFRESH_ERROR_ENABLED` is `'true'`; otherwise the stale state is persisted and surfaced by the next token call.
@@ -120,7 +128,7 @@ The Keycloak mechanism itself is identical on both frameworks: it runs once in t
 == Debugging
 
 * Enable the `debug` namespace `@onecx/shell-auth:KeycloakAuthService:<level>` (prefix set in `link:{libs}/shell-auth/src/lib/utils/logger.utils.ts[logger.utils.ts]`) with `DEBUG='@onecx/shell-auth:*'`; the code logs each init stage (`[KC init] 1`, config), each event (`[KC event] 2.x`) and each `updateTokenIfNeeded()` with the token `exp` as an ISO timestamp.
-* Inspect the three `localStorage` keys `onecx_kc_token`, `onecx_kc_idToken` and `onecx_kc_refreshToken` to see what is being persisted; the JWT `exp` of the refresh token drives the reuse/clear decision.
+* Inspect the three `localStorage` keys `onecx_kc_token`, `onecx_kc_idToken` and `onecx_kc_refreshToken` to see what is being persisted; the JWT `exp` of the refresh token drives the reuse/clear decision. The log line `[KC init] 1 Stored refresh token expired or undecodable at unknown, clearing stored tokens` means the token could not be decoded (an expired token logs its ISO timestamp instead).
 * Confirm the gate by checking whether `isAuthenticated$.isInitialized` resolved: it only resolves after a successful `init()`. General tooling lives in Area 13 (Diagnostics).
 
 == Related Units
@@ -134,6 +142,8 @@ The Keycloak mechanism itself is identical on both frameworks: it runs once in t
 
 Code::
 * link:{libs}/shell-auth/src/lib/auth_services/keycloak-auth.service.ts[`shell-auth/src/lib/auth_services/keycloak-auth.service.ts`]
+* link:{libs}/shell-auth/src/lib/auth_services/refresh-token.utils.ts[`shell-auth/src/lib/auth_services/refresh-token.utils.ts`]
+* link:{libs}/shell-auth/src/lib/auth_services/keycloak-events.utils.ts[`shell-auth/src/lib/auth_services/keycloak-events.utils.ts`]
 * link:{libs}/shell-auth/src/lib/auth.service.ts[`shell-auth/src/lib/auth.service.ts`]
 * link:{libs}/shell-auth/src/lib/auth-service-wrapper.ts[`shell-auth/src/lib/auth-service-wrapper.ts`]
 * link:{libs}/shell-auth/src/lib/utils/logger.utils.ts[`shell-auth/src/lib/utils/logger.utils.ts`]
