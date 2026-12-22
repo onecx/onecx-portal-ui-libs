@@ -28,7 +28,7 @@ The rule above applies to the components that draw their numbers from a shared s
 * `ocx-dialog-message-content`, for `ocx-dialog-message-<n>`;
 * the form-field directive, for `ocx-form-field-<instance>-<n>`.
 
-On a long-lived page the tenth filter view therefore keeps its `-9` suffix even after nine of them were destroyed, and the tenth consent dialog keeps its `-10` even if nine were closed before it, while an eleventh that opens after nine were closed also keeps `-10`. Both strategies are deliberate and the difference is invisible to users except in the ids themselves, so this is recorded here rather than changed: the shared scope releases numbers and keeps the legacy id of the first instance, the plain counters are cheaper and only ever need to be unique, never stable. Do not write a selector that assumes a specific number for these ids; match them by prefix or use the component harnesses.
+On a long-lived page the tenth filter view therefore keeps its `-9` suffix even after nine of them were destroyed, and the tenth consent dialog keeps its `-10` even if nine were closed before it, while an eleventh that opens after nine were closed keeps counting up and renders `-11`. Both strategies are deliberate and the difference is invisible to users except in the ids themselves, so this is recorded here rather than changed: the shared scope releases numbers and keeps the legacy id of the first instance, the plain counters are cheaper and only ever need to be unique, never stable. Do not write a selector that assumes a specific number for these ids; match them by prefix or use the component harnesses.
 
 [#instance-scoped-ids-components]
 == Affected components and ids

@@ -18,7 +18,7 @@ import { TooltipModule } from '@openng/optimus-ui/tooltip'
 import { PageHeaderHarness, provideTranslateTestingService, TestbedHarnessEnvironment } from '../../../../testing'
 import { AngularAcceleratorModule } from '../../angular-accelerator.module'
 import { DynamicPipe } from '../../pipes/dynamic.pipe'
-import { Action, ObjectDetailItem, PageHeaderComponent } from './page-header.component'
+import { Action, ObjectDetailItem, ObjectDetailItemWithAction, PageHeaderComponent } from './page-header.component'
 import type { DataAction } from '../../model/data-action'
 import { provideRouter, Router } from '@angular/router'
 import { BehaviorSubject, firstValueFrom, of } from 'rxjs'
@@ -745,6 +745,7 @@ describe('PageHeaderComponent', () => {
         valueTooltipKey: 'VALUE_TOOLTIP_KEY',
         actionItemTooltipKey: 'ACTION_TOOLTIP_KEY',
         actionItemIcon: 'pi pi-copy',
+        actionItemAriaLabelKey: 'ACTION_TOOLTIP_KEY',
         actionItemCallback: () => {
           console.log('Action!')
         },
@@ -773,6 +774,7 @@ describe('PageHeaderComponent', () => {
         label: 'Venue',
         value: 'AIE Munich',
         actionItemIcon: 'pi pi-copy',
+        actionItemAriaLabelKey: 'ACTION_TOOLTIP_KEY',
         actionItemCallback: () => {
           console.log('Action!')
         },
@@ -927,9 +929,20 @@ describe('PageHeaderComponent', () => {
     })
     afterEach(() => warnSpy.mockRestore())
 
-    async function actionButtonName(details: Partial<ObjectDetailItem>): Promise<string | null | undefined> {
+    // The base literal always carries `actionItemCallback`, so the spread must yield an
+    // `ObjectDetailItemWithAction`. The details leave `actionItemAriaLabelKey` out on purpose to
+    // exercise the component's fallback chain, which no v9 application can reach because the
+    // union requires the key; the cast is what makes that unreachable state testable.
+    type ActionButtonNameDetails = Partial<ObjectDetailItemWithAction>
+    async function actionButtonName(details: ActionButtonNameDetails): Promise<string | null | undefined> {
       fixture.componentRef.setInput('objectDetails', [
-        { label: 'Venue', value: 'AIE', actionItemIcon: 'pi pi-copy', actionItemCallback: cb, ...details },
+        {
+          label: 'Venue',
+          value: 'AIE',
+          actionItemIcon: 'pi pi-copy',
+          actionItemCallback: cb,
+          ...details,
+        } as ObjectDetailItemWithAction,
       ])
       fixture.detectChanges()
       const btn: HTMLElement = fixture.nativeElement.querySelector('[name="object-detail-value"] button')
