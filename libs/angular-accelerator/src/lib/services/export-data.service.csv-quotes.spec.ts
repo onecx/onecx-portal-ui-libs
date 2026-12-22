@@ -57,8 +57,8 @@ async function exportCsvAndRead(
   blobs = []
   const mock = new ElementMock()
   jest.spyOn(document, 'createElement').mockReturnValue(mock as unknown as HTMLAnchorElement)
-  jest.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob) => {
-    blobs.push(blob)
+  jest.spyOn(URL, 'createObjectURL').mockImplementation((obj: MediaSource | Blob) => {
+    blobs.push(obj as Blob)
     return (blobs.length - 1).toString()
   })
   await exportDataService.exportCsv(COLUMNS, data, 'test.csv')
@@ -117,9 +117,9 @@ describe('ExportDataService', () => {
       expect(csv).toContain('Name,Description\r\ntrue,')
     })
 
-    it('given an object value, when exported as csv, then the field stays empty', async () => {
+    it('given an object value, when exported as csv, then the field contains its string form', async () => {
       const csv = await exportCsvAndRead('en', [{ name: { a: 1 }, description: '' }])
-      expect(csv).toContain('Name,Description\r\n,')
+      expect(csv).toContain('Name,Description\r\n[object Object],')
     })
   })
 })

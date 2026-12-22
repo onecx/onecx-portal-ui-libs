@@ -157,23 +157,13 @@ export class ExportDataService {
       return data
     }
 
-    const str = this.stringifyCell(data)
+    let str = String(data)
 
     // RFC 4180: enclose fields containing quotes, the delimiter or line breaks; double inner quotes
     if (str.includes('"') || str.includes(delimiter) || str.includes('\n') || str.includes('\r')) {
-      return `"${str.replaceAll('"', '""')}"`
+      str = `"${str.replaceAll('"', '""')}"`
     }
     return str
-  }
-
-  private stringifyCell(data: unknown): string {
-    if (typeof data === 'string') {
-      return data
-    }
-    if (typeof data === 'number' || typeof data === 'boolean') {
-      return String(data)
-    }
-    return ''
   }
 
   private async addWorksheetTable(
