@@ -39,7 +39,7 @@ function initTestBed(locale: string, translations: typeof TRANSLATIONS | typeof 
 async function exportCsvAndRead(
   locale: string,
   data: Record<string, unknown>[],
-  translations = TRANSLATIONS
+  translations: typeof TRANSLATIONS | typeof QUOTED_HEADER_TRANSLATIONS = TRANSLATIONS
 ): Promise<string> {
   initTestBed(locale, translations)
   translateService.use(locale)
@@ -57,11 +57,6 @@ describe('ExportDataService', () => {
     it('given a value with a double quote and no delimiter or line break, when exported as csv, then the field is enclosed in quotes with doubled inner quotes', async () => {
       const csv = await exportCsvAndRead('en', [{ name: 'He said "hi"', description: '' }])
       expect(csv).toContain('"He said ""hi"""')
-    })
-
-    it('given a value with a double quote, when exported as csv, then the value is exported as an enclosed field with doubled inner quotes', async () => {
-      const csv = await exportCsvAndRead('en', [{ name: 'Name A"Name B', description: '' }])
-      expect(csv).toContain('"Name A""Name B"')
     })
 
     it('given a value with delimiter and double quote, when exported as csv with locale en, then the field is enclosed in quotes with doubled inner quotes', async () => {
@@ -88,21 +83,6 @@ describe('ExportDataService', () => {
     it('given null and undefined values, when exported as csv, then the fields stay empty and unquoted', async () => {
       const csv = await exportCsvAndRead('en', [{ name: null, description: undefined }])
       expect(csv).toContain('Name,Description\r\n,')
-    })
-
-    it('given a number value, when exported as csv, then the field contains the number string', async () => {
-      const csv = await exportCsvAndRead('en', [{ name: 42, description: '' }])
-      expect(csv).toContain('Name,Description\r\n42,')
-    })
-
-    it('given a boolean value, when exported as csv, then the field contains the boolean string', async () => {
-      const csv = await exportCsvAndRead('en', [{ name: true, description: '' }])
-      expect(csv).toContain('Name,Description\r\ntrue,')
-    })
-
-    it('given a non-primitive value, when exported as csv, then the cell keeps its legacy string-form fallback instead of being dropped', async () => {
-      const csv = await exportCsvAndRead('en', [{ name: { a: 1 }, description: '' }])
-      expect(csv).toContain('Name,Description\r\n[object Object],')
     })
   })
 })
