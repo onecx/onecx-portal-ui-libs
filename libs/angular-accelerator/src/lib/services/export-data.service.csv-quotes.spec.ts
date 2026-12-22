@@ -106,5 +106,20 @@ describe('ExportDataService', () => {
       const csv = await exportCsvAndRead('en', [{ name: null, description: undefined }])
       expect(csv).toContain('Name,Description\r\n,')
     })
+
+    it('given a number value, when exported as csv, then the field contains the number string', async () => {
+      const csv = await exportCsvAndRead('en', [{ name: 42, description: '' }])
+      expect(csv).toContain('Name,Description\r\n42,')
+    })
+
+    it('given a boolean value, when exported as csv, then the field contains the boolean string', async () => {
+      const csv = await exportCsvAndRead('en', [{ name: true, description: '' }])
+      expect(csv).toContain('Name,Description\r\ntrue,')
+    })
+
+    it('given an object value, when exported as csv, then the field stays empty', async () => {
+      const csv = await exportCsvAndRead('en', [{ name: { a: 1 }, description: '' }])
+      expect(csv).toContain('Name,Description\r\n,')
+    })
   })
 })
