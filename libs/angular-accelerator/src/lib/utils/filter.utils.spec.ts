@@ -60,6 +60,10 @@ describe('filter.utils', () => {
     it('given three filters, when limit is called with a negative amount and reverse true, then the result is empty', () => {
       expect(limit(filters, -1, { reverse: true })).toEqual([])
     })
+
+    it('given three filters, when limit is called with a negative amount and reverse false, then all but the last entry are returned', () => {
+      expect(limit(filters, -1, { reverse: false }).map((f) => f.value)).toEqual([1, 2])
+    })
   })
 
   describe('isSupportedFilterType', () => {
