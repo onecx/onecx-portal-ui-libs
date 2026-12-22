@@ -46,14 +46,16 @@ describe('DynamicLocaleId', () => {
   })
 
   it('given language en-US, when startsWith is called, then it delegates to the current language', () => {
+    const localeId = TestBed.inject(LOCALE_ID)
     userServiceMock.lang$.next('en-US')
-    expect(dynamicLocaleId.startsWith('en')).toBe(true)
+    expect(localeId.startsWith('en')).toBe(true)
   })
 
   it('given language en then fr, when toUpperCase is called, then it follows the current language', () => {
+    const localeId = TestBed.inject(LOCALE_ID)
     userServiceMock.lang$.next('en')
-    expect(dynamicLocaleId.toUpperCase()).toBe('EN')
+    expect(localeId.toUpperCase()).toBe('EN')
     userServiceMock.lang$.next('fr')
-    expect(dynamicLocaleId.toUpperCase()).toBe('FR')
+    expect(localeId.toUpperCase()).toBe('FR')
   })
 })
