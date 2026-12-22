@@ -305,17 +305,45 @@ h| Notes
 
 === Template Transformation
 
-The optional `topStart` and `topEnd` header templates add content without replacing the built-in controls.
-`topStart` appears before the layout and filter controls.
-`topEnd` appears after the sorting control in list and grid layouts, or after the column/group selector in table layout.
+The optional `topStart` and `topEnd` header templates replace the built-in controls of their header area.
+`topStart` replaces the layout selection and the filter view.
+`topEnd` replaces the sorting control in list and grid layouts, or the column/group selectors in table layout.
 Use either template references (`#topStart` and `#topEnd`) or `pTemplate="topStart"` and `pTemplate="topEnd"`.
 If both forms are provided for the same slot, `pTemplate` takes precedence.
+
+To keep or rearrange the built-in controls, render them from the template context with `ngTemplateOutlet`:
+
+[.stripes-even,cols="1,2"]
+|===
+h| Template
+h| Context properties
+
+| `topStart`
+| `dataLayoutSelectionTemplate`, `filterViewTemplate`
+
+| `topEnd`
+| `listGridSortingTemplate`, `columnGroupSelectionTemplate`, `customGroupColumnSelectorTemplate`
+|===
+
+The filter view is only rendered when `disableFilterView` is `false`.
+The sorting control is only rendered in list and grid layouts.
+The column group selection and custom column selector are only rendered in table layout.
 
 [source,html]
 ----
 <ocx-interactive-data-view>
   <ng-template #topStart>Start content</ng-template>
-  <ng-template pTemplate="topEnd">End content</ng-template>
+  <ng-template
+    pTemplate="topEnd"
+    let-sorting="listGridSortingTemplate"
+    let-groups="columnGroupSelectionTemplate"
+    let-columnSelector="customGroupColumnSelectorTemplate"
+  >
+    <ng-container [ngTemplateOutlet]="columnSelector"></ng-container>
+    <ng-container [ngTemplateOutlet]="groups"></ng-container>
+    <ng-container [ngTemplateOutlet]="sorting"></ng-container>
+    <button pButton type="button">Extra action</button>
+  </ng-template>
 </ocx-interactive-data-view>
 ----
 
