@@ -29,7 +29,7 @@ jest.mock('./translate.combined.loader', () => {
 
     getTranslation(lang: string): Observable<any> {
       this.lastLanguage = lang
-      return of(this.result)
+      return this.loaders.length === 0 ? of({}) : of(this.result)
     }
   }
 
@@ -111,15 +111,17 @@ describe('OnecxTranslateLoader', () => {
       expect((onecxTranslateLoader as any).translationPaths).toEqual([])
     })
 
-    it('given no TRANSLATION_PATH provided, when a translation is requested, then an empty object is emitted and the stream completes', (done) => {
+    it('should emit an empty object and complete without a TRANSLATION_PATH provider', (done) => {
       const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
+      const emissions: unknown[] = []
 
       onecxTranslateLoader.getTranslation('en').subscribe({
-        next: (t) => {
-          expect(t).toEqual({})
-        },
+        next: (t) => emissions.push(t),
         error: done,
-        complete: done,
+        complete: () => {
+          expect(emissions).toEqual([{}])
+          done()
+        },
       })
     })
   })
@@ -132,15 +134,17 @@ describe('OnecxTranslateLoader', () => {
       })
     })
 
-    it('given an empty path list provided, when a translation is requested, then an empty object is emitted', (done) => {
+    it('should emit an empty object and complete with an empty path list', (done) => {
       const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
+      const emissions: unknown[] = []
 
       onecxTranslateLoader.getTranslation('en').subscribe({
-        next: (t) => {
-          expect(t).toEqual({})
-        },
+        next: (t) => emissions.push(t),
         error: done,
-        complete: done,
+        complete: () => {
+          expect(emissions).toEqual([{}])
+          done()
+        },
       })
     })
   })
