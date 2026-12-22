@@ -5,18 +5,7 @@ import { provideTranslateTestingService } from '@onecx/angular-testing'
 import { ColumnType } from '../model/column-type.model'
 import { DateUtils } from '../utils/dateutils'
 import { ExportDataService } from './export-data.service'
-
-class ElementMock {
-  attributes: Record<string, string> = {}
-  setAttribute(name: string, value: string) {
-    this.attributes[name] = value
-  }
-  click() {
-    // do click
-  }
-}
-
-let blobs: Blob[] = []
+import { captureDownloadBlob } from './export-data.spec-setup'
 
 let translateService: TranslateService
 let exportDataService: ExportDataService
@@ -54,15 +43,9 @@ async function exportCsvAndRead(
 ): Promise<string> {
   initTestBed(locale, translations)
   translateService.use(locale)
-  blobs = []
-  const mock = new ElementMock()
-  jest.spyOn(document, 'createElement').mockReturnValue(mock as unknown as HTMLAnchorElement)
-  jest.spyOn(URL, 'createObjectURL').mockImplementation((obj: MediaSource | Blob) => {
-    blobs.push(obj as Blob)
-    return (blobs.length - 1).toString()
-  })
+  const capture = captureDownloadBlob()
   await exportDataService.exportCsv(COLUMNS, data, 'test.csv')
-  return blobs[Number(mock.attributes['href'])].text()
+  return capture.blob().text()
 }
 
 describe('ExportDataService', () => {
@@ -117,7 +100,7 @@ describe('ExportDataService', () => {
       expect(csv).toContain('Name,Description\r\ntrue,')
     })
 
-    it('given an object value, when exported as csv, then the field contains its string form', async () => {
+    it('given a non-primitive value, when exported as csv, then the cell keeps its legacy string-form fallback instead of being dropped', async () => {
       const csv = await exportCsvAndRead('en', [{ name: { a: 1 }, description: '' }])
       expect(csv).toContain('Name,Description\r\n[object Object],')
     })

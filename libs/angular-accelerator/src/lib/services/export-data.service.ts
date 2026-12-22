@@ -36,13 +36,13 @@ export class ExportDataService {
       .map((d) =>
         columns
           .reduce((arr: unknown[], c) => [...arr, d[c.id]], [])
-          .map((d) => this.escapeDelimiterAndLineBreaks(delimiter, d))
+          .map((d) => this.escapeCsvField(delimiter, d))
           .join(delimiter)
       )
       .join('\r\n')
     const headerString = (await firstValueFrom(this.translateColumnNames(columns)))
       .map((c) => c.name)
-      .map((c) => this.escapeDelimiterAndLineBreaks(delimiter, c))
+      .map((c) => this.escapeCsvField(delimiter, c))
       .join(delimiter)
 
     const csvString = headerString + '\r\n' + dataString
@@ -152,7 +152,7 @@ export class ExportDataService {
     return of(data)
   }
 
-  private escapeDelimiterAndLineBreaks(delimiter: ';' | ',', data: unknown) {
+  private escapeCsvField(delimiter: ';' | ',', data: unknown) {
     if (data === null || data === undefined) {
       return data
     }
