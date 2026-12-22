@@ -7,11 +7,11 @@ import { ObjectUtils } from '../utils/objectutils'
 import * as ExcelJS from '@protobi/exceljs'
 import { DataTableColumn } from '../model/data-table-column.model'
 
-type DataExportColumn = { 
-  id: string; 
-  nameKey: string; 
-  columnType: ColumnType; 
-  name?: string 
+type DataExportColumn = {
+  id: string
+  nameKey: string
+  columnType: ColumnType
+  name?: string
 }
 
 @Injectable({ providedIn: 'any' })
@@ -82,7 +82,7 @@ export class ExportDataService {
     if (!columns.length) {
       return
     }
-    const normalisedFileName = this.getNormalisedFileName(fileName);
+    const normalisedFileName = this.getNormalisedFileName(fileName)
     const dataToExport = await this.getDataToExport(columns, data)
     const workbook = new ExcelJS.Workbook()
     const worksheetName = await firstValueFrom(this.getSheetName(normalisedFileName))
@@ -90,8 +90,8 @@ export class ExportDataService {
     await this.addWorksheetTable(worksheet, columns, dataToExport, normalisedFileName)
 
     const excelBuffer = await workbook.xlsx.writeBuffer()
-    const excelBlob = new Blob([excelBuffer], { 
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
+    const excelBlob = new Blob([excelBuffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     })
     const finalFileName = `${normalisedFileName}.xlsx`
     this.handleFileDownload(excelBlob, finalFileName)
@@ -105,18 +105,13 @@ export class ExportDataService {
     return this.formatData(columns, translatedData)
   }
 
-  private translateColumnNames(
-    columns: DataExportColumn[]
-  ): Observable<DataExportColumn[]> {
+  private translateColumnNames(columns: DataExportColumn[]): Observable<DataExportColumn[]> {
     return this.translateService
       .get(columns.map((c) => c.nameKey))
       .pipe(map((translations) => columns.map((c) => ({ ...c, name: translations[c.nameKey] }))))
   }
 
-  private formatData(
-    columns: DataExportColumn[],
-    data: Record<string, unknown>[]
-  ): { [columnId: string]: unknown }[] {
+  private formatData(columns: DataExportColumn[], data: Record<string, unknown>[]): { [columnId: string]: unknown }[] {
     return data.map((d) =>
       columns.reduce((obj, c) => {
         if (c.columnType === ColumnType.DATE || c.columnType === ColumnType.RELATIVE_DATE) {
@@ -162,20 +157,31 @@ export class ExportDataService {
       return data
     }
 
-    let str = String(data)
+    const str = this.stringifyCell(data)
 
-    if (str.includes('"')) {
-      str = str.replaceAll('"', '""')
-    }
-
-    if (str.includes(delimiter) || str.includes('\n') || str.includes('\r')) {
-      str = `"${str}"`
+    // RFC 4180: enclose fields containing quotes, the delimiter or line breaks; double inner quotes
+    if (str.includes('"') || str.includes(delimiter) || str.includes('\n') || str.includes('\r')) {
+      return `"${str.replaceAll('"', '""')}"`
     }
     return str
   }
 
-  private async addWorksheetTable(worksheet: ExcelJS.Worksheet, columns: DataExportColumn[], 
-                            data: {[columnId: string]: unknown}[], fileName: string) {
+  private stringifyCell(data: unknown): string {
+    if (typeof data === 'string') {
+      return data
+    }
+    if (typeof data === 'number' || typeof data === 'boolean') {
+      return String(data)
+    }
+    return ''
+  }
+
+  private async addWorksheetTable(
+    worksheet: ExcelJS.Worksheet,
+    columns: DataExportColumn[],
+    data: { [columnId: string]: unknown }[],
+    fileName: string
+  ) {
     const translatedColumns = await firstValueFrom(this.getExcelColumnDefinitions(columns))
     const tableName = await firstValueFrom(this.getTableName(fileName))
     worksheet.addTable({
@@ -184,29 +190,31 @@ export class ExportDataService {
       headerRow: true,
       totalsRow: false,
       style: {
-        showRowStripes: true
+        showRowStripes: true,
       },
       columns: translatedColumns,
-      rows: this.transformDataForExcel(columns, data)
+      rows: this.transformDataForExcel(columns, data),
     })
   }
 
   private getExcelColumnDefinitions(columns: DataExportColumn[]): Observable<ExcelJS.TableColumnProperties[]> {
     return this.translateColumnNames(columns).pipe(
-      map((columns) => columns.map((column: DataExportColumn) => ({
-        name: column.name || column.id,
-        filterButton: true
-      })))
+      map((columns) =>
+        columns.map((column: DataExportColumn) => ({
+          name: column.name || column.id,
+          filterButton: true,
+        }))
+      )
     )
   }
 
-  private transformDataForExcel(columns: DataExportColumn[], data: {[columnId: string]: unknown}[]): unknown[][] {
+  private transformDataForExcel(columns: DataExportColumn[], data: { [columnId: string]: unknown }[]): unknown[][] {
     return data.map((dataEntry) => columns.map((column) => dataEntry[column.id]))
   }
 
   private getTableName(fileName: string): Observable<string> {
     const formattedFileName = fileName.replaceAll(/\W/g, '_').replace(/^\d+/, '') // table names require ASCII and must not start with a digit
-    return this.translateService.get('OCX_DATA_EXPORT.EXCEL_TABLE_NAME', {fileName: formattedFileName})
+    return this.translateService.get('OCX_DATA_EXPORT.EXCEL_TABLE_NAME', { fileName: formattedFileName })
   }
 
   private getNormalisedFileName(fileName: string): string {
@@ -214,7 +222,7 @@ export class ExportDataService {
   }
 
   private getSheetName(fileName: string): Observable<string> {
-    return this.translateService.get('OCX_DATA_EXPORT.EXCEL_SHEET_NAME', {fileName})
+    return this.translateService.get('OCX_DATA_EXPORT.EXCEL_SHEET_NAME', { fileName })
   }
 
   private handleFileDownload(fileBlob: Blob, fileName: string) {

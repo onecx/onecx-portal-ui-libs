@@ -662,7 +662,7 @@ describe('ExportDataService', () => {
     })
     await exportDataService.exportCsv(mockColumns, data, 'test.csv')
     const csv = await blobs[Number(mock.attributes['href'])].text()
-    expect(csv).toContain('Name A""Name B')
+    expect(csv).toContain('"Name A""Name B"')
   })
 
   it('should wrap in quotes if delimiter is present', async () => {
@@ -887,7 +887,6 @@ describe('ExportDataService', () => {
       expect(table.getColumn(0).name).toBe('Name')
       expect(table.getColumn(1).name).toBe('Description')
       expect(table.getColumn(4).name).toBe('Status')
-
     })
 
     it('should use column id as fallback name when translation returns empty string', async () => {
