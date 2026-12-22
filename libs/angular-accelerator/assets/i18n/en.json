@@ -1,4 +1,15 @@
 {
+  "OCX_BUTTON_DIALOG": {
+    "CONFIRM": "Confirm",
+    "CANCEL": "Cancel",
+    "CONTENT_REGION": "Dialog content"
+  },
+  "OCX_CONSENT": {
+    "TITLE": "Consent required",
+    "MESSAGE": "To display this content, requests to {{url}} may be sent. This can expose your data (e.g. IP address) to this external service. Do you agree?",
+    "AGREE": "I agree",
+    "WITHDRAW": "Withdraw consent to display this content"
+  },
   "OCX_CUSTOM_GROUP_COLUMN_SELECTOR": {
     "ARIA_LABEL": "Column group selector",
     "DROPDOWN_LABEL": "Column group",
@@ -161,7 +172,8 @@
     "SUBHEADER": "Page Content",
     "MORE_ACTIONS": "More actions",
     "HOME_DEFAULT_ARIA_LABEL": "Go to home page",
-    "HOME_ARIA_LABEL": "Go to {{page}} home page"
+    "HOME_ARIA_LABEL": "Go to {{page}} home page",
+    "BREADCRUMB_ARIA_LABEL": "Go to {{breadcrumb}} page"
   },
   "OCX_DIAGRAM": {
     "ARIA_LABEL": "Chart: Total amount: {{total}}. {{valueString}}.",
