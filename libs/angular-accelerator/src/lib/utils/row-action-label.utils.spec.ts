@@ -158,7 +158,10 @@ describe('row-action-label utils', () => {
       const actions = actionsWithoutLabelKey({ id: 'a', permission: 'P' })
       warnOnActionsWithoutLabelKey(actions)
       warnOnActionsWithoutLabelKey(actions)
-      warnOnActionsWithoutLabelKey(actionsWithoutLabelKey({ id: 'b', permission: 'P' }))
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      // The third call mixes an already-warned id with a new one. Without this, a per-call set would pass the
+      // assertion above while still repeating the warning across calls.
+      warnOnActionsWithoutLabelKey(actionsWithoutLabelKey({ id: 'a', permission: 'P' }, { id: 'b', permission: 'P' }))
       expect(warnSpy).toHaveBeenCalledTimes(2)
       expect(warnSpy.mock.calls[0][0]).toContain('"a"')
       expect(warnSpy.mock.calls[1][0]).toContain('"b"')
