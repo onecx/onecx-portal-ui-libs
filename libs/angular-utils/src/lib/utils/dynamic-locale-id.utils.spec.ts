@@ -40,4 +40,20 @@ describe('DynamicLocaleId', () => {
     expect(dynamicLocaleId.toLowerCase()).toBe('en-us')
     expect(dynamicLocaleId.toUpperCase()).toBe('EN-US')
   })
+
+  it('given an instance, when the constructor is read, then it is the DynamicLocaleId class', () => {
+    expect(dynamicLocaleId.constructor).toBe(DynamicLocaleId)
+  })
+
+  it('given language en-US, when startsWith is called, then it delegates to the current language', () => {
+    userServiceMock.lang$.next('en-US')
+    expect(dynamicLocaleId.startsWith('en')).toBe(true)
+  })
+
+  it('given language en then fr, when toUpperCase is called, then it follows the current language', () => {
+    userServiceMock.lang$.next('en')
+    expect(dynamicLocaleId.toUpperCase()).toBe('EN')
+    userServiceMock.lang$.next('fr')
+    expect(dynamicLocaleId.toUpperCase()).toBe('FR')
+  })
 })
