@@ -5,6 +5,17 @@ import { ColumnFilterDataSelectOptions, Filter, FilterType } from '../model/filt
 import { RowListGridData } from '../model/row-list-grid-data.model'
 import { ObjectUtils } from './objectutils'
 
+/**
+ * Returns at most `amount` filters of `columnFilterData`. With `reverse: true` the last `amount`
+ * filters in reversed order, otherwise the first `amount` filters. A negative `amount` yields an
+ * empty list, superseding the old drop-first-element behavior of the reversed slice for negative
+ * amounts. No in-repository caller relies on a negative `amount`.
+ *
+ * @param columnFilterData - the filters to limit
+ * @param amount - the maximum number of filters to return
+ * @param options - `reverse` selects the last `amount` filters in reversed order
+ * @returns at most `amount` filters
+ */
 export function limit(columnFilterData: Filter[], amount: number, options: ColumnFilterDataSelectOptions): Filter[] {
   return options.reverse
     ? columnFilterData.slice(Math.max(columnFilterData.length - amount, 0)).reverse()
