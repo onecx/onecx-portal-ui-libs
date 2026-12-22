@@ -57,8 +57,8 @@ describe('filter.utils', () => {
       expect(limit(twoFilters, 5, { reverse: true }).map((f) => f.value)).toEqual([2, 1])
     })
 
-    it('given three filters, when limit is called with a negative amount and reverse true, then the result is empty', () => {
-      expect(limit(filters, -1, { reverse: true })).toEqual([])
+    it('given three filters, when limit is called with a negative amount and reverse true, then all but the first entry are returned reversed', () => {
+      expect(limit(filters, -1, { reverse: true }).map((f) => f.value)).toEqual([3, 2])
     })
 
     it('given three filters, when limit is called with a negative amount and reverse false, then all but the last entry are returned', () => {
