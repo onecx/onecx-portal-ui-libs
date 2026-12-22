@@ -19,6 +19,7 @@ import { PageHeaderHarness, provideTranslateTestingService, TestbedHarnessEnviro
 import { AngularAcceleratorModule } from '../../angular-accelerator.module'
 import { DynamicPipe } from '../../pipes/dynamic.pipe'
 import { Action, ObjectDetailItem, PageHeaderComponent } from './page-header.component'
+import type { DataAction } from '../../model/data-action'
 import { provideRouter, Router } from '@angular/router'
 import { BehaviorSubject, firstValueFrom, of } from 'rxjs'
 import { BreadcrumbService } from '../../services/breadcrumb.service'
@@ -1202,6 +1203,21 @@ describe('PageHeaderComponent', () => {
         'Status',
         'Status',
       ])
+    })
+
+    it('should require labelKey on every DataAction', () => {
+      // `DataAction.labelKey` is the breaking change this release ships, and nothing in the runtime asserts it:
+      // an action without one only produces a dev-mode warning. The only thing that stops an application from
+      // shipping a nameless row action is the compiler, so that is what has to be tested here — as a type test,
+      // which is why the block below has no `expect`. `@ts-expect-error` is the assertion: it fails the build if
+      // the property ever becomes optional again, which is the regression worth catching.
+      const withLabelKey: DataAction = { id: 'a', labelKey: 'EDIT', permission: 'UPDATE' }
+
+      // @ts-expect-error labelKey is required in v9
+      const withoutLabelKey: DataAction = { id: 'b', permission: 'UPDATE' }
+
+      expect(withLabelKey.labelKey).toBe('EDIT')
+      expect(withoutLabelKey.id).toBe('b')
     })
   })
 

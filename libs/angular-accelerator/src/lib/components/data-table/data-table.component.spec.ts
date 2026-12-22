@@ -38,6 +38,15 @@ import { ResultsAnnouncementService } from '../../services/results-announcement.
 // raise the test/hook ceiling to keep the assertions deterministic rather than timing-flaky.
 jest.setTimeout(60000)
 
+/**
+ * Builds an `additionalActions` entry without a `labelKey`.
+ *
+ * v9 made `DataAction.labelKey` required, and most of the assertions in this suite are about ids, permissions and
+ * routing rather than about the label, so those fixtures do not carry one. The cast is local to this helper so the
+ * reason for each of them stays in one place instead of being repeated at 17 call sites.
+ */
+const actionWithoutLabelKey = (action: Omit<DataAction, 'labelKey'>): DataAction => action as DataAction
+
 @Component({ standalone: false, changeDetection: ChangeDetectionStrategy.Eager, template: '' })
 class TestRouteComponent {}
 
@@ -1135,13 +1144,13 @@ describe('DataTableComponent', () => {
     })
     it('should assign id to additional action button', async () => {
       component.additionalActions = [
-        {
+        actionWithoutLabelKey({
           permission: 'VIEW',
           callback: () => {
             console.log('custom action clicked')
           },
           id: 'actionId',
-        },
+        }),
       ]
       fixture.detectChanges()
       await fixture.whenStable()
@@ -1204,13 +1213,13 @@ describe('DataTableComponent', () => {
       userService.permissionsTopic$.publish(['ADDITIONAL#VIEW'])
 
       component.additionalActions = [
-        {
+        actionWithoutLabelKey({
           permission: 'ADDITIONAL#VIEW',
           callback: () => {
             console.log('custom action clicked')
           },
           id: 'actionId',
-        },
+        }),
       ]
       fixture.detectChanges()
       const tableActions = await dataTable.getActionButtons()
@@ -1254,13 +1263,13 @@ describe('DataTableComponent', () => {
       userService.permissionsTopic$.publish(['ADDITIONAL#VIEW1', 'ADDITIONAL#VIEW2', 'OVERFLOW#VIEW', 'OVERFLOW#VIEW2'])
 
       component.additionalActions = [
-        {
+        actionWithoutLabelKey({
           permission: ['ADDITIONAL#VIEW1', 'ADDITIONAL#VIEW2'],
           callback: () => {
             console.log('custom action clicked')
           },
           id: 'actionId',
-        },
+        }),
         {
           permission: ['OVERFLOW#VIEW', 'OVERFLOW#VIEW2'],
           callback: () => {
@@ -1311,11 +1320,11 @@ describe('DataTableComponent', () => {
       it('should render inline action button with routerLink', async () => {
         jest.spyOn(console, 'log')
         component.additionalActions = [
-          {
+          actionWithoutLabelKey({
             id: 'routerLinkAction',
             routerLink: '/inline',
             permission: 'VIEW',
-          },
+          }),
         ]
         fixture.detectChanges()
         await fixture.whenStable()
@@ -1332,12 +1341,12 @@ describe('DataTableComponent', () => {
         jest.spyOn(console, 'log')
 
         component.additionalActions = [
-          {
+          actionWithoutLabelKey({
             id: 'routerLinkAction',
             routerLink: '/overflow',
             permission: 'VIEW',
             showAsOverflow: true,
-          },
+          }),
         ]
 
         const overflowButton = await dataTable.getOverflowActionMenuButton()
@@ -1357,11 +1366,11 @@ describe('DataTableComponent', () => {
         const routerLinkFunction = jest.fn(() => '/function-link')
 
         component.additionalActions = [
-          {
+          actionWithoutLabelKey({
             id: 'functionRouterLink',
             routerLink: routerLinkFunction,
             permission: 'VIEW',
-          },
+          }),
         ]
 
         const tableActions = await dataTable.getActionButtons()
@@ -1375,11 +1384,11 @@ describe('DataTableComponent', () => {
         const routerLinkPromiseFunction = jest.fn(() => Promise.resolve('/promise-function-link'))
 
         component.additionalActions = [
-          {
+          actionWithoutLabelKey({
             id: 'promiseFunctionRouterLink',
             routerLink: routerLinkPromiseFunction,
             permission: 'VIEW',
-          },
+          }),
         ]
 
         const tableActions = await dataTable.getActionButtons()
@@ -1392,11 +1401,11 @@ describe('DataTableComponent', () => {
         const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
 
         component.additionalActions = [
-          {
+          actionWithoutLabelKey({
             id: 'promiseRouterLink',
             routerLink: Promise.resolve('/promise-link'),
             permission: 'VIEW',
-          },
+          }),
         ]
 
         const tableActions = await dataTable.getActionButtons()
@@ -1409,12 +1418,12 @@ describe('DataTableComponent', () => {
         const routerLinkFunction = jest.fn(() => '/overflow-function')
 
         component.additionalActions = [
-          {
+          actionWithoutLabelKey({
             id: 'overflowFunctionRouterLink',
             routerLink: routerLinkFunction,
             permission: 'VIEW',
             showAsOverflow: true,
-          },
+          }),
         ]
 
         const overflowButton = await dataTable.getOverflowActionMenuButton()
@@ -1431,12 +1440,12 @@ describe('DataTableComponent', () => {
         const callbackSpy = jest.fn()
 
         component.additionalActions = [
-          {
+          actionWithoutLabelKey({
             id: 'routerLinkWithCallback',
             callback: callbackSpy,
             routerLink: '/prioritized-link',
             permission: 'VIEW',
-          },
+          }),
         ]
 
         const tableActions = await dataTable.getActionButtons()
@@ -1450,13 +1459,13 @@ describe('DataTableComponent', () => {
         const callbackSpy = jest.fn()
 
         component.additionalActions = [
-          {
+          actionWithoutLabelKey({
             id: 'overflowRouterLinkWithCallback',
             callback: callbackSpy,
             routerLink: '/overflow-prioritized',
             permission: 'VIEW',
             showAsOverflow: true,
-          },
+          }),
         ]
 
         const overflowButton = await dataTable.getOverflowActionMenuButton()
@@ -1476,11 +1485,11 @@ describe('DataTableComponent', () => {
         const callbackSpy = jest.fn()
 
         component.additionalActions = [
-          {
+          actionWithoutLabelKey({
             id: 'callbackOnlyAction',
             callback: callbackSpy,
             permission: 'VIEW',
-          },
+          }),
         ]
 
         const tableActions = await dataTable.getActionButtons()
@@ -1600,8 +1609,13 @@ describe('DataTableComponent', () => {
     it('should never render an empty aria-label or title for actions without labelKey and warn', () => {
       userServiceMockPublish(['ADDITIONAL#VIEW', 'OVERFLOW#VIEW'])
       component.additionalActions = [
-        { id: 'inline', permission: 'ADDITIONAL#VIEW', callback: () => undefined },
-        { id: 'overflow', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+        actionWithoutLabelKey({ id: 'inline', permission: 'ADDITIONAL#VIEW', callback: () => undefined }),
+        actionWithoutLabelKey({
+          id: 'overflow',
+          permission: 'OVERFLOW#VIEW',
+          callback: () => undefined,
+          showAsOverflow: true,
+        }),
       ]
       fixture.detectChanges()
 
@@ -1614,7 +1628,12 @@ describe('DataTableComponent', () => {
     it('should not render an empty overflow menu item for actions without labelKey', async () => {
       userServiceMockPublish(['OVERFLOW#VIEW'])
       component.additionalActions = [
-        { id: 'overflow', permission: 'OVERFLOW#VIEW', callback: () => undefined, showAsOverflow: true },
+        actionWithoutLabelKey({
+          id: 'overflow',
+          permission: 'OVERFLOW#VIEW',
+          callback: () => undefined,
+          showAsOverflow: true,
+        }),
       ]
       fixture.detectChanges()
 
@@ -3325,23 +3344,23 @@ describe('DataTableComponent', () => {
     })
     it('should return true when additionalActions is non-empty', () => {
       component.additionalActions = [
-        {
+        actionWithoutLabelKey({
           permission: 'VIEW',
           callback: () => {
             // empty callback for testing
           },
-        },
+        }),
       ]
       expect(component.actionColumnVisible).toBe(true)
     })
     it('should return false when additionalActions becomes empty', () => {
       component.additionalActions = [
-        {
+        actionWithoutLabelKey({
           permission: 'VIEW',
           callback: () => {
             // empty callback for testing
           },
-        },
+        }),
       ]
       component.additionalActions = []
       expect(component.actionColumnVisible).toBe(false)

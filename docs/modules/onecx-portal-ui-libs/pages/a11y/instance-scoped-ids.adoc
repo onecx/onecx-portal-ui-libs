@@ -10,11 +10,22 @@ These ids are now unique per component instance.
 
 * The *first* live instance in an id scope keeps the existing (legacy) ids, for example `searchButton`. A standalone page header and a search header share a scope; see <<instance-scoped-ids-migration-header-scopes>>.
 * Every *further* live instance that exists at the same time gets a numeric suffix: `searchButton-1`, `searchButton-2`, ...
-* When an instance is destroyed, its number is released and reused by the next instance.
+* When an instance is destroyed, its number is released and reused by the next instance. Components that generate their own ids instead of using this scope do not release numbers; see <<instance-scoped-ids-never-released>>.
+* Row ids of `ocx-data-table` and `ocx-data-list-grid` carry the suffix as well, appended to the end of the row-derived id with no separator: `ocx-data-row-A1` becomes `ocx-data-row-A1-1`, and `<rowId>-viewButton` becomes `<rowId>-viewButton1`. The table below lists the legacy ids of the *first* instance, which carry no suffix.
 * The numbering is kept per copy of `@onecx/angular-accelerator` in the browser. Two microfrontends that bundle their own copy number their instances independently, so their ids can still collide. The numbering is not meant for server-side rendering.
 * All `for`/`aria-*` references inside a component use the same suffix, so they always point into their own instance.
 
 Pages with one live instance in each scope therefore keep every id they had before. Other parts of a page did change; see <<instance-scoped-ids-migration-accessible-names>>.
+
+[#instance-scoped-ids-never-released]
+== Ids that are numbered but never released
+
+The rule above applies to the components that draw their numbers from a shared scope. Three components instead run their own counter that only ever counts up, so their numbers are *not* released when an instance is destroyed:
+
+* `ocx-filter-view`, for the panel and chip accessible-name ids (`ocxFilterViewPanel-<n>`, `ocxFilterViewChipRemoveLabel-<n>`, `ocxFilterViewChipText-<n>-<index>`);
+* `ocx-diagram` and `ocx-group-by-count-diagram`, for the generated ids inside a chart.
+
+On a long-lived page the tenth filter view therefore keeps its `-9` suffix even after nine of them were destroyed. Both strategies are deliberate and the difference is invisible to users except in the ids themselves, so this is recorded here rather than changed: the shared scope releases numbers and keeps the legacy id of the first instance, the plain counters are cheaper and only ever need to be unique, never stable. Do not write a selector that assumes a specific number for these ids; match them by prefix or use the component harnesses.
 
 [#instance-scoped-ids-components]
 == Affected components and ids

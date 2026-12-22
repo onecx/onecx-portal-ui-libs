@@ -1,12 +1,14 @@
 import { HarnessLoader } from '@angular/cdk/testing'
 import { Component } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { By } from '@angular/platform-browser'
 import { TranslateService } from '@ngx-translate/core'
 import 'jest-canvas-mock'
 import { firstValueFrom, of } from 'rxjs'
 import { DiagramHarness, provideTranslateTestingService, TestbedHarnessEnvironment } from '../../../../testing'
 import { AngularAcceleratorModule } from '../../angular-accelerator.module'
 import { ColumnType } from '../../model/column-type.model'
+import { DiagramComponent } from '../diagram/diagram.component'
 import { DiagramType } from '../../model/diagram-type'
 import { GroupByCountDiagramComponent } from './group-by-count-diagram.component'
 import { setupGroupByCountDiagram } from './testing/group-by-count-diagram-test-setup.harness'
@@ -356,4 +358,19 @@ describe('GroupByCountDiagramComponent', () => {
     expect(component.columnType()).toEqual(ColumnType.STRING)
     expect(component.columnField()).toEqual('')
   })
+
+  // The contrast guarantee of `MIN_GRAPHICS_CONTRAST` is measured inside `diagram.component.spec.ts`, so the only
+  // thing that has to be proven here is that the input actually reaches the embedded diagram. Without this, the
+  // `[colorPalette]` binding in the template could be dropped and every contrast test would still pass.
+  it.each(['categorical', 'sequential'] as const)(
+    'should forward colorPalette "%s" to the embedded diagram',
+    (palette) => {
+      fixture.componentRef.setInput('colorPalette', palette)
+      fixture.detectChanges()
+
+      const innerDiagram = fixture.debugElement.query(By.css('ocx-diagram')).componentInstance as DiagramComponent
+
+      expect(innerDiagram.colorPalette()).toBe(palette)
+    }
+  )
 })

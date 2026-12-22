@@ -16,7 +16,7 @@ UI libraries v9.0.0 turns several accessibility improvements that are optional o
 | <<object-detail-action-name,Page-header `actionItemAriaLabelKey` is required with an action>> | Add an `actionItemAriaLabelKey` to every object detail with `actionItemCallback` | Compile error
 | <<diagram-palette,Diagram default palette is categorical>> | Nothing, or opt out with `colorPalette="sequential"` | Visual change
 | <<tooltip-defaults,Tooltips are hoverable and persistent (v9 behaviour, compared with v8/v7)>> | Nothing, or opt out per tooltip | Behaviour difference to v8/v7
-| <<legacy-static-ids,Legacy static element ids>> | Nothing; decision pending | No change
+| <<legacy-static-ids,Legacy static element ids>> | Nothing for one instance; match ids by prefix for several | No change
 |===
 
 [#data-action-label-key]
@@ -74,6 +74,8 @@ After:
 
 `ocx-diagram` and `ocx-group-by-count-diagram` have a new input `colorPalette` (`'categorical' | 'sequential'`). The default is `categorical`: generated colors use distinct hues (d3 Tableau10, repeated after ten entries) instead of the previous cool gradient, so neighbouring segments differ by hue and not only by lightness. With both palettes every generated color is adjusted at runtime so it reaches at least 3:1 against the theme background `--content-bg-color` (mixed towards `--text-color`), and segments are separated by a border in the background color.
 
+The 3:1 adjustment applies to colors that can be read as hex (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`) or `rgb()`/`rgba()` with integer channels. A theme that expresses `--content-bg-color` or `--text-color` in any other syntax (`hsl()`, `oklch()`, `color-mix()`, a named color) gets no adjustment, because the color cannot be mixed; the background then falls back to white so the generated colors stay contrast-checked against *something*. Use hex or integer `rgb()`/`rgba()` for these two theme variables to get the guarantee.
+
 Colors you pass in `backgroundColor` (or `colors` of `ocx-group-by-count-diagram`) are not changed.
 
 *Opt-out:* keep the pre-v9 gradient, e.g. for data with a natural order:
@@ -100,19 +102,13 @@ This is not a new change of this step: `ocxTooltip` already behaves like this on
 [#legacy-static-ids]
 == Legacy static element ids
 
-[CAUTION]
-====
-*Decision pending.* Whether v9 GA keeps the legacy static element ids has not been decided yet (owner: UI libraries maintainers together with UX). This section is updated once the decision is recorded.
-====
+v9 GA *keeps the legacy static element ids*. The first live instance of a component keeps its legacy id (`searchButton`, `page-header`); every further instance that exists at the same time gets a numeric suffix (`searchButton-1`, `searchButton-2`, ...). Pages that render each component once need no change.
+
+The legacy ids are *deprecated as selectors*, not removed: ids still depend on the order in which instances are created and destroyed, so address controls by role and name inside an app-owned container, or better, use the component harnesses from `@onecx/angular-accelerator/testing`, which resolve the instance-scoped id for you. Removing the legacy ids entirely is a v10 topic, when the Angular Material migration changes the component templates anyway.
 
 *Current behaviour (unchanged by this guide):* components with fixed element ids (for example `ocx-search-header`, `ocx-page-header`, `ocx-data-table`, `ocx-dialog-footer`) give the *first* live instance on a page its legacy id (e.g. `searchButton`, `page-header`) and every further instance a suffix (`searchButton-1`, `searchButton-2`, ...). Ids are therefore unique on the page, and existing e2e tests and harnesses that select the legacy id of a single instance keep working.
 
-*Options:*
-
-. *Keep legacy ids for the first instance* (current behaviour). No migration; ids still depend on render order when several instances exist.
-. *Remove legacy ids* and suffix every instance. Fully predictable, instance-scoped ids, but breaks every consumer selector and e2e test that uses a legacy id.
-
-*Recommendation (not a decision):* keep the legacy ids for v9 GA (option 1), mark them as deprecated for selectors, and point consumers to the component harnesses (`@onecx/angular-accelerator/testing`), which already resolve the instance-scoped ids. Revisit removal with the Angular Material migration (v10), where the component templates change anyway.
+*Row ids are also suffixed*, because a row id is built from the application's own row id (`ocx-data-row-<rowId>`, `<rowId>-viewButton`, `<rowId>-<actionId>ActionButton`). The instance suffix is appended to the *end* of the row id, with no separator, so `ocx-data-row-A1` becomes `ocx-data-row-A1-1` on the second table of a page and `<rowId>-viewButton` becomes `<rowId>-viewButton1`. Watch the position: it is the row *action* id that carries the unseparated digit, not a second `-<n>` on the whole id. Row ids are exactly what e2e selectors key on, so this is the part of the change most likely to break a consumer's test suite.
 
 [#release-note]
 == Release note
@@ -122,5 +118,6 @@ BREAKING CHANGES (UI libraries v9.0.0, accessibility):
 * `DataAction.labelKey` is required.
 * `ObjectDetailItem` with `actionItemCallback` requires `actionItemAriaLabelKey`; `ObjectDetailItem` is now a union type (`ObjectDetailItemWithAction | ObjectDetailItemWithoutAction`).
 * Diagrams use a categorical, contrast-checked palette by default (`colorPalette="sequential"` restores the gradient).
+* The chart summary announced through `OCX_DIAGRAM.ARIA_LABEL` changed from `label:value` to `label: value` (`Red: 12, Blue: 7`). Tests that assert the `aria-label` of `ocx-diagram` or `ocx-group-by-count-diagram` on the exact spacing need updating.
 * `ocxTooltip` is hoverable and persistent by default on v9 (unlike v8/v7; `autoHide` opt-out).
-* Legacy static element ids: decision pending; current behaviour (first instance keeps the legacy id) is unchanged.
+* Legacy static element ids: v9 keeps them for the first live instance (unchanged behaviour), deprecated as selectors; row ids carry the instance suffix as well (`ocx-data-row-<rowId>-1`, `<rowId>-viewButton1`).
