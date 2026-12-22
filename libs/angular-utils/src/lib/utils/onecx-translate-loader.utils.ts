@@ -1,6 +1,6 @@
 import { inject, Injectable, Injector } from '@angular/core'
 import { TranslateLoader, TranslationObject } from '@ngx-translate/core'
-import { defaultIfEmpty, first, from, isObservable, map, mergeMap, Observable, of, shareReplay, zip } from 'rxjs'
+import { first, from, isObservable, map, mergeMap, Observable, of, shareReplay, zip } from 'rxjs'
 import { TranslationCacheService } from '../services/translation-cache.service'
 import { TRANSLATION_PATH } from '../injection-tokens/translation-path'
 import { TranslateCombinedLoader } from './translate.combined.loader'
@@ -14,7 +14,6 @@ export class OnecxTranslateLoader implements TranslateLoader {
   private readonly translateLoader$: Observable<TranslateLoader> = zip(
     this.translationPaths.map((value) => this.toObservable(value))
   ).pipe(
-    defaultIfEmpty([]),
     map((translationPaths) => {
       const uniqueTranslationPaths = [...new Set(translationPaths)]
       return new TranslateCombinedLoader(
@@ -27,10 +26,12 @@ export class OnecxTranslateLoader implements TranslateLoader {
   )
 
   getTranslation(lang: string): Observable<TranslationObject> {
+    if (this.translationPaths.length === 0) {
+      return of({})
+    }
     return this.translateLoader$.pipe(
       first(),
-      mergeMap((translateLoader) => translateLoader?.getTranslation(lang) ?? of({})),
-      defaultIfEmpty({})
+      mergeMap((translateLoader) => translateLoader?.getTranslation(lang) ?? of({}))
     )
   }
 

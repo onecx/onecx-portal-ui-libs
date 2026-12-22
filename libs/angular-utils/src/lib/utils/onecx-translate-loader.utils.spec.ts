@@ -29,7 +29,7 @@ jest.mock('./translate.combined.loader', () => {
 
     getTranslation(lang: string): Observable<any> {
       this.lastLanguage = lang
-      return this.loaders.length === 0 ? of({}) : of(this.result)
+      return of(this.result)
     }
   }
 
