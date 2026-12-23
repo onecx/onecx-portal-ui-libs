@@ -26,6 +26,9 @@ export class OnecxTranslateLoader implements TranslateLoader {
   )
 
   getTranslation(lang: string): Observable<TranslationObject> {
+    if (this.translationPaths.length === 0) {
+      return of({})
+    }
     return this.translateLoader$.pipe(
       first(),
       mergeMap((translateLoader) => translateLoader?.getTranslation(lang) ?? of({}))
