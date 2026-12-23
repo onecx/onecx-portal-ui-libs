@@ -5,10 +5,20 @@ import { ColumnFilterDataSelectOptions, Filter, FilterType } from '../model/filt
 import { RowListGridData } from '../model/row-list-grid-data.model'
 import { ObjectUtils } from './objectutils'
 
+/**
+ * For a non-negative `amount`, returns at most `amount` filters: with `reverse: true` the last `amount` filters in reversed order,
+ * otherwise the first `amount` filters. For a negative `amount`, the reversed variant returns all but
+ * the first `|amount|` filters reversed, and the non-reversed variant returns all but the last `|amount|` filters.
+ * @param columnFilterData - the filters to limit
+ * @param amount - the maximum number of filters to return; a negative value removes `|amount|` filters as described above
+ * @param options - `reverse` selects the last `amount` filters in reversed order
+ * @returns the limited filters
+ */
 export function limit(columnFilterData: Filter[], amount: number, options: ColumnFilterDataSelectOptions): Filter[] {
-  return options.reverse
-    ? columnFilterData.slice(-amount, columnFilterData.length).reverse()
-    : columnFilterData.slice(0, amount)
+  if (options.reverse) {
+    return columnFilterData.slice(amount === 0 ? columnFilterData.length : -amount).reverse()
+  }
+  return columnFilterData.slice(0, amount)
 }
 
 /** Only EQUALS (or unset) and IS_NOT_EMPTY produce filters that the client-side filtering can evaluate. */
