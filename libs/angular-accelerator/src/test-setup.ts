@@ -1,13 +1,6 @@
 import { setupZoneTestEnv } from 'jest-preset-angular/setup-env/zone'
 setupZoneTestEnv()
 
-// Heavy TestBed bootstraps (data-table, data-list-grid, data-view and the new a11y specs) can
-// exceed the default 5 s hook timeout under CI load; on shared CI hardware several affected
-// projects run their jest targets concurrently. They pass well within 60 s in isolation, so the
-// timeout is applied once for the whole project instead of per spec, as the existing per-spec
-// jest.setTimeout(60000) calls do for individual heavy specs.
-jest.setTimeout(60000)
-
 let forcedColorsActive = false
 // Shared listener store for the full Jest runtime. Tests/components are expected
 // to remove listeners they register to avoid cross-test leakage.

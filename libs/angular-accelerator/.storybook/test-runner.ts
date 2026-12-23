@@ -8,11 +8,14 @@ interface A11yParameters {
   disable?: boolean
 }
 
-const SETTLE_TIMEOUT_MS = 30_000
+// Must stay below the per-story timeout of @storybook/test-runner (15 s by default): `postVisit` runs
+// inside the generated per-story test, so a wait that outlives it fails the test with a Playwright
+// timeout instead of degrading to "axe runs on whatever is on screen".
+const SETTLE_TIMEOUT_MS = 8_000
 const SETTLE_POLL_MS = 250
 
 /**
- * Waits until `#storybook-root` stops changing before axe runs.
+ * Waits until `#storybook-root` renders and then stops changing, before axe runs.
  *
  * The story canvas is rendered by Angular, so it keeps changing after the document has loaded: translated
  * labels arrive from an async loader, `p-floatlabel` moves its label once the input is measured, and
@@ -22,15 +25,19 @@ const SETTLE_POLL_MS = 250
  * perfectly labelled once the story settles. The addon's own a11y panel scans the same canvas in
  * parallel, so the race shows up on a different story on every run.
  *
- * A story that never settles (a spinner, a polling signal) exhausts the timeout instead of failing:
- * axe still runs and reports whatever it sees.
+ * The first comparison is only accepted against a non-empty canvas: an empty `#storybook-root` would
+ * otherwise match the initial value immediately and axe would scan nothing, turning a broken story into
+ * a silent pass. A story that never settles (a polling signal, a self-rescheduling pipe) exhausts the
+ * timeout instead of failing the test, and axe still reports whatever it sees.
  */
 async function waitForSettledCanvas(page: Page): Promise<void> {
+  const readCanvas = () => page.evaluate(() => document.querySelector('#storybook-root')?.innerHTML ?? '')
   const deadline = Date.now() + SETTLE_TIMEOUT_MS
   let previous = ''
   for (;;) {
-    const current = await page.evaluate(() => document.querySelector('#storybook-root')?.innerHTML ?? '')
-    if (current === previous) {
+    const current = await readCanvas()
+    // Empty canvas: keep waiting for the story to render, unless the deadline is reached.
+    if (current && current === previous) {
       return
     }
     previous = current
@@ -50,6 +57,7 @@ const config: TestRunnerConfig = {
     const a11y = storyContext.parameters?.['a11y'] as A11yParameters | undefined
     // The default lives in preview.ts, not here: the a11y addon always resolves `a11y.test`, so an
     // unset story already carries the addon's global value by the time it reaches this hook.
+    // The fallback only covers a preview that drops the addon's global parameters altogether.
     const mode: string = a11y?.test ?? 'error'
     if (a11y?.disable || mode === 'off') {
       return
