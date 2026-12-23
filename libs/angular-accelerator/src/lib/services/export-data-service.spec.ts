@@ -646,18 +646,18 @@ describe('ExportDataService', () => {
 
   it('should not export csv if columns array is empty', async () => {
     translateService.use('en')
-    URL.createObjectURL = jest.fn()
+    const createObjectURL = jest.spyOn(URL, 'createObjectURL')
 
     await exportDataService.exportCsv([], mockData, 'test.csv')
 
-    expect(URL.createObjectURL).not.toHaveBeenCalled()
+    expect(createObjectURL).not.toHaveBeenCalled()
   })
 
   describe('exportToExcel', () => {
     const EXCEL_TEST_FILE_NAME = 'test-export.xlsx'
 
     async function setupExcelExport() {
-      URL.revokeObjectURL = jest.fn()
+      jest.spyOn(URL, 'revokeObjectURL')
       return captureDownloadBlob()
     }
 
@@ -775,11 +775,11 @@ describe('ExportDataService', () => {
     it('should not export if columns array is empty', async () => {
       translateService.use('en')
 
-      URL.createObjectURL = jest.fn().mockReturnValue('blob:mock-url')
+      const createObjectURL = jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url')
 
       await exportDataService.exportToExcel([], mockData, EXCEL_TEST_FILE_NAME)
 
-      expect(URL.createObjectURL).not.toHaveBeenCalled()
+      expect(createObjectURL).not.toHaveBeenCalled()
     })
 
     it('should translate column names in excel export', async () => {

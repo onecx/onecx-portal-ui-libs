@@ -84,5 +84,26 @@ describe('ExportDataService', () => {
       const csv = await exportCsvAndRead('en', [{ name: null, description: undefined }])
       expect(csv).toContain('Name,Description\r\n,')
     })
+
+    it('given only a null value, when exported as csv, then that single field stays empty', async () => {
+      const csv = await exportCsvAndRead('en', [{ name: null, description: 'text' }])
+      expect(csv).toContain('Name,Description\r\n,text')
+    })
+
+    it('given only an undefined value, when exported as csv, then that single field stays empty', async () => {
+      const csv = await exportCsvAndRead('en', [{ name: 'text', description: undefined }])
+      expect(csv).toContain('Name,Description\r\ntext,')
+    })
+
+    it('given number and boolean values, when exported as csv, then they are serialized as plain text without quotes', async () => {
+      const csv = await exportCsvAndRead('en', [{ name: 42, description: true }])
+      expect(csv).toContain('Name,Description\r\n42,true')
+      expect(csv).not.toContain('"42"')
+    })
+
+    it('given an object value, when exported as csv, then it is serialized as plain text without quotes', async () => {
+      const csv = await exportCsvAndRead('en', [{ name: { a: 1 }, description: 'text' }])
+      expect(csv).toContain('Name,Description\r\n[object Object],text')
+    })
   })
 })
