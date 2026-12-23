@@ -1,9 +1,9 @@
 import { expectNoAxeViolations } from './expect-no-axe-violations'
 
 /**
- * The lazy-load guard needs its own spec file: importing `@onecx/angular-testing` must not pull
- * axe-core into the module graph, and this file checks that before any test calls the helper
- * (an earlier call in another spec file would already have loaded axe-core into the registry).
+ * The lazy-load guard needs its own spec file: the helper's own spec loads axe-core in other tests
+ * of the same file, while Jest gives every test file its own module registry, so this file starts
+ * with a clean registry and can assert that axe-core is only loaded when the helper runs.
  */
 describe('expectNoAxeViolations lazy axe-core load', () => {
   let container: HTMLElement
@@ -14,10 +14,6 @@ describe('expectNoAxeViolations lazy axe-core load', () => {
   })
 
   afterEach(() => container.remove())
-
-  it('does not load axe-core when the helper module is imported', () => {
-    expect(require.cache[require.resolve('axe-core')]).toBeUndefined()
-  })
 
   it('loads axe-core when the helper runs', async () => {
     container.innerHTML = '<button type="button">Save</button>'

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { DataLayoutSelectionComponent } from './data-layout-selection.component'
-import { TranslateModule } from '@ngx-translate/core'
+import { TranslateModule, TranslateService } from '@ngx-translate/core'
 import { FormsModule } from '@angular/forms'
 import { By } from '@angular/platform-browser'
 import { SelectButton, SelectButtonModule } from '@openng/optimus-ui/selectbutton'
@@ -12,18 +12,27 @@ describe('DataLayoutSelectionComponent', () => {
   let component: DataLayoutSelectionComponent
   let fixture: ComponentFixture<DataLayoutSelectionComponent>
   let stateService: DataViewStateService
+  let translateService: TranslateService
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [DataLayoutSelectionComponent],
       imports: [TranslateModule.forRoot(), FormsModule, SelectButtonModule, OcxTooltipDirective],
-      providers: [DataViewStateService, provideTranslateTestingService({})],
+      providers: [
+        DataViewStateService,
+        provideTranslateTestingService({
+          en: require('./../../../../assets/i18n/en.json'),
+        }),
+      ],
       schemas: [],
     }).compileComponents()
 
     fixture = TestBed.createComponent(DataLayoutSelectionComponent)
     component = fixture.componentInstance
     stateService = TestBed.inject(DataViewStateService)
+    translateService = TestBed.inject(TranslateService)
+    translateService.setFallbackLang('en')
+    translateService.use('en')
   })
 
   it('should have no axe violations', async () => {
@@ -41,12 +50,12 @@ describe('DataLayoutSelectionComponent', () => {
     // The unit-test axe run (happy-dom) does not flag a nameless custom-element host with role="button" (p-togglebutton),
     // so this DOM assertion is the guard for the button names. The Storybook axe run covers button-name.
     it('should give every icon-only toggle button a visually hidden accessible name', () => {
-      const toggleButtons: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('[role="button"]'))
+      const toggleButtons: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('p-togglebutton'))
 
       expect(toggleButtons.map((button) => button.querySelector('.sr-only')?.textContent?.trim())).toEqual([
-        'OCX_DATA_LAYOUT_SELECTION.LAYOUT.LIST',
-        'OCX_DATA_LAYOUT_SELECTION.LAYOUT.GRID',
-        'OCX_DATA_LAYOUT_SELECTION.LAYOUT.TABLE',
+        'List',
+        'Grid',
+        'Table',
       ])
       toggleButtons.forEach((button) => expect(button.querySelector('.sr-only')?.closest('[aria-hidden]')).toBeNull())
     })

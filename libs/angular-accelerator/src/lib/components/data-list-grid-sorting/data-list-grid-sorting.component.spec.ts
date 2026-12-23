@@ -63,28 +63,23 @@ describe('DataListGridSortingComponent', () => {
     })
 
     it('should render the selected sorting option as text without aria-label on the role-less span', () => {
-      const combobox: HTMLElement = fixture.nativeElement.querySelector(
-        '#dataListGridSortingDropdown span[role="combobox"]'
-      )
+      const combobox = fixture.nativeElement.querySelector('#dataListGridSortingDropdown span[role="combobox"]')
 
       expect(combobox.textContent).toContain('Column A')
       expect(fixture.nativeElement.querySelectorAll('span[aria-label]:not([role])').length).toBe(0)
     })
 
-    it('should render the opened dropdown options as text without aria-label on the role-less span', async () => {
+    it('should expose each opened dropdown option by its text as the accessible name', async () => {
       const select = await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(PSelectHarness)
-      await select.open()
       await fixture.whenStable()
       fixture.detectChanges()
 
-      const optionSpans: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll(
-        '.p-select-list span:not([role])'
-      )
-      expect(optionSpans.length).toBeGreaterThan(0)
-      optionSpans.forEach((span) => {
-        expect(span.hasAttribute('aria-label')).toBe(false)
-      })
-      expect(optionSpans[0].textContent).toContain('Column A')
+      const options = await select.getSelectItems()
+      expect(options.length).toBeGreaterThan(0)
+      for (const option of options) {
+        expect(await option.host().then((host) => host.getAttribute('aria-label'))).toBe(await option.getText())
+      }
+      expect(await options[0].getText()).toContain('Column A')
     })
   })
 
