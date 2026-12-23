@@ -128,7 +128,8 @@ describe('KeycloakAuthService.init options', () => {
 
   it('given a stored refresh token is valid, when init runs, then options reuse the stored tokens', async () => {
     const now = Date.now()
-    const refreshToken = `.${Buffer.from(JSON.stringify({ exp: Math.floor(now / 1000) + 3600 })).toString('base64')}`
+    const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+    const refreshToken = `${encode({ alg: 'none' })}.${encode({ exp: Math.floor(now / 1000) + 3600 })}.`
     localStorage.setItem('onecx_kc_token', 'access-token')
     localStorage.setItem('onecx_kc_idToken', 'id-token')
     localStorage.setItem('onecx_kc_refreshToken', refreshToken)

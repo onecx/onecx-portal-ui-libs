@@ -81,6 +81,7 @@ Because React has no equivalent of `window.onecxTranslations`, React Apps rely o
 
 == Edge cases & pitfalls
 
+* **No `TRANSLATION_PATH` at all**: `TRANSLATION_PATH` is optional; a page that provides none (or an empty list) gets an empty translation object from `OnecxTranslateLoader.getTranslation` and a completed stream instead of an error, so `TranslateService` and the missing-translation handler keep working.
 * **Duplicate paths**: `OnecxTranslateLoader` deduplicates identical `TRANSLATION_PATH` values with a `Set`, so a path contributed twice is loaded once.
 * **A source that fails to load**: the combined loader catches a per-source failure and substitutes an empty object for that source, so one broken translation file does not prevent the rest of the page from rendering; the failed keys fall through to the missing-translation handler.
 * **Two Apps racing for one file**: the in-flight `null` marker means the second App waits on the `translationCache` Topic instead of issuing a duplicate HTTP request.
