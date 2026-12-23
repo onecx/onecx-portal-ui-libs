@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import type { TestContext, TestRunnerConfig } from '@storybook/test-runner'
 import { getStoryContext } from '@storybook/test-runner'
 import { DefaultTerminalReporter, getViolations, injectAxe, reportViolations } from 'axe-playwright'
@@ -7,6 +8,39 @@ interface A11yParameters {
   disable?: boolean
 }
 
+const SETTLE_TIMEOUT_MS = 30_000
+const SETTLE_POLL_MS = 250
+
+/**
+ * Waits until `#storybook-root` stops changing before axe runs.
+ *
+ * The story canvas is rendered by Angular, so it keeps changing after the document has loaded: translated
+ * labels arrive from an async loader, `p-floatlabel` moves its label once the input is measured, and
+ * async pipes resolve in their own microtasks. `@storybook/test-runner` only awaits `networkidle` and
+ * `document.fonts.ready` before the `postVisit` hook, which is not enough — axe then sees half-rendered
+ * buttons whose label has not been interpolated yet and reports `button-name` for a button that is
+ * perfectly labelled once the story settles. The addon's own a11y panel scans the same canvas in
+ * parallel, so the race shows up on a different story on every run.
+ *
+ * A story that never settles (a spinner, a polling signal) exhausts the timeout instead of failing:
+ * axe still runs and reports whatever it sees.
+ */
+async function waitForSettledCanvas(page: Page): Promise<void> {
+  const deadline = Date.now() + SETTLE_TIMEOUT_MS
+  let previous = ''
+  for (;;) {
+    const current = await page.evaluate(() => document.querySelector('#storybook-root')?.innerHTML ?? '')
+    if (current === previous) {
+      return
+    }
+    previous = current
+    if (Date.now() >= deadline) {
+      return
+    }
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_POLL_MS))
+  }
+}
+
 const config: TestRunnerConfig = {
   async preVisit(page) {
     await injectAxe(page)
@@ -14,10 +48,13 @@ const config: TestRunnerConfig = {
   async postVisit(page, context: TestContext) {
     const storyContext = await getStoryContext(page, context)
     const a11y = storyContext.parameters?.['a11y'] as A11yParameters | undefined
-    const mode: string = a11y?.test ?? 'off'
+    // The default lives in preview.ts, not here: the a11y addon always resolves `a11y.test`, so an
+    // unset story already carries the addon's global value by the time it reaches this hook.
+    const mode: string = a11y?.test ?? 'error'
     if (a11y?.disable || mode === 'off') {
       return
     }
+    await waitForSettledCanvas(page)
     // Story canvas violations only: document-level best-practice rules (landmark-one-main, region,
     // page-has-heading-one) describe the whole iframe page and are not the story component's responsibility.
     const violations = await getViolations(page, '#storybook-root', {
