@@ -6,23 +6,12 @@ import { of } from 'rxjs'
 import { ColumnType } from '../model/column-type.model'
 import { DateUtils } from '../utils/dateutils'
 import { ExportDataService } from './export-data.service'
+import { DownloadCapture, captureDownloadBlob } from './export-data.spec-setup'
 
 describe('ExportDataService', () => {
-  class ElementMock {
-    attributes: Record<string, unknown> = {}
-    setAttribute(name: string, value: unknown) {
-      this.attributes[name] = value
-    }
-    click() {
-      // do click
-    }
-  }
-
   function removeWhitespaces(str: string) {
     return str.replace(/\s+/g, '')
   }
-
-  let blobs: Blob[] = []
 
   let translateService: TranslateService
   let exportDataService: ExportDataService
@@ -328,8 +317,10 @@ describe('ExportDataService', () => {
     translateService = TestBed.inject(TranslateService)
     exportDataService = TestBed.inject(ExportDataService)
     dateUtils = TestBed.inject(DateUtils)
+  })
 
-    blobs = []
+  afterEach(() => {
+    jest.restoreAllMocks()
   })
 
   it('should export data as csv in en', async () => {
@@ -405,19 +396,11 @@ describe('ExportDataService', () => {
       '"' +
       ',,7.1'
     const expectedFilename = 'some-test.csv'
-    const mock = new ElementMock()
-
-    jest.spyOn(document, 'createElement').mockReturnValue(<any>mock)
-    URL.createObjectURL = jest.fn().mockImplementation((b: Blob) => {
-      blobs.push(b)
-      return (blobs.length - 1).toString()
-    })
+    const capture = captureDownloadBlob()
     await exportDataService.exportCsv(mockColumns, mockData, 'some-test.csv')
 
-    expect(removeWhitespaces(expectedCsv)).toEqual(
-      removeWhitespaces(await blobs[Number(mock.attributes['href'])].text())
-    )
-    expect(expectedFilename).toEqual(mock.attributes['download'])
+    expect(removeWhitespaces(expectedCsv)).toEqual(removeWhitespaces(await capture.blob().text()))
+    expect(expectedFilename).toEqual(capture.downloadLink.attributes['download'])
   })
 
   it('should export data as csv in en which contains data of date fields that are undefined', async () => {
@@ -463,19 +446,11 @@ describe('ExportDataService', () => {
       generateCsvContentForDate(undefined, dateUtils) +
       ',,7.1'
     const expectedFilename = 'some-test.csv'
-    const mock = new ElementMock()
-
-    jest.spyOn(document, 'createElement').mockReturnValue(<any>mock)
-    URL.createObjectURL = jest.fn().mockImplementation((b: Blob) => {
-      blobs.push(b)
-      return (blobs.length - 1).toString()
-    })
+    const capture = captureDownloadBlob()
     await exportDataService.exportCsv(mockColumns, mockDataWithUndefinedDateValues, 'some-test.csv')
 
-    expect(removeWhitespaces(expectedCsv)).toEqual(
-      removeWhitespaces(await blobs[Number(mock.attributes['href'])].text())
-    )
-    expect(expectedFilename).toEqual(mock.attributes['download'])
+    expect(removeWhitespaces(expectedCsv)).toEqual(removeWhitespaces(await capture.blob().text()))
+    expect(expectedFilename).toEqual(capture.downloadLink.attributes['download'])
   })
 
   it('should export data as csv in en which contains data of date fields that are undefined', async () => {
@@ -521,19 +496,11 @@ describe('ExportDataService', () => {
       generateCsvContentForDate(undefined, dateUtils) +
       ',,7.1'
     const expectedFilename = 'some-test.csv'
-    const mock = new ElementMock()
-
-    jest.spyOn(document, 'createElement').mockReturnValue(<any>mock)
-    URL.createObjectURL = jest.fn().mockImplementation((b: Blob) => {
-      blobs.push(b)
-      return (blobs.length - 1).toString()
-    })
+    const capture = captureDownloadBlob()
     await exportDataService.exportCsv(mockColumns, mockDataWithUndefinedDateValues, 'some-test.csv')
 
-    expect(removeWhitespaces(expectedCsv)).toEqual(
-      removeWhitespaces(await blobs[Number(mock.attributes['href'])].text())
-    )
-    expect(expectedFilename).toEqual(mock.attributes['download'])
+    expect(removeWhitespaces(expectedCsv)).toEqual(removeWhitespaces(await capture.blob().text()))
+    expect(expectedFilename).toEqual(capture.downloadLink.attributes['download'])
   })
 
   it('should export data as csv in de', async () => {
@@ -579,19 +546,11 @@ describe('ExportDataService', () => {
       ';Status Name 3;;' +
       dateUtils.localizedDate('2023-09-12T09:34:27.184086Z') +
       ';;7.1'
-    const mock = new ElementMock()
-
-    jest.spyOn(document, 'createElement').mockReturnValue(<any>mock)
-    URL.createObjectURL = jest.fn().mockImplementation((b: Blob) => {
-      blobs.push(b)
-      return (blobs.length - 1).toString()
-    })
+    const capture = captureDownloadBlob()
     await exportDataService.exportCsv(mockColumns, mockData, 'some-test.csv')
 
-    expect(removeWhitespaces(expectedCsv)).toEqual(
-      removeWhitespaces(await blobs[Number(mock.attributes['href'])].text())
-    )
-    expect(expectedFilename).toEqual(mock.attributes['download'])
+    expect(removeWhitespaces(expectedCsv)).toEqual(removeWhitespaces(await capture.blob().text()))
+    expect(expectedFilename).toEqual(capture.downloadLink.attributes['download'])
   })
   it('should export data as csv in de which contains data of date fields that are undefined', async () => {
     translateService.use('de')
@@ -637,120 +596,73 @@ describe('ExportDataService', () => {
       dateUtils.localizedDate(undefined) +
       ';;7.1'
 
-    const mock = new ElementMock()
-
-    jest.spyOn(document, 'createElement').mockReturnValue(<any>mock)
-    URL.createObjectURL = jest.fn().mockImplementation((b: Blob) => {
-      blobs.push(b)
-      return (blobs.length - 1).toString()
-    })
+    const capture = captureDownloadBlob()
     await exportDataService.exportCsv(mockColumns, mockDataWithUndefinedDateValues, 'some-test.csv')
 
-    expect(removeWhitespaces(expectedCsv)).toEqual(
-      removeWhitespaces(await blobs[Number(mock.attributes['href'])].text())
-    )
-    expect(expectedFilename).toEqual(mock.attributes['download'])
+    expect(removeWhitespaces(expectedCsv)).toEqual(removeWhitespaces(await capture.blob().text()))
+    expect(expectedFilename).toEqual(capture.downloadLink.attributes['download'])
   })
 
   it('should replace one double quotes with two double quotes', async () => {
     const data = [{ name: 'Name A"Name B' }]
-    const mock = new ElementMock()
-    jest.spyOn(document, 'createElement').mockReturnValue(<any>mock)
-    URL.createObjectURL = jest.fn().mockImplementation((b: Blob) => {
-      blobs.push(b)
-      return (blobs.length - 1).toString()
-    })
+    const capture = captureDownloadBlob()
     await exportDataService.exportCsv(mockColumns, data, 'test.csv')
-    const csv = await blobs[Number(mock.attributes['href'])].text()
-    expect(csv).toContain('Name A""Name B')
+    const csv = await capture.blob().text()
+    expect(csv).toContain('"Name A""Name B"')
   })
 
   it('should wrap in quotes if delimiter is present', async () => {
     const data = [{ name: 'Name A,Name B' }]
-    const mock = new ElementMock()
-    jest.spyOn(document, 'createElement').mockReturnValue(<any>mock)
-    URL.createObjectURL = jest.fn().mockImplementation((b: Blob) => {
-      blobs.push(b)
-      return (blobs.length - 1).toString()
-    })
+    const capture = captureDownloadBlob()
     await exportDataService.exportCsv(mockColumns, data, 'test.csv')
-    const csv = await blobs[Number(mock.attributes['href'])].text()
+    const csv = await capture.blob().text()
     expect(csv).toContain('"Name A,Name B"')
   })
 
   it('should wrap in quotes if line break (`\n`) is present', async () => {
     const data = [{ name: 'Name A\nName B' }]
-    const mock = new ElementMock()
-    jest.spyOn(document, 'createElement').mockReturnValue(<any>mock)
-    URL.createObjectURL = jest.fn().mockImplementation((b: Blob) => {
-      blobs.push(b)
-      return (blobs.length - 1).toString()
-    })
+    const capture = captureDownloadBlob()
     await exportDataService.exportCsv(mockColumns, data, 'test.csv')
-    const csv = await blobs[Number(mock.attributes['href'])].text()
+    const csv = await capture.blob().text()
     expect(csv).toContain('"Name A\nName B"')
   })
 
   it('should wrap in quotes if line break (`\r`) is present', async () => {
     const data = [{ name: 'Name A\rName B' }]
-    const mock = new ElementMock()
-    jest.spyOn(document, 'createElement').mockReturnValue(<any>mock)
-    URL.createObjectURL = jest.fn().mockImplementation((b: Blob) => {
-      blobs.push(b)
-      return (blobs.length - 1).toString()
-    })
+    const capture = captureDownloadBlob()
     await exportDataService.exportCsv(mockColumns, data, 'test.csv')
-    const csv = await blobs[Number(mock.attributes['href'])].text()
+    const csv = await capture.blob().text()
     expect(csv).toContain('"Name A\rName B"')
   })
 
   it('should not wrap in quotes if not needed', async () => {
     const data = [{ name: 'Name A' }]
-    const mock = new ElementMock()
-    jest.spyOn(document, 'createElement').mockReturnValue(<any>mock)
-    URL.createObjectURL = jest.fn().mockImplementation((b: Blob) => {
-      blobs.push(b)
-      return (blobs.length - 1).toString()
-    })
+    const capture = captureDownloadBlob()
     await exportDataService.exportCsv(mockColumns, data, 'test.csv')
-    const csv = await blobs[Number(mock.attributes['href'])].text()
+    const csv = await capture.blob().text()
     expect(csv).toContain('Name A')
     expect(csv).not.toContain('"Name A"')
   })
 
   it('should not export csv if columns array is empty', async () => {
     translateService.use('en')
-    URL.createObjectURL = jest.fn()
+    const createObjectURL = jest.spyOn(URL, 'createObjectURL')
 
     await exportDataService.exportCsv([], mockData, 'test.csv')
 
-    expect(URL.createObjectURL).not.toHaveBeenCalled()
+    expect(createObjectURL).not.toHaveBeenCalled()
   })
 
   describe('exportToExcel', () => {
     const EXCEL_TEST_FILE_NAME = 'test-export.xlsx'
 
-    let capturedExcelBlob: Blob | undefined
-
     async function setupExcelExport() {
-      capturedExcelBlob = undefined
-
-      const mock = new ElementMock()
-      jest.spyOn(document, 'createElement').mockReturnValue(<any>mock)
-      URL.createObjectURL = jest.fn().mockImplementation((blob: Blob) => {
-        capturedExcelBlob = blob
-        return 'blob:mock-url'
-      })
-      URL.revokeObjectURL = jest.fn()
-
-      return mock
+      jest.spyOn(URL, 'revokeObjectURL')
+      return captureDownloadBlob()
     }
 
-    async function loadExcelWorkbook(): Promise<ExcelJS.Workbook> {
-      if (!capturedExcelBlob) {
-        throw new Error('No Excel blob captured. Did you call setupExcelExport?')
-      }
-      const buffer = await capturedExcelBlob.arrayBuffer()
+    async function loadExcelWorkbook(capture: DownloadCapture): Promise<ExcelJS.Workbook> {
+      const buffer = await capture.blob().arrayBuffer()
       const workbook = new ExcelJS.Workbook()
       await workbook.xlsx.load(Buffer.from(buffer) as any)
       return workbook
@@ -775,13 +687,13 @@ describe('ExportDataService', () => {
       ;(<any>exportDataService).locale = 'en'
       ;(<any>dateUtils).locale = 'en'
 
-      const mock = await setupExcelExport()
+      const capture = await setupExcelExport()
 
       await exportDataService.exportToExcel(mockColumns, mockData, EXCEL_TEST_FILE_NAME)
 
-      expect(mock.attributes['download']).toBe(getExpectedDownloadFileName(EXCEL_TEST_FILE_NAME))
+      expect(capture.downloadLink.attributes['download']).toBe(getExpectedDownloadFileName(EXCEL_TEST_FILE_NAME))
 
-      const workbook = await loadExcelWorkbook()
+      const workbook = await loadExcelWorkbook(capture)
       const worksheet = workbook.worksheets[0]
       const table = getWorksheetTable(worksheet, EXCEL_TEST_FILE_NAME)
 
@@ -795,13 +707,13 @@ describe('ExportDataService', () => {
       ;(<any>exportDataService).locale = 'de'
       ;(<any>dateUtils).locale = 'de'
 
-      const mock = await setupExcelExport()
+      const capture = await setupExcelExport()
 
       await exportDataService.exportToExcel(mockColumns, mockData, EXCEL_TEST_FILE_NAME)
 
-      expect(mock.attributes['download']).toBe(getExpectedDownloadFileName(EXCEL_TEST_FILE_NAME))
+      expect(capture.downloadLink.attributes['download']).toBe(getExpectedDownloadFileName(EXCEL_TEST_FILE_NAME))
 
-      const workbook = await loadExcelWorkbook()
+      const workbook = await loadExcelWorkbook(capture)
       const worksheet = workbook.worksheets[0]
       const table = getWorksheetTable(worksheet, EXCEL_TEST_FILE_NAME)
 
@@ -814,13 +726,13 @@ describe('ExportDataService', () => {
       ;(<any>exportDataService).locale = 'en'
       ;(<any>dateUtils).locale = 'en'
 
-      const mock = await setupExcelExport()
+      const capture = await setupExcelExport()
 
       await exportDataService.exportToExcel(mockColumns, mockDataWithUndefinedDateValues, EXCEL_TEST_FILE_NAME)
 
-      expect(mock.attributes['download']).toBe(getExpectedDownloadFileName(EXCEL_TEST_FILE_NAME))
+      expect(capture.downloadLink.attributes['download']).toBe(getExpectedDownloadFileName(EXCEL_TEST_FILE_NAME))
 
-      const workbook = await loadExcelWorkbook()
+      const workbook = await loadExcelWorkbook(capture)
       const worksheet = workbook.worksheets[0]
       const table = getWorksheetTable(worksheet, EXCEL_TEST_FILE_NAME)
 
@@ -832,27 +744,27 @@ describe('ExportDataService', () => {
       translateService.use('en')
       ;(<any>exportDataService).locale = 'en'
 
-      const mock = await setupExcelExport()
+      const capture = await setupExcelExport()
 
       await exportDataService.exportToExcel(mockColumns, mockData, EXCEL_TEST_FILE_NAME)
 
-      expect(mock.attributes['href']).toBeDefined()
-      expect(mock.attributes['download']).toBe(getExpectedDownloadFileName(EXCEL_TEST_FILE_NAME))
+      expect(capture.downloadLink.attributes['href']).toBeDefined()
+      expect(capture.downloadLink.attributes['download']).toBe(getExpectedDownloadFileName(EXCEL_TEST_FILE_NAME))
 
-      const workbook = await loadExcelWorkbook()
+      const workbook = await loadExcelWorkbook(capture)
       expect(workbook.worksheets.length).toBe(1)
     })
 
     it('should handle empty data array', async () => {
       translateService.use('en')
 
-      const mock = await setupExcelExport()
+      const capture = await setupExcelExport()
 
       await exportDataService.exportToExcel(mockColumns, [], EXCEL_TEST_FILE_NAME)
 
-      expect(mock.attributes['download']).toBe(getExpectedDownloadFileName(EXCEL_TEST_FILE_NAME))
+      expect(capture.downloadLink.attributes['download']).toBe(getExpectedDownloadFileName(EXCEL_TEST_FILE_NAME))
 
-      const workbook = await loadExcelWorkbook()
+      const workbook = await loadExcelWorkbook(capture)
       const worksheet = workbook.worksheets[0]
       const table = getWorksheetTable(worksheet, EXCEL_TEST_FILE_NAME)
 
@@ -863,31 +775,28 @@ describe('ExportDataService', () => {
     it('should not export if columns array is empty', async () => {
       translateService.use('en')
 
-      const mock = new ElementMock()
-      jest.spyOn(document, 'createElement').mockReturnValue(<any>mock)
-      URL.createObjectURL = jest.fn().mockReturnValue('blob:mock-url')
+      const createObjectURL = jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url')
 
       await exportDataService.exportToExcel([], mockData, EXCEL_TEST_FILE_NAME)
 
-      expect(URL.createObjectURL).not.toHaveBeenCalled()
+      expect(createObjectURL).not.toHaveBeenCalled()
     })
 
     it('should translate column names in excel export', async () => {
       translateService.use('en')
       ;(<any>exportDataService).locale = 'en'
 
-      await setupExcelExport()
+      const capture = await setupExcelExport()
 
       await exportDataService.exportToExcel(mockColumns, mockData, EXCEL_TEST_FILE_NAME)
 
-      const workbook = await loadExcelWorkbook()
+      const workbook = await loadExcelWorkbook(capture)
       const worksheet = workbook.worksheets[0]
       const table = getWorksheetTable(worksheet, EXCEL_TEST_FILE_NAME)
 
       expect(table.getColumn(0).name).toBe('Name')
       expect(table.getColumn(1).name).toBe('Description')
       expect(table.getColumn(4).name).toBe('Status')
-
     })
 
     it('should use column id as fallback name when translation returns empty string', async () => {
@@ -904,12 +813,12 @@ describe('ExportDataService', () => {
       })
 
       const singleColumn = [{ columnType: ColumnType.STRING, id: 'name', nameKey: 'COLUMN_HEADER_NAME.NAME' }]
-      const mock = await setupExcelExport()
+      const capture = await setupExcelExport()
 
       await exportDataService.exportToExcel(singleColumn, [{ name: 'alice' }], EXCEL_TEST_FILE_NAME)
 
-      expect(mock.attributes['download']).toBeDefined()
-      const workbook = await loadExcelWorkbook()
+      expect(capture.downloadLink.attributes['download']).toBeDefined()
+      const workbook = await loadExcelWorkbook(capture)
       const worksheet = workbook.worksheets[0]
       const table = getWorksheetTable(worksheet, EXCEL_TEST_FILE_NAME)
 
@@ -929,11 +838,11 @@ describe('ExportDataService', () => {
         },
       ]
 
-      await setupExcelExport()
+      const capture = await setupExcelExport()
 
       await exportDataService.exportToExcel(mockColumns, testData, EXCEL_TEST_FILE_NAME)
 
-      const workbook = await loadExcelWorkbook()
+      const workbook = await loadExcelWorkbook(capture)
       const worksheet = workbook.worksheets[0]
       const table = getWorksheetTable(worksheet, EXCEL_TEST_FILE_NAME)
 
@@ -952,11 +861,11 @@ describe('ExportDataService', () => {
         },
       ]
 
-      await setupExcelExport()
+      const capture = await setupExcelExport()
 
       await exportDataService.exportToExcel(mockColumns, testData, EXCEL_TEST_FILE_NAME)
 
-      const workbook = await loadExcelWorkbook()
+      const workbook = await loadExcelWorkbook(capture)
       const worksheet = workbook.worksheets[0]
       const table = getWorksheetTable(worksheet, EXCEL_TEST_FILE_NAME)
 
@@ -1022,13 +931,13 @@ describe('ExportDataService', () => {
 
       cases.forEach(({ input, expectedDownload, expectedTableFragment }) => {
         it(`should normalise file name "${input}" → download: "${expectedDownload}", table contains: "${expectedTableFragment}"`, async () => {
-          const mock = await setupExcelExport()
+          const capture = await setupExcelExport()
 
           await exportDataService.exportToExcel(mockColumns, singleRowData, input)
 
-          expect(mock.attributes['download']).toBe(expectedDownload)
+          expect(capture.downloadLink.attributes['download']).toBe(expectedDownload)
 
-          const workbook = await loadExcelWorkbook()
+          const workbook = await loadExcelWorkbook(capture)
           const worksheet = workbook.worksheets[0]
           const table = getWorksheetTable(worksheet, input)
 
