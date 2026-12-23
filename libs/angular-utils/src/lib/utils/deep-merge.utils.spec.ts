@@ -17,6 +17,14 @@ describe('mergeDeep', () => {
 
       expect(result).toEqual({ a: { b: 1 } })
     })
+
+    it('given an array target value, when merged with an object source value, then the source object wins', () => {
+      const target = { a: [1, 2] }
+
+      const result = mergeDeep(target, { a: { b: 1 } })
+
+      expect(result).toEqual({ a: { b: 1 } })
+    })
   })
 
   describe('unchanged merge behavior', () => {
@@ -50,6 +58,7 @@ describe('mergeDeep', () => {
       const result = mergeDeep(target, undefined)
 
       expect(result).toEqual({ a: 1 })
+      expect(result).not.toBe(target)
     })
 
     it('given two objects, when merged, then neither input is mutated', () => {
