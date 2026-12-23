@@ -1,0 +1,2 @@
+Vendored from https://github.com/papapitufo/atlas (skills/atlas) at 1c027e4ff51119e63f7d8d82fc30b9d59d1b4dcf (MIT).
+Refresh the map: node .claude/skills/atlas/build.mjs .atlas/model.json --summary --share --out .atlas/atlas.html
