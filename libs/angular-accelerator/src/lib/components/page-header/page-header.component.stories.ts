@@ -148,6 +148,7 @@ const demoFields: ObjectDetailItem[] = [
     labelTooltipKey: 'Label Tooltip',
     actionItemIcon: OpenngIcons.COPY,
     actionItemTooltipKey: 'Copy to clipboard',
+    actionItemAriaLabel: 'Copy to clipboard',
     actionItemCallback: () => {
       console.log('Copy to clipboard')
     },
