@@ -8,11 +8,16 @@ interface A11yParameters {
   disable?: boolean
 }
 
-// Must stay below the per-story timeout of @storybook/test-runner (15 s by default): `postVisit` runs
-// inside the generated per-story test, so a wait that outlives it fails the test with a Playwright
-// timeout instead of degrading to "axe runs on whatever is on screen".
-const SETTLE_TIMEOUT_MS = 8_000
+// `postVisit` runs inside the generated per-story test, so the wait and the axe run that follows it share
+// that test's timeout (15 s by default; `project.json` and the CI workflow pass no `--testTimeout`).
+// Measured over the 159 stories of `angular-accelerator`: the wait ends 296 ms at the very latest and the
+// axe run costs at most 587 ms. This bound is an order of magnitude above anything the suite produces and
+// still leaves most of the budget to axe on a slow runner — it only has to catch the pathological case.
+const SETTLE_TIMEOUT_MS = 3_000
 const SETTLE_POLL_MS = 250
+// How many consecutive unchanged reads count as settled. One read is too thin a signal: a canvas can be
+// byte-identical for 250 ms and then change again when the translation loader or an async pipe resolves.
+const SETTLE_STABLE_READS = 2
 
 /**
  * Waits until `#storybook-root` renders and then stops changing, before axe runs.
@@ -25,24 +30,28 @@ const SETTLE_POLL_MS = 250
  * perfectly labelled once the story settles. The addon's own a11y panel scans the same canvas in
  * parallel, so the race shows up on a different story on every run.
  *
- * The first comparison is only accepted against a non-empty canvas: an empty `#storybook-root` would
- * otherwise match the initial value immediately and axe would scan nothing, turning a broken story into
- * a silent pass. A story that never settles (a polling signal, a self-rescheduling pipe) exhausts the
- * timeout instead of failing the test, and axe still reports whatever it sees.
+ * Returns false when the canvas is still empty after the timeout. A story that renders nothing has no
+ * a11y surface for axe to check, and scanning an empty subtree reports zero violations — so letting it
+ * pass would hide a broken story behind a green gate.
  */
-async function waitForSettledCanvas(page: Page): Promise<void> {
+async function waitForSettledCanvas(page: Page): Promise<boolean> {
   const readCanvas = () => page.evaluate(() => document.querySelector('#storybook-root')?.innerHTML ?? '')
   const deadline = Date.now() + SETTLE_TIMEOUT_MS
-  let previous = ''
+  let previous: string | undefined
+  let stableReads = 0
   for (;;) {
     const current = await readCanvas()
-    // Empty canvas: keep waiting for the story to render, unless the deadline is reached.
     if (current && current === previous) {
-      return
+      stableReads += 1
+      if (stableReads >= SETTLE_STABLE_READS) {
+        return true
+      }
+    } else {
+      stableReads = 0
     }
     previous = current
     if (Date.now() >= deadline) {
-      return
+      return Boolean(current)
     }
     await new Promise((resolve) => setTimeout(resolve, SETTLE_POLL_MS))
   }
@@ -62,7 +71,12 @@ const config: TestRunnerConfig = {
     if (a11y?.disable || mode === 'off') {
       return
     }
-    await waitForSettledCanvas(page)
+    if (!(await waitForSettledCanvas(page))) {
+      throw new Error(
+        `Story canvas of "${storyContext.title} > ${storyContext.name}" is still empty after ` +
+          `${SETTLE_TIMEOUT_MS} ms, so the a11y check would scan nothing. Make the story render its component.`
+      )
+    }
     // Story canvas violations only: document-level best-practice rules (landmark-one-main, region,
     // page-has-heading-one) describe the whole iframe page and are not the story component's responsibility.
     const violations = await getViolations(page, '#storybook-root', {
