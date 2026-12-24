@@ -176,31 +176,90 @@ export const WithCustomStyleClasses = {
   },
 }
 
-const CustomContentInteractiveDataView: StoryFn<InteractiveDataViewComponent> = (args) => ({
-  props: args,
+const topStartTopEndWithoutRefsRender: StoryFn<InteractiveDataViewComponent> = (args) => ({
+  props: { ...args, ...defaultComponentActionsArgs },
   template: `
   <ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)">
-    <ng-template #list let-item>
-      <div class="w-full px-4 py-2 card mb-4">
-        <p>{{item.product}}</p>
-        <p-progressBar [value]="item.amount" />
-      </div>
+    <ng-template #topStart>
+      <span class="text-muted">Custom topStart content</span>
     </ng-template>
-    <ng-template #grid let-item>
-      <div class="w-1/4 px-4 py-2 card m-0 mr-4">
-        <p>{{item.product}}</p>
-        <p-progressBar [value]="item.amount" showValue="false"/>
-      </div>
-  </ng-template>
-  <ng-template #topCenter>
-    <input pInputText placeholder="Custom input injected via template" class="rounded-border w-[18rem] p-2" />
-  </ng-template>
+    <ng-template #topEnd>
+      <span class="text-muted">Custom topEnd content</span>
+    </ng-template>
   </ocx-interactive-data-view>`,
 })
 
-export const WithCustomContentTemplates = {
-  render: CustomContentInteractiveDataView,
-  args: defaultComponentArgs,
+export const WithTopStartAndTopEndWithoutRefTemplates = {
+  render: topStartTopEndWithoutRefsRender,
+  args: { ...defaultComponentArgs, disableFilterView: false },
+}
+
+const topStartTopEndDefaultRender: StoryFn<InteractiveDataViewComponent> = (args) => ({
+  props: { ...args, ...defaultComponentActionsArgs },
+  template: `
+  <ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)">
+    <ng-template
+      #topStart
+      let-dataLayoutSelection="dataLayoutSelectionTemplate"
+      let-filterView="filterViewTemplate"
+    >
+      <ng-container [ngTemplateOutlet]="dataLayoutSelection"></ng-container>
+      <ng-container [ngTemplateOutlet]="filterView"></ng-container>
+    </ng-template>
+    <ng-template
+      #topEnd
+      let-listGridSorting="listGridSortingTemplate"
+      let-columnGroupSelection="columnGroupSelectionTemplate"
+      let-customGroupColumnSelector="customGroupColumnSelectorTemplate"
+    >
+      <ng-container [ngTemplateOutlet]="listGridSorting"></ng-container>
+      <ng-container [ngTemplateOutlet]="columnGroupSelection"></ng-container>
+      <ng-container [ngTemplateOutlet]="customGroupColumnSelector"></ng-container>
+    </ng-template>
+  </ocx-interactive-data-view>`,
+})
+
+export const WithTopStartAndTopEndDefaultTemplates = {
+  render: topStartTopEndDefaultRender,
+  args: { ...defaultComponentArgs, disableFilterView: false },
+}
+
+const topStartTopEndCustomElementsRender: StoryFn<InteractiveDataViewComponent> = (args) => ({
+  props: { ...args, ...defaultComponentActionsArgs, showAlert: (message: string) => window.alert(message) },
+  template: `
+  <ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)">
+    <ng-template
+      #topStart
+      let-dataLayoutSelection="dataLayoutSelectionTemplate"
+      let-filterView="filterViewTemplate"
+    >
+      <div class="flex items-center gap-3 p-3 rounded-border" style="background-color: #fee2e2; color: #7f1d1d; border: 1px solid #fca5a5">
+        <span class="font-bold">Start</span>
+        <ng-container [ngTemplateOutlet]="dataLayoutSelection"></ng-container>
+        <button pButton type="button" severity="secondary" label="Custom start action" (click)="showAlert('Custom start action clicked')"></button>
+        <ng-container [ngTemplateOutlet]="filterView"></ng-container>
+      </div>
+    </ng-template>
+    <ng-template
+      #topEnd
+      let-listGridSorting="listGridSortingTemplate"
+      let-columnGroupSelection="columnGroupSelectionTemplate"
+      let-customGroupColumnSelector="customGroupColumnSelectorTemplate"
+    >
+      <div class="flex items-center gap-3 p-3 rounded-border" style="background-color: #fef2f2; color: #7f1d1d; border: 1px solid #fecaca">
+        <span class="font-bold">End</span>
+        <ng-container [ngTemplateOutlet]="listGridSorting"></ng-container>
+        <ng-container [ngTemplateOutlet]="columnGroupSelection"></ng-container>
+        <ng-container [ngTemplateOutlet]="customGroupColumnSelector"></ng-container>
+        <button pButton type="button" label="Custom end action" (click)="showAlert('Custom end action clicked')"></button>
+      </div>
+    </ng-template>
+  </ocx-interactive-data-view>`,
+})
+
+export const WithTopStartAndTopEndCustomElementsAndAllRefTemplates = {
+  render: topStartTopEndCustomElementsRender,
+  args: { ...defaultComponentArgs, layout: 'table', disableFilterView: false },
 }
 
 const CustomTableCellsInteractiveDataView: StoryFn<InteractiveDataViewComponent> = (args) => ({

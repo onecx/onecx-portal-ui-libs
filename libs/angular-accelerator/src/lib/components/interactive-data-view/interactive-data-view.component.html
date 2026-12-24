@@ -1,80 +1,39 @@
 <div class="p-3 border-b border-surface" [ngClass]="headerStyleClass()" [id]="'interactiveDataViewHeader' + idSuffix">
   <div class="flex flex-wrap justify-between items-center py-1 gap-2">
     <div class="flex flex-wrap justify-start items-center gap-2">
-      <ocx-data-layout-selection
-        [supportedViewLayouts]="supportedViewLayouts()"
-        [layout]="stateService.layout()"
-        (dataViewLayoutChange)="onDataViewLayoutChange($event)"
-      ></ocx-data-layout-selection>
-      @if (!disableFilterView()) {
-      <ocx-filter-view
-        [filters]="stateService.filters()"
-        [columns]="stateService.availableColumns()"
-        [activeOrAllColumns]="activeOrAllColumns()"
-        [templates]="templates()"
-        [displayMode]="filterViewDisplayMode()"
-        [selectDisplayedChips]="selectDisplayedChips()"
-        [chipStyleClass]="filterViewChipStyleClass()"
-        [tableStyle]="filterViewTableStyle()"
-        [panelStyle]="filterViewPanelStyle()"
-      ></ocx-filter-view>
+      @if (_topStart(); as topStartTemplate) {
+      <ng-container
+        [ngTemplateOutlet]="topStartTemplate"
+        [ngTemplateOutletContext]="{ dataLayoutSelectionTemplate: dataLayoutSelectionTemplate, filterViewTemplate: filterViewTemplate }"
+      ></ng-container>
+      } @else {
+      <ng-container [ngTemplateOutlet]="dataLayoutSelectionTemplate"></ng-container>
+      <ng-container [ngTemplateOutlet]="filterViewTemplate"></ng-container>
       }
     </div>
-
     @if (_topCenter(); as topCenterTemplate) {
     <div>
       <ng-container [ngTemplateOutlet]="topCenterTemplate"> </ng-container>
     </div>
-    } @if (stateService.layout() !== 'table') {
-    <div class="flex items-center gap-2">
-      <ocx-data-list-grid-sorting
-        [sortDirection]="stateService.sortDirection()"
-        [sortField]="stateService.sortColumn()"
-        [columns]="displayedColumns()"
-        [sortStates]="sortStates()"
-        (sortChange)="onSortChange($event)"
-        (sortDirectionChange)="onSortDirectionChange($event)"
-      ></ocx-data-list-grid-sorting>
+    } @if (_topEnd(); as topEndTemplate) {
+    <div class="flex flex-wrap items-center gap-2">
+      <ng-container
+        [ngTemplateOutlet]="topEndTemplate"
+        [ngTemplateOutletContext]="{ listGridSortingTemplate: listGridSortingTemplate, columnGroupSelectionTemplate: columnGroupSelectionTemplate, customGroupColumnSelectorTemplate: customGroupColumnSelectorTemplate }"
+      ></ng-container>
     </div>
-    }
-
+    } @else {
+    <ng-container [ngTemplateOutlet]="listGridSortingTemplate"></ng-container>
     <div
       [ngStyle]="stateService.layout() !== 'table' ? {
       'position': 'absolute'
     } : {}"
       class="flex flex-wrap justify-between items-center gap-2"
     >
-      @if (isColumnGroupSelectionComponentDefined() ?? true) {
-      <ocx-slot
-        [ngStyle]="stateService.layout() !== 'table' ? {'display' : 'none'}  : {}"
-        *ocxIfPermission="searchConfigPermission(); elseTemplate: defaultColumnGroupSelectionComponent"
-        name="{{columnGroupSlotName}}"
-        [inputs]="{ placeholderKey: groupSelectionNoGroupSelectedKey(), defaultGroupKey: defaultGroupKey(), customGroupKey: customGroupKey(), columns: stateService.availableColumns(), selectedGroupKey: selectedGroupKey, layout: stateService.layout(), displayedColumnsIds: displayedColumnKeys() }"
-        [outputs]="{ groupSelectionChanged: slotGroupSelectionChangeListener }"
-      >
-        <ng-template #skeleton>
-          <div class="flex">
-            <p-skeleton width="18rem" height="3rem"></p-skeleton>
-          </div>
-        </ng-template>
-      </ocx-slot>
-      } @else {
-      <ng-container [ngTemplateOutlet]="defaultColumnGroupSelectionComponent"></ng-container>
-      } @if (stateService.layout() === 'table') {
-      <ocx-custom-group-column-selector
-        [columns]="stateService.availableColumns()"
-        [displayedColumns]="displayedColumns()"
-        [customGroupKey]="customGroupKey()"
-        (columnSelectionChanged)="onColumnSelectionChange($event)"
-        [frozenActionColumn]="stateService.actionColumnConfigFrozen()"
-        [actionColumnPosition]="stateService.actionColumnConfigPosition()"
-        (actionColumnConfigChanged)="onActionColumnConfigChange($event)"
-        [draggableColumnGroupSelectorDialog]="draggableColumnGroupSelectorDialog()"
-        [resizableColumnGroupSelectorDialog]="resizableColumnGroupSelectorDialog()"
-        [restoreColumnGroupSelectorOrder]="restoreColumnGroupSelectorOrder()"
-      ></ocx-custom-group-column-selector>
-      }
+      <ng-container [ngTemplateOutlet]="columnGroupSelectionTemplate"></ng-container>
+      <ng-container [ngTemplateOutlet]="customGroupColumnSelectorTemplate"></ng-container>
     </div>
+    }
   </div>
 </div>
 <div class="p-3" [ngClass]="contentStyleClass()" [id]="'interactiveDataViewContent' + idSuffix">
@@ -156,6 +115,82 @@
   >
   </ocx-data-view>
 </div>
+
+<ng-template #dataLayoutSelectionTemplate>
+  <ocx-data-layout-selection
+    [supportedViewLayouts]="supportedViewLayouts()"
+    [layout]="stateService.layout()"
+    (dataViewLayoutChange)="onDataViewLayoutChange($event)"
+  ></ocx-data-layout-selection>
+</ng-template>
+
+<ng-template #filterViewTemplate>
+  @if (!disableFilterView()) {
+  <ocx-filter-view
+    [filters]="stateService.filters()"
+    [columns]="stateService.availableColumns()"
+    [activeOrAllColumns]="activeOrAllColumns()"
+    [templates]="templates()"
+    [displayMode]="filterViewDisplayMode()"
+    [selectDisplayedChips]="selectDisplayedChips()"
+    [chipStyleClass]="filterViewChipStyleClass()"
+    [tableStyle]="filterViewTableStyle()"
+    [panelStyle]="filterViewPanelStyle()"
+  ></ocx-filter-view>
+  }
+</ng-template>
+
+<ng-template #listGridSortingTemplate>
+  @if (stateService.layout() !== 'table') {
+  <div class="flex items-center gap-2">
+    <ocx-data-list-grid-sorting
+      [sortDirection]="stateService.sortDirection()"
+      [sortField]="stateService.sortColumn()"
+      [columns]="displayedColumns()"
+      [sortStates]="sortStates()"
+      (sortChange)="onSortChange($event)"
+      (sortDirectionChange)="onSortDirectionChange($event)"
+    ></ocx-data-list-grid-sorting>
+  </div>
+  }
+</ng-template>
+
+<ng-template #columnGroupSelectionTemplate>
+  @if (isColumnGroupSelectionComponentDefined() ?? true) {
+  <ocx-slot
+    [ngStyle]="stateService.layout() !== 'table' ? {'display' : 'none'}  : {}"
+    *ocxIfPermission="searchConfigPermission(); elseTemplate: defaultColumnGroupSelectionComponent"
+    name="{{columnGroupSlotName}}"
+    [inputs]="{ placeholderKey: groupSelectionNoGroupSelectedKey(), defaultGroupKey: defaultGroupKey(), customGroupKey: customGroupKey(), columns: stateService.availableColumns(), selectedGroupKey: selectedGroupKey, layout: stateService.layout(), displayedColumnsIds: displayedColumnKeys() }"
+    [outputs]="{ groupSelectionChanged: slotGroupSelectionChangeListener }"
+  >
+    <ng-template #skeleton>
+      <div class="flex">
+        <p-skeleton width="18rem" height="3rem"></p-skeleton>
+      </div>
+    </ng-template>
+  </ocx-slot>
+  } @else {
+  <ng-container [ngTemplateOutlet]="defaultColumnGroupSelectionComponent"></ng-container>
+  }
+</ng-template>
+
+<ng-template #customGroupColumnSelectorTemplate>
+  @if (stateService.layout() === 'table') {
+  <ocx-custom-group-column-selector
+    [columns]="stateService.availableColumns()"
+    [displayedColumns]="displayedColumns()"
+    [customGroupKey]="customGroupKey()"
+    (columnSelectionChanged)="onColumnSelectionChange($event)"
+    [frozenActionColumn]="stateService.actionColumnConfigFrozen()"
+    [actionColumnPosition]="stateService.actionColumnConfigPosition()"
+    (actionColumnConfigChanged)="onActionColumnConfigChange($event)"
+    [draggableColumnGroupSelectorDialog]="draggableColumnGroupSelectorDialog()"
+    [resizableColumnGroupSelectorDialog]="resizableColumnGroupSelectorDialog()"
+    [restoreColumnGroupSelectorOrder]="restoreColumnGroupSelectorOrder()"
+  ></ocx-custom-group-column-selector>
+  }
+</ng-template>
 
 <ng-template #defaultColumnGroupSelectionComponent>
   @if (stateService.layout() === 'table') {
