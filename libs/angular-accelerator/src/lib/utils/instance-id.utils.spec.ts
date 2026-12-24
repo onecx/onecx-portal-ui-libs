@@ -46,4 +46,22 @@ describe('injectInstanceIdSuffix', () => {
     third.destroy()
     fourth.destroy()
   })
+
+  it('should not reserve a slot when it cannot be released again', () => {
+    // The reservation and the release must be ordered: `inject(DestroyRef)` has to run before `slots.add(slot)`.
+    // A slot taken without a destroy callback behind it stays occupied for the rest of the page, so every later
+    // instance of the scope is shifted by one and an e2e selector written against the first instance stops
+    // matching. Called outside any injection context there is no `DestroyRef` to release with, so the call has to
+    // fail before reserving anything — which is exactly what this asserts.
+    expect(() => injectInstanceIdSuffix('scope-e')).toThrow()
+
+    const first = create('scope-e')
+    expect(first.suffix).toBe('')
+
+    const second = create('scope-e')
+    expect(second.suffix).toBe('-1')
+
+    first.destroy()
+    second.destroy()
+  })
 })

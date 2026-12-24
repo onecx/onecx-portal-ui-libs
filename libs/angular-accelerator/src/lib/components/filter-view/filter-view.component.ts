@@ -25,6 +25,7 @@ import { ColumnType } from '../../model/column-type.model'
 import { PrimeTemplate } from '@openng/optimus-ui/api'
 import { ObjectUtils } from '../../utils/objectutils'
 import { getFilterableColumns, limit } from '../../utils/filter.utils'
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import { filterRows, PANEL_TABLE_COLUMNS } from '../../utils/filter-rows.utils'
 import { ColumnTemplateResolver, CHIP_TEMPLATE_NAMES, TABLE_TEMPLATE_NAMES } from './filter-view-template-names.utils'
 import type { ColumnTemplates } from './filter-view-template-names.utils'
@@ -32,7 +33,6 @@ import { focusTargetAfterPanelDestroyed } from '../../utils/filter-focus.utils'
 import { chipFocusTarget, renderedChips } from './filter-view-chip-focus.utils'
 import type { ChipRemovalClicked } from './filter-view-chip-focus.utils'
 import { filterValueLabel } from '../../utils/filter-value-label.utils'
-import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import type { FilterValueLabelContext } from '../../utils/filter-value-label.utils'
 import { Popover } from '@openng/optimus-ui/popover'
 import type { Row } from '../data-table/data-table.component'
@@ -130,7 +130,7 @@ export class FilterViewComponent {
   readonly defaultTemplates$ = toObservable(this.defaultTemplates)
 
   readonly trigger = signal<HTMLElement | undefined>(undefined)
-  /** Unique per instance so aria-controls never points at another filter view's panel. */
+  /** Unique per instance so `aria-controls` and the chip accessible names never point at another filter view. */
   private readonly instanceId = nextInstanceId++
   readonly panelId = `ocxFilterViewPanel-${this.instanceId}`
   /** Id of the hidden "Remove filter" text that prefixes the accessible name of every chip remove button. */

@@ -12,7 +12,15 @@ import { AngularAcceleratorOptimusModule } from '../../angular-accelerator-optim
 import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 import { DiagramType } from '../../model/diagram-type'
 import { ColorUtils } from '../../utils/colorutils'
-import { contrastRatio, MIN_GRAPHICS_CONTRAST, parseColor, Rgb } from '../../utils/diagram-contrast-utils'
+import * as d3 from 'd3-scale-chromatic'
+import {
+  contrastRatio,
+  ensureGraphicsContrast,
+  getThemeColor,
+  MIN_GRAPHICS_CONTRAST,
+  parseColor,
+  Rgb,
+} from '../../utils/diagram-contrast-utils'
 import { DiagramComponent, DiagramDataSelectedEvent, DiagramLayouts } from './diagram.component'
 import { By } from '@angular/platform-browser'
 
@@ -249,9 +257,45 @@ describe('DiagramComponent', () => {
     expect(await diagramTypeSelectButtonOptions[1].hasClass('p-togglebutton-checked')).toEqual(true)
   })
 
-  it('should interpolate colors by default', () => {
+  /**
+   * The rendered colors are the Tableau hues run through `ensureGraphicsContrast`, so a light hue comes back
+   * as a darkened `rgb(...)` string and a dark one is returned verbatim. This walks the expected hue through
+   * the same adjustment, which keeps the assertion about which palette was used and not about the theme the
+   * test happens to run under. `getThemeColor` returns `undefined` when a variable is unset, which is what
+   * the component itself sees in this spec, so both sides take the same `ensureGraphicsContrast` fallback.
+   */
+  const expectedHue = (hue: string): string =>
+    ensureGraphicsContrast(hue, getThemeColor('--content-bg-color'), getThemeColor('--text-color'))
+
+  it('should use the categorical palette by default', () => {
+    const interpolateSpy = jest.spyOn(ColorUtils, 'interpolateColors')
+
+    fixture.detectChanges()
+
+    expect(component.colorPalette()).toBe('categorical')
+    expect(interpolateSpy).not.toHaveBeenCalled()
+    const hues = d3.schemeTableau10.slice(0, diagramData.length)
+    const colors = (component.chartData()?.datasets[0] as unknown as { backgroundColor: string[] }).backgroundColor
+    expect(colors).toEqual(hues.map(expectedHue))
+  })
+
+  it('should repeat the categorical hues when there are more entries than hues', () => {
+    const amount = d3.schemeTableau10.length + 2
+    fixture.componentRef.setInput(
+      'data',
+      Array.from({ length: amount }, (_, i) => ({ label: `segment${i}`, value: i + 1 }))
+    )
+    fixture.detectChanges()
+
+    const colors = (component.chartData()?.datasets[0] as unknown as { backgroundColor: string[] }).backgroundColor
+    const repeatedHues = d3.schemeTableau10.slice(0, 2)
+    expect(colors.slice(-2)).toEqual(repeatedHues.map(expectedHue))
+  })
+
+  it('should interpolate colors with the sequential palette (opt-out)', () => {
     const mockResult = diagramData.map((v, i) => i.toString())
     jest.spyOn(ColorUtils, 'interpolateColors').mockReturnValue(mockResult)
+    fixture.componentRef.setInput('colorPalette', 'sequential')
 
     fixture.detectChanges()
 
@@ -284,6 +328,7 @@ describe('DiagramComponent', () => {
     ]
     const mockResult = mockData.map((v, i) => i.toString())
     jest.spyOn(ColorUtils, 'interpolateColors').mockReturnValue(mockResult)
+    fixture.componentRef.setInput('colorPalette', 'sequential')
     fixture.componentRef.setInput('fillMissingColors', false)
 
     fixture.componentRef.setInput('data', mockData)
@@ -303,6 +348,7 @@ describe('DiagramComponent', () => {
     ]
     const mockResult = mockData.map((v, i) => i.toString())
     jest.spyOn(ColorUtils, 'interpolateColors').mockReturnValue(mockResult)
+    fixture.componentRef.setInput('colorPalette', 'sequential')
 
     fixture.componentRef.setInput('data', mockData)
     fixture.detectChanges()
@@ -311,6 +357,21 @@ describe('DiagramComponent', () => {
       {
         data: [1, 2],
         backgroundColor: ['blue', '0'],
+      },
+    ])
+  })
+
+  it('should fill missing colors from the categorical palette', () => {
+    fixture.componentRef.setInput('data', [
+      { label: 'test0', value: 1, backgroundColor: 'blue' },
+      { label: 'test1', value: 2 },
+    ])
+    fixture.detectChanges()
+
+    expect(component.chartData()?.datasets).toEqual([
+      {
+        data: [1, 2],
+        backgroundColor: ['blue', d3.schemeTableau10[0]],
       },
     ])
   })
@@ -615,9 +676,11 @@ describe('DiagramComponent', () => {
         document.documentElement.style.removeProperty('--text-color')
       })
 
-      it.each(themes)(
-        'should give 12 generated segments at least 3:1 against the $name background and separate them by a background border',
-        ({ background, text }) => {
+      const palettes = ['categorical', 'sequential'] as const
+      it.each(themes.flatMap((theme) => palettes.map((palette) => ({ ...theme, palette }))))(
+        'should give 12 generated $palette segments at least 3:1 against the $name background and separate them by a background border',
+        ({ background, text, palette }) => {
+          fixture.componentRef.setInput('colorPalette', palette)
           document.documentElement.style.setProperty('--content-bg-color', background)
           document.documentElement.style.setProperty('--text-color', text)
           fixture.componentRef.setInput(
@@ -626,7 +689,10 @@ describe('DiagramComponent', () => {
           )
           fixture.detectChanges()
 
-          const dataset = component.chartData()?.datasets[0] as { backgroundColor: string[]; borderColor?: string }
+          const dataset = component.chartData()?.datasets[0] as unknown as {
+            backgroundColor: string[]
+            borderColor?: string
+          }
           const bg = parseColor(background) as Rgb
           expect(dataset.backgroundColor.length).toBe(12)
           dataset.backgroundColor.forEach((color) => {
