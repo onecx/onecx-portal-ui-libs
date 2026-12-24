@@ -63,10 +63,7 @@ Object.defineProperty(globalThis, '__setForcedColorsActive', {
   },
 })
 
-async function withMockedDocument<T>(
-  value: Document | null | undefined,
-  callback: () => T | Promise<T>
-): Promise<T> {
+async function withMockedDocument<T>(value: Document | null | undefined, callback: () => T | Promise<T>): Promise<T> {
   const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
 
   Object.defineProperty(globalThis, 'document', {

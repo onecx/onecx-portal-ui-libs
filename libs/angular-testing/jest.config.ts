@@ -7,6 +7,7 @@ import { createReportsConfig } from '../../jest-config-factory'
 export default {
   displayName: 'angular-testing',
   preset: '../../jest.preset.js',
+  setupFiles: ['<rootDir>/src/test-env-flags.ts'],
   setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
   transform: {
     '^.+\\.(ts|mjs|js|html)$': [
@@ -23,5 +24,6 @@ export default {
     'jest-preset-angular/build/serializers/ng-snapshot',
     'jest-preset-angular/build/serializers/html-comment',
   ],
+  testEnvironment: '@happy-dom/jest-environment',
   ...createReportsConfig('angular-testing'),
 }
