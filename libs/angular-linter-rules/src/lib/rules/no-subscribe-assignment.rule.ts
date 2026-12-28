@@ -1,8 +1,5 @@
-import { AST_NODE_TYPES, ESLintUtils, TSESLint, TSESTree } from '@typescript-eslint/utils'
-
-const createRule = ESLintUtils.RuleCreator(
-  (name) => `https://github.com/onecx/onecx-portal-ui-libs/tree/main/libs/angular-linter-rules#${name}`
-)
+import { AST_NODE_TYPES, TSESLint, TSESTree } from '@typescript-eslint/utils'
+import { createRule } from '../utils/create-rule'
 
 type Options = []
 type MessageIds = 'assignmentOutside'
