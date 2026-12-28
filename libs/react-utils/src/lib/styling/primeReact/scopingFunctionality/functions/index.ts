@@ -1,4 +1,21 @@
 /**
+ * Removes CSS block comments in linear time. An unterminated comment is kept as-is.
+ */
+function stripCssComments(css: string): string {
+  let result = ''
+  let cursor = 0
+  let start = css.indexOf('/*')
+  while (start !== -1) {
+    const end = css.indexOf('*/', start + 2)
+    if (end === -1) break
+    result += css.slice(cursor, start)
+    cursor = end + 2
+    start = css.indexOf('/*', cursor)
+  }
+  return result + css.slice(cursor)
+}
+
+/**
  * Normalizes CSS for hashing by removing comments and extra whitespace.
  *
  * @param css - Raw CSS string.
@@ -7,8 +24,7 @@
  */
 export function normalizeForHash(css: string, normalize: boolean): string {
   if (!normalize) return css
-  return css
-    .replaceAll(/\/\*[^]*?\*\//g, '')
+  return stripCssComments(css)
     .replaceAll(/\s+/g, ' ')
     .trim()
 }
