@@ -48,15 +48,17 @@ interface ParticipantState {
 const logger = createLogger('BrowserTraversal')
 
 function publishLocation(options: TraversalOptions, url: string): void {
+  let delivery: Promise<void>
   try {
-    void options.currentLocation.publish({ url, isFirst: false }).catch((error: unknown) => {
-      logger.error('publish failed:', error)
-      options.reportPublicationFailure({ url, error, phase: 'asynchronous', delivery: 'unknown' })
-    })
+    delivery = options.currentLocation.publish({ url, isFirst: false })
   } catch (error) {
     options.reportPublicationFailure({ url, error, phase: 'synchronous', delivery: 'unknown' })
     throw error
   }
+  void delivery.catch((error: unknown) => {
+    logger.error('publish failed:', error)
+    options.reportPublicationFailure({ url, error, phase: 'asynchronous', delivery: 'unknown' })
+  })
 }
 
 function publishTraversal(options: TraversalOptions, decision: SettlementOptions, location: Location): boolean {
@@ -97,21 +99,24 @@ function redirectTraversal(options: TraversalOptions, state: ParticipantState): 
   options.redirect(redirect, [state.traversedUrl])
 }
 
+function applySettledLocation(options: TraversalOptions, location: Location): void {
+  const { pathname, search, hash } = window.location
+  options.knownUrl.current = `${pathname}${search}${hash}`
+  if (!isInsideAppBase(pathname, options.appBasePath.current)) {
+    options.latestRequest.current += 1
+    return
+  }
+  options.applyLocation('browser-silent', NavigationType.Pop, location)
+}
+
+/** Returns whether this router claimed the publication of the settled traversal. */
 function settleTraversal(options: TraversalOptions, decision: SettlementOptions): boolean {
-  const { knownUrl, appBasePath, readLocation, applyLocation, deferLocation } = options
   options.activity.finishCurrent('applied')
   const entry = readBrowserEntry()
-  const location = readLocation()
+  const location = options.readLocation()
   const claimed = publishTraversal(options, decision, location)
   options.observedEntry.current = entry
-  if (deferLocation('browser', location)) return claimed
-  const { pathname, search, hash } = window.location
-  knownUrl.current = `${pathname}${search}${hash}`
-  if (!isInsideAppBase(pathname, appBasePath.current)) {
-    options.latestRequest.current += 1
-    return claimed
-  }
-  applyLocation('browser-silent', NavigationType.Pop, location)
+  if (!options.deferLocation('browser', location)) applySettledLocation(options, location)
   return claimed
 }
 

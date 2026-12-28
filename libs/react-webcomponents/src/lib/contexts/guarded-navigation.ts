@@ -129,7 +129,7 @@ export async function resolveGuardedNavigation(options: GuardedNavigationOptions
     const results = await Promise.all(
       options.guards.map((guard) => runNavigationGuard(guard, { ...options.request, to: target }))
     )
-    if (!options.isCurrent() || results.some((result) => result === false)) return undefined
+    if (!options.isCurrent() || results.includes(false)) return undefined
     const redirect = results.find((result) => typeof result === 'object')
     if (!redirect) {
       visited.delete(url)
