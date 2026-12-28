@@ -32,8 +32,15 @@ const deploymentPrefix = () => {
   return deploymentPath.endsWith('/') ? deploymentPath : `${deploymentPath}/`
 }
 
+// Linear scan instead of /[/$]+$/, which backtracks quadratically on long runs of '/' or '$'.
+const trimTrailingSlashesAndDollars = (value: string) => {
+  let end = value.length
+  while (end > 0 && (value[end - 1] === '/' || value[end - 1] === '$')) end--
+  return value.slice(0, end)
+}
+
 const toAppBasePath = (baseHref: string) => {
-  const path = `/${baseHref}`.replace(/\/{2,}/g, '/').replace(/[/$]+$/, '')
+  const path = trimTrailingSlashesAndDollars(`/${baseHref}`.replace(/\/{2,}/g, '/'))
   const prefix = deploymentPrefix()
   return `${path}/`.startsWith(prefix) ? path : removeTrailingSlash(`${prefix}${path.slice(1)}`)
 }
