@@ -180,4 +180,14 @@ describe('GuardsRegistry', () => {
   it('denies a navigation when a guard throws', testDeniesANavigationWhenAGuardThrows11)
 
   it('denies an activation when a guard rejects', testDeniesAnActivationWhenAGuardRejects12)
+
+  it('denies an activation when a guard returns neither a boolean nor a redirect', async () => {
+    const registry = new GuardsRegistry()
+    registry.addCanActivate(
+      () => ['/shell/app/orders/:id'],
+      () => undefined as never
+    )
+
+    await expect(registry.canActivate(GUARD_MODE.NAVIGATION_REQUESTED, to)).resolves.toBe(false)
+  })
 })

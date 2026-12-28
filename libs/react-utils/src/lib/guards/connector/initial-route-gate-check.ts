@@ -42,7 +42,7 @@ function isCheckDue({ entrypoint, state, revision }: GateCheckOptions, route: st
 function startCheck(options: GateCheckOptions, route: string): (() => void) | undefined {
   if (!isCheckDue(options, route)) return
   const { state, registry, location, revision } = options
-  if (!state.current.check || state.current.check.route !== route || state.current.check.revision !== revision) {
+  if (state.current.check?.route !== route || state.current.check.revision !== revision) {
     state.current.check = createCheck({ registry, location, route, revision })
   }
   const activeCheck = state.current.check
@@ -79,7 +79,7 @@ function settleCheck(options: SettleOptions): void {
   if (state.current.revision !== revision || state.current.route !== route) return
   if (allowed === true) {
     approve({ route, revision })
-  } else if (!activeCheck.reverted) {
+  } else {
     activeCheck.redirect ??= tryRedirect(options)
     if (activeCheck.redirect) {
       void activeCheck.redirect.then((result) => {
@@ -104,12 +104,8 @@ function tryRedirect({
   if (destination && attempt?.source === url && attempt.destination === destination) return attempt.outcome
   state.current.redirects.add(url)
   if (!destination || state.current.redirects.has(destination) || state.current.redirects.size >= 16) return undefined
-  let outcome: Promise<'applied' | 'denied'>
-  try {
-    outcome = redirect(destination).catch(redirectFailure)
-  } catch (error) {
-    outcome = Promise.resolve(redirectFailure(error))
-  }
+  // The executor runs `redirect` synchronously and turns a synchronous throw into a rejection.
+  const outcome = new Promise<'applied' | 'denied'>((resolve) => resolve(redirect(destination))).catch(redirectFailure)
   state.current.attempt = { source: url, destination, outcome }
   return outcome
 }

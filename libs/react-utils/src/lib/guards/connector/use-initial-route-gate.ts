@@ -14,7 +14,7 @@ function isApprovedRoute(approved: ApprovedRoute, route: string, state: RefObjec
 
 function useFinishApprovedRoute(approved: ApprovedRoute, route: string, state: RefObject<GateState>): void {
   useInsertionEffect(() => {
-    if (approved && approved.route === route && approved.revision === state.current.revision) {
+    if (approved?.route === route && approved.revision === state.current.revision) {
       state.current.finished = true
     }
   }, [approved, route])
