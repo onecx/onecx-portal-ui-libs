@@ -10,6 +10,9 @@ The React libraries in `onecx-portal-ui-libs` provide building blocks for integr
 [#libraries]
 == Libraries
 
+For cross-app navigation guards, `@onecx/react-utils/guards` provides `useCanDeactivate` for a mounted
+component and `useCanDeactivateRoute` for a route that should remain active while navigating between its children.
+
 [cols="2,3"]
 |===
 | Library | Description
@@ -29,3 +32,75 @@ The React libraries in `onecx-portal-ui-libs` provide building blocks for integr
 | **@onecx/react-webcomponents**
 | Helpers for using web components in React-based OneCX microfrontends.
 |===
+
+== Routing scope
+
+The synced router waits for the Current App's `currentMfe` before rendering. It defers early Shell location changes and browser traversals until the app base is known, then follows only locations within that base. Remote Components continue to follow URLs within the deployment path without waiting for an app base.
+
+== Navigation guard failures
+
+For apps using `withApp` or `withRemote`, a guard that throws or rejects denies navigation and is logged.
+A failed or uninitialized cross-app guard gather also denies navigation. Incoming guard checks answer `false`
+on failure without navigating the answering app. Shell synchronization cannot be vetoed after the URL has moved;
+an initial activation failure requests a Shell navigation revert.
+
+== Navigation guards
+
+`withApp` and `withRemote` accept a `canActivateGuards` option for activation guards that must be registered
+before descendant components render or run startup effects. Path registrations accept absolute path patterns,
+or a function of `appBasePath`, and a guard. For `withRemote`, `appBasePath` may be undefined; provide an
+absolute fallback or use a static absolute path. Invalid, empty, or relative path results deny the check.
+Use this for destinations behind Suspense/lazy boundaries or for initial and cross-app checks that must run
+while a route subtree is suspended. `CanActivateRegistration` and
+the path-based `useCanActivate(path, guard)` hook remain available for guards whose lifecycle intentionally
+follows a mounted and visible component; Suspense removes these registrations while hiding their subtree.
+
+Alternatively, register `{ routes, basename }` using the app's React Router route objects. Set
+`handle.onecx.canActivateChild` on a parent to protect matched descendants and
+`handle.onecx.canActivate` on a destination to protect that route. Parent activation policies also run
+when an index or pathless child shares the destination pathname; child policies cover nonempty splats.
+The guard receives the target parameters and `route.matches` / `route.match` for the matched branch and
+policy owner. Checks run without mounting the destination or navigating the checked app. The basename
+defaults to `/`; remote apps should supply an absolute fallback if deriving it from `appBasePath`.
+Include all guarded descendants in the registered tree, including routes rendered by separate nested
+`<Routes>` / `useRoutes` calls: unmounted nested components cannot be inspected. Matching resolves lazy
+handles without rendering, running loaders or navigating; lazy module side effects may run. Eager handles
+take precedence, failed lazy resolution denies and later checks retry. Path registrations remain supported.
+
+The tree may use data-router `RouteObject` definitions, but this is not data-router integration:
+`withApp` / `withRemote` already contain a `Router`, so a `RouterProvider` cannot be nested there.
+Existing data-router hooks remain separate and do not receive this connector's pre-entry and non-navigating
+cross-app guarantees.
+
+For `withApp`, static activation guards gate the initial route before any descendant content renders. A denial
+keeps it hidden and requests the Shell to revert navigation; a newer location supersedes the pending check.
+Pending initial verdicts are invalidated when a browser traversal starts; the applied or restored route is then checked.
+Initial guards must not depend on gated children mounting. Mounted registrations cannot protect the initial route.
+
+Connector guards may return or resolve `{ redirectTo: '/app/my-app/login' }` for an own navigation, initial
+activation, or activation during Shell synchronization. The absolute target must lie within the known app base,
+or within the deployment path for a Remote Component. Redirect destinations are guarded again;
+invalid targets and loops fail closed. An activation redirect takes precedence over an activation denial, including a
+logged guard throw or rejection, while an own deactivation denial or unresolved activation policy blocks redirects.
+Cross-app checks return a boolean allow for activation redirects unless deactivation denies or an activation policy cannot be resolved, without navigating. On a subsequent Shell follow, an activation redirect starts a
+guarded replacement; ordinary denials cannot veto the already-agreed Shell location. The Shell target stays hidden
+while activation checks run, and the previous page remains visible if policy resolution or the redirect fails;
+an initial gate instead requests a Shell revert. Shell deactivation guards do not delay synchronization. A newer navigation request or
+location supersedes a pending redirect; a denied newer own navigation resumes the Shell check. Synced routers
+carry redirect ancestry in browser history state to stop cross-router cycles. A browser traversal to a redirecting
+destination is restored like a denial and the redirect is then applied as a guarded replacement; any denial,
+including deactivation, keeps the restored page. Standalone data-router guards retain boolean-only behavior.
+`withRemote` does not apply the initial-route gate.
+
+Shell checks use URL and `history.state` identity to distinguish newer entries. Same-URL writes with
+indistinguishable state, such as `null`, cannot reliably supersede an older check without additional history instrumentation.
+
+== Browser navigation guards
+
+The synced React router checks registered activation and deactivation guards on same-document Back/Forward traversals. A refusal replaces the traversed history entry with the last agreed URL and captured state, like Angular's default rollback. It does not depend on a history index, but overwrites the destination entry and therefore does not preserve the original history sequence.
+
+React routers sharing one library instance coordinate their local checks; Shell and Angular routers handle the browser event independently and asynchronous writes can race. React detects a different URL or `history.state` identity while checks are pending, but a same-URL write with indistinguishable state (for example `null`) can still be overwritten by an older denial, even with a coalesced Shell notification. During a pending traversal, an own navigation is checked from the last agreed route without exposing the unchecked destination. A denied traversal is restored immediately without cancelling the newer navigation; an allowed traversal waits and continues if the navigation is denied or is superseded if it is allowed. An unresolved guard can delay an allowed traversal until the navigation is superseded or its router unmounts. Restoration failures are logged and the actual URL is followed. Cross-document or cross-origin traversal can unload the page without a usable event and cannot reliably be guarded.
+
+An accepted traversal is announced once even when the app base is unresolved or the destination belongs to another app; routing still waits for the base and follows only in-scope URLs.
+
+Use `useBrowserTraversalPublicationFailure()` from `@onecx/react-webcomponents` to observe the publishing router's last failed browser-traversal announcement. The result includes the URL, error, synchronous or asynchronous failure phase, and `unknown` delivery status. Even a synchronous throw may happen after a send, so the router does not retry automatically. It still follows the browser location, and the failure remains available after the initial route gate opens.

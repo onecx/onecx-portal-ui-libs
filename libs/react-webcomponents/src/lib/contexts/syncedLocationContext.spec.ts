@@ -1,11 +1,14 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TextDecoder, TextEncoder } from 'node:util'
 import { createElement, Fragment, Suspense, useContext } from 'react'
-import type { CurrentLocationTopicPayload } from '@onecx/integration-interface'
+import type { CurrentLocationTopicPayload, MfeInfo } from '@onecx/integration-interface'
 import type { Navigator } from 'react-router'
+import type { SyncedNavigationRequest } from './syncedNavigation'
+import { ReplaySubject } from 'rxjs'
 
 const loggerError = jest.fn()
 const loggerWarn = jest.fn()
+const loggerDebug = jest.fn()
 
 Object.assign(globalThis, { TextDecoder, TextEncoder })
 
@@ -18,6 +21,8 @@ const { Route, Routes, UNSAFE_NavigationContext, useLocation, useNavigate } =
   jest.requireActual<typeof import('react-router')>('react-router')
 const { SyncedRouterProvider, SyncedLocationContext } =
   jest.requireActual<typeof import('./syncedLocationContext')>('./syncedLocationContext')
+const { useSyncedNavigation } = jest.requireActual<typeof import('./syncedNavigation')>('./syncedNavigation')
+const { useAppHref } = jest.requireActual<typeof import('../hooks/useAppHref')>('../hooks/useAppHref')
 
 const appBase = '/app/sample-app'
 const shellPrefix = '/app/'
@@ -70,18 +75,29 @@ jest.mock('@onecx/integration-interface', () => ({
   },
 }))
 
-jest.mock('@onecx/react-integration-interface', () => ({
-  useTopic: (_valueTopic: unknown, TopicClass: new () => unknown) => {
-    const React = jest.requireActual<typeof import('react')>('react')
-    const [topic] = React.useState(() => new TopicClass())
-    return topic
-  },
-}))
+let mockConfig: Record<string, string> | null = null
+jest.mock('@onecx/react-integration-interface', () => {
+  const React = jest.requireActual<typeof import('react')>('react')
+  // Like the real context: the default value is an empty object, not undefined.
+  const AppStateContext = React.createContext({})
+  return {
+    AppStateContext,
+    useAppState: () => React.useContext(AppStateContext),
+    useConfiguration: () => ({ config: mockConfig }),
+    useTopic: (_valueTopic: unknown, TopicClass: new () => unknown) => {
+      const [topic] = React.useState(() => new TopicClass())
+      return topic
+    },
+  }
+})
+const { AppStateContext } = jest.requireMock<{ AppStateContext: React.Context<object> }>(
+  '@onecx/react-integration-interface'
+)
 
 let mockRawTopicPayloads = false
 
 jest.mock('../utils/logger.utils', () => ({
-  createLogger: () => ({ error: loggerError, warn: loggerWarn }),
+  createLogger: () => ({ error: loggerError, warn: loggerWarn, debug: loggerDebug }),
 }))
 
 const RouterContent = () => {
@@ -135,6 +151,7 @@ const mockShellPublishedLocations: CurrentLocationTopicPayload[] = []
  * Installs a history patch that behaves like the shell's (onecx-shell-ui `app.module.ts`): it reads
  * `isRouterSync`, deletes it from the data before writing the entry, and publishes the URL unless the
  * call was a sync or React Router's initial `replaceState`. Install it before rendering, unmount the routers before calling the returned restore.
+ * With `mockDeferEchoes` its announcements are kept in `mockDeferredEchoes` until `deliverDeferredEchoes()`.
  */
 const installShellHistoryPatch = () => {
   const nativePushState = window.history.pushState
@@ -150,7 +167,8 @@ const installShellHistoryPatch = () => {
       if (!isRouterSync && !isReactRouterInitialization) {
         const payload = { url: url?.toString(), isFirst: false }
         mockShellPublishedLocations.push(payload)
-        mockLocationListeners.slice().forEach((listener) => listener(payload))
+        if (mockDeferEchoes) mockDeferredEchoes.push(payload)
+        else mockLocationListeners.slice().forEach((listener) => listener(payload))
       }
     }
   window.history.pushState = patch(nativePushState) as History['pushState']
@@ -181,7 +199,9 @@ describe('SyncedRouterProvider', () => {
     topicLastValue = { url: appBase, isFirst: true }
     loggerError.mockClear()
     loggerWarn.mockClear()
+    loggerDebug.mockClear()
     mockRawTopicPayloads = false
+    mockConfig = null
     document.querySelector('base')?.remove()
     const base = document.createElement('base')
     base.setAttribute('href', '/app/')
@@ -248,7 +268,8 @@ describe('SyncedRouterProvider', () => {
       expect(appEntry).toEqual({ usr: { from: 'list' }, key: expect.any(String), idx: 1 })
       expect(window.history.state).toBe(appEntry)
       expect(replaceStateSpy).not.toHaveBeenCalled()
-      expect(mockPublishedLocations.map((location) => location.url)).toEqual(['/app/sample-app/subpage/record-1'])
+      expect(mockShellPublishedLocations.map((location) => location.url)).toEqual(['/app/sample-app/subpage/record-1'])
+      expect(mockPublishedLocations).toEqual([])
       replaceStateSpy.mockRestore()
     } finally {
       unmount()
@@ -332,7 +353,7 @@ describe('SyncedRouterProvider', () => {
     replaceStateSpy.mockRestore()
   })
 
-  it('publishes an app navigation after following a shell URL that the browser normalizes', async () => {
+  it('navigates in React after following a shell URL that the browser normalizes', async () => {
     renderRouter()
 
     await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
@@ -341,38 +362,43 @@ describe('SyncedRouterProvider', () => {
 
     fireEvent.click(screen.getByText('Navigate in React'))
 
-    await waitFor(() => {
-      expect(mockPublishedLocations).toContainEqual({
-        url: `${appBase}/subpage/record-1?tab=details#summary`,
-        isFirst: false,
-      })
-    })
-  })
-
-  it('publishes React navigation with the pathname, query, and hash', async () => {
-    renderRouter()
-
-    fireEvent.click(screen.getByText('Navigate in React'))
-
-    await waitFor(() => {
-      expect(mockPublishedLocations).toContainEqual({
-        url: `${appBase}/subpage/record-1?tab=details#summary`,
-        isFirst: false,
-      })
-    })
-
-    expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1?tab=details#summary`)
-  })
-
-  it('logs an error when publishing an internal navigation fails', async () => {
-    renderRouter()
-    shouldPublishReject = true
-
-    fireEvent.click(screen.getByText('Navigate in React'))
-
     await waitFor(() =>
       expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1?tab=details#summary`)
     )
+    expect(mockPublishedLocations).toEqual([])
+  })
+
+  it('leaves announcing an own React navigation to the shell history patch', async () => {
+    const restoreShellPatch = installShellHistoryPatch()
+    const { unmount } = renderRouter()
+    try {
+      await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+      fireEvent.click(screen.getByText('Navigate in React'))
+
+      await waitFor(() =>
+        expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1?tab=details#summary`)
+      )
+      expect(mockShellPublishedLocations.map((location) => location.url)).toEqual([
+        `${appBase}/subpage/record-1?tab=details#summary`,
+      ])
+      expect(mockPublishedLocations).toEqual([])
+    } finally {
+      unmount()
+      restoreShellPatch()
+    }
+  })
+
+  it('logs an error when publishing a back/forward traversal fails', async () => {
+    renderRouter()
+    fireEvent.click(screen.getByText('Navigate in React'))
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1?tab=details#summary`)
+    )
+    shouldPublishReject = true
+
+    act(() => window.history.back())
+
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(appBase))
     await waitFor(() => expect(loggerError).toHaveBeenCalled())
   })
 
@@ -406,15 +432,21 @@ describe('SyncedRouterProvider', () => {
     expect(await screen.findByText('Subpage')).toBeTruthy()
   })
 
-  it('does not publish an app navigation outside the deployment path', async () => {
+  it('does not publish a traversal to a URL outside the deployment path', async () => {
     renderRouter()
 
     await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
     fireEvent.click(screen.getByText('Navigate outside in React'))
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/elsewhere/page'))
+    fireEvent.click(screen.getByText('Navigate to root in React'))
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(appBase))
+    expect(loggerWarn).not.toHaveBeenCalled()
 
-    await waitFor(() => expect(loggerWarn).toHaveBeenCalled())
+    act(() => window.history.back())
+
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/elsewhere/page'))
+    expect(loggerWarn).toHaveBeenCalledWith('not published, URL is outside the deployment path:', '/elsewhere/page')
     expect(mockPublishedLocations).toEqual([])
-    expect(screen.getByTestId('location').textContent).toBe('/elsewhere/page')
   })
 
   it('follows window.location after the current task and does not publish it back', () => {
@@ -687,63 +719,78 @@ describe('SyncedRouterProvider', () => {
     expect(window.location.pathname).toBe(`${appBase}/subpage/record-2`)
   })
 
-  it('ignores late echoes of its own publishes because the browser location matches the router', async () => {
-    renderRouter()
+  it('ignores late shell announcements of its own navigations because the browser location matches the router', async () => {
+    const restoreShellPatch = installShellHistoryPatch()
+    const { unmount } = renderRouter()
+    try {
+      await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+      mockDeferEchoes = true
+      fireEvent.click(screen.getByText('Navigate in React'))
+      fireEvent.click(screen.getByText('Navigate to root in React'))
 
-    await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
-    mockDeferEchoes = true
-    fireEvent.click(screen.getByText('Navigate in React'))
-    fireEvent.click(screen.getByText('Navigate to root in React'))
+      expect(screen.getByTestId('location').textContent).toBe(appBase)
+      expect(mockDeferredEchoes.map((location) => location.url)).toEqual([
+        `${appBase}/subpage/record-1?tab=details#summary`,
+        appBase,
+      ])
 
-    expect(screen.getByTestId('location').textContent).toBe(appBase)
-    expect(mockDeferredEchoes.map((location) => location.url)).toEqual([
-      `${appBase}/subpage/record-1?tab=details#summary`,
-      appBase,
-    ])
+      const replaceStateSpy = jest.spyOn(window.history, 'replaceState')
+      deliverDeferredEchoes()
 
-    const replaceStateSpy = jest.spyOn(window.history, 'replaceState')
-    deliverDeferredEchoes()
-
-    expect(screen.getByTestId('location').textContent).toBe(appBase)
-    expect(screen.getByText('Root page')).toBeTruthy()
-    expect(window.location.pathname).toBe(appBase)
-    expect(replaceStateSpy).not.toHaveBeenCalled()
-    replaceStateSpy.mockRestore()
+      expect(screen.getByTestId('location').textContent).toBe(appBase)
+      expect(screen.getByText('Root page')).toBeTruthy()
+      expect(window.location.pathname).toBe(appBase)
+      expect(replaceStateSpy).not.toHaveBeenCalled()
+      replaceStateSpy.mockRestore()
+    } finally {
+      unmount()
+      restoreShellPatch()
+    }
   })
 
-  it('ignores the echo of the latest of many quick internal navigations', async () => {
-    renderRouter()
+  it('ignores the shell announcement of the latest of many quick internal navigations', async () => {
+    const restoreShellPatch = installShellHistoryPatch()
+    const { unmount } = renderRouter()
+    try {
+      await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+      mockDeferEchoes = true
+      for (let i = 0; i < 11; i++) {
+        fireEvent.click(screen.getByText(i % 2 === 0 ? 'Navigate in React' : 'Navigate to root in React'))
+      }
+      const newest = mockDeferredEchoes[mockDeferredEchoes.length - 1]
+      mockDeferredEchoes.length = 0
+      mockDeferEchoes = false
 
-    await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
-    mockDeferEchoes = true
-    for (let i = 0; i < 11; i++) {
-      fireEvent.click(screen.getByText(i % 2 === 0 ? 'Navigate in React' : 'Navigate to root in React'))
+      const replaceStateSpy = jest.spyOn(window.history, 'replaceState')
+      act(() => {
+        mockLocationListeners.slice().forEach((listener) => listener(newest))
+      })
+
+      expect(screen.getByTestId('location').textContent).toBe(newest.url)
+      expect(replaceStateSpy).not.toHaveBeenCalled()
+      replaceStateSpy.mockRestore()
+    } finally {
+      unmount()
+      restoreShellPatch()
     }
-    const newest = mockDeferredEchoes[mockDeferredEchoes.length - 1]
-    mockDeferredEchoes.length = 0
-    mockDeferEchoes = false
-
-    const replaceStateSpy = jest.spyOn(window.history, 'replaceState')
-    act(() => {
-      mockLocationListeners.slice().forEach((listener) => listener(newest))
-    })
-
-    expect(screen.getByTestId('location').textContent).toBe(newest.url)
-    expect(replaceStateSpy).not.toHaveBeenCalled()
-    replaceStateSpy.mockRestore()
   })
 
   it('applies a shell event after an earlier publish failed', async () => {
     renderRouter()
 
     await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+    fireEvent.click(screen.getByText('Navigate in React'))
+    await waitFor(() => expect(screen.getByText('Subpage')).toBeTruthy())
     mockDeferEchoes = true
     shouldPublishReject = true
-    fireEvent.click(screen.getByText('Navigate in React'))
-    shouldPublishReject = false
+    act(() => window.history.back())
     await waitFor(() => expect(loggerError).toHaveBeenCalled())
+    shouldPublishReject = false
     mockDeferredEchoes.length = 0
     mockDeferEchoes = false
+
+    publishLocation({ url: `${appBase}/subpage/record-2`, isFirst: false })
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-2`))
 
     publishLocation({ url: appBase, isFirst: false })
     expect(await screen.findByText('Root page')).toBeTruthy()
@@ -792,16 +839,13 @@ describe('SyncedRouterProvider', () => {
     expect(mockPublishedLocations).toEqual([])
   })
 
-  it('follows a shell navigation back to a URL the router published earlier', () => {
+  it('follows a shell navigation back to a URL the router showed earlier', () => {
     jest.useFakeTimers()
     try {
       renderRouter()
       expect(mockLocationListeners).toHaveLength(1)
-      mockDeferEchoes = true
       fireEvent.click(screen.getByText('Navigate in React'))
       fireEvent.click(screen.getByText('Navigate to root in React'))
-      mockDeferredEchoes.length = 0
-      mockDeferEchoes = false
       act(() => {
         jest.advanceTimersByTime(5001)
       })
@@ -886,15 +930,12 @@ describe('SyncedRouterProvider', () => {
       expect(await screen.findByText('Subpage')).toBeTruthy()
       fireEvent.click(screen.getByText('Navigate to root in React'))
       expect(await screen.findByText('Root page')).toBeTruthy()
-      expect(mockPublishedLocations.map((location) => location.url)).toEqual([appBase])
+      expect(mockPublishedLocations).toEqual([])
 
       act(() => window.history.back())
       expect(await screen.findByText('Subpage')).toBeTruthy()
       await waitFor(() =>
-        expect(mockPublishedLocations.map((location) => location.url)).toEqual([
-          appBase,
-          '/app/sample-app/subpage/record-1',
-        ])
+        expect(mockPublishedLocations.map((location) => location.url)).toEqual(['/app/sample-app/subpage/record-1'])
       )
     } finally {
       unmount()
@@ -1010,22 +1051,514 @@ describe('SyncedRouterProvider', () => {
     ])
   })
 
-  it('follows shell navigations after its own echoes were delivered', async () => {
-    renderRouter()
+  it('follows shell navigations after the announcements of its own navigations were delivered', async () => {
+    const restoreShellPatch = installShellHistoryPatch()
+    const { unmount } = renderRouter()
+    try {
+      await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+      mockDeferEchoes = true
+      fireEvent.click(screen.getByText('Navigate in React'))
+      deliverDeferredEchoes()
+      mockDeferEchoes = false
 
-    await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
-    mockDeferEchoes = true
-    fireEvent.click(screen.getByText('Navigate in React'))
-    deliverDeferredEchoes()
-    mockDeferEchoes = false
+      publishLocation({ url: appBase, isFirst: false })
+      expect(await screen.findByText('Root page')).toBeTruthy()
 
-    publishLocation({ url: appBase, isFirst: false })
-    expect(await screen.findByText('Root page')).toBeTruthy()
-
-    publishLocation({ url: `${appBase}/subpage/record-1?tab=details#summary`, isFirst: false })
-    expect(await screen.findByText('Subpage')).toBeTruthy()
-    expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1?tab=details#summary`)
+      publishLocation({ url: `${appBase}/subpage/record-1?tab=details#summary`, isFirst: false })
+      expect(await screen.findByText('Subpage')).toBeTruthy()
+      expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1?tab=details#summary`)
+    } finally {
+      unmount()
+      restoreShellPatch()
+    }
   })
+  describe('app base', () => {
+    const toMfe = (baseHref: string): MfeInfo => ({
+      baseHref,
+      mountPath: '',
+      remoteBaseUrl: '',
+      shellName: 'portal',
+      appId: 'sample-app',
+      productName: 'sample',
+    })
+    const AppBaseReader = () => {
+      const { appBasePath } = useSyncedNavigation()
+      return createElement('output', { 'data-testid': 'app-base' }, appBasePath ?? 'unknown')
+    }
+    const renderEntrypoint = (
+      appState: { currentMfe$?: ReplaySubject<MfeInfo> },
+      entrypoint: 'app' | 'remote' | undefined,
+      ...children: ReturnType<typeof createElement>[]
+    ) =>
+      render(
+        createElement(
+          AppStateContext.Provider,
+          { value: appState },
+          createElement(SyncedRouterProvider, {
+            entrypoint,
+            children: createElement(
+              Fragment,
+              null,
+              createElement(RouterContent),
+              createElement(AppBaseReader),
+              ...children
+            ),
+          })
+        )
+      )
+
+    it('does not render an App before the first currentMfe is known', () => {
+      const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+      renderEntrypoint({ currentMfe$ }, 'app')
+
+      expect(screen.queryByTestId('location')).toBeNull()
+      expect(currentMfe$.observed).toBe(true)
+
+      act(() => currentMfe$.next(toMfe('/sample-app/')))
+
+      expect(screen.getByTestId('app-base').textContent).toBe('/app/sample-app')
+      expect(screen.getByText('Root page')).toBeTruthy()
+    })
+
+    it.each([
+      ['sample-app', '/app/sample-app'],
+      ['/sample-app/', '/app/sample-app'],
+      ['//sample-app//', '/app/sample-app'],
+      ['/sample-app/$', '/app/sample-app'],
+      ['/app/sample-app/', '/app/sample-app'],
+      ['/app/sample-app$', '/app/sample-app'],
+      ['/application/x', '/app/application/x'],
+      ['/', '/app'],
+    ])('resolves the base href %s to the app base %s', (baseHref, expected) => {
+      const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+      currentMfe$.next(toMfe(baseHref))
+      renderEntrypoint({ currentMfe$ }, 'app')
+
+      expect(screen.getByTestId('app-base').textContent).toBe(expected)
+    })
+
+    it('resolves the app base under a root deployment path', () => {
+      document.querySelector('base')?.remove()
+      const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+      currentMfe$.next(toMfe('sample-app/'))
+      renderEntrypoint({ currentMfe$ }, 'app')
+
+      expect(screen.getByTestId('app-base').textContent).toBe('/sample-app')
+    })
+
+    it('renders an App at once when there is no app state', () => {
+      renderEntrypoint({}, 'app')
+
+      expect(screen.getByText('Root page')).toBeTruthy()
+      expect(screen.getByTestId('app-base').textContent).toBe('unknown')
+    })
+
+    it.each(['remote', undefined] as const)('does not wait for currentMfe with the %s entrypoint', (entrypoint) => {
+      const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+      renderEntrypoint({ currentMfe$ }, entrypoint)
+
+      expect(screen.getByText('Root page')).toBeTruthy()
+      expect(screen.getByTestId('app-base').textContent).toBe('unknown')
+      expect(currentMfe$.observed).toBe(false)
+    })
+
+    it('warns once when the App is still waiting for currentMfe after 5 seconds', () => {
+      jest.useFakeTimers()
+      try {
+        const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+        renderEntrypoint({ currentMfe$ }, 'app')
+        act(() => {
+          jest.advanceTimersByTime(4999)
+        })
+        expect(loggerWarn).not.toHaveBeenCalled()
+        act(() => {
+          jest.advanceTimersByTime(1)
+        })
+        expect(loggerWarn).toHaveBeenCalledTimes(1)
+        expect(loggerWarn).toHaveBeenCalledWith(
+          'currentMfe is still unknown after 5000 ms, the app is not rendered yet'
+        )
+
+        act(() => currentMfe$.next(toMfe('/sample-app/')))
+        act(() => {
+          jest.advanceTimersByTime(10000)
+        })
+        expect(loggerWarn).toHaveBeenCalledTimes(1)
+        expect(screen.getByText('Root page')).toBeTruthy()
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
+    it('does not warn when currentMfe arrives in time or the App unmounts', () => {
+      jest.useFakeTimers()
+      try {
+        const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+        const first = renderEntrypoint({ currentMfe$ }, 'app')
+        act(() => currentMfe$.next(toMfe('/sample-app/')))
+        first.unmount()
+        renderEntrypoint({ currentMfe$: new ReplaySubject<MfeInfo>(1) }, 'app').unmount()
+        act(() => {
+          jest.advanceTimersByTime(10000)
+        })
+
+        expect(loggerWarn).not.toHaveBeenCalled()
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
+    it('lets useAppHref return the resolved href on the first render of an App', async () => {
+      mockConfig = { APP_BASE_HREF: '/app/' }
+      const renderedHrefs: string[] = []
+      const HrefReader = () => {
+        renderedHrefs.push(useAppHref().href)
+        return null
+      }
+      const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+      renderEntrypoint({ currentMfe$ }, 'app', createElement(HrefReader))
+
+      act(() => currentMfe$.next(toMfe('/sample-app/')))
+      // Let the hook's own topic read settle.
+      await act(async () => undefined)
+
+      expect(renderedHrefs[0]).toBe('/app/sample-app')
+      expect(new Set(renderedHrefs)).toEqual(new Set(['/app/sample-app']))
+    })
+
+    describe('following the shell', () => {
+      const renderResolved = (entrypoint: 'app' | 'remote') => {
+        const currentMfe$ = new ReplaySubject<MfeInfo>(1)
+        currentMfe$.next(toMfe('/sample-app/'))
+        return renderEntrypoint({ currentMfe$ }, entrypoint)
+      }
+
+      it.each(['/app/other-app/page', `${appBase}-two/page`])(
+        'keeps the last page of an App when the shell shows %s of another app',
+        async (otherAppUrl) => {
+          renderResolved('app')
+          await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+
+          publishLocation({ url: otherAppUrl, isFirst: false })
+
+          await waitFor(() =>
+            expect(loggerDebug).toHaveBeenCalledWith('ignored browser URL outside the app base:', otherAppUrl)
+          )
+          expect(screen.getByTestId('location').textContent).toBe(appBase)
+          expect(screen.getByText('Root page')).toBeTruthy()
+          expect(loggerWarn).not.toHaveBeenCalled()
+          expect(mockPublishedLocations).toEqual([])
+        }
+      )
+
+      it('follows the shell under its own base again after ignoring another app', async () => {
+        renderResolved('app')
+        await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+        publishLocation({ url: `${appBase}/subpage/record-1`, isFirst: false })
+        expect(await screen.findByText('Subpage')).toBeTruthy()
+
+        publishLocation({ url: '/app/other-app/page', isFirst: false })
+        await waitFor(() => expect(loggerDebug).toHaveBeenCalled())
+        expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-1`)
+
+        publishLocation({ url: appBase, isFirst: false })
+        expect(await screen.findByText('Root page')).toBeTruthy()
+      })
+
+      it('keeps the last page of an App on back/forward to another app', async () => {
+        const otherApp = { url: '/app/other-app/page', isFirst: false }
+        const returned = { url: `${appBase}/subpage/record-1`, isFirst: false }
+        window.history.replaceState({}, '', otherApp.url)
+        window.history.pushState({}, '', returned.url)
+        renderResolved('app')
+        expect(await screen.findByText('Subpage')).toBeTruthy()
+
+        act(() => window.history.back())
+        await waitFor(() => expect(mockPublishedLocations).toEqual([otherApp]))
+        expect(screen.getByTestId('location').textContent).toBe(returned.url)
+
+        act(() => window.history.forward())
+        // Every accepted traversal is announced, so the Shell learns that the browser returned to this App.
+        await waitFor(() => expect(mockPublishedLocations).toEqual([otherApp, returned]))
+        expect(window.location.pathname).toBe(returned.url)
+        expect(screen.getByTestId('location').textContent).toBe(returned.url)
+        expect(screen.getByText('Subpage')).toBeTruthy()
+      })
+
+      it('lets a Remote Component follow URLs of every app', async () => {
+        renderResolved('remote')
+        await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+
+        publishLocation({ url: '/app/other-app/page', isFirst: false })
+
+        await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/app/other-app/page'))
+        expect(loggerDebug).not.toHaveBeenCalled()
+      })
+    })
+
+    it('converts between absolute and deployment-relative URLs', () => {
+      let api: ReturnType<typeof useSyncedNavigation> | undefined
+      const ApiReader = () => {
+        api = useSyncedNavigation()
+        return null
+      }
+      renderEntrypoint({}, undefined, createElement(ApiReader))
+
+      expect(api?.entrypoint).toBeUndefined()
+      expect(api?.toDeploymentRelativeUrl('/app/sample-app/x?y#z')).toBe('/sample-app/x?y#z')
+      expect(api?.toDeploymentRelativeUrl('/elsewhere/page')).toBeUndefined()
+      expect(api?.toAbsoluteUrl('/sample-app/x')).toBe('/app/sample-app/x')
+      expect(api?.toAbsoluteUrl('sample-app/x')).toBe('/app/sample-app/x')
+    })
+
+    it('rejects useSyncedNavigation outside a SyncedRouterProvider', () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+      try {
+        expect(() => render(createElement(AppBaseReader))).toThrow(
+          'useSyncedNavigation must be used within a SyncedRouterProvider'
+        )
+      } finally {
+        consoleError.mockRestore()
+      }
+    })
+  })
+
+  describe('navigation guards and location changes', () => {
+    const renderWithApi = () => {
+      let navigator: Navigator | undefined
+      let api: ReturnType<typeof useSyncedNavigation> | undefined
+      const ApiReader = () => {
+        navigator = useContext(UNSAFE_NavigationContext).navigator
+        api = useSyncedNavigation()
+        return null
+      }
+      const view = render(
+        createElement(SyncedRouterProvider, null, createElement(RouterContent), createElement(ApiReader))
+      )
+      if (!navigator || !api) throw new Error('navigation API not rendered')
+      return { ...view, navigator, api }
+    }
+    const deferred = <T>() => {
+      let resolve: (value: T) => void = () => undefined
+      let reject: (reason: unknown) => void = () => undefined
+      const promise = new Promise<T>((res, rej) => {
+        resolve = res
+        reject = rej
+      })
+      return { promise, resolve, reject }
+    }
+    const flushGuards = () => act(async () => undefined)
+    const subpage = `${appBase}/subpage/record-1`
+
+    it('asks every guard with the requested location before writing history', async () => {
+      const { navigator, api } = renderWithApi()
+      const decision = deferred<boolean>()
+      const guard = jest.fn((_request: SyncedNavigationRequest) => decision.promise)
+      const otherGuard = jest.fn((_request: SyncedNavigationRequest) => true)
+      api.registerNavigationGuard(guard)
+      api.registerNavigationGuard(otherGuard)
+
+      act(() => navigator.push(`${subpage}?tab=details#summary`, { from: 'list' }))
+
+      expect(window.location.pathname).toBe(appBase)
+      expect(guard).toHaveBeenCalledWith({
+        action: 'push',
+        from: expect.objectContaining({ pathname: appBase, search: '', hash: '' }),
+        to: { pathname: subpage, search: '?tab=details', hash: '#summary', state: { from: 'list' }, key: '' },
+      })
+      expect(otherGuard).toHaveBeenCalledWith(guard.mock.calls[0][0])
+
+      decision.resolve(true)
+      await flushGuards()
+
+      expect(window.location.pathname).toBe(subpage)
+      expect(window.history.state).toEqual({ usr: { from: 'list' }, key: expect.any(String), idx: 1 })
+      expect(await screen.findByText('Subpage')).toBeTruthy()
+    })
+
+    it('resolves the requested location like the browser and reports a replace', async () => {
+      const { navigator, api } = renderWithApi()
+      const guard = jest.fn(() => true)
+      api.registerNavigationGuard(guard)
+
+      act(() => navigator.replace({ pathname: `${appBase}/subpage/record one` }))
+      await flushGuards()
+
+      expect(guard).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'replace',
+          to: { pathname: `${appBase}/subpage/record%20one`, search: '', hash: '', state: null, key: '' },
+        })
+      )
+      expect(window.location.pathname).toBe(`${appBase}/subpage/record%20one`)
+    })
+
+    it('cancels the navigation when one guard refuses', async () => {
+      const { navigator, api } = renderWithApi()
+      api.registerNavigationGuard(() => true)
+      api.registerNavigationGuard(() => Promise.resolve(false))
+      const pushStateSpy = jest.spyOn(window.history, 'pushState')
+
+      act(() => navigator.push(subpage))
+      await flushGuards()
+
+      expect(pushStateSpy).not.toHaveBeenCalled()
+      expect(window.location.pathname).toBe(appBase)
+      expect(screen.getByText('Root page')).toBeTruthy()
+      pushStateSpy.mockRestore()
+    })
+
+    it('cancels the navigation when guards throw or reject, and warns', async () => {
+      const { navigator, api } = renderWithApi()
+      api.registerNavigationGuard(() => {
+        throw new Error('guard crashed')
+      })
+      api.registerNavigationGuard(() => Promise.reject(new Error('guard rejected')))
+
+      act(() => navigator.push(subpage))
+      await flushGuards()
+
+      expect(window.location.pathname).toBe(appBase)
+      expect(loggerWarn).toHaveBeenCalledTimes(2)
+      expect(loggerWarn).toHaveBeenCalledWith('navigation guard failed, the navigation is denied:', expect.any(Error))
+    })
+
+    it('drops a guarded navigation when a newer one starts', async () => {
+      const { navigator, api } = renderWithApi()
+      const decisions = [deferred<boolean>(), deferred<boolean>()]
+      let call = 0
+      api.registerNavigationGuard(() => decisions[call++].promise)
+
+      act(() => navigator.push(subpage))
+      act(() => navigator.push(`${appBase}/subpage/record-2`))
+      decisions[1].resolve(true)
+      await flushGuards()
+      expect(window.location.pathname).toBe(`${appBase}/subpage/record-2`)
+
+      decisions[0].resolve(true)
+      await flushGuards()
+
+      expect(window.location.pathname).toBe(`${appBase}/subpage/record-2`)
+      expect(window.history.state.idx).toBe(1)
+    })
+
+    it('drops a guarded navigation when the user goes back meanwhile', async () => {
+      const { navigator, api } = renderWithApi()
+      act(() => navigator.push(subpage))
+      const decision = deferred<boolean>()
+      api.registerNavigationGuard(({ action }) => (action === 'pop' ? true : decision.promise))
+
+      act(() => navigator.push(`${appBase}/subpage/record-2`))
+      act(() => window.history.back())
+      await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(appBase))
+      decision.resolve(true)
+      await flushGuards()
+
+      expect(window.location.pathname).toBe(appBase)
+      expect(screen.getByText('Root page')).toBeTruthy()
+    })
+
+    it('drops a guarded navigation when the router follows the shell meanwhile', async () => {
+      const { navigator, api } = renderWithApi()
+      await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+      const decision = deferred<boolean>()
+      api.registerNavigationGuard(() => decision.promise)
+
+      act(() => navigator.push(subpage))
+      expect(window.location.pathname).toBe(appBase)
+      publishLocation({ url: `${appBase}/subpage/record-2`, isFirst: false })
+      await waitFor(() => expect(screen.getByTestId('location').textContent).toBe(`${appBase}/subpage/record-2`))
+      decision.resolve(true)
+      await flushGuards()
+
+      expect(window.location.pathname).toBe(`${appBase}/subpage/record-2`)
+    })
+
+    it('navigates synchronously again once every guard is unregistered', () => {
+      const { navigator, api } = renderWithApi()
+      const guard = jest.fn(() => false)
+      const unregister = api.registerNavigationGuard(guard)
+      const unregisterAgain = api.registerNavigationGuard(guard)
+      unregister()
+      unregisterAgain()
+
+      act(() => {
+        navigator.push(subpage)
+        expect(window.location.pathname).toBe(subpage)
+      })
+      expect(guard).not.toHaveBeenCalled()
+    })
+
+    it('logs an error when a guarded navigation cannot write its history state', async () => {
+      const { navigator, api } = renderWithApi()
+      api.registerNavigationGuard(() => true)
+      const pushStateSpy = jest.spyOn(window.history, 'pushState').mockImplementation(() => {
+        throw new DOMException('cannot clone', 'DataCloneError')
+      })
+      try {
+        act(() => navigator.push(subpage, { fn: () => undefined }))
+        await flushGuards()
+
+        expect(loggerError).toHaveBeenCalledWith('navigation failed:', expect.any(DOMException))
+        expect(screen.getByTestId('location').textContent).toBe(appBase)
+      } finally {
+        pushStateSpy.mockRestore()
+      }
+    })
+
+    it('tells listeners synchronously about own navigations, traversals and shell follows', async () => {
+      const { navigator, api } = renderWithApi()
+      await waitFor(() => expect(mockLocationListeners).toHaveLength(1))
+      const listener = jest.fn()
+      const unsubscribe = api.subscribeLocationChanges(listener)
+
+      act(() => {
+        navigator.push(subpage, { from: 'list' })
+        expect(listener).toHaveBeenCalledTimes(1)
+      })
+      expect(listener).toHaveBeenLastCalledWith({
+        source: 'app',
+        from: expect.objectContaining({ pathname: appBase }),
+        to: expect.objectContaining({ pathname: subpage, state: { from: 'list' } }),
+      })
+
+      act(() => window.history.back())
+      await waitFor(() => expect(listener).toHaveBeenCalledTimes(2))
+      expect(listener).toHaveBeenLastCalledWith({
+        source: 'browser',
+        from: expect.objectContaining({ pathname: subpage }),
+        to: expect.objectContaining({ pathname: appBase }),
+      })
+
+      publishLocation({ url: `${appBase}/subpage/record-2`, isFirst: false })
+      await waitFor(() => expect(listener).toHaveBeenCalledTimes(3))
+      expect(listener).toHaveBeenLastCalledWith({
+        source: 'shell',
+        from: expect.objectContaining({ pathname: appBase }),
+        to: expect.objectContaining({ pathname: `${appBase}/subpage/record-2` }),
+      })
+
+      unsubscribe()
+      act(() => navigator.push(subpage))
+      expect(listener).toHaveBeenCalledTimes(3)
+    })
+
+    it('keeps notifying and navigating when a listener throws', async () => {
+      const { navigator, api } = renderWithApi()
+      api.subscribeLocationChanges(() => {
+        throw new Error('listener crashed')
+      })
+      const listener = jest.fn()
+      api.subscribeLocationChanges(listener)
+
+      act(() => navigator.push(subpage))
+
+      expect(loggerError).toHaveBeenCalledWith('location change listener failed:', expect.any(Error))
+      expect(listener).toHaveBeenCalledTimes(1)
+      expect(await screen.findByText('Subpage')).toBeTruthy()
+    })
+  })
+
   describe('navigator', () => {
     const renderWithNavigator = () => {
       let navigator: Navigator | undefined

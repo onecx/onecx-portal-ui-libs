@@ -1277,7 +1277,7 @@ router.<span class="a">navigateByUrl</span>(url, {
     <div class="box b-lib"><b class="c-lib small">Angular · WebcomponentConnector</b>
       <ul class="tiny" style="margin-top:8px"><li>initial <code>navigateByUrl</code> with sync flags</li><li>follows topic → <code>navigateByUrl</code></li><li>echo: <code>isRouterSync</code> in history state</li><li>publishing done by the <b>Shell patch</b></li></ul></div>
     <div class="box b-rc"><b class="c-rc small">React · SyncedRouterProvider</b>
-      <ul class="tiny" style="margin-top:8px"><li><code>&lt;Router&gt;</code> + own navigator</li><li>follows topic → reads <code>window.location</code>, updates router state, <b>no history write</b></li><li>ignores URLs outside the deployment path</li><li>publishes own shell-relative path + search + hash (useLayoutEffect)</li><li>echo: last requested URL updated on every history write; followed locations never published</li></ul></div>
+      <ul class="tiny" style="margin-top:8px"><li><code>&lt;Router&gt;</code> + own navigator</li><li>follows topic → reads <code>window.location</code>, updates router state, <b>no history write</b></li><li>ignores URLs outside the deployment path</li><li>Apps follow only their own base; own navigations announced by the Shell patch, publishes back/forward only</li><li>guards: <code>useCanDeactivate</code> / <code>useCanActivate</code> via <code>GuardsConnector</code></li></ul></div>
   </div>
   <div class="grid2" style="margin-top:20px">
 <pre class="code" style="font-size:0.45em"><span class="c">// automatic via createAppEntrypoint</span>
