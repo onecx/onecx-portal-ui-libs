@@ -47,10 +47,13 @@ interface ParticipantState {
 
 const logger = createLogger('BrowserTraversal')
 
+// An async function runs publish() synchronously and turns a synchronous throw into a rejection.
+async function publish(options: TraversalOptions, url: string): Promise<void> {
+  return options.currentLocation.publish({ url, isFirst: false })
+}
+
 function publishLocation(options: TraversalOptions, url: string): void {
-  // The executor runs publish() synchronously; a synchronous throw becomes a rejection.
-  const publication = new Promise<void>((resolve) => resolve(options.currentLocation.publish({ url, isFirst: false })))
-  void publication.catch((error: unknown) => {
+  void publish(options, url).catch((error: unknown) => {
     logger.error('publish failed:', error)
     options.reportPublicationFailure({ url, error, phase: 'asynchronous', delivery: 'unknown' })
   })
