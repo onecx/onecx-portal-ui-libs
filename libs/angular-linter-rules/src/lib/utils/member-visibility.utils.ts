@@ -1,12 +1,18 @@
 import * as ts from 'typescript'
 import { isTestFile } from './test-file.utils'
 
-const nonPublic = ts.ModifierFlags.Private | ts.ModifierFlags.Protected
+function hasModifier(symbol: ts.Symbol, modifiers: ts.ModifierFlags): boolean {
+  return (symbol.getDeclarations() ?? []).some(
+    (declaration) => (ts.getCombinedModifierFlags(declaration) & modifiers) !== 0
+  )
+}
+
+function isPrivate(symbol: ts.Symbol): boolean {
+  return hasModifier(symbol, ts.ModifierFlags.Private)
+}
 
 function isNonPublic(symbol: ts.Symbol): boolean {
-  return (symbol.getDeclarations() ?? []).some(
-    (declaration) => (ts.getCombinedModifierFlags(declaration) & nonPublic) !== 0
-  )
+  return hasModifier(symbol, ts.ModifierFlags.Private | ts.ModifierFlags.Protected)
 }
 
 function isDeclaredInTestFile(symbol: ts.Symbol): boolean {
@@ -25,6 +31,14 @@ export function hasNonPublicMember(checker: ts.TypeChecker, type: ts.Type, name:
   return getParts(checker, type).some((part) => {
     const member = checker.getPropertyOfType(part, name)
     return member !== undefined && isNonPublic(member)
+  })
+}
+
+/** Whether `name` is a private member of a class that is declared outside of the test files, e.g. of the unit under test. */
+export function hasForeignPrivateMember(checker: ts.TypeChecker, type: ts.Type, name: string): boolean {
+  return getParts(checker, type).some((part) => {
+    const member = checker.getPropertyOfType(part, name)
+    return member !== undefined && isPrivate(member) && !isDeclaredInTestFile(member)
   })
 }
 

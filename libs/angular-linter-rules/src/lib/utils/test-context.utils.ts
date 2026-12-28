@@ -9,8 +9,9 @@ function getFactoryName({ callee }: TSESTree.CallExpression): string | undefined
 
 /** The parameter that receives the test context, e.g. `ctx` in `it(name, (ctx) => ...)`. */
 function getContextParameter(node: TSESTree.Node): TSESTree.Parameter | undefined {
-  const call = isFunctionExpression(node) ? getTestCall(node) : undefined
-  if (!call || !isFunctionExpression(node)) return undefined
+  if (!isFunctionExpression(node)) return undefined
+  const call = getTestCall(node)
+  if (!call) return undefined
   const factory = getFactoryName(call)
   // `each` passes only the data of the table, `for` passes the data and then the context
   if (factory === 'each' || call.callee.type === AST_NODE_TYPES.TaggedTemplateExpression) return undefined

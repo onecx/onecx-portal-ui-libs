@@ -1,7 +1,12 @@
 import { AST_NODE_TYPES, ESLintUtils, ParserServicesWithTypeInformation, TSESTree } from '@typescript-eslint/utils'
 import * as ts from 'typescript'
 import { createRule } from '../utils/create-rule'
-import { getHiddenMembers, hasNonPublicMember, isAccessible } from '../utils/member-visibility.utils'
+import {
+  getHiddenMembers,
+  hasForeignPrivateMember,
+  hasNonPublicMember,
+  isAccessible,
+} from '../utils/member-visibility.utils'
 import { isTestFile } from '../utils/test-file.utils'
 
 type Options = []
@@ -40,11 +45,12 @@ function findBracketMember(
   services: ParserServicesWithTypeInformation,
   node: TSESTree.MemberExpression
 ): string | undefined {
-  // `this['name']` stays inside the class
-  if (!node.computed || node.object.type === AST_NODE_TYPES.ThisExpression) return undefined
+  if (!node.computed) return undefined
+  // a class may use its own members and inherited protected members, but not the private members of its base class
+  const isForbidden = node.object.type === AST_NODE_TYPES.ThisExpression ? hasForeignPrivateMember : hasNonPublicMember
   const type = services.getTypeAtLocation(node.object)
   const checker = services.program.getTypeChecker()
-  return getKeyNames(services, node.property).find((name) => hasNonPublicMember(checker, type, name))
+  return getKeyNames(services, node.property).find((name) => isForbidden(checker, type, name))
 }
 
 export const noNonPublicAccessInTests = createRule<Options, MessageIds>({
