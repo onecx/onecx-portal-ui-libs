@@ -104,10 +104,17 @@ function tryRedirect({
   if (destination && attempt?.source === url && attempt.destination === destination) return attempt.outcome
   state.current.redirects.add(url)
   if (!destination || state.current.redirects.has(destination) || state.current.redirects.size >= 16) return undefined
-  // The executor runs `redirect` synchronously and turns a synchronous throw into a rejection.
-  const outcome = new Promise<'applied' | 'denied'>((resolve) => resolve(redirect(destination))).catch(redirectFailure)
+  // The async function runs `redirect` synchronously and turns a synchronous throw into a rejection.
+  const outcome = runRedirect(redirect, destination).catch(redirectFailure)
   state.current.attempt = { source: url, destination, outcome }
   return outcome
+}
+
+async function runRedirect(
+  redirect: (destination: string) => Promise<'applied' | 'denied'>,
+  destination: string
+): Promise<'applied' | 'denied'> {
+  return redirect(destination)
 }
 
 function redirectFailure(error: unknown): 'denied' {

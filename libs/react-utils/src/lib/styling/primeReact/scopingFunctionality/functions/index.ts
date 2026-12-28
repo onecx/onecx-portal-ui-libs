@@ -37,7 +37,7 @@ export function normalizeForHash(css: string, normalize: boolean): string {
  */
 export function hash(s: string): string {
   let h = 5381
-  for (let i = 0; i < s.length; i++) h = (h * 33) ^ (s.codePointAt(i) ?? 0)
+  for (let i = 0; i < s.length; i++) h = (h * 33) ^ (s.codePointAt(i) as number)
   return (h >>> 0).toString(36)
 }
 
@@ -51,7 +51,7 @@ function isPrimeReactStyle(el: Element): boolean {
   return (
     el.tagName === 'STYLE' &&
     !el.hasAttribute('data-app-primereact-style') &&
-    (el.hasAttribute('data-primereact-style-id') || el.id?.startsWith('primereact_'))
+    (el.hasAttribute('data-primereact-style-id') || el.id.startsWith('primereact_'))
   )
 }
 
