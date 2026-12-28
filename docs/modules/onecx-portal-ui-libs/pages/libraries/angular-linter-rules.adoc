@@ -3,7 +3,10 @@
 :idseparator: -
 
 `@onecx/angular-linter-rules` is an ESLint plugin that provides opinionated Angular rules.
-It ships with a predefined config (`recommended`) which enables all rules with the severity `warn`.
+It ships with two predefined configs:
+
+- `recommended` enables the rules for application code with the severity `warn`.
+- `testing` enables the rules for test files with the severity `error`.
 
 == Installation
 
@@ -17,7 +20,7 @@ npm i -D @onecx/angular-linter-rules
 == Use the predefined config (recommended)
 
 The plugin exports an ESLint config named `recommended`.
-This is the easiest way to enable all rules in one step.
+This is the easiest way to enable all rules for application code in one step.
 
 === Old way: ESLint "legacy" config (`.eslintrc.*`)
 
@@ -57,11 +60,12 @@ module.exports = [
 == What `recommendedRules` means
 
 Internally, the `recommended` config uses `recommendedRules`.
-`recommendedRules` is generated from the plugin's exported `rules` object and sets every rule to `"warn"`.
+`recommendedRules` is generated from the plugin's rules for application code and sets every rule to `"warn"`.
 
 That means:
 
-- When a new rule is added to `@onecx/angular-linter-rules`, it is automatically included in `recommended`.
+- When a new rule for application code is added to `@onecx/angular-linter-rules`, it is automatically included in `recommended`.
+- Rules for test files are only included in `testing`.
 - All rules are enabled under the rule namespace `@onecx/angular-linter-rules/<rule-name>`.
 
 Example rule keys:
@@ -69,6 +73,62 @@ Example rule keys:
 - `@onecx/angular-linter-rules/no-subscribe-assignment`
 - `@onecx/angular-linter-rules/no-translate-instant`
 - `@onecx/angular-linter-rules/prefer-translate-params`
+
+== Use the config for test files (`testing`)
+
+The rules of the `testing` config only check `*.spec.ts` and `*.test.ts` files.
+They recognize the test functions by name, so they work with Jest and with Vitest.
+`no-non-public-access-in-tests` needs type information, so `parserOptions.projectService` (or `parserOptions.project`) must cover the test files.
+Without type information this rule fails with an error.
+
+[source,js]
+----
+// eslint.config.cjs
+const angularLinterRules = require('@onecx/angular-linter-rules')
+
+module.exports = [
+  {
+    files: ['**/*.spec.ts', '**/*.test.ts'],
+    plugins: {
+      '@onecx/angular-linter-rules': angularLinterRules.plugin,
+    },
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: __dirname },
+    },
+    rules: angularLinterRules.configs.testing.rules,
+  },
+]
+----
+
+=== `no-focused-or-skipped-tests`
+
+Reports `only`, `skip` and `todo` on `it`, `test`, `describe` and `suite`, and calls of `fit`, `xit`, `xtest`, `fdescribe` and `xdescribe`.
+Conditional skipping with `skipIf` and `runIf` is allowed.
+
+=== `no-logic-in-tests`
+
+Reports `if`, `switch`, loop statements and conditional expressions inside the callback of a test, including functions nested in that callback.
+Use `it.each` for several cases.
+`describe` bodies, hooks and helper functions outside of the test are not checked.
+Array methods such as `forEach` are not reported.
+
+=== `no-non-public-access-in-tests`
+
+Reports `as any` and access to private or protected members:
+
+[source,ts]
+----
+(service as any).cache // reported
+service['cache'] // reported if `cache` is private or protected
+(service as unknown as { cache: Cache }).cache // reported if `cache` is private or protected
+
+process.env['HOME'] // allowed
+translations['TITLE'] // allowed for records and dictionaries
+const stub = { load: () => of([]) } as unknown as Service // allowed
+----
+
+A cast through `unknown` is only reported if the target type makes a private or protected member of the original type accessible.
+Other casts through `unknown`, such as a partial stub, keep the visibility of the members, so they are allowed.
 
 == Override severities or disable specific rules
 
