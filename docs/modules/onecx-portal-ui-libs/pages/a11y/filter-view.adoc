@@ -11,6 +11,6 @@ The panel gets a unique id per `FilterViewComponent` instance (`ocxFilterViewPan
 
 NOTE: On the "Manage filters" button the attributes sit on the inner native `<button>`, passed through via the `pt` input (`manageButtonPt`) — never on the `p-button` host, which has no ARIA role.
 
-NOTE: The "Manage filters" button shows the visible text "Filters". Its `aria-label` (`OCX_FILTER_VIEW.MANAGE_FILTERS_BUTTON.ARIA_LABEL`) must contain that visible text, or axe reports `label-content-name-mismatch` (WCAG 2.5.3). The label is built from the visible label key, so the name always contains it.
+NOTE: The "Manage filters" button shows the visible text "Filters" plus the badge count. axe reports `label-content-name-mismatch` (WCAG 2.5.3) when the visible text does not sit inside the `aria-label` (`OCX_FILTER_VIEW.MANAGE_FILTERS_BUTTON.ARIA_LABEL`). The rule tokenizes by whitespace only and strips every parenthetical, so the badge value carries a leading space, and the label lists the count as its own token right after the visible label (`Filters: 0 active filters to manage`) without parentheses.
 
 NOTE: Earlier versions rendered the panel with a fixed, module-wide id. Tests or page objects that selected the old fixed panel id, or that queried `aria-*` on the `p-button` host element, must use the live `aria-controls` value on the inner `button` instead.

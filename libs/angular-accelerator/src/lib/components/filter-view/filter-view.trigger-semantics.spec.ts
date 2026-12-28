@@ -78,10 +78,18 @@ describe('FilterViewComponent popup trigger semantics', () => {
     view = await configureFilterView({ columns: [filterColumn('c1')] })
     fixture = view.fixture
 
-    // the badge digit is not part of the visible label, so the name is checked against the label
+    // the badge digit is visible text inside the button, so the visible text and the name must
+    // stay token-aligned: the badge carries a leading space and the name lists the count as its
+    // own token right after the label, with no parenthetical for axe to strip
+    const badge = pButton().querySelector('p-badge')
+    expect(badge).not.toBeNull()
+    expect(badge!.textContent).toBe(' 0')
     expect(innerButton().textContent).toContain('Filters')
-    expect(innerButton().getAttribute('aria-label')).toContain('Filters')
-    expect(innerButton().getAttribute('aria-label')).not.toContain('MANAGE_FILTERS_BUTTON')
+    const ariaLabel = innerButton().getAttribute('aria-label')
+    expect(ariaLabel).toContain('Filters: 0 ')
+    expect(ariaLabel).not.toContain('(')
+    expect(ariaLabel).not.toContain(')')
+    expect(ariaLabel).not.toContain('MANAGE_FILTERS_BUTTON')
   })
 
   it('resets aria-expanded when the popover goes away while open', async () => {
