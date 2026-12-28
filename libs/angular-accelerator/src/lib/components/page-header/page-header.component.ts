@@ -1,12 +1,9 @@
+import { HEADER_ID_SCOPE, HEADER_ID_SUFFIX, injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import {
-  AfterViewInit,
   Component,
-  ElementRef,
   OnInit,
-  Renderer2,
   TemplateRef,
   Type,
-  ViewChild,
   ViewEncapsulation,
   computed,
   contentChild,
@@ -21,7 +18,7 @@ import {
 import { TranslateService } from '@ngx-translate/core'
 import { AppStateService, UserService } from '@onecx/angular-integration-interface'
 import { MenuItem, OpenngIcons } from '@openng/optimus-ui/api'
-import { Observable, concat, forkJoin, map, of, switchMap, tap } from 'rxjs'
+import { Observable, concat, forkJoin, map, of, switchMap } from 'rxjs'
 import { BreadcrumbService } from '../../services/breadcrumb.service'
 import { OptimusIcon } from '../../utils/optimus-icon.utils'
 import { HAS_PERMISSION_CHECKER } from '@onecx/angular-utils'
@@ -35,6 +32,10 @@ import { handleAction, handleActionSync } from '../../utils/action-router.utils'
  * Action definition.
  */
 export interface Action {
+  /**
+   * Element id of the action button or overflow menu item. The first live header uses it as is;
+   * subsequent page and search headers append a shared-scope suffix (`<id>-1`, `<id>-2`, ...).
+   */
   id?: string
   label?: string
   labelKey?: string
@@ -102,20 +103,16 @@ export interface NameSource {
   changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
-export class PageHeaderComponent implements OnInit, AfterViewInit {
+export class PageHeaderComponent implements OnInit {
+  /** Suffix for this header's element ids, inherited when rendered inside a search header's view. */
+  readonly idSuffix =
+    inject(HEADER_ID_SUFFIX, { host: true, optional: true }) ?? injectInstanceIdSuffix(HEADER_ID_SCOPE)
   private readonly translateService = inject(TranslateService)
   private readonly appStateService = inject(AppStateService)
   private readonly userService = inject(UserService)
   private readonly router = inject(Router)
-  private readonly renderer = inject(Renderer2)
   private readonly hasPermissionChecker = inject(HAS_PERMISSION_CHECKER, { optional: true })
   protected readonly breadcrumbs = inject(BreadcrumbService)
-  private breadcrumbRef?: ElementRef<HTMLElement>
-  @ViewChild('breadcrumbRef', { read: ElementRef })
-  set breadcrumbElementRef(ref: ElementRef<HTMLElement> | undefined) {
-    this.breadcrumbRef = ref
-    this.applyBreadcrumbAriaLabels()
-  }
 
   header = input<string | undefined>(undefined)
 
@@ -222,23 +219,7 @@ export class PageHeaderComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
-    if (this.manualBreadcrumbs()) {
-      this.breadcrumbs$ = this.breadcrumbs.itemsHandler.pipe(
-        tap(() => {
-          setTimeout(() => this.applyBreadcrumbAriaLabels(), 0)
-        })
-      )
-    } else {
-      this.breadcrumbs$ = this.breadcrumbs.generatedItemsSource.pipe(
-        tap(() => {
-          setTimeout(() => this.applyBreadcrumbAriaLabels(), 0)
-        })
-      )
-    }
-  }
-
-  ngAfterViewInit() {
-    this.applyBreadcrumbAriaLabels()
+    this.breadcrumbs$ = this.manualBreadcrumbs() ? this.breadcrumbs.itemsHandler : this.breadcrumbs.generatedItemsSource
   }
 
   onAction(action: string) {
@@ -275,6 +256,36 @@ export class PageHeaderComponent implements OnInit, AfterViewInit {
       this.toNameSource(action.titleKey) ||
       (action.title ? { text: action.title } : undefined)
     )
+  }
+
+  /** A disabled action that explains why; its wrapper is made keyboard-focusable to expose the reason. */
+  hasDisabledReason(action: Action): boolean {
+    return !!action.disabled && !!(action.disabledTooltipKey || action.disabledTooltip)
+  }
+
+  /**
+   * Accessible name source for the keyboard-focusable wrapper (role=button) of a disabled inline action.
+   * It reuses the action's own accessible name; when the action is icon-only and has no name of its own
+   * (no label, ariaLabel or title) it falls back to the disabled reason, so the wrapper is never left
+   * without an accessible name (WCAG 4.1.2). For the button element itself, see getInlineActionButtonAriaLabel.
+   */
+  getInlineActionWrapperAriaLabel(action: Action): NameSource | undefined {
+    if (!this.hasDisabledReason(action)) return undefined
+    return (
+      this.getInlineActionAriaLabel(action) ??
+      this.toNameSource(action.disabledTooltipKey) ?? { text: action.disabledTooltip }
+    )
+  }
+
+  /**
+   * Accessible name source for the inline action button itself. A visible label always wins (WCAG 2.5.3),
+   * so no override is set then. Otherwise it uses the action's own name (ariaLabelKey, ariaLabel,
+   * titleKey, title); a nameless disabled action falls back to the disabled reason, so the button element
+   * is never left without an accessible name (WCAG 4.1.2).
+   */
+  getInlineActionButtonAriaLabel(action: Action): NameSource | undefined {
+    if (action.labelKey || action.label) return undefined
+    return this.getInlineActionAriaLabel(action) ?? this.getInlineActionWrapperAriaLabel(action)
   }
 
   /**
@@ -369,7 +380,7 @@ export class PageHeaderComponent implements OnInit, AfterViewInit {
     ariaNames: Map<Action, string | undefined>
   ): MenuItem[] {
     return actions.map<MenuItem>((a) => ({
-      id: a.id,
+      id: this.scopedActionId(a.id),
       label: a.labelKey ? translations[a.labelKey] : a.label || ariaNames.get(a),
       icon: a.icon,
       tooltipOptions: {
@@ -383,30 +394,18 @@ export class PageHeaderComponent implements OnInit, AfterViewInit {
     }))
   }
 
-  async onActionClick(action: Action): Promise<void> {
-    await handleAction(this.router, action)
+  /**
+   * Element id of an action button or overflow menu item: the `id` of the action plus the instance suffix,
+   * so the first page header keeps the given id and further instances get `<id>-1`, `<id>-2`, ...
+   *
+   * @param id the `id` of the action
+   * @returns the instance-scoped id, or `undefined` when the action has no id
+   */
+  scopedActionId(id: string | undefined): string | undefined {
+    return id ? id + this.idSuffix : undefined
   }
 
-  private applyBreadcrumbAriaLabels(): void {
-    const breadcrumbHost = this.breadcrumbRef?.nativeElement
-    if (!breadcrumbHost) {
-      return
-    }
-
-    const breadcrumbItems = breadcrumbHost.querySelectorAll(`.p-breadcrumb-item .p-breadcrumb-item-link`)
-    breadcrumbItems.forEach((item: Element, index: number) => {
-      const text = (item as HTMLElement)?.innerText?.trim()
-      if (!text) return
-
-      this.translateService
-        .get('OCX_PAGE_HEADER.BREADCRUMB_ARIA_LABEL', { breadcrumb: text })
-        .subscribe((ariaLabel) => {
-          this.renderer.setAttribute(item, 'aria-label', ariaLabel)
-        })
-
-      if (index === breadcrumbItems.length - 1) {
-        this.renderer.setAttribute(item, 'aria-current', 'page')
-      }
-    })
+  async onActionClick(action: Action): Promise<void> {
+    await handleAction(this.router, action)
   }
 }

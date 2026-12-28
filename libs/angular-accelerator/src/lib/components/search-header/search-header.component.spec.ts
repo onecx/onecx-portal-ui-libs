@@ -1,5 +1,4 @@
 import userEvent from '@testing-library/user-event'
-import { Component } from '@angular/core'
 import { HarnessLoader } from '@angular/cdk/testing'
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
@@ -8,7 +7,7 @@ import { Component, viewChild } from '@angular/core'
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing'
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms'
 import { RouterTestingModule } from '@angular/router/testing'
-import { provideTranslateTestingService } from '@onecx/angular-testing'
+import { expectNoAxeViolations, provideTranslateTestingService } from '@onecx/angular-testing'
 import { SlotHarness } from '../../../../testing/slot.harness'
 import { AppStateService, CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
 import {
@@ -25,10 +24,16 @@ import { AngularAcceleratorModule } from '../../angular-accelerator.module'
 import { IfPermissionDirective } from '../../directives/if-permission.directive'
 import { PageHeaderComponent } from '../page-header/page-header.component'
 import { SearchHeaderComponent } from './search-header.component'
-import { of } from 'rxjs'
+import { firstValueFrom, of } from 'rxjs'
 import { LiveAnnouncer } from '@angular/cdk/a11y'
+import { TranslateService } from '@ngx-translate/core'
 import { ResultsAnnouncementService } from '../../services/results-announcement.service'
-import { PageHeaderHarness, SearchHeaderHarness } from '@onecx/angular-accelerator/testing'
+import {
+  expectInstanceScopedIds,
+  INSTANCE_ID_AXE_RULES,
+  PageHeaderHarness,
+  SearchHeaderHarness,
+} from '@onecx/angular-accelerator/testing'
 
 @Component({
   standalone: false,
@@ -65,7 +70,10 @@ describe('SearchHeaderComponent', () => {
         provideHttpClientTesting(),
         provideAppStateServiceMock(),
         provideUserServiceMock(),
-        provideTranslateTestingService({ en: require('../../../../assets/i18n/en.json') }),
+        provideTranslateTestingService({
+          en: require('../../../../assets/i18n/en.json'),
+          de: require('../../../../assets/i18n/de.json'),
+        }),
         provideConfigurationServiceMock(),
       ],
     }).compileComponents()
@@ -356,6 +364,78 @@ describe('SearchHeaderComponent', () => {
       sub.unsubscribe()
     })
   })
+  describe('accessible names', () => {
+    const getButton = (id: string): HTMLButtonElement =>
+      fixture.nativeElement.querySelector(`#${id} button`) as HTMLButtonElement
+
+    const accessibleName = (button: HTMLButtonElement): string =>
+      (button.getAttribute('aria-label') ?? button.textContent ?? '').trim()
+
+    const visibleText = (button: HTMLButtonElement): string => (button.textContent ?? '').trim()
+
+    let resetSub: { unsubscribe: () => void }
+
+    beforeEach(() => {
+      resetSub = component.resetted.subscribe()
+    })
+
+    afterEach(() => {
+      resetSub.unsubscribe()
+    })
+
+    async function renderIn(lang: string) {
+      await firstValueFrom(TestBed.inject(TranslateService).use(lang))
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+    }
+
+    it.each([
+      ['en', 'Search', 'Reset', 'Search criteria'],
+      ['de', 'Suchen', 'Zurücksetzen', 'Suchkriterien'],
+    ])(
+      'should name search and reset buttons by their visible text and translate the criteria region (%s)',
+      async (lang, searchText, resetText, criteriaLabel) => {
+        await renderIn(lang)
+
+        const searchButton = getButton('searchButton')
+        const resetButton = getButton('resetButton')
+
+        expect(visibleText(searchButton)).toBe(searchText)
+        expect(visibleText(resetButton)).toBe(resetText)
+        expect(searchButton.hasAttribute('aria-label')).toBe(false)
+        expect(resetButton.hasAttribute('aria-label')).toBe(false)
+        expect(accessibleName(searchButton)).toContain(searchText)
+        expect(accessibleName(resetButton)).toContain(resetText)
+
+        const criteria = fixture.nativeElement.querySelector('section[aria-label]') as HTMLElement
+        expect(criteria.getAttribute('aria-label')).toBe(criteriaLabel)
+      }
+    )
+
+    it('should not expose English literals or raw translation keys as aria-label in German', async () => {
+      await renderIn('de')
+
+      const labels = Array.from(fixture.nativeElement.querySelectorAll('[aria-label]')).map((el) =>
+        (el as HTMLElement).getAttribute('aria-label')
+      )
+
+      expect(labels.length).toBeGreaterThan(0)
+      labels.forEach((label) => {
+        expect(label).not.toMatch(/[A-Z_]+\.[A-Z_.]+/)
+        expect(label).not.toMatch(/Search|Reset/)
+      })
+    })
+
+    it('should use an explicitly provided aria-label for the search and reset buttons', async () => {
+      fixture.componentRef.setInput('searchButtonAriaLabel', 'Search orders')
+      fixture.componentRef.setInput('resetButtonAriaLabel', 'Reset order filters')
+      await renderIn('en')
+
+      expect(getButton('searchButton').getAttribute('aria-label')).toBe('Search orders')
+      expect(getButton('resetButton').getAttribute('aria-label')).toBe('Reset order filters')
+    })
+  })
 
   describe('keyboard activation', () => {
     let hostFixture: ComponentFixture<SearchHeaderHostComponent>
@@ -422,7 +502,7 @@ describe('SearchHeaderComponent', () => {
 
     it('should search for an input that is added after initialization', async () => {
       const added = document.createElement('input')
-      el('section[aria-label="Search Criteria"]').appendChild(added)
+      el('section[aria-label="Search criteria"]').appendChild(added)
       added.focus()
       await user.keyboard('{Enter}')
       expect(host.searched).toHaveBeenCalledTimes(1)
@@ -463,6 +543,39 @@ describe('SearchHeaderComponent', () => {
       el('#closedCombo').focus()
       await user.keyboard('{Enter}')
       expect(host.searched).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('[a11y] two instances on one page', () => {
+    it('should keep ids unique and id associations within each instance', async () => {
+      const second = TestBed.createComponent(SearchHeaderComponent)
+      const subscriptions = [component.resetted.subscribe(), second.componentInstance.resetted.subscribe()]
+      for (const f of [fixture, second]) {
+        f.componentRef.setInput('subheader', 'Subheader')
+        f.componentInstance.hasAdvanced.set(true)
+        f.detectChanges()
+        await f.whenStable()
+        f.detectChanges()
+      }
+
+      expect(fixture.nativeElement.querySelector('#searchButton')).not.toBeNull()
+      expect(fixture.nativeElement.querySelector('#page-header')).not.toBeNull()
+      expect(second.nativeElement.querySelector('#searchButton-1')).not.toBeNull()
+      expect(second.nativeElement.querySelector('#resetButton-1')).not.toBeNull()
+      expect(second.nativeElement.querySelector('#page-header-1')).not.toBeNull()
+      expect(fixture.nativeElement.querySelector('#simpleAdvancedButton')).not.toBeNull()
+      expect(second.nativeElement.querySelector('#simpleAdvancedButton-1')).not.toBeNull()
+      expect(second.nativeElement.querySelector('#simpleAdvancedButton')).toBeNull()
+      expectInstanceScopedIds([fixture.nativeElement, second.nativeElement])
+      await expectNoAxeViolations(document.body, { rules: [...INSTANCE_ID_AXE_RULES] })
+
+      const secondHarness = await TestbedHarnessEnvironment.harnessForFixture(second, SearchHeaderHarness)
+      expect(await (await secondHarness.getSearchButton()).getId()).toBe('searchButton-1')
+      expect(await (await secondHarness.getResetButton()).getId()).toBe('resetButton-1')
+      expect(await secondHarness.getSimpleAdvancedButton()).toBeTruthy()
+      expect(await (await secondHarness.getPageHeader()).getHeaderText()).toBeTruthy()
+      expect(await (await secondHarness.getPageHeader()).getSubheaderText()).toBe('Subheader')
+      subscriptions.forEach((subscription) => subscription.unsubscribe())
     })
   })
 })

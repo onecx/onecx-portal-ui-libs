@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common'
 import { Injectable, OnDestroy, Type, inject } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { TranslateService } from '@ngx-translate/core'
 import { DialogService, DynamicDialog } from '@openng/optimus-ui/dynamicdialog'
 import { Observable, Subject, filter, forkJoin, mergeMap, of, tap } from 'rxjs'
@@ -15,12 +16,11 @@ import {
 import { REMOTE_COMPONENT_CONFIG } from '@onecx/angular-remote-components'
 import { CurrentLocationTopicPayload, EventsTopic, EventType, TopicEventType } from '@onecx/integration-interface'
 import { Capability, ShellCapabilityService, AppStateService } from '@onecx/angular-integration-interface'
-import { OptimusIcon } from '../utils/optimus-icon.utils'
 import { DialogContentComponent } from '../components/dialog/dialog-content/dialog-content.component'
 import { DialogFooterComponent } from '../components/dialog/dialog-footer/dialog-footer.component'
 import { DialogMessageContentComponent } from '../components/dialog/dialog-message-content/dialog-message-content.component'
 import { TranslationKey, TranslationKeyWithParameters } from '../model/translation.model'
-import { createLogger } from '../utils/logger.utils'
+import { createLogger, OptimusIcon } from '../utils/dialog.utils'
 
 /**
  * Object containing message of type {@link TranslationKey} and icon to be displayed along the message.
@@ -283,7 +283,7 @@ export class PortalDialogService implements OnDestroy {
   private capabilityService = inject(ShellCapabilityService)
 
   constructor() {
-    this.router.events.subscribe((event) => {
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationStart) {
         this.cleanupAndCloseDialog()
       }
@@ -293,7 +293,7 @@ export class PortalDialogService implements OnDestroy {
     if (!this.capabilityService.hasCapability(Capability.CURRENT_LOCATION_TOPIC)) {
       observable = this.eventsTopic.pipe(filter((e) => e.type === EventType.NAVIGATED))
     }
-    observable.subscribe(() => {
+    observable.pipe(takeUntilDestroyed()).subscribe(() => {
       this.cleanupAndCloseDialog()
     })
   }

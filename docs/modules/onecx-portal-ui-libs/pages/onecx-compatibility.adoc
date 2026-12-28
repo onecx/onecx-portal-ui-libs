@@ -1,9 +1,9 @@
 :idprefix:
 :idseparator: -
 
-:troubleshooting_shared_packages: xref:documentation:onecx-docs-dev:guides/troubleshooting.adoc#shell-related
-:troubleshooting_webpack_config: xref:documentation:onecx-docs-dev:guides/troubleshooting.adoc#webpack-configuration
-:troubleshooting_installed_packages: xref:documentation:onecx-docs-dev:guides/troubleshooting.adoc#installed-packages
+:troubleshooting_shared_packages: xref:documentation:docs-guides-ui:troubleshooting/shell-compatibility.adoc#devtools-inspection
+:troubleshooting_webpack_config: xref:documentation:docs-guides-ui:troubleshooting/general-issues.adoc#package-sharing
+:troubleshooting_installed_packages: xref:documentation:docs-guides-ui:troubleshooting/general-issues.adoc#package-sharing
 
 = OneCX UI Libraries: Compatibility
 
@@ -75,6 +75,7 @@ Expose styles.css of used libraries::
 Impact: Styles of components from libraries might be incorrect
 +
 * Expose library styles in project.json or angular.json as described in xref:documentation:docs-guides-ui:setup/recommended/expose-component-styles/angular.adoc#angular-expose-library-styles[Expose Library Styles].
+* `@onecx/angular-accelerator/assets/styles.scss` also includes `assets/reduced-motion.scss`, which honours `prefers-reduced-motion` for Optimus components. Apps that do not import `styles.scss` can add `node_modules/@onecx/angular-accelerator/assets/reduced-motion.scss` on its own.
 
 
 Sharing is done with '^'::

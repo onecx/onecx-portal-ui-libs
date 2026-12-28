@@ -100,5 +100,5 @@ jobs:
             -Dsonar.working.directory=${{ github.workspace }}/reports/${{ matrix.path }}/.scannerwork
             "-Dsonar.exclusions=src/assets/**/*,src/migrations/**/*,src/mocks/**/*,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts"
             "-Dsonar.cpd.exclusions=src/**/*.ts,src/**/*.html"
-            "-Dsonar.coverage.exclusions=*.ts,*.js,src/*.ts,**/*.spec.ts,**/*.test.ts,**/*.stories.ts,**/*.harness.ts,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts,**/environments/**,**/assets/**,**/generated/**,**/*.module.ts,**/*.main.ts"
-            "-Dsonar.test.inclusions=src/**/*.spec.ts,src/**/*.test.ts"
+            "-Dsonar.coverage.exclusions=*.ts,*.js,*.tsx,src/*.ts,**/*.spec.ts,**/*.spec.tsx,**/*.spec-setup.ts,**/*.test.ts,**/*.test.tsx,**/*.stories.ts,**/*.stories.tsx,**/*.harness.ts,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts,**/environments/**,**/assets/**,**/generated/**,**/*.module.ts,**/*.main.ts"
+            "-Dsonar.test.inclusions=src/**/*.spec.ts,src/**/*.spec.tsx,src/**/*.test.ts,src/**/*.test.tsx"

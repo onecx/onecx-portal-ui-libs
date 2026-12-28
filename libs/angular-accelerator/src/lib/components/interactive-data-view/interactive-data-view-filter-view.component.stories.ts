@@ -291,7 +291,7 @@ export const WithFilterViewCustomChipSelection = {
       ...args,
       ...defaultComponentActionsArgs,
     },
-    template: `<ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)" (componentStateChanged)="componentStateChanged($event)" (selectionChanged)="selectionChanged($event)"></ocx-interactive-data-view>`,
+    template: `<ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)" (componentStateChanged)="componentStateChanged.emit($event)" (selectionChanged)="selectionChanged.emit($event)"></ocx-interactive-data-view>`,
   }),
   args: {
     ...defaultArgs,
@@ -309,7 +309,7 @@ export const WithFilterViewCustomStyles = {
       ...args,
       ...defaultComponentActionsArgs,
     },
-    template: `<ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)" (componentStateChanged)="componentStateChanged($event)" (selectionChanged)="selectionChanged($event)"></ocx-interactive-data-view>`,
+    template: `<ocx-interactive-data-view ${argsToTemplate(args)} (deleteItem)="deleteItem.emit($event)" (editItem)="editItem.emit($event)" (viewItem)="viewItem.emit($event)" (componentStateChanged)="componentStateChanged.emit($event)" (selectionChanged)="selectionChanged.emit($event)"></ocx-interactive-data-view>`,
   }),
   args: {
     ...defaultArgs,

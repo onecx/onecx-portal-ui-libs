@@ -116,3 +116,5 @@ ObjectDetailItem is used to define the detail item to be displayed for the page 
 A `TranslationKey` is either a plain string key or a `{ key, parameters }` object for parameterised translations (see `TranslationKey`).
 
 When a detail item is icon-only (it has an `icon` but no `value`), the translation for `valueTooltipKey` is also rendered as a screen-reader-only text alternative for the value, so the icon stays accessible without visible text.
+
+include::../a11y/page-header.adoc[]
