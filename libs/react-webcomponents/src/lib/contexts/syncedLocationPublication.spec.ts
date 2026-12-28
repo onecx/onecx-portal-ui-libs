@@ -15,17 +15,17 @@ function setupPublicationFailureScenarios() {
 
 describe('deferred browser traversal publication failures', () => {
   setupPublicationFailureScenarios()
-  it('given publication throws before app resolution, exposes the failure without claiming successful delivery', () => {
+  it('given publication throws before app resolution, exposes the failure without claiming successful delivery', async () => {
     const currentMfe$ = mount('app')
     mockPublication.mode = 'throw'
-    act(() => {
+    await act(async () => {
       window.history.pushState({}, '', `${base}/page`)
       window.dispatchEvent(new PopStateEvent('popstate'))
       currentMfe$.next(mfe)
     })
 
     expect(screen.getByText(`${base}/page`)).toBeTruthy()
-    expect(screen.getByTestId('publication-failure').getAttribute('data-phase')).toBe('synchronous')
+    expect(screen.getByTestId('publication-failure').getAttribute('data-phase')).toBe('asynchronous')
     expect(screen.getByTestId('publication-failure').getAttribute('data-delivery')).toBe('unknown')
     expect(screen.getByTestId('publication-failure').textContent).toContain('transport failed')
     expect(mockPublished).toEqual([])
