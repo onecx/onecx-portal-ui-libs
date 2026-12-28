@@ -1,14 +1,15 @@
 import {
   createContext,
   type FC,
-  type PropsWithChildren,
   type ReactNode,
+  startTransition,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
-import { BrowserRouter, useLocation, useNavigate } from 'react-router'
+import { createPath, type Location, NavigationType, type Navigator, Router, type To } from 'react-router'
 import { CurrentLocationTopic, type CurrentLocationTopicPayload } from '@onecx/integration-interface'
 import { useTopic } from '@onecx/react-integration-interface'
 import { getLocation } from '@onecx/accelerator'
@@ -38,146 +39,119 @@ const toShellUrl = (routerUrl: string) => {
   return routerUrl.startsWith(prefix) ? routerUrl.slice(prefix.length) : undefined
 }
 
-const SHELL_SYNC_MARKER = '__onecxShellSync'
-const HISTORY_WRAPPER_MARKER = '__onecxRouterSyncWrapped'
+type HistoryEntry = { usr?: unknown; key?: unknown; idx?: unknown }
 
-type HistoryWrapperState = {
-  referenceCount: number
-  originalPushState: History['pushState']
-  originalReplaceState: History['replaceState']
-  wrappedPushState: History['pushState']
-  wrappedReplaceState: History['replaceState']
+const readHistoryEntry = (): HistoryEntry | null => {
+  const state: unknown = window.history.state
+  return state && typeof state === 'object' ? (state as HistoryEntry) : null
 }
 
-const releaseHistorySyncMarker = (history: History, state: HistoryWrapperState) => {
-  state.referenceCount -= 1
-  if (state.referenceCount > 0) return
+const createKey = () => Math.random().toString(36).slice(2, 10)
 
-  if (history.pushState === state.wrappedPushState) history.pushState = state.originalPushState
-  if (history.replaceState === state.wrappedReplaceState) history.replaceState = state.originalReplaceState
-  if (history.pushState === state.originalPushState && history.replaceState === state.originalReplaceState) {
-    delete (history as unknown as Record<string, unknown>)[HISTORY_WRAPPER_MARKER]
+/**
+ * Reads the browser location the same way React Router's browser history does (`usr` state, `key`).
+ * @param fallbackKey - key for an entry that was not written by a React Router, `'default'` when omitted.
+ */
+const readBrowserLocation = (fallbackKey = 'default'): Location => {
+  const entry = readHistoryEntry()
+  return {
+    pathname: window.location.pathname,
+    search: window.location.search,
+    hash: window.location.hash,
+    state: entry?.usr ?? null,
+    key: typeof entry?.key === 'string' ? entry.key : fallbackKey,
   }
 }
 
+const createHref = (to: To) => (typeof to === 'string' ? to : createPath(to))
+
+const encodeLocation = (to: To) => {
+  const url = new URL(createHref(to).replace(/ $/, '%20'), window.location.href)
+  return { pathname: url.pathname, search: url.search, hash: url.hash }
+}
+
 /**
- * Install only while a synced router is mounted. The shell checks top-level
- * `isRouterSync` in its history patch, while React Router nests user state under
- * `data.usr`. The shell installs its patch during bootstrap before mounting
- * React remotes, so this wrapper layers over the shell adapter.
+ * Where the current location came from: the app's own navigation, browser back/forward, or the shell.
+ * Only the first two are published to the shell.
+ */
+type LocationSource = 'app' | 'browser' | 'shell'
+
+type BrowserState = { action: NavigationType; location: Location; source: LocationSource }
+
+/**
+ * Wraps children with a browser router that is kept in step with the OneCX shell.
  *
- * The wrapper is restored by the last unmount when it is still the top-most patch.
- * If another patch was layered on top, the wrapper stays in the chain as a
- * pass-through (`referenceCount` 0) and is reused by the next mount instead of
- * being stacked again.
+ * The router is React Router's public `<Router>` with a navigator owned here instead of `BrowserRouter`:
+ * - The app's own navigations write React Router shaped history entries (`{ usr, key, idx }`) and are published
+ *   to `CurrentLocationTopic` as shell-relative URLs.
+ * - A `CurrentLocationTopic` event is only a trigger. One task later the router reads `window.location`, which the
+ *   publisher has already moved, and follows it by updating its own location state. It does not write a history
+ *   entry for that, so it never publishes it back, never overwrites the entry another router on the page wrote,
+ *   and needs no change to the global `window.history`.
+ * - The last URL the router was asked to show is updated synchronously on every history write, popstate and
+ *   shell sync, never at commit, so an event that arrives while a navigation is still rendering (React Router
+ *   updates run in a transition and can wait for lazy routes) does not replay it.
+ * @param children - content to render inside the synced router.
+ * @returns Router provider component.
  */
-const installHistorySyncMarker = (): (() => void) => {
-  const history = window.history
-  const historyProperties = history as unknown as Record<string, unknown>
-  const existingState = historyProperties[HISTORY_WRAPPER_MARKER] as HistoryWrapperState | undefined
-  if (existingState) {
-    existingState.referenceCount += 1
-    if (history.pushState === existingState.originalPushState) history.pushState = existingState.wrappedPushState
-    if (history.replaceState === existingState.originalReplaceState) {
-      history.replaceState = existingState.wrappedReplaceState
-    }
-    return () => releaseHistorySyncMarker(history, existingState)
-  }
-
-  const propagateShellSyncMarker = (data: unknown) => {
-    if (!data || typeof data !== 'object') return data
-
-    const historyData = data as Record<string, unknown>
-    const userState = historyData.usr
-    if (!userState || typeof userState !== 'object' || !(SHELL_SYNC_MARKER in userState)) {
-      return data
-    }
-
-    const cleanUserState = Object.fromEntries(Object.entries(userState).filter(([key]) => key !== SHELL_SYNC_MARKER))
-    return {
-      ...historyData,
-      usr: cleanUserState,
-      isRouterSync: true,
-    }
-  }
-
-  const originalPushState = history.pushState
-  const originalReplaceState = history.replaceState
-  const wrapperState: HistoryWrapperState = {
-    referenceCount: 1,
-    originalPushState,
-    originalReplaceState,
-    wrappedPushState: originalPushState,
-    wrappedReplaceState: originalReplaceState,
-  }
-  wrapperState.wrappedPushState = function (data, unused, url) {
-    const state = wrapperState.referenceCount > 0 ? propagateShellSyncMarker(data) : data
-    return originalPushState.call(history, state, unused, url)
-  }
-  wrapperState.wrappedReplaceState = function (data, unused, url) {
-    const state = wrapperState.referenceCount > 0 ? propagateShellSyncMarker(data) : data
-    return originalReplaceState.call(history, state, unused, url)
-  }
-  history.pushState = wrapperState.wrappedPushState
-  history.replaceState = wrapperState.wrappedReplaceState
-  Object.defineProperty(historyProperties, HISTORY_WRAPPER_MARKER, {
-    configurable: true,
-    value: wrapperState,
-  })
-
-  return () => releaseHistorySyncMarker(history, wrapperState)
-}
-
-/**
- * Removes the shell marker from the history entry of the committed location. Only the entry whose key
- * matches `locationKey` is touched, so a newer entry is never modified. The native replaceState bypasses
- * the wrapper and the shell patch, so the rewrite is not published.
- * @returns true when the marker was removed.
- */
-const consumeShellSyncMarker = (locationKey: string): boolean => {
-  const historyState = window.history.state as Record<string, unknown> | null
-  if (historyState?.isRouterSync !== true || (historyState.key ?? 'default') !== locationKey) return false
-  const entryState = { ...historyState }
-  delete entryState.isRouterSync
-  History.prototype.replaceState.call(window.history, entryState, '', window.location.href)
-  return true
-}
-
-/**
- * Internal router sync component subscribing to current location topic.
- * @param children - nested content rendered with synced location context.
- * @returns Provider for synced location state.
- */
-const RouterSync: FC<PropsWithChildren> = ({ children }) => {
-  const locationHook = useLocation()
-  const navigate = useNavigate()
-  const routerUrl = toUrl(locationHook)
-  const [currentLocation, setCurrentLocation] = useState<CurrentLocationTopicPayload>({
-    url: locationHook.pathname,
-    isFirst: false,
-  })
-  // Latest absolute URL this router has been asked to show. Updated synchronously when a shell
-  // navigation is requested, so a following shell event compares against it, not against
-  // React state that has not re-rendered yet.
-  const knownUrlRef = useRef(routerUrl)
-  const navigateRef = useRef(navigate)
-  const lastPublishedUrlRef = useRef(routerUrl)
+export const SyncedRouterProvider: FC<{ children: ReactNode }> = ({ children }) => {
+  const [state, setState] = useState<BrowserState>(() => ({
+    action: NavigationType.Pop,
+    location: readBrowserLocation(),
+    source: 'browser',
+  }))
+  const knownUrlRef = useRef(toUrl(window.location))
+  const lastPublishedUrlRef = useRef(knownUrlRef.current)
   const currentLocation$ = useTopic(undefined, CurrentLocationTopic)
 
-  useLayoutEffect(() => {
-    navigateRef.current = navigate
-  })
+  const navigator = useMemo<Navigator>(() => {
+    const write = (action: NavigationType.Push | NavigationType.Replace, to: To, usr: unknown) => {
+      const current = readHistoryEntry()
+      const index = typeof current?.idx === 'number' ? current.idx : 0
+      const entry = { usr: usr ?? null, key: createKey(), idx: action === NavigationType.Push ? index + 1 : index }
+      const href = createHref(to)
+      try {
+        if (action === NavigationType.Push) window.history.pushState(entry, '', href)
+        else window.history.replaceState(entry, '', href)
+      } catch (error) {
+        // Same fallback as React Router: a state that cannot be cloned is a programming error, any other
+        // failure (for example a browser limit on history calls) falls back to a document navigation.
+        if (error instanceof DOMException && error.name === 'DataCloneError') throw error
+        window.location[action === NavigationType.Push ? 'assign' : 'replace'](href)
+        return
+      }
+      knownUrlRef.current = toUrl(window.location)
+      startTransition(() => setState({ action, location: readBrowserLocation(), source: 'app' }))
+    }
+    return {
+      createHref,
+      encodeLocation,
+      go: (delta) => window.history.go(delta),
+      push: (to, usr) => write(NavigationType.Push, to, usr),
+      replace: (to, usr) => write(NavigationType.Replace, to, usr),
+    }
+  }, [])
 
-  useLayoutEffect(() => installHistorySyncMarker(), [])
+  useLayoutEffect(() => {
+    const onPopState = () => {
+      knownUrlRef.current = toUrl(window.location)
+      startTransition(() =>
+        setState({ action: NavigationType.Pop, location: readBrowserLocation(), source: 'browser' })
+      )
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
 
   useEffect(() => {
     let active = true
+    let scheduled = false
     // The topic event is only a trigger. The shell publishes from its patched pushState/replaceState, so
     // window.location already holds the location to show and cannot be stale or an echo of an older publish:
-    // when it equals the committed router URL there is nothing to do.
+    // when it equals the last URL this router was asked to show there is nothing to do.
     // Contract: every publisher must update window.location before it publishes CurrentLocationTopic.
     // The payload URL is never read, so an event published without moving the browser location is ignored.
-    const syncWithBrowserLocation = () => {
+    const followBrowserLocation = () => {
       const target = toUrl(window.location)
       if (target === knownUrlRef.current) return
       if (toShellUrl(window.location.pathname) === undefined) {
@@ -185,16 +159,22 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
         return
       }
       knownUrlRef.current = target
-      navigateRef.current(target, { replace: true, state: { [SHELL_SYNC_MARKER]: true } })
+      // Follow without a history write: the entry belongs to whoever navigated (the shell or another app).
+      startTransition(() =>
+        setState({ action: NavigationType.Pop, location: readBrowserLocation(createKey()), source: 'shell' })
+      )
     }
 
     const locationSubscription = currentLocation$.subscribe((location) => {
-      if (!location.url) {
+      if (!location.url || scheduled) {
         return
       }
-      // Deferred by one task so knownUrlRef already reflects our own commit when we publish ourselves.
+      // Deferred by one task so the publisher has finished its history write before window.location is read.
+      // Events delivered before that task runs are coalesced: they would all read the same window.location.
+      scheduled = true
       setTimeout(() => {
-        if (active) syncWithBrowserLocation()
+        scheduled = false
+        if (active) followBrowserLocation()
       }, 0)
     })
 
@@ -204,25 +184,14 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
     }
   }, [currentLocation$])
 
-  // Publish the app's own navigations so the shell can update the browser URL.
-  // A navigation requested by the shell is not published back: its history entry carries a marker that is
-  // consumed at commit. Published URLs are shell-relative, like the URLs the shell publishes.
-  // useLayoutEffect runs synchronously after DOM mutations so there is no
-  // extra render between the URL change and the publish.
+  // Publish the app's own navigations and back/forward traversals so the shell can update its router.
+  // A location followed from the shell is not published back. Published URLs are shell-relative, like the URLs
+  // the shell publishes. useLayoutEffect runs synchronously after DOM mutations so there is no extra render
+  // between the URL change and the publish.
   useLayoutEffect(() => {
-    knownUrlRef.current = routerUrl
-    if (locationHook.pathname !== currentLocation.url) {
-      setCurrentLocation({ url: locationHook.pathname, isFirst: false })
-    }
-    // The shell-requested navigation marks the history entry it committed with isRouterSync.
-    // The marker is consumed only when window.history.state belongs to the committed location (matching key),
-    // so a newer entry is never touched. Consumption uses a native replaceState, which bypasses the wrapper
-    // and the shell patch, so nothing is published. The entry is then an ordinary app entry for later traversals.
-    if (consumeShellSyncMarker(locationHook.key)) {
+    const routerUrl = toUrl(state.location)
+    if (state.source === 'shell' || routerUrl === lastPublishedUrlRef.current) {
       lastPublishedUrlRef.current = routerUrl
-      return
-    }
-    if (routerUrl === lastPublishedUrlRef.current) {
       return
     }
     lastPublishedUrlRef.current = routerUrl
@@ -239,20 +208,16 @@ const RouterSync: FC<PropsWithChildren> = ({ children }) => {
       .catch((err) => {
         logger.error('publish failed:', err)
       })
-  }, [routerUrl, locationHook.pathname, locationHook.key, currentLocation.url, currentLocation$])
+  }, [state, currentLocation$])
 
-  return <SyncedLocationContext.Provider value={currentLocation}>{children}</SyncedLocationContext.Provider>
-}
+  const pathname = state.location.pathname
+  const syncedLocation = useMemo<CurrentLocationTopicPayload>(() => ({ url: pathname, isFirst: false }), [pathname])
 
-/**
- * Wraps children with BrowserRouter and synced location provider.
- * @param children - content to render inside the synced router.
- * @returns Router provider component.
- */
-export const SyncedRouterProvider: FC<{ children: ReactNode }> = ({ children }) => {
   return (
-    <BrowserRouter>
-      <RouterSync>{children}</RouterSync>
-    </BrowserRouter>
+    <SyncedLocationContext.Provider value={syncedLocation}>
+      <Router location={state.location} navigationType={state.action} navigator={navigator}>
+        {children}
+      </Router>
+    </SyncedLocationContext.Provider>
   )
 }
