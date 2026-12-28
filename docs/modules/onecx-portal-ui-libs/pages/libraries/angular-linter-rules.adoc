@@ -76,7 +76,7 @@ Example rule keys:
 
 == Use the config for test files (`testing`)
 
-The rules of the `testing` config only check `*.spec.ts` and `*.test.ts` files.
+The rules of the `testing` config only check test files: `*.spec.ts`, `*.test.ts` and, for test helpers, `*.harness.ts`.
 They recognize the test functions by name, so they work with Jest and with Vitest.
 `no-non-public-access-in-tests` needs type information, so `parserOptions.projectService` (or `parserOptions.project`) must cover the test files.
 Without type information this rule fails with an error.
@@ -88,7 +88,7 @@ const angularLinterRules = require('@onecx/angular-linter-rules')
 
 module.exports = [
   {
-    files: ['**/*.spec.ts', '**/*.test.ts'],
+    files: ['**/*.spec.ts', '**/*.test.ts', '**/*.harness.ts'],
     plugins: {
       '@onecx/angular-linter-rules': angularLinterRules.plugin,
     },
@@ -142,12 +142,12 @@ class Testable extends Service { read() { return this['cache'] } } // reported i
 process.env['HOME'] // allowed
 translations['TITLE'] // allowed for records and dictionaries
 const stub = { load: () => of([]) } as unknown as Service // allowed
-const router = new FakeRouter() as unknown as Router // allowed, FakeRouter is declared in the test file
+const router = new FakeRouter() as unknown as Router // allowed, FakeRouter is declared in a test file
 ----
 
 A chain of casts is only reported if the last type makes a private or protected member of the original type accessible.
 Other casts, such as a partial stub, keep the visibility of the members, so they are allowed.
-Private members of a class that is declared in the test file belong to a fake, so casting it is allowed.
+Private members of a class that is declared in a test file belong to a fake, so casting it is allowed.
 
 === What these rules do not find
 
@@ -158,10 +158,10 @@ These cases are not reported:
 - `no-focused-or-skipped-tests` does not report `ctx.skip()` in hooks.
 - `no-logic-in-tests` does not report array methods such as `forEach`, the operators `&&`, `||` and `??`, `try`/`catch`, or logic in a helper function that the test calls.
 - `no-non-public-access-in-tests` does not report access through a variable of type `any` or `unknown` (`const s: any = service`), because the original type is no longer known there.
-- `no-non-public-access-in-tests` does not report a subclass in the test file that uses or publishes protected members of its base class (`override step = 5`).
+- `no-non-public-access-in-tests` does not report a subclass in a test file that uses or publishes protected members of its base class (`override step = 5`).
 - Indirect routes are not found in general, for example `Reflect.get`, access through the prototype, an alias of `any`, a generic helper function, or a skip option or condition that is kept in a variable.
 
-One case is reported although it is harmless: a fake class with private members that is declared outside of the test file, when it is cast to a type with public members of the same names. Declare the fake in the test file, or give it no private members.
+One case is reported although it is harmless: a fake class with private members that is declared in another kind of file, when it is cast to a type with public members of the same names. Declare the fake in a test file (a `*.harness.ts` file for a shared fake), or give it no private members.
 
 == Override severities or disable specific rules
 

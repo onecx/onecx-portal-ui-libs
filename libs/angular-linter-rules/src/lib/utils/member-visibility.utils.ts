@@ -16,7 +16,7 @@ function isNonPublic(symbol: ts.Symbol): boolean {
 }
 
 function isDeclaredInTestFile(symbol: ts.Symbol): boolean {
-  return (symbol.getDeclarations() ?? []).some((declaration) => isTestFile(declaration.getSourceFile().fileName))
+  return (symbol.getDeclarations() ?? []).every((declaration) => isTestFile(declaration.getSourceFile().fileName))
 }
 
 /** The type itself, or the parts of a union or intersection. */
@@ -42,7 +42,7 @@ export function hasForeignPrivateMember(checker: ts.TypeChecker, type: ts.Type, 
   })
 }
 
-/** The private and protected members of the type. Members declared in a test file belong to a fake, so they are left out. */
+/** The private and protected members of the type. Members declared only in test files belong to a fake, so they are left out. */
 export function getHiddenMembers(checker: ts.TypeChecker, type: ts.Type): string[] {
   return getParts(checker, type)
     .flatMap((part) => checker.getPropertiesOfType(part))

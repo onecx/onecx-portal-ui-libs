@@ -16,6 +16,7 @@ const filename = 'example.spec.ts'
 
 const declarations = `
   import { Counter } from './src/types/counter.fixture'
+  import { FakeUrl as HarnessFakeUrl } from './src/types/fake-url.harness'
   class Special extends Counter { extra = true }
   class ParameterCounter { static #hidden = 0; constructor(private readonly start: number) {} }
   class OpenStep extends Counter { override step = 2 }
@@ -69,6 +70,12 @@ ruleTester.run('no-non-public-access-in-tests', noNonPublicAccessInTests, {
     valid(`counter as OpenCounter & Counter as unknown`),
     valid(`new FakeUrl() as unknown as URL`),
     valid(`new FakeUrl() as never`),
+    valid(`new HarnessFakeUrl() as unknown as URL`),
+    valid(`new HarnessFakeUrl() as never`),
+    { ...valid(`new FakeUrl() as unknown as URL`), filename: 'example.harness.ts' },
+    { ...valid(`class Testable extends Counter { next() { return this["step"] } }`), filename: 'example.harness.ts' },
+    { ...valid(`counter as any`), filename: 'harness.ts' },
+    { ...valid(`counter as any`), filename: 'example.harness.service.ts' },
     valid(`new FakeUrl() as unknown as Record<string, unknown>`),
     valid(`new URL("/") as unknown as Record<string, unknown>`),
     valid(`({ value: 1 }) as unknown as Record<string, unknown>`),
@@ -111,7 +118,20 @@ ruleTester.run('no-non-public-access-in-tests', noNonPublicAccessInTests, {
     neverCast(`spy(counter as unknown as never, "reset")`),
     nonPublic(`const name = "count" as const; counter[name]`, 'count'),
     nonPublic(`counter[key]`, 'count'),
+    nonPublic(`new HarnessFakeUrl()["href"]`, 'href'),
+    exposingCast(
+      `class Fake extends HarnessFakeUrl { count = new Counter(1) }; (new Fake().count as unknown as OpenCounter).count`,
+      'count'
+    ),
     { ...anyCast(`counter as any`), filename: 'example.test.ts' },
+    { ...anyCast(`counter as any`), filename: 'example.harness.ts' },
+    { ...nonPublic(`counter["count"]`, 'count'), filename: 'example.harness.ts' },
+    { ...exposingCast(`(counter as unknown as OpenCounter).count`, 'count'), filename: 'example.harness.ts' },
+    { ...neverCast(`spy(counter as never, "reset")`), filename: 'example.harness.ts' },
+    {
+      ...nonPublic(`class Testable extends Counter { read() { return this["count"] } }`, 'count'),
+      filename: 'example.harness.ts',
+    },
   ],
 })
 

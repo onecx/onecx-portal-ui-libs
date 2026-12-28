@@ -33,7 +33,10 @@ ruleTester.run('no-logic-in-tests', noLogicInTests, {
     valid(`function register(callback) { if (callback) it("a", callback) }`),
     valid(`const title = () => (named ? "a" : "b"); it(title, () => {})`),
     { filename: 'example.ts', code: `it("a", () => { if (value) check() })` },
-    { filename: 'example.harness.ts', code: `it("a", () => { for (const value of values) check(value) })` },
+    {
+      filename: 'example.harness.ts',
+      code: `export function checkAll(values) { for (const value of values) if (value) check(value) }`,
+    },
   ],
   invalid: [
     conditional(`it("a", () => { if (value) check() })`),
@@ -59,5 +62,6 @@ ruleTester.run('no-logic-in-tests', noLogicInTests, {
     conditional(`const check = () => { if (value) handle() }; it("a", check)`),
     loop(`const check = async function () { while (pending()) next() }; it.each([1])("a", check)`),
     { ...conditional(`it("a", () => { if (value) check() })`), filename: 'example.test.ts' },
+    { ...loop(`it("a", () => { for (const value of values) check(value) })`), filename: 'example.harness.ts' },
   ],
 })

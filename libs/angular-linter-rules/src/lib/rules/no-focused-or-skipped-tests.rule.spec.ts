@@ -95,5 +95,6 @@ ruleTester.run('no-focused-or-skipped-tests', noFocusedOrSkippedTests, {
     expectedFailure(`test.failing("a", () => {})`, 'failing'),
     expectedFailure(`it("a", { fails: true }, () => {})`, 'fails'),
     { ...invalid(`it.only("a", () => {})`, 'only'), filename: 'example.test.ts' },
+    { ...invalid(`it.only("a", () => {})`, 'only'), filename: 'example.harness.ts' },
   ],
 })

@@ -1,11 +1,12 @@
 import { AST_NODE_TYPES, TSESLint, TSESTree } from '@typescript-eslint/utils'
 
-const testFilePattern = /\.(spec|test)\.ts$/i
+const testFilePattern = /\.(spec|test|harness)\.ts$/i
 const testFunctions = new Set(['it', 'test', 'fit', 'xit', 'xtest'])
 /** Members that return a test function when they are called (`it.each(table)(name, fn)`). */
 const testFactories = new Set(['each', 'for', 'skipIf', 'runIf'])
 const testModifiers = new Set(['only', 'skip', 'todo', 'concurrent', 'sequential', 'fails', 'failing'])
 
+/** Whether the file is test code: a spec, or a harness with helpers and fakes for specs. */
 export function isTestFile(filename: string): boolean {
   return testFilePattern.test(filename)
 }

@@ -17,7 +17,7 @@ The config `recommended` enables these rules as warnings:
 - `no-translate-instant` - reports `TranslateService.instant(...)` outside of tests.
 - `prefer-translate-params` - reports translated strings that are concatenated instead of using translation parameters. Test files are skipped.
 
-The config `testing` enables these rules as errors. They only check test files (`*.spec.ts`, `*.test.ts`), work with the Jest and Vitest globals, and are not part of `recommended`:
+The config `testing` enables these rules as errors. They only check test files (`*.spec.ts`, `*.test.ts` and, for test helpers, `*.harness.ts`), work with the Jest and Vitest globals, and are not part of `recommended`:
 
 - `no-focused-or-skipped-tests` - reports tests that are focused, always skipped or expected to fail:
   - `only`, `skip`, `todo`, `fails` and `failing` on `it`, `test`, `describe` and `suite`, also as an option (`it(name, { skip: true }, fn)`)
@@ -27,10 +27,10 @@ The config `testing` enables these rules as errors. They only check test files (
 - `no-non-public-access-in-tests` - needs type information (`parserOptions.projectService`) and fails without it. It reports:
   - `as any`
   - bracket access to a private or protected member (`service['cache']`), also with a constant as the key
-  - `this['cache']` in a subclass, if `cache` is a private member of a base class that is declared outside of the test file
+  - `this['cache']` in a subclass, if `cache` is a private member of a base class that is declared outside of the test files
   - a cast that makes such a member accessible (`service as unknown as { cache: Cache }`, `service as unknown as Record<string, unknown>`, `service as never`)
 
-  Bracket access to records, dictionaries and `process.env['X']` is allowed, and so are casts of stubs and of fake classes that are declared in the test file (`fake as unknown as Service`).
+  Bracket access to records, dictionaries and `process.env['X']` is allowed, and so are casts of stubs and of fake classes that are declared in a test file (`fake as unknown as Service`).
 
 ### What the rules for test files do not find
 
@@ -40,10 +40,10 @@ A test without findings can still break the rules. These cases are not reported:
 - `no-focused-or-skipped-tests` does not report `ctx.skip()` in hooks.
 - `no-logic-in-tests` does not report array methods such as `forEach`, the operators `&&`, `||` and `??`, `try`/`catch`, or logic in a helper function that the test calls.
 - `no-non-public-access-in-tests` does not report access through a variable of type `any` or `unknown` (`const s: any = service`), because the original type is no longer known there.
-- `no-non-public-access-in-tests` does not report a subclass in the test file that uses or publishes protected members of its base class (`override step = 5`).
+- `no-non-public-access-in-tests` does not report a subclass in a test file that uses or publishes protected members of its base class (`override step = 5`).
 - Indirect routes are not found in general, for example `Reflect.get`, access through the prototype, an alias of `any`, a generic helper function, or a skip option or condition that is kept in a variable.
 
-One case is reported although it is harmless: a fake class with private members that is declared outside of the test file, when it is cast to a type with public members of the same names. Declare the fake in the test file, or give it no private members.
+One case is reported although it is harmless: a fake class with private members that is declared in another kind of file, when it is cast to a type with public members of the same names. Declare the fake in a test file (a `*.harness.ts` file for a shared fake), or give it no private members.
 
 ## Additional Commands
 
