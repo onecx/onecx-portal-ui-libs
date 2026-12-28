@@ -1,4 +1,7 @@
-import { ComponentFixture } from '@angular/core/testing'
+import { readFileSync } from 'fs'
+import { join } from 'path'
+import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { TranslateService } from '@ngx-translate/core'
 import { By } from '@angular/platform-browser'
 import { Popover } from '@openng/optimus-ui/popover'
 import {
@@ -8,6 +11,7 @@ import {
   filterColumn,
   render,
 } from './filter-view-spec-support/filter-view-test-setup'
+import { configureFilterViewTestModule } from './filter-view-spec-support/filter-view-test-module'
 import type { FilterViewUnderTest } from './filter-view-spec-support/filter-view-test-setup'
 import { FilterViewComponent } from './filter-view.component'
 
@@ -63,6 +67,21 @@ describe('FilterViewComponent popup trigger semantics', () => {
 
   it('gives the p-popover an accessible name from the panel title', () => {
     expect(popover().ariaLabel).toBe('OCX_FILTER_VIEW.PANEL_TITLE')
+  })
+
+  it('includes the visible label in the manage button name (label-content-name-mismatch)', async () => {
+    // the pipe runs on the first render, so the real translations load before the fixture is created
+    const en = JSON.parse(readFileSync(join(__dirname, '../../../../assets/i18n/en.json'), 'utf-8'))
+    TestBed.resetTestingModule()
+    await TestBed.configureTestingModule(configureFilterViewTestModule({ en })).compileComponents()
+    TestBed.inject(TranslateService).use('en')
+    view = await configureFilterView({ columns: [filterColumn('c1')] })
+    fixture = view.fixture
+
+    // the badge digit is not part of the visible label, so the name is checked against the label
+    expect(innerButton().textContent).toContain('Filters')
+    expect(innerButton().getAttribute('aria-label')).toContain('Filters')
+    expect(innerButton().getAttribute('aria-label')).not.toContain('MANAGE_FILTERS_BUTTON')
   })
 
   it('resets aria-expanded when the popover goes away while open', async () => {
