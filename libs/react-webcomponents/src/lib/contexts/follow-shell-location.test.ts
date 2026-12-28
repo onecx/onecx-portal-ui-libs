@@ -96,4 +96,21 @@ describe('followShellLocation', () => {
     expect(opts.apply).not.toHaveBeenCalled()
     expect(opts.reject).not.toHaveBeenCalled()
   })
+
+  it('given a guard failure after the request became stale, does not reject or report it', async () => {
+    const opts = options({
+      guards: [
+        () => {
+          throw new Error('guard failed')
+        },
+      ],
+      isCurrent: () => false,
+    })
+
+    followShellLocation(opts)
+    await flush()
+
+    expect(opts.reject).not.toHaveBeenCalled()
+    expect(opts.onError).not.toHaveBeenCalled()
+  })
 })

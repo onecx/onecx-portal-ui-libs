@@ -40,7 +40,7 @@ interface SettlementOptions {
 
 interface ParticipantState {
   activity?: ReturnType<NavigationActivity['start']>
-  traversedUrl?: string
+  traversedUrl: string
   requestId?: number
   redirects: (GuardRedirect | undefined)[]
 }
@@ -95,7 +95,7 @@ function beginTraversal(options: TraversalOptions, state: ParticipantState): Pro
 function redirectTraversal(options: TraversalOptions, state: ParticipantState): void {
   const redirect = state.redirects.find((candidate) => candidate !== undefined)
   state.redirects = []
-  if (!redirect || state.traversedUrl === undefined || state.requestId !== options.latestRequest.current) return
+  if (!redirect || state.requestId !== options.latestRequest.current) return
   options.redirect(redirect, [state.traversedUrl])
 }
 
@@ -121,7 +121,7 @@ function settleTraversal(options: TraversalOptions, decision: SettlementOptions)
 }
 
 function createParticipant(getOptions: () => TraversalOptions) {
-  const state: ParticipantState = { redirects: [] }
+  const state: ParticipantState = { traversedUrl: '', redirects: [] }
   return {
     begin: () => beginTraversal(getOptions(), state),
     redirect: () => redirectTraversal(getOptions(), state),

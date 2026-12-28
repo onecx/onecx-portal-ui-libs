@@ -7,10 +7,14 @@ export function createReactIntegrationMock() {
   }
 }
 
+export const sharedAccelerator = { deploymentPath: '/app/' }
+
 export function createAcceleratorMock() {
-  return { getLocation: () => ({ deploymentPath: '/app/' }) }
+  return { getLocation: () => ({ deploymentPath: sharedAccelerator.deploymentPath }) }
 }
 
+export const sharedLogger = { debug: jest.fn(), warn: jest.fn(), error: jest.fn() }
+
 export function createLoggerMock() {
-  return { createLogger: () => ({ debug: jest.fn(), warn: jest.fn(), error: jest.fn() }) }
+  return { createLogger: () => sharedLogger }
 }
