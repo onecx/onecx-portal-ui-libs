@@ -41,9 +41,8 @@ export interface DiagramComponentState {
 }
 
 /**
- * The part of the `dataSelected` payload that comes from the chart.
- *
- * @deprecated Use `index` and `data` of `DiagramDataSelectedEvent` instead. Will be removed in the next major version.
+ * The part of the `dataSelected` payload that comes from the chart. Prefer `index` and `data` of
+ * `DiagramDataSelectedEvent`: they are set for every selection.
  */
 export interface ChartDataSelectEvent {
   originalEvent?: unknown
@@ -262,14 +261,17 @@ export class DiagramComponent implements OnDestroy {
    * identifies the click and is resolved to the entry here. The raw payload is only still forwarded for
    * consumers of `ChartDataSelectEvent`.
    */
-  dataClicked(event: ChartDataSelectEvent & { element: { index: number } }) {
-    this.selectData(event.element.index, event)
+  dataClicked(event: ChartDataSelectEvent) {
+    const { index } = (event.element ?? {}) as { index?: number }
+    if (index !== undefined) {
+      this.selectData(index, event)
+    }
   }
 
-  selectData(index: number, chartEvent: ChartDataSelectEvent = { element: { datasetIndex: 0, index } }) {
+  selectData(index: number, chartEvent?: ChartDataSelectEvent) {
     const selected = this.data()?.[index]
     if (selected) {
-      this.dataSelected.emit({ ...chartEvent, index, data: selected })
+      this.dataSelected.emit({ element: { datasetIndex: 0, index }, ...chartEvent, index, data: selected })
     }
   }
 

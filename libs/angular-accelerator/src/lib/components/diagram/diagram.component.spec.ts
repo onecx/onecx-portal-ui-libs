@@ -394,6 +394,14 @@ describe('DiagramComponent', () => {
     expect(received?.originalEvent).toBeInstanceOf(MouseEvent)
   })
 
+  it('should not emit when the chart event names no element', () => {
+    const emitSpy = jest.spyOn(component.dataSelected, 'emit')
+
+    component.dataClicked({})
+
+    expect(emitSpy).not.toHaveBeenCalled()
+  })
+
   it('should not emit when the selected index has no data entry', () => {
     const emitSpy = jest.spyOn(component.dataSelected, 'emit')
 

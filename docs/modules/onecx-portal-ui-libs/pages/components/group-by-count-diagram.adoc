@@ -83,7 +83,7 @@ Set `customLegends` to show the legend in two columns inside a scroll container.
 
     export type DiagramData = { label: string; value: number; backgroundColor?: string }
 
-    // deprecated: use index and data instead
+    // what the chart reported, prefer index and data
     export interface ChartDataSelectEvent {
         originalEvent?: unknown
         element?: unknown
@@ -91,7 +91,7 @@ Set `customLegends` to show the legend in two columns inside a scroll container.
     }
 ----
 
-`ChartDataSelectEvent` is the payload of former versions. It is deprecated and will be removed in the next major version: use `index` and `data` instead. When a legend entry is selected, `element` only holds `index` and `datasetIndex`, and `originalEvent` and `dataset` are not set.
+`ChartDataSelectEvent` is the payload of former versions. Its fields are still set for a click in the chart, so existing handlers keep working. Use `index` and `data` in new code: they are set for every selection. When a legend entry is selected, `element` only holds `index` and `datasetIndex`, and `originalEvent` and `dataset` are not set.
 
 [NOTE]
 ====
