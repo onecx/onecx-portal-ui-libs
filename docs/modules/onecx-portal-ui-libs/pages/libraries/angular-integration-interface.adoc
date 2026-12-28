@@ -177,8 +177,8 @@ API::
 |===
 |Method signature |Return type | Description
 
-|`requestIcon(name: string, type?: 'svg' \| 'background' \| 'background-before')` | `string` | Requests an icon and returns the CSS class immediately; triggers loading if needed.
-|`requestIconAsync(name: string, type?: 'svg' \| 'background' \| 'background-before')` | `Promise<string \| null>` | Resolves with the CSS class when available, or `null` when the icon cannot be found.
+|`requestIconClass(name: string, type?: 'svg' \| 'background' \| 'background-before')` | `string` | Requests an icon and returns the CSS class immediately; triggers loading if needed.
+|`requestIconClassAsync(name: string, type?: 'svg' \| 'background' \| 'background-before')` | `Promise<string \| null>` | Resolves with the CSS class when available, or `null` when the icon cannot be found.
 |===
 +
 [TIP]

@@ -22,7 +22,7 @@ import { Action, ObjectDetailItem, PageHeaderComponent } from './page-header.com
 import { provideRouter, Router } from '@angular/router'
 import { of } from 'rxjs'
 import { BreadcrumbService } from '../../services/breadcrumb.service'
-import { Component, ElementRef, Injectable, Renderer2 } from '@angular/core'
+import { Component, Injectable } from '@angular/core'
 import { By } from '@angular/platform-browser'
 
 export function provideBreadcrumbServiceMock() {
@@ -142,7 +142,7 @@ describe('PageHeaderComponent', () => {
     expect(pageHeaderWrapper).toBeTruthy()
   })
 
-  it('should apply translated aria-label to breadcrumb links when manualBreadcrumbs is true', async () => {
+  it('should not override the accessible name of a breadcrumb link with an aria-label (manualBreadcrumbs true)', async () => {
     fixture = TestBed.createComponent(PageHeaderComponent)
     component = fixture.componentInstance
     fixture.componentRef.setInput('manualBreadcrumbs', true)
@@ -150,25 +150,25 @@ describe('PageHeaderComponent', () => {
     fixture.detectChanges()
     await fixture.whenStable()
     pageHeaderHarness = await TestbedHarnessEnvironment.harnessForFixture(fixture, PageHeaderHarness)
-    component.ngAfterViewInit()
 
     const breadcrumbItem = await pageHeaderHarness.getBreadcrumbItem('Test breadcrumb from itemsHandler')
     expect(breadcrumbItem).toBeTruthy()
     expect(await breadcrumbItem?.getText()).toContain('Test breadcrumb')
-    expect(await breadcrumbItem?.getLinkAriaLabel()).toBe('Go to Test breadcrumb from itemsHandler page')
+    // The visible link text is the accessible name (WCAG 4.1.2) — no translated aria-label override.
+    expect(await breadcrumbItem?.getLinkAriaLabel()).toBeNull()
   })
 
-  it('should apply translated aria-label to breadcrumb links when manualBreadcrumbs is false', async () => {
+  it('should not override the accessible name of a breadcrumb link with an aria-label (manualBreadcrumbs false)', async () => {
     fixture.componentRef.setInput('manualBreadcrumbs', false)
 
     fixture.detectChanges()
     await fixture.whenStable()
-    component.ngAfterViewInit()
 
     const breadcrumbItem = await pageHeaderHarness.getBreadcrumbItem('Test breadcrumb from generated source')
     expect(breadcrumbItem).toBeTruthy()
     expect(await breadcrumbItem?.getText()).toContain('Test breadcrumb')
-    expect(await breadcrumbItem?.getLinkAriaLabel()).toBe('Go to Test breadcrumb from generated source page')
+    // The visible link text is the accessible name (WCAG 4.1.2) — no translated aria-label override.
+    expect(await breadcrumbItem?.getLinkAriaLabel()).toBeNull()
   })
 
   it('should test if breadcrumb is not rendered when there are no breadcrumbs', async () => {
@@ -176,46 +176,10 @@ describe('PageHeaderComponent', () => {
 
     fixture.detectChanges()
     await fixture.whenStable()
-    component.ngAfterViewInit()
 
     const breadcrumbItem = await pageHeaderHarness.getBreadcrumbItem('Test breadcrumb')
     expect(breadcrumbItem).toBeNull()
     expect(await breadcrumbItem?.getText()).toBeUndefined()
-  })
-
-  it('should not add aria-current for non-last breadcrumb with empty label', async () => {
-    component.breadcrumbs$ = of([
-      {
-        label: 'Second breadcrumb',
-        show: 'always',
-        routerLink: '/second',
-        permission: 'TEST#TEST_BREADCRUMB_PERMISSION',
-      },
-      {
-        label: '',
-        show: 'always',
-        routerLink: '/empty',
-        permission: 'TEST#TEST_BREADCRUMB_PERMISSION',
-      },
-    ])
-
-    fixture.detectChanges()
-    await fixture.whenStable()
-    component.ngAfterViewInit()
-
-    const breadcrumbLinks = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item-link'))
-    expect(breadcrumbLinks[0].attributes['aria-current']).toBeUndefined()
-  })
-
-  it('should handle null ViewChild', async () => {
-    component.breadcrumbElementRef = undefined
-
-    fixture.detectChanges()
-    await fixture.whenStable()
-    component.ngAfterViewInit()
-
-    const breadcrumbItem = await pageHeaderHarness.getBreadcrumbItem('Test breadcrumb')
-    expect(breadcrumbItem).toBeNull()
   })
 
   it("should check permissions and not render button that user isn't allowed to see", async () => {
@@ -1286,40 +1250,155 @@ describe('PageHeaderComponent', () => {
     })
   })
 
-  describe('breadcrumb aria labels', () => {
-    it('should skip aria-current on the last breadcrumb link when its text is empty', () => {
-      const breadcrumbService = TestBed.inject(BreadcrumbServiceMock)
-      breadcrumbService.itemsHandler = of([
-        { label: 'First', show: 'always', routerLink: '/first', permission: 'TEST#TEST_BREADCRUMB_PERMISSION' },
-        { label: '', show: 'always', routerLink: '/empty', permission: 'TEST#TEST_BREADCRUMB_PERMISSION' },
+  describe('breadcrumb aria semantics', () => {
+    it('should mark the exact-match crumb aria-current=page reactively within one change-detection cycle', async () => {
+      component.breadcrumbs$ = of<MenuItem[]>([
+        { label: 'First', routerLink: '/first' },
+        { label: 'Second', routerLink: '/second' },
       ])
+      fixture.detectChanges()
 
-      const newFixture = TestBed.createComponent(PageHeaderComponent)
-      newFixture.componentRef.setInput('manualBreadcrumbs', true)
-      newFixture.detectChanges()
+      // Navigate, then a single change-detection pass: no timer or DOM re-query should be required.
+      await router.navigateByUrl('/second')
+      fixture.detectChanges()
 
-      const links = newFixture.debugElement.queryAll(By.css('.p-breadcrumb-item-link'))
-      expect(links.length).toBeGreaterThan(0)
-      expect(links[links.length - 1].attributes['aria-current']).toBeUndefined()
+      const links = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+      expect(links.map((l) => l.nativeElement.getAttribute('aria-current'))).toEqual([null, 'page'])
+      // the visible link text is the accessible name — no aria-label override on text crumbs
+      expect(links.every((l) => !l.nativeElement.hasAttribute('aria-label'))).toBe(true)
+      expect(links.map((l) => l.nativeElement.tagName)).toEqual(['A', 'A'])
+      // the icon-only home crumb keeps an explicit accessible name
+      const homeLink = fixture.nativeElement.querySelector('.p-breadcrumb-home-item a') as HTMLElement
+      expect(homeLink.getAttribute('aria-label')).toBeTruthy()
     })
 
-    it('should ignore breadcrumb links that are not elements or have no innerText (defensive null-guards)', () => {
-      const setAttributeSpy = jest.fn()
-      const renderer = { setAttribute: setAttributeSpy } as unknown as Renderer2
-      ;(component as unknown as { renderer: Renderer2 }).renderer = renderer
-      // A fabricated breadcrumb host exercising the `?.` null-guards in applyBreadcrumbAriaLabels.
-      const host = {
-        querySelectorAll: () => [null, { innerText: undefined }],
-      } as unknown as HTMLElement
-      component.breadcrumbElementRef = new ElementRef(host)
+    it('should still mark the crumb current when the active URL carries a query string', async () => {
+      component.breadcrumbs$ = of<MenuItem[]>([
+        { label: 'First', routerLink: '/first' },
+        { label: 'Second', routerLink: '/second' },
+      ])
+      fixture.detectChanges()
 
-      // must not throw; no aria attributes set for non-text links
-      expect(setAttributeSpy).not.toHaveBeenCalled()
+      // `queryParams: 'ignored'` means a query string on the active URL must not block the exact path match
+      await router.navigateByUrl('/second?foo=bar')
+      fixture.detectChanges()
 
-      // a normal link still gets labelled
-      const normalHost = { querySelectorAll: () => [{ innerText: 'A page' }] } as unknown as HTMLElement
-      component.breadcrumbElementRef = new ElementRef(normalHost)
-      expect(setAttributeSpy).toHaveBeenCalled()
+      const links = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+      expect(links.map((l) => l.nativeElement.getAttribute('aria-current'))).toEqual([null, 'page'])
+    })
+
+    it('should not mark any crumb current when none of the crumb routes matches the current URL', async () => {
+      component.breadcrumbs$ = of<MenuItem[]>([
+        { label: 'First', routerLink: '/first' },
+        { label: 'Second', routerLink: '/second' },
+      ])
+      fixture.detectChanges()
+
+      await router.navigateByUrl('/elsewhere')
+      fixture.detectChanges()
+
+      const links = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+      expect(links.map((l) => l.nativeElement.getAttribute('aria-current'))).toEqual([null, null])
+    })
+  })
+
+  describe('breadcrumb crumb property forwarding', () => {
+    it('should forward title and target to the crumb anchor in both branches, without an "undefined" target', () => {
+      component.breadcrumbs$ = of<MenuItem[]>([
+        { label: 'First', routerLink: '/first', title: 'First title', target: '_blank' },
+        { label: 'Second', url: 'https://example.com', title: 'Second title', target: '_blank' },
+        { label: 'Third', url: 'https://example.com' },
+      ])
+      fixture.detectChanges()
+
+      const links = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+      // routerLink branch: RouterLink owns the target input
+      expect(links[0].nativeElement.getAttribute('title')).toBe('First title')
+      expect(links[0].nativeElement.getAttribute('target')).toBe('_blank')
+      // url branch: no directive owns [target], so it must bind the attribute — a set target
+      // is rendered, and an absent target must not render as target="undefined"
+      expect(links[1].nativeElement.getAttribute('title')).toBe('Second title')
+      expect(links[1].nativeElement.getAttribute('target')).toBe('_blank')
+      expect(links[2].nativeElement.hasAttribute('target')).toBe(false)
+    })
+
+    it('should render tabindex 0 on a focusable crumb and drop it when disabled', () => {
+      component.breadcrumbs$ = of<MenuItem[]>([
+        { label: 'Focusable', routerLink: '/first' },
+        { label: 'Disabled', routerLink: '/first', disabled: true },
+      ])
+      fixture.detectChanges()
+
+      const links = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+      // matches PrimeNG: `[attr.tabindex]="disabled ? null : tabindex || '0'"`
+      expect(links[0].nativeElement.getAttribute('tabindex')).toBe('0')
+      expect(links[1].nativeElement.hasAttribute('tabindex')).toBe(false)
+    })
+
+    it('should not navigate when a disabled crumb with a routerLink is clicked', async () => {
+      component.breadcrumbs$ = of<MenuItem[]>([
+        { label: 'Disabled', routerLink: '/disabled-dest', disabled: true },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+
+      // Establish a known starting URL so a stray navigation would be observable.
+      await router.navigateByUrl('/start')
+      fixture.detectChanges()
+
+      const link = fixture.debugElement.query(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+      // A disabled crumb is rendered without the routerLink directive, so no anchor href is set.
+      expect(link.nativeElement.getAttribute('href')).toBeNull()
+      link.nativeElement.click()
+      await fixture.whenStable()
+
+      // preventDefault() alone cannot stop RouterLink's host listener, which is why the
+      // directive is dropped for disabled crumbs; the click must leave the URL untouched.
+      expect(router.url).toBe('/start')
+    })
+
+    it('should preventDefault for a crumb with neither url nor routerLink, while still running its command', () => {
+      const command = jest.fn()
+      const event = new MouseEvent('click') as MouseEvent & { preventDefault: jest.Mock }
+      const preventDefault = jest.fn()
+      event.preventDefault = preventDefault
+      // destination-less crumb (e.g. a purely command-driven crumb)
+      component.onCrumbClick(event, { label: 'First', command })
+
+      expect(command).toHaveBeenCalledTimes(1)
+      expect(preventDefault).toHaveBeenCalledTimes(1)
+    })
+
+    it('should invoke a crumb command on click', () => {
+      const command = jest.fn()
+      const event = new MouseEvent('click')
+      component.onCrumbClick(event, { label: 'First', routerLink: '/first', command })
+
+      expect(command).toHaveBeenCalledTimes(1)
+      expect(command).toHaveBeenCalledWith(
+        expect.objectContaining({ originalEvent: event, item: expect.objectContaining({ label: 'First' }) }),
+      )
+    })
+
+    it('should preventDefault and skip the command for a disabled crumb', () => {
+      const command = jest.fn()
+      const event = new MouseEvent('click') as MouseEvent & { preventDefault: jest.Mock }
+      const preventDefault = jest.fn()
+      event.preventDefault = preventDefault
+      component.onCrumbClick(event, { label: 'First', routerLink: '/first', command, disabled: true })
+
+      expect(command).not.toHaveBeenCalled()
+      expect(preventDefault).toHaveBeenCalledTimes(1)
+    })
+
+    it('should not preventDefault when a crumb with a destination has no command', () => {
+      const event = new MouseEvent('click') as MouseEvent & { preventDefault: jest.Mock }
+      const preventDefault = jest.fn()
+      event.preventDefault = preventDefault
+      // A plain url crumb with no command: navigation is left to the anchor, so no preventDefault.
+      component.onCrumbClick(event, { label: 'First', url: 'https://example.com' })
+
+      expect(preventDefault).not.toHaveBeenCalled()
     })
   })
 })
