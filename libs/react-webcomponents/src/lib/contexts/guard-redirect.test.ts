@@ -13,4 +13,13 @@ describe('resolveGuardRedirect', () => {
   ])('given %s, fails closed', (_label, redirectTo, appBasePath) => {
     expect(resolveGuardRedirect({ redirectTo }, appBasePath)).toBeUndefined()
   })
+
+  it('given a URL that cannot be parsed, fails closed', () => {
+    const urlSpy = jest.spyOn(globalThis, 'URL').mockImplementationOnce(() => {
+      throw new TypeError('Invalid URL')
+    })
+
+    expect(resolveGuardRedirect({ redirectTo: '/app/login' }, '/app')).toBeUndefined()
+    urlSpy.mockRestore()
+  })
 })

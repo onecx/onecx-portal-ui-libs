@@ -233,7 +233,8 @@ export function registerBrowserTraversal(participant: TraversalParticipant): () 
     agreed = readBrowserEntry()
     window.addEventListener('popstate', onPopState)
   }
-  let remove: () => void = () => undefined
+  // The promise executor runs synchronously, so `remove` is assigned before it is read.
+  let remove!: () => void
   const removed = new Promise<true>((resolve) => {
     remove = () => resolve(true)
   })

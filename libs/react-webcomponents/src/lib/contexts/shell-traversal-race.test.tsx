@@ -271,3 +271,29 @@ defineShellTraversalScenario(
     expect(window.location.pathname).toBe(`${base}/private`)
   }
 )
+
+defineShellTraversalScenario(
+  'given a Shell notification for an own navigation started during a pending traversal, keeps that navigation',
+  async () => {
+    const traversal = deferredVerdict()
+    const own = deferredVerdict()
+    const guard: SyncedNavigationGuard = ({ action }) => (action === 'pop' ? traversal.promise : own.promise)
+    mount('remote', <Page traversal={guard} shell={async () => true} />)
+
+    act(() => {
+      window.history.replaceState({}, '', `${base}/list`)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      window.history.pushState({}, '', `${base}/private`)
+      fireEvent.click(screen.getByText('Navigate'))
+    })
+    act(() => {
+      mockListeners.forEach((listener) => listener({ url: 'sample-app/private', isFirst: false }))
+      jest.advanceTimersByTime(0)
+    })
+    await act(async () => traversal.resolve(true))
+    await act(async () => own.resolve(true))
+
+    await waitFor(() => expect(screen.getByTestId('page')).toHaveTextContent(`${base}/new`))
+    expect(window.location.pathname).toBe(`${base}/new`)
+  }
+)

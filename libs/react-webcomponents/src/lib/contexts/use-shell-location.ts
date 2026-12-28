@@ -14,7 +14,6 @@ import { isInsideAppBase } from './useResolvedApp'
 
 export { readRedirectTrail } from './redirect-trail'
 export type { ShellRequestState } from './shell-request-state'
-export { ShellRequestListeners } from './shell-request-listeners'
 
 interface ShellLocationOptions {
   topic: CurrentLocationTopic
