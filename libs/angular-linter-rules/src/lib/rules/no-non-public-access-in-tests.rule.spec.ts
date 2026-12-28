@@ -15,26 +15,23 @@ const ruleTester = new RuleTester(withTypeInformation as ConstructorParameters<t
 const filename = 'example.spec.ts'
 
 const declarations = `
-  class Counter {
-    static #hidden = 0
-    private static instances = 0
-    private count = 0
-    protected step = 1
-    constructor(private readonly start: number) {}
-    value = 0
-    private reset() {}
-  }
+  import { Counter } from './src/types/counter.fixture'
   class Special extends Counter { extra = true }
+  class ParameterCounter { static #hidden = 0; constructor(private readonly start: number) {} }
+  class OpenStep extends Counter { override step = 2 }
+  class FakeUrl { private href = '' }
+  declare const parameterCounter: ParameterCounter
+  declare const key: 'count' | 'value'
+  declare const spy: (target: never, name: string) => void
   interface CounterStub { value: number }
   interface OpenCounter { count: number }
   declare const counter: Counter
   declare const special: Special
   declare const optional: Counter | undefined
-  declare const either: Counter | string
+  declare const mixed: Counter | { count: number }
   declare const record: Record<string, number>
   declare const element: { dataset: Record<string, string | undefined> }
   declare const flags: Record<'ready', boolean>
-  declare const key: "count"
 `
 const valid = (code: string) => ({ filename, code: `${declarations}${code}` })
 const nonPublic = (code: string, name: string) => ({
@@ -42,6 +39,7 @@ const nonPublic = (code: string, name: string) => ({
   errors: [{ messageId: 'nonPublicMember' as const, data: { name } }],
 })
 const anyCast = (code: string) => ({ ...valid(code), errors: [{ messageId: 'anyCast' as const }] })
+const neverCast = (code: string) => ({ ...valid(code), errors: [{ messageId: 'neverCast' as const }] })
 const exposingCast = (code: string, name: string) => ({
   ...valid(code),
   errors: [{ messageId: 'exposingCast' as const, data: { name } }],
@@ -64,24 +62,50 @@ ruleTester.run('no-non-public-access-in-tests', noNonPublicAccessInTests, {
     valid(`const stub = counter as unknown as CounterStub`),
     valid(`const same = counter as unknown as Special`),
     valid(`const id = key as unknown`),
+    valid(`counter as object as { value: number }`),
+    valid(`counter as unknown as { missing: number }`),
+    valid(`counter as OpenCounter & Counter as unknown`),
+    valid(`new FakeUrl() as unknown as URL`),
+    valid(`new FakeUrl() as never`),
+    valid(`new FakeUrl() as unknown as Record<string, unknown>`),
+    valid(`new URL("/") as unknown as Record<string, unknown>`),
+    valid(`({ value: 1 }) as unknown as Record<string, unknown>`),
+    valid(`spy({ value: 1 } as never, "value")`),
+    valid(`const name = "value" as const; counter[name]`),
     { filename: 'example.ts', code: `${declarations}(counter as any).reset(); counter["reset"]()` },
   ],
   invalid: [
     nonPublic(`counter["count"]`, 'count'),
     nonPublic('counter[`count`]', 'count'),
     nonPublic(`counter["step"]`, 'step'),
-    nonPublic(`counter["start"]`, 'start'),
+    nonPublic(`parameterCounter["start"]`, 'start'),
     nonPublic(`counter["reset"]()`, 'reset'),
     nonPublic(`Counter["instances"]`, 'instances'),
     nonPublic(`special["count"]`, 'count'),
     nonPublic(`optional?.["count"]`, 'count'),
-    nonPublic(`(either as Counter | { count: number })["count"]`, 'count'),
+    nonPublic(`mixed["count"]`, 'count'),
     nonPublic(`function read<T extends Counter>(value: T) { return value["count"] }`, 'count'),
     anyCast(`(counter as any).reset()`),
     anyCast(`(<any>counter).reset()`),
     anyCast(`const stub = { value: 1 } as any`),
     exposingCast(`(counter as unknown as OpenCounter).count`, 'count'),
     exposingCast(`(<OpenCounter>(<unknown>counter)).count`, 'count'),
+    exposingCast(`(counter as object as { count: number }).count`, 'count'),
+    exposingCast(`(counter as object as unknown as OpenCounter).count`, 'count'),
+    exposingCast(`(counter as unknown as OpenStep).step`, 'step'),
+    exposingCast(`(counter as unknown as OpenCounter | undefined)?.count`, 'count'),
+    exposingCast(`(counter as unknown as Record<'reset', () => void>).reset()`, 'reset'),
+    exposingCast(`(counter as unknown as Record<string, any>)["reset"]()`, 'count'),
+    exposingCast(`(counter as unknown as { [name: string]: unknown })["count"]`, 'count'),
+    exposingCast(`(optional as unknown as OpenCounter).count`, 'count'),
+    exposingCast(
+      `class Fake extends Counter { private own = 1 }; (new Fake(1) as unknown as OpenCounter).count`,
+      'count'
+    ),
+    neverCast(`spy(counter as never, "reset")`),
+    neverCast(`spy(counter as unknown as never, "reset")`),
+    nonPublic(`const name = "count" as const; counter[name]`, 'count'),
+    nonPublic(`counter[key]`, 'count'),
     { ...anyCast(`counter as any`), filename: 'example.test.ts' },
   ],
 })

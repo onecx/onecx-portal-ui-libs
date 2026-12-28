@@ -1,4 +1,4 @@
-import { AST_NODE_TYPES, TSESTree } from '@typescript-eslint/utils'
+import { AST_NODE_TYPES, TSESLint, TSESTree } from '@typescript-eslint/utils'
 
 const testFilePattern = /\.(spec|test)\.ts$/i
 const testFunctions = new Set(['it', 'test', 'fit', 'xit', 'xtest'])
@@ -45,22 +45,46 @@ function isTestFunction(node: TSESTree.Node): boolean {
   return isTestFactoryResult(node)
 }
 
-function isFunctionExpression(node: TSESTree.Node): boolean {
+export function isFunctionExpression(
+  node: TSESTree.Node
+): node is TSESTree.ArrowFunctionExpression | TSESTree.FunctionExpression {
   return node.type === AST_NODE_TYPES.ArrowFunctionExpression || node.type === AST_NODE_TYPES.FunctionExpression
 }
 
-/** Whether the node is the callback of a test, directly or wrapped as in `it(name, fakeAsync(callback))`. */
-function isTestCallback(node: TSESTree.Node): boolean {
+/** The call that registers the test with this callback, directly or wrapped as in `it(name, fakeAsync(callback))`. */
+export function getTestCall(node: TSESTree.Node): TSESTree.CallExpression | undefined {
   const call = node.parent
-  if (call?.type !== AST_NODE_TYPES.CallExpression || call.callee === node) return false
-  if (isTestFunction(call.callee)) return call.arguments[0] !== node
-  return isTestCallback(call)
+  if (call?.type !== AST_NODE_TYPES.CallExpression || call.callee === node) return undefined
+  if (isTestFunction(call.callee)) return call.arguments[0] === node ? undefined : call
+  return getTestCall(call)
+}
+
+/** Whether the function has a name and is passed to a test by that name: `it(name, callback)`. */
+function isNamedTestCallback(node: TSESTree.Node, sourceCode: Readonly<TSESLint.SourceCode>): boolean {
+  const owner = isFunctionExpression(node) ? node.parent : node
+  return sourceCode
+    .getDeclaredVariables(owner)
+    .filter((variable) =>
+      variable.defs.some(({ type, node: definition }) => definition === owner && type !== 'Parameter')
+    )
+    .flatMap((variable) => variable.references)
+    .some(
+      ({ identifier }) =>
+        identifier.parent.type === AST_NODE_TYPES.CallExpression && getTestCall(identifier) === identifier.parent
+    )
+}
+
+function isTestBody(node: TSESTree.Node, sourceCode: Readonly<TSESLint.SourceCode>): boolean {
+  if (node.type === AST_NODE_TYPES.FunctionDeclaration) return isNamedTestCallback(node, sourceCode)
+  if (!isFunctionExpression(node)) return false
+  if (node.parent.type === AST_NODE_TYPES.VariableDeclarator) return isNamedTestCallback(node, sourceCode)
+  return getTestCall(node) !== undefined
 }
 
 /** Whether the node is inside the callback of a test, including functions nested in that callback. */
-export function isInsideTest(node: TSESTree.Node): boolean {
+export function isInsideTest(node: TSESTree.Node, sourceCode: Readonly<TSESLint.SourceCode>): boolean {
   for (let current = node.parent; current; current = current.parent) {
-    if (isFunctionExpression(current) && isTestCallback(current)) return true
+    if (isTestBody(current, sourceCode)) return true
   }
   return false
 }

@@ -1,4 +1,5 @@
 import * as ts from 'typescript'
+import { isTestFile } from './test-file.utils'
 
 const nonPublic = ts.ModifierFlags.Private | ts.ModifierFlags.Protected
 
@@ -8,21 +9,38 @@ function isNonPublic(symbol: ts.Symbol): boolean {
   )
 }
 
-/** Whether `name` is a private or protected member of the type, or of one part of a union or intersection. */
-export function hasNonPublicMember(checker: ts.TypeChecker, type: ts.Type, name: string): boolean {
-  const apparentType = checker.getApparentType(type)
-  if (apparentType.isUnionOrIntersection()) {
-    return apparentType.types.some((part) => hasNonPublicMember(checker, part, name))
-  }
-  const member = checker.getPropertyOfType(apparentType, name)
-  return member !== undefined && isNonPublic(member)
+function isDeclaredInTestFile(symbol: ts.Symbol): boolean {
+  return (symbol.getDeclarations() ?? []).some((declaration) => isTestFile(declaration.getSourceFile().fileName))
 }
 
-/** The first public member of `target` that is private or protected in `source`. */
-export function findExposedMember(checker: ts.TypeChecker, source: ts.Type, target: ts.Type): string | undefined {
-  return checker
-    .getPropertiesOfType(target)
-    .filter((member) => !isNonPublic(member))
+/** The type itself, or the parts of a union or intersection. */
+function getParts(checker: ts.TypeChecker, type: ts.Type): ts.Type[] {
+  const apparentType = checker.getApparentType(type)
+  if (!apparentType.isUnionOrIntersection()) return [apparentType]
+  return apparentType.types.flatMap((part) => getParts(checker, part))
+}
+
+/** Whether `name` is a private or protected member of the type, or of one part of a union or intersection. */
+export function hasNonPublicMember(checker: ts.TypeChecker, type: ts.Type, name: string): boolean {
+  return getParts(checker, type).some((part) => {
+    const member = checker.getPropertyOfType(part, name)
+    return member !== undefined && isNonPublic(member)
+  })
+}
+
+/** The private and protected members of the type. Members declared in a test file belong to a fake, so they are left out. */
+export function getHiddenMembers(checker: ts.TypeChecker, type: ts.Type): string[] {
+  return getParts(checker, type)
+    .flatMap((part) => checker.getPropertiesOfType(part))
+    .filter((member) => isNonPublic(member) && !isDeclaredInTestFile(member))
     .map((member) => member.getName())
-    .find((name) => hasNonPublicMember(checker, source, name))
+}
+
+/** Whether the type allows access to `name`, as a public member or through a string index signature. */
+export function isAccessible(checker: ts.TypeChecker, type: ts.Type, name: string): boolean {
+  return getParts(checker, type).some((part) => {
+    const member = checker.getPropertyOfType(part, name)
+    if (member) return !isNonPublic(member)
+    return checker.getIndexInfoOfType(part, ts.IndexKind.String) !== undefined
+  })
 }

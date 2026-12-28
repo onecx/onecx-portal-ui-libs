@@ -24,7 +24,7 @@ export const noLogicInTests = createRule<Options, MessageIds>({
     if (!isTestFile(context.filename)) return {}
 
     const reportInsideTest = (messageId: MessageIds) => (node: TSESTree.Node) => {
-      if (isInsideTest(node)) context.report({ node, messageId })
+      if (isInsideTest(node, context.sourceCode)) context.report({ node, messageId })
     }
     const conditional = reportInsideTest('conditional')
     const loop = reportInsideTest('loop')

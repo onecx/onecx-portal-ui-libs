@@ -19,9 +19,28 @@ The config `recommended` enables these rules as warnings:
 
 The config `testing` enables these rules as errors. They only check test files (`*.spec.ts`, `*.test.ts`), work with the Jest and Vitest globals, and are not part of `recommended`:
 
-- `no-focused-or-skipped-tests` - reports `only`, `skip` and `todo` on `it`, `test`, `describe` and `suite`, and calls of `fit`, `xit`, `xtest`, `fdescribe` and `xdescribe`. Conditional skipping (`skipIf`, `runIf`) is allowed.
-- `no-logic-in-tests` - reports `if`, `switch`, loop statements and conditional expressions inside the callback of a test, including functions nested in it. `it.each`, `describe` bodies, hooks and helper functions outside of the test are allowed. Array methods such as `forEach` are not reported.
-- `no-non-public-access-in-tests` - reports `as any`, bracket access to a private or protected member (`service['cache']`), and a cast through `unknown` to a type that makes such a member accessible. Bracket access to records, dictionaries and `process.env['X']`, and casts such as `stub as unknown as Service`, are allowed. This rule needs type information (`parserOptions.projectService`) and fails without it.
+- `no-focused-or-skipped-tests` - reports tests that are focused, always skipped or expected to fail:
+  - `only`, `skip`, `todo`, `fails` and `failing` on `it`, `test`, `describe` and `suite`, also as an option (`it(name, { skip: true }, fn)`)
+  - calls of the test runner functions `fit`, `xit`, `xtest`, `fdescribe` and `xdescribe`
+  - `it.skipIf(true)`, `it.runIf(false)` and `ctx.skip()`; a real condition, such as `it.skipIf(isWindows)`, is allowed
+- `no-logic-in-tests` - reports `if`, `switch`, loop statements and conditional expressions inside the callback of a test, including functions nested in it and a named function of the same file that is passed as the callback. `it.each`, `describe` bodies, hooks and helper functions outside of the test are allowed.
+- `no-non-public-access-in-tests` - needs type information (`parserOptions.projectService`) and fails without it. It reports:
+  - `as any`
+  - bracket access to a private or protected member (`service['cache']`), also with a constant as the key
+  - a cast that makes such a member accessible (`service as unknown as { cache: Cache }`, `service as unknown as Record<string, unknown>`, `service as never`)
+
+  Bracket access to records, dictionaries and `process.env['X']` is allowed, and so are casts of stubs and of fake classes that are declared in the test file (`fake as unknown as Service`).
+
+### What the rules for test files do not find
+
+A test without findings can still break the rules. These cases are not reported:
+
+- `no-focused-or-skipped-tests` and `no-logic-in-tests` recognize the test functions by name. They do not follow other names: `import { it as spec }`, `const spec = it`, `const spec = it.extend(...)`, `import * as vitest`.
+- `no-focused-or-skipped-tests` does not report `ctx.skip()` in hooks.
+- `no-logic-in-tests` does not report array methods such as `forEach`, the operators `&&`, `||` and `??`, `try`/`catch`, or logic in a helper function that the test calls.
+- `no-non-public-access-in-tests` does not report access through a variable of type `any` or `unknown` (`const s: any = service`), because the original type is no longer known there.
+
+One case is reported although it is harmless: a fake class with private members that is declared outside of the test file, when it is cast to a type with public members of the same names. Declare the fake in the test file, or give it no private members.
 
 ## Additional Commands
 
