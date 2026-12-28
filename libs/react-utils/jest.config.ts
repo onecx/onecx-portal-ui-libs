@@ -28,7 +28,6 @@ export default {
   ],
   collectCoverageFrom: [
     '<rootDir>/src/lib/**/*.{ts,tsx,js,jsx}',
-    '!<rootDir>/src/lib/**/index.ts',
     '!<rootDir>/src/lib/**/logger.utils.ts',
     '!<rootDir>/src/lib/**/*.spec.ts',
     '!<rootDir>/src/lib/**/*.spec.tsx',
@@ -36,5 +35,5 @@ export default {
     '!<rootDir>/src/lib/**/*.test.tsx',
     '!**/node_modules/**',
   ],
-  coveragePathIgnorePatterns: ['/node_modules/', '\.(spec|test)\.(ts|tsx)$', 'index\.ts$', 'logger\.utils\.ts$'],
+  coveragePathIgnorePatterns: ['/node_modules/', '\.(spec|test)\.(ts|tsx)$', 'logger\.utils\.ts$'],
 }
