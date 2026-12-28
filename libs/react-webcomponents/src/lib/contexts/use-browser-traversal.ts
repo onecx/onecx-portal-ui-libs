@@ -48,15 +48,17 @@ interface ParticipantState {
 const logger = createLogger('BrowserTraversal')
 
 function publishLocation(options: TraversalOptions, url: string): void {
+  let publication: Promise<void>
   try {
-    void options.currentLocation.publish({ url, isFirst: false }).catch((error: unknown) => {
-      logger.error('publish failed:', error)
-      options.reportPublicationFailure({ url, error, phase: 'asynchronous', delivery: 'unknown' })
-    })
+    publication = options.currentLocation.publish({ url, isFirst: false })
   } catch (error) {
     options.reportPublicationFailure({ url, error, phase: 'synchronous', delivery: 'unknown' })
     throw error
   }
+  void publication.catch((error: unknown) => {
+    logger.error('publish failed:', error)
+    options.reportPublicationFailure({ url, error, phase: 'asynchronous', delivery: 'unknown' })
+  })
 }
 
 function publishTraversal(options: TraversalOptions, decision: SettlementOptions, location: Location): boolean {

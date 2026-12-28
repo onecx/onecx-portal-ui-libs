@@ -47,11 +47,11 @@ export function hash(s: string): string {
  * @param el - Element to inspect.
  * @returns True if the element is a PrimeReact style tag.
  */
-function isPrimeReactStyle(el: Element): boolean {
+function isPrimeReactStyle(el: HTMLElement): boolean {
   return (
     el.tagName === 'STYLE' &&
-    !el.hasAttribute('data-app-primereact-style') &&
-    (el.hasAttribute('data-primereact-style-id') || el.id.startsWith('primereact_'))
+    el.dataset.appPrimereactStyle === undefined &&
+    (el.dataset.primereactStyleId !== undefined || el.id.startsWith('primereact_'))
   )
 }
 
@@ -62,9 +62,9 @@ function isPrimeReactStyle(el: Element): boolean {
  * @returns PrimeReact style element or null.
  */
 export function getStyleFromNode(n: Node): HTMLStyleElement | null {
-  if (n.nodeType === Node.ELEMENT_NODE && isPrimeReactStyle(n as Element)) return n as HTMLStyleElement
+  if (n.nodeType === Node.ELEMENT_NODE && isPrimeReactStyle(n as HTMLElement)) return n as HTMLStyleElement
   if (n.nodeType === Node.TEXT_NODE) {
-    const p = n.parentNode as Element | null
+    const p = n.parentNode as HTMLElement | null
     if (p && isPrimeReactStyle(p)) return p as HTMLStyleElement
   }
   return null
