@@ -1,7 +1,7 @@
 import { By } from '@angular/platform-browser'
 import 'jest-canvas-mock'
 import { ColumnType } from '../../model/column-type.model'
-import { DiagramDataSelectedEvent } from '../diagram/diagram.component'
+import { ChartDataSelectEvent } from '../diagram/diagram.component'
 import { setupGroupByCountDiagram } from './testing/group-by-count-diagram-test-setup.harness'
 
 describe('GroupByCountDiagramComponent wiring', () => {
@@ -15,7 +15,7 @@ describe('GroupByCountDiagramComponent wiring', () => {
       column: inputColumn,
       sumKey: 'Total',
     })
-    let selectedValue: DiagramDataSelectedEvent | undefined
+    let selectedValue: ChartDataSelectEvent | undefined
 
     component.dataSelected.subscribe((value) => (selectedValue = value))
 
@@ -28,8 +28,8 @@ describe('GroupByCountDiagramComponent wiring', () => {
     }
     fixture.debugElement.query(By.css('p-chart')).triggerEventHandler('onDataSelect', payload)
 
-    expect(selectedValue).toEqual({ index: 1, data: { label: 'test1', value: 1, backgroundColor: undefined } })
-    expect(selectedValue?.data.label).toBe('test1')
+    expect(selectedValue).toBe(payload)
+    expect(selectedValue?.element).toBe(clickedElement)
   })
 
   it('given an ocx-group-by-count-diagram with customLegends enabled, when the pie diagram renders, then the embedded diagram shows the custom legend', async () => {
