@@ -1773,6 +1773,8 @@ localStorage.debug = <span class="s">'@onecx/react-utils:guards*'</span>
     ];
     const ok = (t) => '<span class="c-ok">✓</span> ' + t;
     const no = (t) => '<span class="muted">∅ ' + t + '</span>';
+    // The URL comes from the user input, so it is escaped before it is put into innerHTML.
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     function render() {
       const url = input.value.trim() || '/';
       const path = url.replace(/^\/+|\/+$/g, '');
@@ -1787,7 +1789,7 @@ localStorage.debug = <span class="s">'@onecx/react-utils:guards*'</span>
       } else {
         const rest = url.slice(baseHref.length).replace(/\/+$/, '');
         const r = appRoutes.find((x) => x.test(rest));
-        app = '<div class="tiny mono">cut <b>' + baseHref + '</b> → "' + rest + '"</div><br>' + (r ? ok('child <code>' + r.name + '</code>') : no('no child') + ' → <code>**</code>');
+        app = '<div class="tiny mono">cut <b>' + baseHref + '</b> → "' + esc(rest) + '"</div><br>' + (r ? ok('child <code>' + r.name + '</code>') : no('no child') + ' → <code>**</code>');
       }
       document.getElementById('mx-app').innerHTML = app;
       document.getElementById('mx-rc').innerHTML = ok('<code>**</code> — always') + '<br><br><span class="tiny muted">follows the URL, renders nothing route-specific</span>';
