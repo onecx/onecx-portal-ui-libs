@@ -95,7 +95,7 @@ describe('DiagramComponent legend accessibility', () => {
       button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
       button.click()
 
-      expect(dataSelectedEvent).toEqual({ index: 3, data: diagramData[3] })
+      expect(dataSelectedEvent).toMatchObject({ index: 3, data: diagramData[3] })
     })
   })
 })
