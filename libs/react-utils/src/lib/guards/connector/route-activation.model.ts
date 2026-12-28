@@ -79,8 +79,8 @@ function routeInvocations(options: {
 }): RouteGuardInvocation[] {
   const { match, matches, index, target } = options
   const policy = routePolicy(match.route)
-  const last = matches[matches.length - 1]
-  const own = index === matches.length - 1 || samePath(match.pathnameBase, last.pathname)
+  const last = matches.at(-1)
+  const own = index === matches.length - 1 || (last !== undefined && samePath(match.pathnameBase, last.pathname))
   const descendants = index < matches.length - 1 || hasSplatDescendant(match)
   const context = { ...target, params: match.params, route: { matches, match } }
   const guards = [own && policy?.canActivate, descendants && policy?.canActivateChild]
@@ -107,5 +107,12 @@ function hasSplatDescendant(match: ActivationRouteMatch): boolean {
 }
 
 function samePath(first: string, second: string): boolean {
-  return first.replace(/\/+$/, '') === second.replace(/\/+$/, '')
+  return withoutTrailingSlashes(first) === withoutTrailingSlashes(second)
+}
+
+// Linear scan: a regex such as /\/+$/ backtracks quadratically on long runs of slashes.
+function withoutTrailingSlashes(value: string): string {
+  let end = value.length
+  while (end > 0 && value[end - 1] === '/') end -= 1
+  return value.slice(0, end)
 }

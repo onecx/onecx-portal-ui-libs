@@ -146,9 +146,8 @@ export class GuardsRegistry {
   /** Runs shell-sync guards, retaining only activation redirects; denials cannot veto a sync. */
   async shellSyncRedirect(from: Location, to: Location): Promise<SyncedGuardResult> {
     const mode = GUARD_MODE.ROUTER_SYNC
-    void Promise.all(this.runDeactivations(mode, from, to)).catch((error: unknown) =>
-      logger.warn('Router sync deactivation failed:', error)
-    )
+    // runGuard never rejects, so this promise cannot reject.
+    void Promise.all(this.runDeactivations(mode, from, to))
     const activations = await this.runCanActivate(mode, to)
     if (activations.includes(guardFailure)) throw new Error('Shell activation check failed')
     return combineActivations(activations)

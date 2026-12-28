@@ -1,6 +1,7 @@
 import type { Location, RouteObject } from 'react-router'
 import { GUARD_MODE } from '../model/guard-navigation.model'
 import { GuardsRegistry } from './guards-registry'
+import { RouteActivationResolver } from './route-activation.model'
 
 jest.mock('react-router', () => {
   const { TextDecoder, TextEncoder } = jest.requireActual<typeof import('node:util')>('node:util')
@@ -202,4 +203,20 @@ describe('lazy route activation policies', () => {
     'given concurrent checks of a lazy destination, when its handle loads, then each check runs its policy',
     testGivenConcurrentChecksOfALazyDestination8
   )
+})
+
+describe('route activation policy declarations', () => {
+  const target = { location: location('/app/teams/7'), mode: GUARD_MODE.GUARD_CHECK }
+
+  it.each([
+    ['a string', 'canActivate'],
+    ['null', null],
+    ['an array', []],
+  ])('given onecx declared as %s, when resolved, then the declaration is rejected', async (_label, onecx) => {
+    const routes: RouteObject[] = [{ path: 'teams/:team', handle: { onecx } }]
+
+    await expect(
+      new RouteActivationResolver().resolve({ routes, basename: '/app' }, undefined, target)
+    ).rejects.toThrow('Invalid route activation policy declaration.')
+  })
 })

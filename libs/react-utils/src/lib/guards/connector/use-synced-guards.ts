@@ -1,6 +1,10 @@
 import { useContext, useLayoutEffect, useRef } from 'react'
-import { GuardsRegistryContext, type GuardsRegistry } from './guards-registry'
-import type { SyncedCanActivateGuard, SyncedCanDeactivateGuard } from './guards-registry'
+import {
+  GuardsRegistryContext,
+  type GuardsRegistry,
+  type SyncedCanActivateGuard,
+  type SyncedCanDeactivateGuard,
+} from './guards-registry'
 
 function useGuardsRegistry(hookName: string): GuardsRegistry {
   const registry = useContext(GuardsRegistryContext)
