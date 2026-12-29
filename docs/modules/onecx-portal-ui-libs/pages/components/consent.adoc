@@ -49,6 +49,13 @@ The component supports two projection areas:
 - Default projection: the gated content that is only rendered after consent is present.
 - `[ocx-consent-info]`: optional informational content shown in the consent prompt (e.g. provider name, privacy policy link).
 
+[#withdraw-migration]
+== Withdraw control migration
+
+The withdraw control is now a native button styled as a theme text button, rather than an underlined link.
+Update custom CSS and tests that target `a.cursor-pointer.text-primary.underline` to target `button.ocx-consent__withdraw` instead.
+`OcxConsentHarness` supports both the new button and the legacy anchor.
+
 [#inputs]
 == Inputs
 

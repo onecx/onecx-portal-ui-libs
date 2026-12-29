@@ -50,7 +50,7 @@ The libraries provide the flag and a reusable indicator, but no spinner of their
 
 * link:{libs}/integration-interface/src/lib/topics/global-loading/v1/global-loading.topic.ts[`GlobalLoadingTopic`]: `Topic<boolean>`, name `globalLoading`, version 1. The page-wide busy flag.
 * The Angular `AppStateService` re-exposes it so an App reads `globalLoading$`: link:{libs}/angular-integration-interface/src/lib/services/app-state.service.ts[`AppStateService`].
-* A reusable loading indicator for an *App* to place over its own region: link:{libs}/angular-accelerator/src/lib/directives/loading-indicator.directive.ts[`LoadingIndicatorDirective`] (`[ocxLoadingIndicator]`), which renders link:{libs}/angular-accelerator/src/lib/components/loading-indicator/loading-indicator.component.ts[`LoadingIndicatorComponent`] either as a full-page overlay or a loader appended to the host element. This is separate from the Shell's route-area spinner.
+* A reusable loading indicator for an *App* to place over its own region: link:{libs}/angular-accelerator/src/lib/directives/loading-indicator.directive.ts[`LoadingIndicatorDirective`] (`[ocxLoadingIndicator]`), which renders link:{libs}/angular-accelerator/src/lib/components/loading-indicator/loading-indicator.component.ts[`LoadingIndicatorComponent`] either as a full-page overlay or a loader appended to the host element. This is separate from the Shell's route-area spinner. While loading it is accessible: it announces the state to screen readers (polite `aria-live`), sets `aria-busy`/`inert` on the covered content so it is not focusable, and restores focus to the previously focused element when the load ends.
 
 === Shell side
 

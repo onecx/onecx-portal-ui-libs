@@ -34,3 +34,31 @@ import {
 } from '@onecx/ngrx-accelerator'
 ----
 
+== Fragment instead of query params
+
+The ngrx-accelerator also provides fragment-based variants of the query params utilities.
+The fragment format is `#<path>?a=b&c=d` (for example `#search?name=x`): the part before `?` is a prefix, the part after `?` holds the criteria.
+`createFragmentParamsEffect` only updates an existing fragment: if the URL has no fragment yet, it does not navigate, so make sure the page URL already contains the prefix (for example `#search?`).
+If you want to keep the search criteria in the URL fragment instead of the query params, use these utilities:
+
+[cols="2",options="header"]
+|===
+| Old (query params) | New (fragment)
+
+| `filterOutQueryParamsHaveNotChanged` | `filterOutFragmentParamsHaveNotChanged`
+| `filterOutOnlyQueryParamsChanged` | `filterOutOnlyFragmentParamsChanged`
+| `createQueryParamsEffect` | `createFragmentParamsEffect`
+|===
+
+[NOTE]
+====
+The fragment utilities are not a drop-in replacement for the query-params utilities. They differ in their *shape* as well as in where the criteria live:
+
+* `createFragmentParamsEffect`'s reducer receives the parsed params as a plain record of key/value pairs (e.g. `{ name: 'x' }`), just like the query-params effect gives its reducer `activatedRoute.queryParams`; plain key access works the same in both. The record has no prototype (`Object.create(null)`), so prototype methods are not available on it: use own-property checks such as `Object.hasOwn(params, key)` instead of `params.hasOwnProperty(key)`.
+* A reducer that returns `null`/`undefined` for a key omits that key from the fragment entirely, matching the query-params effect, whose navigation drops `null`/`undefined` query params.
+* Within an array value the elements are dropped as well, so `['a', null]` writes `key=a`. The query-params effect does *not* do this: it only drops whole keys, so the same reducer result writes `key=a&key=null` there. A value that consists solely of `null`/`undefined` elements writes no key at all.
+* Repeated keys (e.g. from an array value) are written as repeated keys (`status=A&status=B`) and are read back as arrays (`{ status: ['A', 'B'] }`), so multi-value criteria round-trip through the fragment.
+* But a key that appears once is parsed as a plain `string`, and only a repeated key as `string[]`: your reducer and your Zod schema for a criterion such as `status` receive `'A'` for `status=A` but `['A', 'B']` for `status=A&status=B`. Normalise both shapes where you read the params, for example with `z.union([z.string(), z.array(z.string())])`, and normalise the shape before you spread the state back, otherwise a single-element array does not round-trip as an array.
+* A schema that only accepts `z.string()` also fails its `safeParse` on a repeated key, and `filterOutFragmentParamsHaveNotChanged` then drops the action without raising an error — the search simply stops reloading. Make the schema accept both shapes.
+====
+

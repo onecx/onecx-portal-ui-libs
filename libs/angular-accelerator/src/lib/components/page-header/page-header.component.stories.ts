@@ -22,6 +22,10 @@ import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 export default {
   title: 'Components/PageHeaderComponent',
   component: PageHeaderComponent,
+  parameters: {
+    // Marks the story for the a11y gate, enforced in CI by the Storybook a11y tests, see dev-docs/testing/a11y-testing.adoc
+    a11y: { test: 'error' },
+  },
   decorators: [
     applicationConfig({
       providers: [
@@ -322,7 +326,8 @@ const TemplateWithFigureProjection: StoryFn<PageHeaderComponent> = (args) => ({
     </div>
     <div>
       The figure is an html with the following content:
-      <textarea readonly class="block w-full"><div [ngStyle]="{backgroundColor:'var(--p-orange-500)'}" class="text-white"><i class="pi pi-user"></i></div></textarea>
+      <!-- aria-label: the code snippet is decorative; the textarea needs an accessible name (axe label rule) -->
+      <textarea readonly aria-label="Figure HTML snippet" class="block w-full"><div [ngStyle]="{backgroundColor:'var(--p-orange-500)'}" class="text-white"><i class="pi pi-user"></i></div></textarea>
     </div>
   </ocx-page-header>`,
 })
@@ -398,7 +403,8 @@ const objectDetailsWithIcons: ObjectDetailItem[] = [
     label: 'Status with style',
     value: 'Completed',
     icon: OpenngIcons.CHECK_SQUARE,
-    valueCssClass: 'bg-green-400 text-white rounded-sm p-1',
+    // Dark green so the white text passes the WCAG AA contrast ratio (the gate checks color-contrast).
+    valueCssClass: 'bg-green-800 text-white rounded-sm p-1',
   },
 ]
 

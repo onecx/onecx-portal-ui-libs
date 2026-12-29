@@ -28,6 +28,50 @@ describe('filter.utils', () => {
     it('should return the last entries reversed', () => {
       expect(limit(filters, 2, { reverse: true }).map((f) => f.value)).toEqual([3, 2])
     })
+
+    it('given three filters, when limit is called with amount 0 and reverse true, then the result is empty', () => {
+      expect(limit(filters, 0, { reverse: true })).toEqual([])
+    })
+
+    it('given three filters, when limit is called with amount 0 and reverse false, then the result is empty', () => {
+      expect(limit(filters, 0, { reverse: false })).toEqual([])
+    })
+
+    it('given three filters, when limit is called with amount 1 and reverse true, then the last filter is returned', () => {
+      expect(limit(filters, 1, { reverse: true }).map((f) => f.value)).toEqual([3])
+    })
+
+    it('given three filters, when limit is called with amount equal to the length and reverse true, then all filters are returned reversed', () => {
+      expect(limit(filters, 3, { reverse: true }).map((f) => f.value)).toEqual([3, 2, 1])
+    })
+
+    it('given three filters, when limit is called with amount 1 and reverse false, then the first filter is returned', () => {
+      expect(limit(filters, 1, { reverse: false }).map((f) => f.value)).toEqual([1])
+    })
+
+    it('given three filters, when limit is called with amount equal to the length and reverse false, then all filters are returned', () => {
+      expect(limit(filters, 3, { reverse: false }).map((f) => f.value)).toEqual([1, 2, 3])
+    })
+
+    it('given two filters, when limit is called with an amount larger than the length, then all filters are returned', () => {
+      const twoFilters = filters.slice(0, 2)
+
+      expect(limit(twoFilters, 5, { reverse: false }).map((f) => f.value)).toEqual([1, 2])
+    })
+
+    it('given two filters, when limit is called with an amount larger than the length and reverse true, then all filters are returned reversed', () => {
+      const twoFilters = filters.slice(0, 2)
+
+      expect(limit(twoFilters, 5, { reverse: true }).map((f) => f.value)).toEqual([2, 1])
+    })
+
+    it('given three filters, when limit is called with a negative amount and reverse true, then all but the first entry are returned reversed', () => {
+      expect(limit(filters, -1, { reverse: true }).map((f) => f.value)).toEqual([3, 2])
+    })
+
+    it('given three filters, when limit is called with a negative amount and reverse false, then all but the last entry are returned', () => {
+      expect(limit(filters, -1, { reverse: false }).map((f) => f.value)).toEqual([1, 2])
+    })
   })
 
   describe('isSupportedFilterType', () => {

@@ -1,3 +1,4 @@
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import {
   Component,
   DestroyRef,
@@ -45,7 +46,7 @@ import { DataListGridSortingComponentState } from '../data-list-grid-sorting/dat
 import { Row, Sort } from '../data-table/data-table.component'
 import { DataViewComponent, DataViewComponentState } from '../data-view/data-view.component'
 import { FilterViewComponentState, FilterViewDisplayMode } from '../filter-view/filter-view.component'
-import { observableOutput } from '../../utils/observable-output.utils'
+import { ObservableOutputEmitterRef, observableOutput } from '../../utils/observable-output.utils'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { PermissionInput } from '../../model/permission.model'
 import { InteractiveExpandedRows, ViewLayout } from '../../model/view-layout.model'
@@ -79,6 +80,8 @@ export interface ColumnGroupData {
   ],
 })
 export class InteractiveDataViewComponent implements OnInit {
+  /** Keeps the element ids unique per instance; empty for the first instance, see {@link injectInstanceIdSuffix}. */
+  readonly idSuffix = injectInstanceIdSuffix('ocx-interactive-data-view')
   private readonly slotService = inject(SlotService)
   private readonly destroyRef = inject(DestroyRef)
   readonly stateService = inject(DataViewStateService)
@@ -98,6 +101,8 @@ export class InteractiveDataViewComponent implements OnInit {
   tableSelectionEnabledField = input<string | undefined>(undefined)
   tableAllowSelectAll = input<boolean>(true)
   name = input<string>('Data')
+  /** Field used to name a row/item in accessible names of its buttons (e.g. "Edit: Product A"). */
+  rowLabelField = input<string | undefined>(undefined)
   titleLineId = input<string | undefined>(undefined)
   /** Heading level (1-6) of the item titles. Defaults to 2. */
   itemTitleHeadingLevel = input<number>(2)
@@ -778,33 +783,23 @@ export class InteractiveDataViewComponent implements OnInit {
   }
 
   registerEventListenerForDataView() {
-    if (this.deleteItem.observed()) {
-      if (!this.dataViewComponent()?.deleteItem.observed()) {
-        this.dataViewComponent()?.deleteItem.subscribe((event) => {
-          this.onDeleteElement(event)
-        })
-      }
-    }
-    if (this.viewItem.observed()) {
-      if (!this.dataViewComponent()?.viewItem.observed()) {
-        this.dataViewComponent()?.viewItem.subscribe((event) => {
-          this.onViewElement(event)
-        })
-      }
-    }
-    if (this.editItem.observed()) {
-      if (!this.dataViewComponent()?.editItem.observed()) {
-        this.dataViewComponent()?.editItem.subscribe((event) => {
-          this.onEditElement(event)
-        })
-      }
-    }
-    if (this.selectionChanged.observed()) {
-      if (!this.dataViewComponent()?.selectionChanged.observed()) {
-        this.dataViewComponent()?.selectionChanged.subscribe((event) => {
-          this.onRowSelectionChange(event)
-        })
-      }
+    this.forwardDataViewOutput(this.deleteItem, this.dataViewComponent()?.deleteItem, (event) =>
+      this.onDeleteElement(event)
+    )
+    this.forwardDataViewOutput(this.viewItem, this.dataViewComponent()?.viewItem, (event) => this.onViewElement(event))
+    this.forwardDataViewOutput(this.editItem, this.dataViewComponent()?.editItem, (event) => this.onEditElement(event))
+    this.forwardDataViewOutput(this.selectionChanged, this.dataViewComponent()?.selectionChanged, (event) =>
+      this.onRowSelectionChange(event)
+    )
+  }
+
+  private forwardDataViewOutput<T>(
+    parent: ObservableOutputEmitterRef<T>,
+    child: ObservableOutputEmitterRef<T> | undefined,
+    handler: (event: T) => void
+  ) {
+    if (parent.observed() && child && !child.observed()) {
+      child.subscribe(handler)
     }
   }
 

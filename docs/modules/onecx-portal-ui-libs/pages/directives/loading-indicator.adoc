@@ -1,0 +1,36 @@
+= OneCX Loading Indicator Directive
+
+:idprefix:
+:idseparator: -
+
+[#overview]
+== Overview
+The `LoadingIndicatorDirective` (`ocxLoadingIndicator`) from `@onecx/angular-accelerator` shows a
+loading indicator over a host element. It can either render the `LoadingIndicatorComponent` as a
+full-page overlay or append a spinner to the host element. While loading it also communicates the
+state to assistive technology and keeps the covered content out of reach — see the
+xref:#loading-indicator-a11y-overview[Loading Indicator Accessibility] section below.
+
+[source, html]
+----
+<div [ocxLoadingIndicator]="isLoading">
+  <!-- content that is busy and out of reach while isLoading is true -->
+</div>
+
+<!-- show the overlay over the whole page instead of a single element -->
+<div [ocxLoadingIndicator]="isLoading" [overlayFullPage]="true">…</div>
+----
+
+[#inputs]
+== Inputs
+
+[cols="1,1,1,3"]
+|===
+| Name | Type | Default | Description
+
+| `ocxLoadingIndicator` | `boolean` | `false` | When `true`, the loading indicator is shown and the accessibility side effects (announcement, `inert`/`aria-busy`, focus handling) apply.
+| `overlayFullPage` | `boolean` | `false` | When `true`, the indicator is rendered as a full-page overlay; when `false`, a spinner is appended to the host element.
+| `isLoaderSmall` | `boolean` | `false` | Renders a smaller spinner when the indicator is appended to the host element (element mode).
+|===
+
+include::../a11y/loading-indicator.adoc[]

@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
 import { firstValueFrom } from 'rxjs'
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
-import { provideTranslateTestingService } from '@onecx/angular-testing'
+import { provideTranslateTestingService, expectNoAxeViolations } from '@onecx/angular-testing'
 import { CustomGroupColumnSelectorHarness } from '../../../../testing/custom-group-column-selector.harness'
 import { AngularAcceleratorOptimusModule } from '../../angular-accelerator-optimus.module'
 import { CustomGroupColumnSelectorComponent } from './custom-group-column-selector.component'
@@ -42,6 +42,11 @@ describe('CustomGroupColumnSelectorComponent', () => {
 
     fixture = TestBed.createComponent(CustomGroupColumnSelectorComponent)
     component = fixture.componentInstance
+  })
+
+  it('should have no axe violations', async () => {
+    fixture.detectChanges()
+    await expectNoAxeViolations(fixture.nativeElement)
   })
 
   describe('heading levels', () => {
@@ -298,7 +303,6 @@ describe('CustomGroupColumnSelectorComponent', () => {
       expect(positionSpy).toHaveBeenCalledWith('left')
     })
   })
-
   describe('[a11y] dialog name', () => {
     it('should name the dialog by its visible title', async () => {
       fixture.componentRef.setInput('columns', [makeColumn('c1')])
@@ -314,7 +318,7 @@ describe('CustomGroupColumnSelectorComponent', () => {
       expect(await dialog.getAccessibleName()).toBe('My visible title')
     })
   })
-  
+
   describe('columnsChanged computed property', () => {
     it('should return false when the active columns match the committed ones in membership and order', () => {
       const c1 = makeColumn('c1')
@@ -449,8 +453,7 @@ describe('CustomGroupColumnSelectorComponent', () => {
       }
       // viewChild() produces a read-only signal, so substitute a writable one for this test.
       Object.defineProperty(component, 'pickList', { value: signal(pickListMock), configurable: true })
-      const pickList = component.pickList()!
-      pickList.setSelectionList(pickList.SOURCE_LIST, [c1])
+      pickListMock.setSelectionList(pickListMock.SOURCE_LIST, [c1])
 
       expect(pickListMock.setSelectionList).toHaveBeenCalledWith(-1, [c1])
       expect(component.columnsChanged()).toBe(false)

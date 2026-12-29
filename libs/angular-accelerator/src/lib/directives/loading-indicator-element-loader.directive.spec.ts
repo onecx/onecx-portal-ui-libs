@@ -1,6 +1,8 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
+import { provideTranslateTestingService } from '@onecx/angular-testing'
+import { LoadingIndicatorComponent } from '../components/loading-indicator/loading-indicator.component'
 import { LoadingIndicatorDirective } from './loading-indicator.directive'
 
 @Component({
@@ -22,7 +24,12 @@ describe('LoadingIndicatorDirective element loader', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [LoadingIndicatorDirective, TestElementSizeComponent],
+      declarations: [LoadingIndicatorDirective, LoadingIndicatorComponent, TestElementSizeComponent],
+      providers: [
+        provideTranslateTestingService({
+          en: { OCX_LOADING_INDICATOR: { LOADING_STARTED: 'Loading', LOADING_FINISHED: 'Loading finished' } },
+        }),
+      ],
     })
     fixture = TestBed.createComponent(TestElementSizeComponent)
     nativeElement = fixture.debugElement.query(By.directive(LoadingIndicatorDirective)).nativeElement

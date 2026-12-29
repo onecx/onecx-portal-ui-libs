@@ -82,7 +82,7 @@
     "EMPTY_FILTER_MESSAGE": "No filters found.",
     "ACTIONS_COLUMN_NAME": "Actions",
     "EXPAND_COLLAPSE_COLUMN": "Expand/Collapse column",
-    "COLUMN_FILTER_ARIA_LABEL": "Column filter",
+    "COLUMN_FILTER_ARIA_LABEL": "Filter {{column}}, {{count}} active",
     "COLUMN_FILTER_PLACEHOLDER": "Type to filter",
     "FILTER_TITLE": "Filter",
     "FILTER_ARIA_LABEL": "Filter {{column}}",
@@ -90,10 +90,13 @@
     "SHOWING": "{{first}} - {{last}} of {{totalRecords}}",
     "SHOWING_WITH_TOTAL_ON_SERVER": "{{first}} - {{last}} of {{totalRecords}} ({{totalRecordsOnServer}})",
     "MORE_ACTIONS": "More actions",
+    "ROW_ACTION_ARIA_LABEL": "{{action}}: {{row}}",
+    "EXPAND_ROW_ARIA_LABEL": "Toggle row details: {{row}}",
     "ACTIONS": {
       "VIEW": "View",
       "EDIT": "Edit",
-      "DELETE": "Delete"
+      "DELETE": "Delete",
+      "DEFAULT": "Action"
     },
     "TOGGLE_BUTTON": {
       "ASCENDING_TITLE": "Sort Ascending",
@@ -103,7 +106,8 @@
     },
     "SELECT_ALL_ARIA_LABEL": "Select all table rows",
     "SELECT_ALL_TOOLTIP": "Select all",
-    "SELECT_ARIA_LABEL": "Select table row with id {{key}}, row summary: {{rowSummary}}",
+    "SELECT_ROW_ARIA_LABEL": "Select row: {{row}}",
+    "SELECT_ROW_FALLBACK_ARIA_LABEL": "Select row",
     "FILTER_YES": "Yes",
     "FILTER_NO": "No",
     "COLLAPSED_ROW": "Toggle row details. Current state: Collapsed",
@@ -118,8 +122,10 @@
     "MENU": {
       "VIEW": "View",
       "EDIT": "Edit",
-      "DELETE": "Delete"
+      "DELETE": "Delete",
+      "DEFAULT": "Action"
     },
+    "ROW_ACTION_ARIA_LABEL": "{{action}}: {{row}}",
     "MORE_ACTIONS_ARIA_LABEL": "More actions",
     "MORE_ACTIONS_TOOLTIP": "Display more actions"
   },
@@ -158,7 +164,12 @@
       "VALUE": "Filter value",
       "ACTIONS": "Actions",
       "REMOVE_FILTER_TITLE": "Remove filter",
-      "REMOVE_FILTER_ARIA_LABEL": "Remove filter"
+      "REMOVE_FILTER_ARIA_LABEL": "Remove filter",
+      "REMOVE_FILTER_COLUMN_ARIA_LABEL": "Remove filter: {{column}}",
+      "REMOVE_FILTER_ROW_ARIA_LABEL": "Remove filter: {{column}}: {{value}}"
+    },
+    "SHOW_MORE": {
+      "SR_TEXT": "more filters"
     },
     "PANEL_TITLE": "Filters",
     "ADD_FILTER": {
@@ -232,6 +243,10 @@
     "EMPTY_ARIA_LABEL": "Chart with no data",
     "SUM": "Total",
     "NO_DATA": "There is no data available",
+    "LEGEND": {
+      "ARIA_LABEL": "Chart legend",
+      "COUNT": "Count"
+    },
     "SELECT_BUTTON": {
       "ARIA_LABEL": "Select chart type"
     },
@@ -270,5 +285,24 @@
   "OCX_DATA_EXPORT": {
     "EXCEL_TABLE_NAME": "{{fileName}}_table",
     "EXCEL_SHEET_NAME": "{{fileName}}_sheet"
+  },
+  "OCX_FORM_FIELD": {
+    "ERROR": {
+      "REQUIRED": "This field is required.",
+      "EMAIL": "Enter a valid email address.",
+      "MINLENGTH": "Enter at least {{requiredLength}} characters.",
+      "MAXLENGTH": "Enter at most {{requiredLength}} characters.",
+      "MIN": "The value must be at least {{min}}.",
+      "MAX": "The value must be at most {{max}}.",
+      "PATTERN": "The value has an invalid format.",
+      "INVALID": "This value is invalid."
+    },
+    "SUMMARY": {
+      "TITLE": "Please correct the following errors"
+    }
+  },
+  "OCX_LOADING_INDICATOR": {
+    "LOADING_STARTED": "Loading",
+    "LOADING_FINISHED": "Loading finished"
   }
 }
