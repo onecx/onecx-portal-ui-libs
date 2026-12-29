@@ -50,7 +50,7 @@ The connector matches the target against this tree before rendering, without nav
 
 Include definitions from separate nested `<Routes>` / `useRoutes` calls in the supplied tree, even when their components are not mounted. For example, a rendered `teams/:team/*` route containing a separate `orders/:id` route needs a policy tree `{ path: 'teams/:team/*', children: [{ path: 'orders/:id', handle: /* policy */ }] }`. The connector cannot discover nested routes hidden inside components; applications must keep the explicit tree consistent with rendered routes.
 
-Matching resolves matched lazy handles before deciding, without rendering, running loaders or navigating. Function-style lazy modules can run their normal module side effects; object-style declarations load only their handle. Resolved handles are cached per connector, but guards run for every check. An eager handle takes precedence, matching React Router. Failed lazy resolution or invalid policies deny; subsequent checks retry failed loads.
+Matching resolves matched lazy handles before deciding, without rendering, running loaders or navigating. Function-style lazy modules can run their normal module side effects; object-style declarations load only their handle, so prefer `lazy: { handle: () => import('./route').then((module) => module.handle) }` for guarded routes. Resolved handles are cached per connector, but guards run for every check. An eager handle takes precedence, matching React Router. Failed lazy resolution or invalid policies deny; subsequent checks retry failed loads.
 
 `RouteObject` definitions may also originate from a data-router configuration, but passing them here does not integrate a data router. `withApp` / `withRemote` already render `SyncedRouterProvider`'s `<Router>`, so nesting a `RouterProvider` is unsupported and `useMatches` is unavailable. The older data-router hooks remain separate and do not inherit this connector's pre-entry or non-navigating cross-app guarantees.
 
@@ -186,7 +186,7 @@ The protocol, the four modes, the Gatherer round trip and the `revertNavigation`
 * *Guard registrations require a `GuardsConnector`.* `CanActivateRegistration` and components that call `useCanDeactivate` / `useCanDeactivateRoute` / `useCanActivate` must sit below `withApp` / `withRemote` (or a hand-placed `GuardsConnector`).
 * *Dynamic registrations follow their component visibility.* Hook/component registrations are removed while Suspense hides their subtree and restored when it is revealed. Put critical guards in `canActivateGuards` on the outer HOC/connector instead.
 * *Invalid pre-registration paths fail closed.* A path factory must return one or more absolute paths; throwing, empty, or relative results deny the activation and produce a negative cross-app verdict.
-* *A Gatherer participant must never reject.* The accelerator `Gatherer` waits for every answer; the `GuardsConnector` answers `false` when a guard check fails or its URL cannot be resolved, but any other participant must also ensure it responds.
+* *A Gatherer participant must never reject.* The accelerator `Gatherer` waits for every answer; the `GuardsConnector` answers `false` when a guard check fails or its URL cannot be resolved, but any other participant must also ensure it responds. The `Gatherer` has no timeout, so a participant that never answers keeps every own `push` / `replace` navigation of the other apps pending; browser traversals are not affected because React does not gather other applications for them.
 
 == Debugging
 

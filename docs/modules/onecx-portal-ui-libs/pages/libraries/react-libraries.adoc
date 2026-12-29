@@ -68,7 +68,8 @@ policy owner. Checks run without mounting the destination or navigating the chec
 defaults to `/`; remote apps should supply an absolute fallback if deriving it from `appBasePath`.
 Include all guarded descendants in the registered tree, including routes rendered by separate nested
 `<Routes>` / `useRoutes` calls: unmounted nested components cannot be inspected. Matching resolves lazy
-handles without rendering, running loaders or navigating; lazy module side effects may run. Eager handles
+handles without rendering, running loaders or navigating; function-style lazy module side effects may run, so prefer
+`lazy: { handle: () => import('./route').then((module) => module.handle) }`, which loads only the handle. Eager handles
 take precedence, failed lazy resolution denies and later checks retry. Path registrations remain supported.
 
 The tree may use data-router `RouteObject` definitions, but this is not data-router integration:
