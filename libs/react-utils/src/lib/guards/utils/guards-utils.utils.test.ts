@@ -1,4 +1,10 @@
-import { combineToBoolean, executeRouterSyncGuard, logGuardsDebug, resolveToPromise } from './guards-utils.utils'
+import {
+  combineToBoolean,
+  executeRouterSyncGuard,
+  logGuardsDebug,
+  normalizeGuardUrl,
+  resolveToPromise,
+} from './guards-utils.utils'
 
 jest.mock('./logger.utils', () => ({
   createLogger: () => ({
@@ -28,5 +34,15 @@ describe('guards-utils', () => {
 
   it('logGuardsDebug calls the logger', () => {
     expect(() => logGuardsDebug('test message', { some: 'data' })).not.toThrow()
+  })
+
+  it.each([
+    ['orders/1', '/orders/1'],
+    ['/orders/1/', '/orders/1'],
+    ['/orders/1', '/orders/1'],
+    ['/', '/'],
+    ['', '/'],
+  ])('normalizeGuardUrl turns %p into %p', (url, expected) => {
+    expect(normalizeGuardUrl(url)).toBe(expected)
   })
 })

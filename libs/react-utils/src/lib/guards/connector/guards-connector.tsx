@@ -4,7 +4,7 @@ import { Gatherer } from '@onecx/accelerator'
 import { useSyncedNavigation, type SyncedNavigationApi } from '@onecx/react-webcomponents'
 import { GUARD_MODE } from '../model/guard-navigation.model'
 import { GUARDS_GATHERER_NAME, type GuardResultRequest, type GuardResultResponse } from '../services/guards-gatherer'
-import { combineToBoolean, logGuardsDebug } from '../utils/guards-utils.utils'
+import { combineToBoolean, logGuardsDebug, normalizeGuardUrl } from '../utils/guards-utils.utils'
 import { createLogger } from '../utils/logger.utils'
 import { GuardsRegistry, GuardsRegistryContext } from './guards-registry'
 import { resolveCanActivatePaths, type PreRegisteredCanActivateGuard } from './can-activate-registration.model'
@@ -12,14 +12,6 @@ import { useInitialRouteGate } from './use-initial-route-gate'
 import { useShellLocationGuards } from './use-shell-location-guards'
 
 const logger = createLogger('GuardsConnector')
-
-// Same normalisation as GuardsGatherer, so requests of React and Angular apps use the same URL shape.
-function normalizeUrl(url: string): string {
-  const withLeadingSlash = url.startsWith('/') ? url : `/${url}`
-  return withLeadingSlash.endsWith('/') && withLeadingSlash.length > 1
-    ? withLeadingSlash.slice(0, -1)
-    : withLeadingSlash
-}
 
 /** Options for configuring a `GuardsConnector`. */
 export interface GuardsConnectorProps {
@@ -146,7 +138,7 @@ async function allowsOtherApps(
   relativeUrl: string
 ): Promise<boolean> {
   try {
-    return combineToBoolean(await gatherer.gather({ url: normalizeUrl(relativeUrl) }))
+    return combineToBoolean(await gatherer.gather({ url: normalizeGuardUrl(relativeUrl) }))
   } catch (error) {
     logger.warn('Could not gather guard results of other apps, denying navigation:', error)
     return false

@@ -71,6 +71,8 @@ function handleShellNotification<T>({ location, state, latest, callbacks, retry 
   callbacks.current.observeShellRequest(latest.current, 'notification')
   if (state.scheduled) return
   state.scheduled = true
+  // Notifications of the same task share one check: the router reads window.location only when it runs,
+  // so a burst of history writes is checked once, against its final URL.
   setTimeout(() => {
     state.scheduled = false
     retry()

@@ -1,7 +1,7 @@
 import type { NavigateFunction } from 'react-router'
 import { Gatherer } from '@onecx/accelerator'
 import { GuardsNavigationStateController } from './guards-navigation-controller'
-import { logGuardsDebug } from '../utils/guards-utils.utils'
+import { logGuardsDebug, normalizeGuardUrl } from '../utils/guards-utils.utils'
 
 /**
  * Request for performing guard checks.
@@ -51,7 +51,7 @@ export class GuardsGatherer {
       this.throwNotActiveError()
     }
 
-    request.url = this.normalizeUrl(request.url)
+    request.url = normalizeGuardUrl(request.url)
     return this.guardsGatherer.gather(request)
   }
 
@@ -65,7 +65,7 @@ export class GuardsGatherer {
       this.throwNotActiveError()
     }
 
-    const url = this.normalizeUrl(routeUrl)
+    const url = normalizeGuardUrl(routeUrl)
     const resolve = this.guardsChecks.get(url)
     if (resolve) {
       resolve(response)
@@ -93,7 +93,7 @@ export class GuardsGatherer {
 
   private executeGuardsCallback(request: GuardResultRequest): Promise<GuardResultResponse> {
     logGuardsDebug('Executing callback for request:', request)
-    const routeUrl = this.normalizeUrl(request.url)
+    const routeUrl = normalizeGuardUrl(request.url)
     const guardCheckKey = this.getNextGuardCheckKey()
 
     this.navigate(routeUrl, {
@@ -114,13 +114,6 @@ export class GuardsGatherer {
   private getNextGuardCheckKey(): string {
     this.guardCheckCounter += 1
     return String(this.guardCheckCounter)
-  }
-
-  private normalizeUrl(url: string): string {
-    let result = url
-    result = result.startsWith('/') ? result : `/${result}`
-    result = result.endsWith('/') && result.length > 1 ? result.slice(0, -1) : result
-    return result
   }
 
   private throwNotActiveError(): never {
