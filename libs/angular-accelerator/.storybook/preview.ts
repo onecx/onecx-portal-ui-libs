@@ -5,6 +5,18 @@ import { patchOptimusAutoFocus } from '../src/lib/utils/optimus-autofocus-patch.
 patchOptimusAutoFocus()
 
 const preview: Preview = {
+  // Keep the addon's in-browser scan out of the automated gate. The addon scans `document.body` inside
+  // its `afterEach`, which Storybook fires *during* story render, and `test-storybook` turns that report
+  // into a rejection in the `TEST_RUNNER_RENDERED_EVENT` listener — so it runs before any hook can wait
+  // for the story to settle, and a story whose labels arrive asynchronously is scanned while the canvas
+  // is still unlabelled. `postVisit` in test-runner.ts is then the only scan, and it runs after
+  // `waitForSettledCanvas`.
+  //
+  // The scopes differ on purpose: the addon covers `document.body` with axe's default rule set, while
+  // `postVisit` covers `#storybook-root` with `wcag2a`/`wcag2aa`. Document-level best-practice rules are
+  // out of scope for a single story, which renders one component and not a page.
+  // The addon panel keeps working: `manual` only suppresses the automatic per-story run.
+  initialGlobals: { a11y: { manual: true } },
   parameters: {
     // Gate every story by default. This has to be set here and not defaulted in the test-runner:
     // @storybook/addon-a11y publishes its own global `parameters.a11y.test = 'todo'`, which a story

@@ -27,8 +27,11 @@ const SETTLE_STABLE_READS = 2
  * async pipes resolve in their own microtasks. `@storybook/test-runner` only awaits `networkidle` and
  * `document.fonts.ready` before the `postVisit` hook, which is not enough — axe then sees half-rendered
  * buttons whose label has not been interpolated yet and reports `button-name` for a button that is
- * perfectly labelled once the story settles. The addon's own a11y panel scans the same canvas in
- * parallel, so the race shows up on a different story on every run.
+ * perfectly labelled once the story settles.
+ *
+ * This is the *only* accessibility scan of an automated run: `initialGlobals.a11y.manual = true` in
+ * preview.ts switches off the addon's own `afterEach` scan, which runs during render and cannot be
+ * waited on, so the race it loses used to fail the run on a different story on every attempt.
  *
  * Returns false when the canvas is still empty after the timeout. A story that renders nothing has no
  * a11y surface for axe to check, and scanning an empty subtree reports zero violations — so letting it
