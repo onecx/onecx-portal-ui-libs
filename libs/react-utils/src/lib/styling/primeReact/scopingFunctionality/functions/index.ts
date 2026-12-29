@@ -1,4 +1,21 @@
 /**
+ * Removes CSS block comments in linear time. An unterminated comment is kept as-is.
+ */
+function stripCssComments(css: string): string {
+  let result = ''
+  let cursor = 0
+  let start = css.indexOf('/*')
+  while (start !== -1) {
+    const end = css.indexOf('*/', start + 2)
+    if (end === -1) break
+    result += css.slice(cursor, start)
+    cursor = end + 2
+    start = css.indexOf('/*', cursor)
+  }
+  return result + css.slice(cursor)
+}
+
+/**
  * Normalizes CSS for hashing by removing comments and extra whitespace.
  *
  * @param css - Raw CSS string.
@@ -7,8 +24,7 @@
  */
 export function normalizeForHash(css: string, normalize: boolean): string {
   if (!normalize) return css
-  return css
-    .replaceAll(/\/\*[^]*?\*\//g, '')
+  return stripCssComments(css)
     .replaceAll(/\s+/g, ' ')
     .trim()
 }
@@ -21,7 +37,7 @@ export function normalizeForHash(css: string, normalize: boolean): string {
  */
 export function hash(s: string): string {
   let h = 5381
-  for (let i = 0; i < s.length; i++) h = (h * 33) ^ (s.codePointAt(i) ?? 0)
+  for (let i = 0; i < s.length; i++) h = (h * 33) ^ (s.codePointAt(i) as number)
   return (h >>> 0).toString(36)
 }
 
@@ -31,11 +47,11 @@ export function hash(s: string): string {
  * @param el - Element to inspect.
  * @returns True if the element is a PrimeReact style tag.
  */
-function isPrimeReactStyle(el: Element): boolean {
+function isPrimeReactStyle(el: HTMLElement): boolean {
   return (
     el.tagName === 'STYLE' &&
-    !el.hasAttribute('data-app-primereact-style') &&
-    (el.hasAttribute('data-primereact-style-id') || el.id?.startsWith('primereact_'))
+    el.dataset.appPrimereactStyle === undefined &&
+    (el.dataset.primereactStyleId !== undefined || el.id.startsWith('primereact_'))
   )
 }
 
@@ -46,9 +62,9 @@ function isPrimeReactStyle(el: Element): boolean {
  * @returns PrimeReact style element or null.
  */
 export function getStyleFromNode(n: Node): HTMLStyleElement | null {
-  if (n.nodeType === Node.ELEMENT_NODE && isPrimeReactStyle(n as Element)) return n as HTMLStyleElement
+  if (n.nodeType === Node.ELEMENT_NODE && isPrimeReactStyle(n as HTMLElement)) return n as HTMLStyleElement
   if (n.nodeType === Node.TEXT_NODE) {
-    const p = n.parentNode as Element | null
+    const p = n.parentNode as HTMLElement | null
     if (p && isPrimeReactStyle(p)) return p as HTMLStyleElement
   }
   return null

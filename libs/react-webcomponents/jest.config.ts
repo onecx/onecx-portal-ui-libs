@@ -8,6 +8,7 @@ export default {
   displayName: 'react-webcomponents',
   preset: '../../jest.preset.js',
   testEnvironment: 'jsdom',
+  setupFilesAfterEnv: ['@testing-library/jest-dom'],
   transform: {
     '^.+\\.[tj]sx?$': [
       'ts-jest',
@@ -18,4 +19,20 @@ export default {
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx'],
   ...createReportsConfig('react-webcomponents'),
+  testMatch: [
+    '<rootDir>/src/lib/**/*.spec.ts',
+    '<rootDir>/src/lib/**/*.spec.tsx',
+    '<rootDir>/src/lib/**/*.test.ts',
+    '<rootDir>/src/lib/**/*.test.tsx',
+  ],
+  collectCoverageFrom: [
+    '<rootDir>/src/lib/**/*.{ts,tsx,js,jsx}',
+    '!<rootDir>/src/lib/**/logger.utils.ts',
+    '!<rootDir>/src/lib/**/*.spec.ts',
+    '!<rootDir>/src/lib/**/*.spec.tsx',
+    '!<rootDir>/src/lib/**/*.test.ts',
+    '!<rootDir>/src/lib/**/*.test.tsx',
+    '!**/node_modules/**',
+  ],
+  coveragePathIgnorePatterns: ['/node_modules/', '\\.(spec|test)\\.(ts|tsx)$', 'logger\\.utils\\.ts$'],
 }
