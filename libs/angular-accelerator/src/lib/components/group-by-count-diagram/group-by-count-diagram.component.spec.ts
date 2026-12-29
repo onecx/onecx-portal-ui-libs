@@ -255,7 +255,11 @@ describe('GroupByCountDiagramComponent', () => {
 
     await legendItems[1].click()
 
-    expect(emitSpy).toHaveBeenCalledWith({ index: 1, data: diagramData[1] })
+    expect(emitSpy).toHaveBeenCalledWith({
+      element: { datasetIndex: 0, index: 1 },
+      index: 1,
+      data: diagramData[1],
+    })
   })
 
   it('should pass title heading level and custom legends to the diagram', async () => {

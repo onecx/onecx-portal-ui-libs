@@ -28,7 +28,11 @@ describe('GroupByCountDiagramComponent wiring', () => {
     }
     fixture.debugElement.query(By.css('p-chart')).triggerEventHandler('onDataSelect', payload)
 
-    expect(selectedValue).toEqual({ index: 1, data: { label: 'test1', value: 1, backgroundColor: undefined } })
+    expect(selectedValue).toEqual({
+      ...payload,
+      index: 1,
+      data: { label: 'test1', value: 1, backgroundColor: undefined },
+    })
     expect(selectedValue?.data.label).toBe('test1')
   })
 

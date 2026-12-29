@@ -13,7 +13,7 @@ import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 import { DiagramType } from '../../model/diagram-type'
 import { ColorUtils } from '../../utils/colorutils'
 import { contrastRatio, MIN_GRAPHICS_CONTRAST, parseColor, Rgb } from '../../utils/diagram-contrast-utils'
-import { DiagramComponent, DiagramDataSelectedEvent, DiagramLayouts } from './diagram.component'
+import { ChartDataSelectEvent, DiagramComponent, DiagramDataSelectedEvent, DiagramLayouts } from './diagram.component'
 import { By } from '@angular/platform-browser'
 
 declare global {
@@ -366,7 +366,7 @@ describe('DiagramComponent', () => {
       dataset: [{ datasetIndex: 0, index: 0 }, clickedElement],
     }
 
-    expect(selectChartData(payload)).toEqual({ index: 2, data: diagramData[2] })
+    expect(selectChartData(payload)).toEqual({ ...payload, index: 2, data: diagramData[2] })
     expect(chartHarness).toBeTruthy()
   })
 
@@ -377,8 +377,29 @@ describe('DiagramComponent', () => {
     const wholeDataset = diagramData.map((item, index) => ({ datasetIndex: 0, index }))
     const click = (element: object) => ({ originalEvent: new MouseEvent('click'), element, dataset: wholeDataset })
 
-    expect(selectChartData(click({ datasetIndex: 0, index: 0 }))).toEqual({ index: 0, data: diagramData[0] })
-    expect(selectChartData(click({ datasetIndex: 0, index: 1 }))).toEqual({ index: 1, data: diagramData[1] })
+    expect(selectChartData(click({ datasetIndex: 0, index: 0 }))).toMatchObject({ index: 0, data: diagramData[0] })
+    expect(selectChartData(click({ datasetIndex: 0, index: 1 }))).toMatchObject({ index: 1, data: diagramData[1] })
+  })
+
+  it('should keep the clicked chart element available for handlers of the former payload', () => {
+    const clickedElement = { datasetIndex: 0, index: 2 }
+    let received: ChartDataSelectEvent | undefined
+    const formerHandler = (event: ChartDataSelectEvent) => (received = event)
+    component.dataSelected.subscribe(formerHandler)
+
+    selectChartData({ originalEvent: new MouseEvent('click'), element: clickedElement, dataset: [clickedElement] })
+
+    expect(received?.element).toBe(clickedElement)
+    expect(received?.dataset).toEqual([clickedElement])
+    expect(received?.originalEvent).toBeInstanceOf(MouseEvent)
+  })
+
+  it('should not emit when the chart event names no element', () => {
+    const emitSpy = jest.spyOn(component.dataSelected, 'emit')
+
+    component.dataClicked({})
+
+    expect(emitSpy).not.toHaveBeenCalled()
   })
 
   it('should not emit when the selected index has no data entry', () => {
@@ -522,7 +543,7 @@ describe('DiagramComponent', () => {
       // a native button turns Enter and Space into a click
       await legendItems[3].click()
 
-      expect(dataSelectedEvent).toEqual({ index: 3, data: diagramData[3] })
+      expect(dataSelectedEvent).toEqual({ element: { datasetIndex: 0, index: 3 }, index: 3, data: diagramData[3] })
     })
 
     it('should not render an empty legend list when there is no data', () => {

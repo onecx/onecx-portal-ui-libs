@@ -1,3 +1,40 @@
+## [9.6.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.5.1...v9.6.0) (2026-12-28)
+
+### Features
+
+* **a11y:** keyboard-operable diagram legend, chart heading and contrast-safe palette ([#2069](https://github.com/onecx/onecx-portal-ui-libs/issues/2069)) ([503fcc5](https://github.com/onecx/onecx-portal-ui-libs/commit/503fcc5261bae26dff7394e1d993b0479ed210cb))
+* **angular-linter-rules:** add a testing config with rules for test files ([#2067](https://github.com/onecx/onecx-portal-ui-libs/issues/2067)) ([c5996ae](https://github.com/onecx/onecx-portal-ui-libs/commit/c5996ae088643fe69944045e3bc73fdc80831e68))
+* implement issue [#149](https://github.com/onecx/onecx-portal-ui-libs/issues/149) - Create fragment-specific utils in ngrx-accelerator ([#1825](https://github.com/onecx/onecx-portal-ui-libs/issues/1825)) ([a2ae5d4](https://github.com/onecx/onecx-portal-ui-libs/commit/a2ae5d45dbc81547aabb30d4b613e2ed0c96ab6c))
+
+### Bug Fixes
+
+* **a11y:** a11y test baseline: axe helper, user-event, lint warnings ([#1907](https://github.com/onecx/onecx-portal-ui-libs/issues/1907)) ([3b5778e](https://github.com/onecx/onecx-portal-ui-libs/commit/3b5778e7605e3561030ad25e6d643167f94d5e85))
+* **a11y:** Accessible active step in lifecycle component ([#1887](https://github.com/onecx/onecx-portal-ui-libs/issues/1887)) ([2d09f4e](https://github.com/onecx/onecx-portal-ui-libs/commit/2d09f4e9ec0fbaea2e1bf6e687c2ba4e4e14aa09))
+* **a11y:** accessible form field validation pattern ([#1895](https://github.com/onecx/onecx-portal-ui-libs/issues/1895)) ([f03b1db](https://github.com/onecx/onecx-portal-ui-libs/commit/f03b1db98179d52ce33abe668eddad997e7929c5))
+* **a11y:** Consent withdraw control as a real button ([#1892](https://github.com/onecx/onecx-portal-ui-libs/issues/1892)) ([6e0cc50](https://github.com/onecx/onecx-portal-ui-libs/commit/6e0cc508d5521019ec93fe276f535061dadd5d36))
+* **a11y:** filter chips as native buttons with unique names, focus handling ([#1882](https://github.com/onecx/onecx-portal-ui-libs/issues/1882)) ([5562864](https://github.com/onecx/onecx-portal-ui-libs/commit/55628647d7ae8055fd831389dfc171b924ae999f))
+* **a11y:** Name row selection checkboxes after the row label ([#1886](https://github.com/onecx/onecx-portal-ui-libs/issues/1886)) ([eb1447a](https://github.com/onecx/onecx-portal-ui-libs/commit/eb1447a2aeb20cbc23907026b13756c1d7aee446))
+* **a11y:** popup trigger semantics on the focusable button (haspopup, expanded, controls) ([#1903](https://github.com/onecx/onecx-portal-ui-libs/issues/1903)) ([7c93df9](https://github.com/onecx/onecx-portal-ui-libs/commit/7c93df9484a9a319f9547375f31c80c416d321bb))
+* **a11y:** Row action buttons: names with row context, no empty names, unique ([#1905](https://github.com/onecx/onecx-portal-ui-libs/issues/1905)) ([c77c9f5](https://github.com/onecx/onecx-portal-ui-libs/commit/c77c9f594fec46d713797e3550d0d2e60e38ec0e))
+* **a11y:** scope component element ids per instance ([#1880](https://github.com/onecx/onecx-portal-ui-libs/issues/1880)) ([84fb05e](https://github.com/onecx/onecx-portal-ui-libs/commit/84fb05e878e5a658c1c0ff7361636c01a4ab5318))
+* **a11y:** table header sort/filter triggers 24px target, visible focus ring, named column filters ([#1885](https://github.com/onecx/onecx-portal-ui-libs/issues/1885)) ([deaa81a](https://github.com/onecx/onecx-portal-ui-libs/commit/deaa81a9b2c1e02bd94bb30dd872cad46ef617b9))
+* **a11y:** theme contrast guard for optimus theme utilities ([#1897](https://github.com/onecx/onecx-portal-ui-libs/issues/1897)) ([23c6a73](https://github.com/onecx/onecx-portal-ui-libs/commit/23c6a730db3d5af68ffb415d7980bc8a8cdbd030))
+* implement issue [#1454](https://github.com/onecx/onecx-portal-ui-libs/issues/1454) - Quote CSV fields that contain double quotes ([#2066](https://github.com/onecx/onecx-portal-ui-libs/issues/2066)) ([aab4b89](https://github.com/onecx/onecx-portal-ui-libs/commit/aab4b8996e31626721adcf1cca7dffff05108c79))
+* implement issue [#1458](https://github.com/onecx/onecx-portal-ui-libs/issues/1458) - Return no filters when limit is called with amount zero and reverse ([#2064](https://github.com/onecx/onecx-portal-ui-libs/issues/2064)) ([be6472a](https://github.com/onecx/onecx-portal-ui-libs/commit/be6472a71a48bf7d0d4aa749019034a8464bbf88))
+* implement issue [#1465](https://github.com/onecx/onecx-portal-ui-libs/issues/1465) - Let mergeDeep take an object source value over a primitive or null target ([#2065](https://github.com/onecx/onecx-portal-ui-libs/issues/2065)) ([aaee7c5](https://github.com/onecx/onecx-portal-ui-libs/commit/aaee7c5da4f34443a0fe625eec97990c3f05ab53))
+* implement issue [#1467](https://github.com/onecx/onecx-portal-ui-libs/issues/1467) - Return an empty translation object when no translation paths are provided ([#2062](https://github.com/onecx/onecx-portal-ui-libs/issues/2062)) ([25e0fdb](https://github.com/onecx/onecx-portal-ui-libs/commit/25e0fdb4838b6a3651a43199ba702921112aef28))
+* implement issue [#1473](https://github.com/onecx/onecx-portal-ui-libs/issues/1473) - Keep the constructor property of DynamicLocaleId ([#2063](https://github.com/onecx/onecx-portal-ui-libs/issues/2063)) ([02c9034](https://github.com/onecx/onecx-portal-ui-libs/commit/02c9034a64a230b5a2a05277d9e84e02f2ca317c))
+* implement issue [#1484](https://github.com/onecx/onecx-portal-ui-libs/issues/1484) - Allow CustomUseStyle.use to be called without options ([#2023](https://github.com/onecx/onecx-portal-ui-libs/issues/2023)) ([12ed3dc](https://github.com/onecx/onecx-portal-ui-libs/commit/12ed3dc4a6664c28cb77475237c87be2b87283c2))
+* implement issue [#1502](https://github.com/onecx/onecx-portal-ui-libs/issues/1502) - Decode stored refresh token as base64url on shell start ([#2019](https://github.com/onecx/onecx-portal-ui-libs/issues/2019)) ([74ae23c](https://github.com/onecx/onecx-portal-ui-libs/commit/74ae23c3c1152063b00c6e932d4baf2b108afb2d))
+* implement issue [#1504](https://github.com/onecx/onecx-portal-ui-libs/issues/1504) - Omit the Authorization header when no access token exists ([#2005](https://github.com/onecx/onecx-portal-ui-libs/issues/2005)) ([26a64c9](https://github.com/onecx/onecx-portal-ui-libs/commit/26a64c9ac784b99b236edc014664e54ce9ec15cb))
+* implement issue [#1505](https://github.com/onecx/onecx-portal-ui-libs/issues/1505) - Build the silent SSO URL from the document base URI ([#2012](https://github.com/onecx/onecx-portal-ui-libs/issues/2012)) ([32ba161](https://github.com/onecx/onecx-portal-ui-libs/commit/32ba1614055709ba1fefca97c07cfe92d4397723))
+* implement issue [#1506](https://github.com/onecx/onecx-portal-ui-libs/issues/1506) - Trigger only one login redirect when Keycloak init fails ([#2018](https://github.com/onecx/onecx-portal-ui-libs/issues/2018)) ([3abed94](https://github.com/onecx/onecx-portal-ui-libs/commit/3abed94a6561bd9ab271169092372a7bc7fde134))
+* implement issue [#1514](https://github.com/onecx/onecx-portal-ui-libs/issues/1514) - Clear gatherer and settle pending checks when GuardsGatherer deactivates ([#2014](https://github.com/onecx/onecx-portal-ui-libs/issues/2014)) ([36f092d](https://github.com/onecx/onecx-portal-ui-libs/commit/36f092db449fa6c3b72fb594b1bba58a63123a41))
+
+### Chores
+
+* **deps:** update vulnerable workspace dependencies ([#1973](https://github.com/onecx/onecx-portal-ui-libs/issues/1973)) ([2e91141](https://github.com/onecx/onecx-portal-ui-libs/commit/2e91141b3c54692cf4cb5244c81c8081e000bddc))
+
 ## [9.5.1](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.5.0...v9.5.1) (2026-12-10)
 
 ### Bug Fixes

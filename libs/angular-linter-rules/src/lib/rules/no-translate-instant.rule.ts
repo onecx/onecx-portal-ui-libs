@@ -1,9 +1,6 @@
-import { AST_NODE_TYPES, ESLintUtils, TSESTree } from '@typescript-eslint/utils'
+import { AST_NODE_TYPES, TSESTree } from '@typescript-eslint/utils'
+import { createRule } from '../utils/create-rule'
 import { isTranslateServiceCall } from '../utils/translate-service.utils'
-
-const createRule = ESLintUtils.RuleCreator(
-  (name) => `https://github.com/onecx/onecx-portal-ui-libs/tree/main/libs/angular-linter-rules#${name}`
-)
 
 type Options = []
 type MessageIds = 'noTranslateInstant'

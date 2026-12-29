@@ -41,11 +41,23 @@ export interface DiagramComponentState {
 }
 
 /**
+ * The part of the `dataSelected` payload that comes from the chart. Prefer `index` and `data` of
+ * `DiagramDataSelectedEvent`: they are set for every selection.
+ */
+export interface ChartDataSelectEvent {
+  originalEvent?: unknown
+  element?: unknown
+  dataset?: unknown[]
+}
+
+/**
  * Payload of the `dataSelected` output.
  *
  * Emitted when a chart segment is clicked and when a legend entry is activated (click, Enter or Space).
+ * A legend entry has no chart click behind it: `element` then only holds `index` and `datasetIndex`,
+ * `originalEvent` and `dataset` are not set.
  */
-export interface DiagramDataSelectedEvent {
+export interface DiagramDataSelectedEvent extends ChartDataSelectEvent {
   index: number
   data: DiagramData
 }
@@ -244,18 +256,22 @@ export class DiagramComponent implements OnDestroy {
    * `p-chart` emits `{ originalEvent, element, dataset }`, where `element` is the element that was hit and
    * `dataset` every element sharing its dataset index. This used to read `event.length` off that object,
    * which is always `undefined` in a browser; the specs passed only because they injected an array through
-   * `triggerEventHandler`. The raw payload is not forwarded to consumers: `dataset` is chart-wide — for a
-   * pie it is the whole dataset, so its length is the same number for every slice and tells a consumer
-   * nothing about what was clicked. `element.index` identifies the click and is resolved to the entry here.
+   * `triggerEventHandler`. `dataset` is chart-wide — for a pie it is the whole dataset, so its length is the
+   * same number for every slice and tells a consumer nothing about what was clicked. `element.index`
+   * identifies the click and is resolved to the entry here. The raw payload is only still forwarded for
+   * consumers of `ChartDataSelectEvent`.
    */
-  dataClicked(event: { element: { index: number } }) {
-    this.selectData(event.element.index)
+  dataClicked(event: ChartDataSelectEvent) {
+    const { index } = (event.element ?? {}) as { index?: number }
+    if (index !== undefined) {
+      this.selectData(index, event)
+    }
   }
 
-  selectData(index: number) {
+  selectData(index: number, chartEvent?: ChartDataSelectEvent) {
     const selected = this.data()?.[index]
     if (selected) {
-      this.dataSelected.emit({ index, data: selected })
+      this.dataSelected.emit({ element: { datasetIndex: 0, index }, ...chartEvent, index, data: selected })
     }
   }
 
