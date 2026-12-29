@@ -1,106 +1,91 @@
+import { createContext, type FC, type ReactNode, useContext, useMemo, useState } from 'react'
+import { NavigationType, Router } from 'react-router'
+import type { CurrentLocationTopicPayload } from '@onecx/integration-interface'
+import { ResolvedMfeContext } from './resolvedMfeContext'
+import { readBrowserLocation } from './browser-location'
+import type { BrowserState } from './use-apply-location'
+import { useSyncedRouter } from './use-synced-router'
 import {
-  createContext,
-  type FC,
-  type PropsWithChildren,
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
-import { BrowserRouter, useLocation } from 'react-router'
-import { CurrentLocationTopic, type CurrentLocationTopicPayload } from '@onecx/integration-interface'
-import { useTopic } from '@onecx/react-integration-interface'
-import { createLogger } from '../utils/logger.utils'
+  SyncedNavigationContext,
+  type BrowserTraversalPublicationFailure,
+  type SyncedRouterEntrypoint,
+} from './syncedNavigation'
 
 /**
  * React context carrying the current synced location payload.
  */
 export const SyncedLocationContext = createContext<CurrentLocationTopicPayload | undefined>(undefined)
 
+const BrowserTraversalPublicationFailureContext = createContext<BrowserTraversalPublicationFailure | undefined>(
+  undefined
+)
+
 /**
- * Internal router sync component subscribing to current location topic.
- * @param children - nested content rendered with synced location context.
- * @returns Provider for synced location state.
+ * Returns this router's last failed browser traversal announcement.
+ * Delivery is unknown even when publishing throws; failures are not automatically retried.
+ * The failure remains available after the app's initial route gate opens.
+ * @returns The last failure, or `undefined` if none has been observed.
  */
-const logger = createLogger('RouterSync')
-
-const RouterSync: FC<PropsWithChildren> = ({ children }) => {
-  const locationHook = useLocation()
-  const [currentLocation, setCurrentLocation] = useState<CurrentLocationTopicPayload>({
-    url: locationHook.pathname,
-    isFirst: false,
-  })
-  const pathnameRef = useRef(locationHook.pathname)
-  const skipPublishUntil = useRef<string | null>(null)
-  const currentLocation$ = useTopic(undefined, CurrentLocationTopic)
-
-  useEffect(() => {
-    pathnameRef.current = locationHook.pathname
-  })
-
-  useEffect(() => {
-    const baseHref = document.querySelector('base')?.getAttribute('href') ?? '/'
-    const normalizedBaseHref = baseHref.endsWith('/') ? baseHref : `${baseHref}/`
-
-    const locationSubscription = currentLocation$.subscribe((location) => {
-      const topicUrl = location.url ?? ''
-      if (topicUrl !== '/' && topicUrl !== '' && !topicUrl.startsWith(normalizedBaseHref)) {
-        return
-      }
-
-      if (pathnameRef.current !== location.url) {
-        // Mark that this URL came from the topic — don't publish it back.
-        // BrowserRouter will see the URL change via window.location
-        // because the shell updates it, so we do NOT call navigate() here.
-        skipPublishUntil.current = location.url ?? null
-        setCurrentLocation({
-          url: location.url ?? pathnameRef.current,
-          isFirst: location.isFirst,
-        })
-      }
-    })
-
-    return () => {
-      locationSubscription.unsubscribe()
-    }
-  }, [currentLocation$])
-
-  // Publish internal navigation changes so the shell can update the browser URL.
-  // skipPublishUntil prevents echoing topic-driven navigations.
-  // useLayoutEffect runs synchronously after DOM mutations so there is no
-  // extra render between the URL change and the publish.
-  useLayoutEffect(() => {
-    if (skipPublishUntil.current !== null) {
-      if (locationHook.pathname === skipPublishUntil.current) {
-        skipPublishUntil.current = null // reached the target, clear the guard
-      }
-      return
-    }
-    if (locationHook.pathname !== currentLocation.url) {
-      currentLocation$
-        .publish({
-          url: locationHook.pathname,
-          isFirst: false,
-        })
-        .catch((err) => {
-          logger.error('publish failed:', err)
-        })
-    }
-  }, [locationHook.pathname, currentLocation.url, currentLocation$])
-
-  return <SyncedLocationContext.Provider value={currentLocation}>{children}</SyncedLocationContext.Provider>
-}
+export const useBrowserTraversalPublicationFailure = (): BrowserTraversalPublicationFailure | undefined =>
+  useContext(BrowserTraversalPublicationFailureContext)
 
 /**
- * Wraps children with BrowserRouter and synced location provider.
+ * Wraps children with a browser router that is kept in step with the OneCX shell.
+ *
+ * The router is React Router's public `<Router>` with a navigator owned here instead of `BrowserRouter`:
+ * - The app's own navigations write React Router shaped history entries (`{ usr, key, idx }`). They are not
+ *   published: the shell patches `pushState`/`replaceState` and announces every history write itself.
+ * - Back/forward traversals (popstate) are published to `CurrentLocationTopic` as shell-relative URLs, because
+ *   no history write happens that the shell could announce.
+ * - A `CurrentLocationTopic` event is only a trigger. One task later the router reads `window.location`, which the
+ *   publisher has already moved, and follows it after registered Shell checks finish. It does not write a history
+ *   entry for that, so it never publishes it back, never overwrites the entry another router on the page wrote,
+ *   and needs no change to the global `window.history`.
+ * - The last URL the router was asked to show is updated synchronously on every history write, popstate and
+ *   shell sync, never at commit, so an event that arrives while a navigation is still rendering (React Router
+ *   updates run in a transition and can wait for lazy routes) does not replay it.
+ * - For the `app` entrypoint the children are rendered only after the first `currentMfe` value is known, so the app
+ *   base (`appBasePath`, `useAppHref`) is available before the app routes. Without app state it does not wait.
+ *   Once the base is known, an App follows only shell URLs under it; Remote Components follow every URL inside the
+ *   deployment path.
+ * - Integrations register guards through `useSyncedNavigation()`. Browser traversals are checked after the URL
+ *   moves; a refusal replaces the traversed entry with the last agreed location.
  * @param children - content to render inside the synced router.
+ * @param entrypoint - what the router is mounted for, see {@link SyncedRouterEntrypoint}.
  * @returns Router provider component.
  */
-export const SyncedRouterProvider: FC<{ children: ReactNode }> = ({ children }) => {
+export const SyncedRouterProvider: FC<{ children: ReactNode; entrypoint?: SyncedRouterEntrypoint }> = ({
+  children,
+  entrypoint,
+}) => {
+  const [state, setState] = useState<BrowserState>(() => ({
+    action: NavigationType.Pop,
+    location: readBrowserLocation(),
+  }))
+  const [publicationFailure, setPublicationFailure] = useState<BrowserTraversalPublicationFailure>()
+  const { navigator, navigationApi, currentMfe$, currentMfe } = useSyncedRouter({
+    entrypoint,
+    initialLocation: state.location,
+    setState,
+    reportPublicationFailure: setPublicationFailure,
+  })
+
+  const pathname = state.location.pathname
+  const syncedLocation = useMemo<CurrentLocationTopicPayload>(() => ({ url: pathname, isFirst: false }), [pathname])
+
+  // An App does not route before its base is known: a route tree rendered without it could redirect to a
+  // wrong URL. Early location changes are applied only after checking the resolved base.
+  if (currentMfe$ && !currentMfe) return null
+
   return (
-    <BrowserRouter>
-      <RouterSync>{children}</RouterSync>
-    </BrowserRouter>
+    <BrowserTraversalPublicationFailureContext.Provider value={publicationFailure}>
+      <SyncedNavigationContext.Provider value={navigationApi}>
+        <SyncedLocationContext.Provider value={syncedLocation}>
+          <Router location={state.location} navigationType={state.action} navigator={navigator}>
+            <ResolvedMfeContext.Provider value={currentMfe}>{children}</ResolvedMfeContext.Provider>
+          </Router>
+        </SyncedLocationContext.Provider>
+      </SyncedNavigationContext.Provider>
+    </BrowserTraversalPublicationFailureContext.Provider>
   )
 }

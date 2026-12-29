@@ -91,7 +91,7 @@ The Shell participates at one point only: it *responds* to the `revertNavigation
 The protocol, state, modes, Gatherer, fake navigation, verdicts, is the same in both frameworks. The implementations differ in plumbing:
 
 * *Angular.* The guards are Angular `Route` guards and the router events (`RoutesRecognized`, `GuardsCheckStart`, `GuardsCheckEnd`) are Angular's; the `GuardsGatherer` is an `@Injectable` service, and the fake navigation uses `onSameUrlNavigation: 'reload'`.
-* *React.* The guards are React-Router handle guards (`canMatch` / `canActivate` / `canActivateChild` / `canDeactivate`) collected from the route `matches`, and the `GuardsGatherer` is a plain class used through the `useGuardsGatherer` hook. React adds one extra state flag, `guardCheckKey`, a unique key that forces re-processing of a guard check on the same URL (see link:{libs}/react-utils/src/lib/guards/model/guard-navigation.model.ts[`guard-navigation.model.ts`]).
+* *React.* Apps built with `withApp` / `withRemote` register guards with `useCanDeactivate` / `useCanActivate`, and the `GuardsConnector` wires them into every mode like Angular's connector (asking and answering over the same `GuardGatherer`, answering without navigating, `revertNavigation` on a refused initial location). The older handle-based API (`canMatch` / `canActivate` / `canActivateChild` / `canDeactivate` on the route `handle`, `useGuardsGatherer`) needs a data router and adds one state flag, `guardCheckKey`, that forces re-processing of a guard check on the same URL (see link:{libs}/react-utils/src/lib/guards/model/guard-navigation.model.ts[`guard-navigation.model.ts`]).
 
 The per-framework wrappers and hooks are documented in Units 5 and 6; this Unit only fixes the shared protocol they both implement.
 

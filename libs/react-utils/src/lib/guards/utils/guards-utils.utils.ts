@@ -34,6 +34,19 @@ export function combineToBoolean(results: GuardResult[]): boolean {
 }
 
 /**
+ * Normalize a URL for the guard protocol: a leading slash and no trailing slash, except for the root.
+ * Keeps requests of React and Angular apps in the same URL shape.
+ * @param url - URL to normalize.
+ * @returns the normalized URL.
+ */
+export function normalizeGuardUrl(url: string): string {
+  const withLeadingSlash = url.startsWith('/') ? url : `/${url}`
+  return withLeadingSlash.endsWith('/') && withLeadingSlash.length > 1
+    ? withLeadingSlash.slice(0, -1)
+    : withLeadingSlash
+}
+
+/**
  * Normalize sync or async value into a Promise.
  * @param maybePromise - sync or async value.
  * @returns Promise that resolves to the value.

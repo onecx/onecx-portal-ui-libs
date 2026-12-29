@@ -1,6 +1,17 @@
 import { act, render, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { useGuardsGatherer } from './use-guards-gatherer'
+import { GuardsRegistry, GuardsRegistryContext } from '../connector/guards-registry'
+
+const mockWarn = jest.fn()
+jest.mock('../utils/logger.utils', () => ({
+  createLogger: () => ({
+    warn: (...args: unknown[]) => mockWarn(...args),
+    debug: jest.fn(),
+    error: jest.fn(),
+    info: jest.fn(),
+  }),
+}))
 
 const mockActivate = jest.fn()
 const mockDeactivate = jest.fn()
@@ -92,6 +103,17 @@ describe('useGuardsGatherer', () => {
     await waitFor(() => {
       expect(mockActivate).not.toHaveBeenCalled()
     })
+  })
+
+  it('does not activate inside a GuardsConnector, which already answers guard checks', async () => {
+    renderInRouter(
+      <GuardsRegistryContext.Provider value={new GuardsRegistry()}>
+        <TestComponent />
+      </GuardsRegistryContext.Provider>
+    )
+
+    await waitFor(() => expect(mockWarn).toHaveBeenCalledWith(expect.stringContaining('inside a GuardsConnector')))
+    expect(mockActivate).not.toHaveBeenCalled()
   })
 })
 
