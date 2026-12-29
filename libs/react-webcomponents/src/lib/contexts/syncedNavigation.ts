@@ -35,10 +35,8 @@ export type SyncedNavigationGuard = (request: SyncedNavigationRequest) => Synced
 export interface BrowserTraversalPublicationFailure {
   /** Deployment-relative URL whose announcement failed. */
   readonly url: string
-  /** The transport error. */
+  /** The transport error: thrown by the publish call or the rejection of its returned promise. */
   readonly error: unknown
-  /** Whether the transport threw before returning or rejected its returned promise. */
-  readonly phase: 'synchronous' | 'asynchronous'
   /** A thrown or rejected publish can happen after the transport has sent the message. */
   readonly delivery: 'unknown'
 }

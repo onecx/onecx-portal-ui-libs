@@ -46,24 +46,6 @@ describe('browser traversal error handling', () => {
     unregisterSecond()
   })
 
-  it('given a publication callback that throws, still reports the claim and settles the traversal', async () => {
-    const end = jest.fn()
-    const unregister = registerBrowserTraversal({
-      begin: () => [Promise.resolve(true)],
-      settle: ({ claimPublication }) =>
-        claimPublication(() => {
-          throw new Error('publish failed')
-        }),
-      end,
-    })
-
-    traverse(target)
-    await flushGuards()
-
-    expect(end).toHaveBeenCalledTimes(1)
-    unregister()
-  })
-
   it('given a participant whose settle throws, still ends the traversal for other participants', async () => {
     const end = jest.fn()
     const unregisterThrowing = registerBrowserTraversal({

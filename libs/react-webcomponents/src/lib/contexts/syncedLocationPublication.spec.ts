@@ -25,7 +25,6 @@ describe('deferred browser traversal publication failures', () => {
     })
 
     expect(screen.getByText(`${base}/page`)).toBeTruthy()
-    expect(screen.getByTestId('publication-failure').getAttribute('data-phase')).toBe('asynchronous')
     expect(screen.getByTestId('publication-failure').getAttribute('data-delivery')).toBe('unknown')
     expect(screen.getByTestId('publication-failure').textContent).toContain('transport failed')
     expect(mockPublished).toEqual([])
@@ -49,7 +48,6 @@ describe('deferred browser traversal publication failures', () => {
 
     expect(screen.getByText(`${base}/page`)).toBeTruthy()
     expect(screen.getByTestId('publication-failure').getAttribute('data-delivery')).toBe('unknown')
-    expect(screen.getByTestId('publication-failure').getAttribute('data-phase')).toBe('asynchronous')
     expect(screen.getByTestId('publication-failure').textContent).toContain('delivery uncertain')
     expect(mockPublished).toEqual([{ url: 'sample-app/page', isFirst: false }])
     expect(mockPublication.attempts).toBe(1)

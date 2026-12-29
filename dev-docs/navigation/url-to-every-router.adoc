@@ -81,7 +81,7 @@ Accepted traversals share the coordinator's publication decision: the first elig
 
 The router compares a traversal with the last observed shared URL, not just its last rendered route. This lets an unresolved app announce a return to its original URL after the Shell has moved elsewhere.
 
-An announcement can fail even after the topic has sent the location: this includes both synchronous throws and asynchronous rejections. React does not retry or hand off an uncertain delivery, which could duplicate the announcement. The router still follows the browser location, but does not claim that the announcement succeeded. `useBrowserTraversalPublicationFailure()` exposes the publishing router's last failure, its URL, and whether it threw synchronously or rejected asynchronously; its delivery status is `unknown`. The failure remains available to children after an initial route gate opens.
+An announcement can fail even after the topic has sent the location: `publish` may throw or its promise may reject. React does not retry or hand off an uncertain delivery, which could duplicate the announcement. The router still follows the browser location, but does not claim that the announcement succeeded. `useBrowserTraversalPublicationFailure()` exposes the publishing router's last failure and its URL; its delivery status is `unknown`. The failure remains available to children after an initial route gate opens.
 
 == Edge cases & pitfalls
 

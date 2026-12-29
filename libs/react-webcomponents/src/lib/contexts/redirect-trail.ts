@@ -1,3 +1,5 @@
+import { MAX_REDIRECT_DEPTH } from './guard-redirect'
+
 /** History-state key shared by synced routers participating in a redirect. */
 export const REDIRECT_TRAIL_KEY = 'onecxGuardRedirectTrail'
 
@@ -11,7 +13,7 @@ function isRedirectTrailRecord(record: unknown): record is RedirectTrailRecord {
 }
 
 function isValidTrail(trail: unknown): trail is string[] {
-  return Array.isArray(trail) && trail.length <= 16 && trail.every((item) => typeof item === 'string')
+  return Array.isArray(trail) && trail.length <= MAX_REDIRECT_DEPTH && trail.every((item) => typeof item === 'string')
 }
 
 /** Reads a bounded redirect ancestry from the current browser entry. */

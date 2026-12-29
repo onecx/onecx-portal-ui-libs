@@ -55,7 +55,7 @@ async function publish(options: TraversalOptions, url: string): Promise<void> {
 function publishLocation(options: TraversalOptions, url: string): void {
   void publish(options, url).catch((error: unknown) => {
     logger.error('publish failed:', error)
-    options.reportPublicationFailure({ url, error, phase: 'asynchronous', delivery: 'unknown' })
+    options.reportPublicationFailure({ url, error, delivery: 'unknown' })
   })
 }
 

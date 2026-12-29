@@ -1,5 +1,5 @@
 import { createPath, type Location } from 'react-router'
-import { resolveGuardRedirect } from './guard-redirect'
+import { MAX_REDIRECT_DEPTH, resolveGuardRedirect } from './guard-redirect'
 import type { SyncedShellGuard } from './syncedNavigation'
 
 interface FollowShellOptions {
@@ -18,7 +18,7 @@ interface FollowShellOptions {
 /** Checks a Shell target before rendering it, without allowing ordinary denials to veto the Shell. */
 export function followShellLocation(options: FollowShellOptions): void {
   const target = createPath(options.to)
-  if (options.redirectTrail.includes(target) || options.redirectTrail.length >= 16) {
+  if (options.redirectTrail.includes(target) || options.redirectTrail.length >= MAX_REDIRECT_DEPTH) {
     options.reject()
     return
   }
@@ -50,6 +50,6 @@ function applyShellResults(
   }
   const destination = resolveGuardRedirect(redirect, options.redirectBasePath)
   const trail = [...options.redirectTrail, target]
-  if (destination && !trail.includes(destination) && trail.length < 16) return options.redirect(destination, trail)
+  if (destination && !trail.includes(destination) && trail.length < MAX_REDIRECT_DEPTH) return options.redirect(destination, trail)
   options.reject()
 }
