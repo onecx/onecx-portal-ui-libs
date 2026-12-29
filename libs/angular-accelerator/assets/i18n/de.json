@@ -155,7 +155,7 @@
     "FILTER_NO": "Nein",
     "MANAGE_FILTERS_BUTTON": {
       "LABEL": "Filter",
-      "ARIA_LABEL": "{{label}}: {{count}} aktive Filter verwalten",
+      "ARIA_LABEL": "{{label}}:{{count}} aktive Filter verwalten",
       "DETAIL": "Aktive Filter verwalten",
       "DISABLED_DETAIL": "Keine aktiven Filter zum Verwalten"
     },

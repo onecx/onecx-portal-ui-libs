@@ -1,5 +1,7 @@
 import type { ComponentFixture } from '@angular/core/testing'
 import { TestBed } from '@angular/core/testing'
+import { TranslateService, TranslationObject } from '@ngx-translate/core'
+import { firstValueFrom } from 'rxjs'
 import { FilterViewComponent } from '../filter-view.component'
 import { ColumnType } from '../../../model/column-type.model'
 import { configureFilterViewTestModule } from './filter-view-test-module'
@@ -39,10 +41,22 @@ export async function createFilterView(setup: FilterViewSetup = {}): Promise<Fil
 /**
  * Configures the test module without creating a component, so a spec can create as many instances
  * of it as it compares. `TestBed.resetTestingModule` keeps every spec independent.
+ *
+ * Pass `translate` to render with real translations: a spec that checks a name built from several
+ * message keys has to see the translated text, not the keys the fake loader answers with. The
+ * language is switched and awaited, because `TranslateService.use` only makes the translations
+ * available once its observable completes; reading a key before that answers with the key itself.
+ *
+ * The map is keyed by language and exactly one language is activated: the first key, since a fake
+ * loader can only serve the one it is asked for. Pass a single language to stay unambiguous.
  */
-export async function configureFilterViewTestBed(): Promise<void> {
+export async function configureFilterViewTestBed(translate?: Record<string, TranslationObject>): Promise<void> {
   TestBed.resetTestingModule()
-  await TestBed.configureTestingModule(configureFilterViewTestModule()).compileComponents()
+  await TestBed.configureTestingModule(configureFilterViewTestModule(translate)).compileComponents()
+  const language = translate && Object.keys(translate)[0]
+  if (language) {
+    await firstValueFrom(TestBed.inject(TranslateService).use(language))
+  }
 }
 
 /** Creates one component in the already configured test module and lets its inputs render. */

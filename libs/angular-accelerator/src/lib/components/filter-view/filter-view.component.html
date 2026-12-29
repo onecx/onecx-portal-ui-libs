@@ -139,7 +139,7 @@
       [ocxTooltip]="'OCX_FILTER_VIEW.MANAGE_FILTERS_BUTTON.DETAIL' | translate"
       tooltipPosition="top"
       tooltipEvent="hover"
-      [badge]="' ' + filters.length"
+      [badge]="filterCountBadge(stateService.filters().length)"
       [pt]="manageButtonPt()"
     ></p-button>
     <ng-container [ngTemplateOutlet]="filterTablePanel"></ng-container>

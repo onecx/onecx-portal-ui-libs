@@ -5,7 +5,7 @@ import { ChipModule } from '@openng/optimus-ui/chip'
 import { PopoverModule } from '@openng/optimus-ui/popover'
 import { TooltipModule } from '@openng/optimus-ui/tooltip'
 import { provideTranslateTestingService } from '@onecx/angular-testing'
-import { TranslateModule } from '@ngx-translate/core'
+import { TranslateModule, TranslationObject } from '@ngx-translate/core'
 import { of } from 'rxjs'
 import { IfBreakpointDirective } from '../../../directives/if-breakpoint.directive'
 import { OcxTooltipDirective } from '../../../directives/tooltip.directive'
@@ -18,7 +18,7 @@ import { FilterViewComponent } from '../filter-view.component'
  * standalone and reaches into a popover, a chip and a tooltip module, so every spec that renders it
  * needs the same set-up.
  */
-export function configureFilterViewTestModule(translate?: Record<string, Record<string, unknown>>): {
+export function configureFilterViewTestModule(translate?: Record<string, TranslationObject>): {
   declarations: unknown[]
   imports: unknown[]
   providers: unknown[]
