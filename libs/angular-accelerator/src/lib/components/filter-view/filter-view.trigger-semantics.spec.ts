@@ -1,12 +1,15 @@
 import { ComponentFixture } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
 import { Popover } from '@openng/optimus-ui/popover'
+import type { Filter } from '../../model/filter.model'
+import { FilterType } from '../../model/filter.model'
 import {
   configureFilterView,
   configureFilterViewTestBed,
   createFilterView,
   filterColumn,
   render,
+  show,
 } from './filter-view-spec-support/filter-view-test-setup'
 import type { FilterViewUnderTest } from './filter-view-spec-support/filter-view-test-setup'
 import { FilterViewComponent } from './filter-view.component'
@@ -63,6 +66,44 @@ describe('FilterViewComponent popup trigger semantics', () => {
 
   it('gives the p-popover an accessible name from the panel title', () => {
     expect(popover().ariaLabel).toBe('OCX_FILTER_VIEW.PANEL_TITLE')
+  })
+
+  it('includes the visible label in the manage button name (label-content-name-mismatch)', async () => {
+    // the pipe runs on the first render, so the real translations have to be configured before the fixture
+    await configureFilterViewTestBed({ en: require('../../../../assets/i18n/en.json') })
+    view = await configureFilterView({ columns: [filterColumn('c1')] })
+    fixture = view.fixture
+
+    // The button is labelled through its content, so axe compares the visible text with the name and
+    // fails when the visible text is not part of it. It strips punctuation and collapses whitespace
+    // first, so the badge digit only has to sit right behind the label in the name: `Filters0` in
+    // `filters0 active filters to manage`. Nothing may separate the two.
+    const badge = pButton().querySelector('p-badge')
+    // the count is empty while nothing is filtered, so the button renders no badge at all
+    expect(badge).toBeNull()
+    expect(innerButton().textContent?.replace(/\s+/g, ' ').trim()).toBe('Filters')
+    expect(innerButton().getAttribute('aria-label')).toBe('Filters:0 active filters to manage')
+  })
+
+  it('counts the filtered rows on the manage button badge and keeps the name in step with it', async () => {
+    await configureFilterViewTestBed({ en: require('../../../../assets/i18n/en.json') })
+    view = await configureFilterView({ columns: [filterColumn('c1')] })
+    fixture = view.fixture
+    const filters: Filter[] = [
+      { columnId: 'c1', filterType: FilterType.CONTAINS, value: 'a' },
+      { columnId: 'c1', filterType: FilterType.CONTAINS, value: 'b' },
+    ]
+
+    await show(fixture, [filterColumn('c1')], filters)
+
+    // The digit is the only text the badge adds, so the visible text and the name stay token-aligned
+    // no matter how many rows are filtered. The badge is a sibling of the label rather than text inside
+    // it, so the button's text content is `Filters2` without any separator. axe strips punctuation and
+    // collapses whitespace before comparing, so this satisfies the rule.
+    const badge = pButton().querySelector('p-badge')
+    expect(badge?.textContent).toBe('2')
+    expect(innerButton().textContent?.replace(/\s+/g, ' ').trim()).toBe('Filters2')
+    expect(innerButton().getAttribute('aria-label')).toBe('Filters:2 active filters to manage')
   })
 
   it('resets aria-expanded when the popover goes away while open', async () => {
