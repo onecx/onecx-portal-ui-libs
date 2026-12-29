@@ -1,0 +1,11 @@
+[#FilterView]
+= OneCX FilterView
+
+:idprefix:
+:idseparator: -
+
+[#overview]
+== Overview
+FilterView (`<ocx-filter-view>`) lets the user manage the active filters of a data view, displayed either as a "Manage filters" button or as a row of filter chips, depending on `displayMode`.
+
+include::../a11y/filter-view.adoc[]

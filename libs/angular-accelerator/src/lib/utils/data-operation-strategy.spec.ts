@@ -332,3 +332,31 @@ describe('DataOperationStrategy', () => {
     })
   })
 })
+
+describe('base DataOperationStrategy fallbacks', () => {
+  // A strategy that overrides nothing must fall back to the abstract defaults instead of throwing
+  class BareStrategy extends DataOperationStrategy {}
+
+  const column = { id: 'col', nameKey: 'Col', columnType: ColumnType.STRING } as DataTableColumn
+
+  it.each([
+    ['endsWith', true],
+    ['startsWith', true],
+    ['contains', true],
+    ['notContains', true],
+    ['equals', true],
+    ['notEquals', true],
+    ['lessThan', true],
+    ['greaterThan', true],
+    ['lessThanOrEqual', true],
+    ['greaterThanOrEqual', true],
+    ['isEmpty', true],
+    ['isNotEmpty', true],
+  ] as const)('%s defaults to true', (method, expected) => {
+    expect((new BareStrategy() as any)[method](column, 'a', 'b')).toBe(expected)
+  })
+
+  it('compare defaults to 0', () => {
+    expect(new BareStrategy().compare('a', 'b', column)).toBe(0)
+  })
+})

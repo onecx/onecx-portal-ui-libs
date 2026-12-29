@@ -73,8 +73,19 @@ describe('expectNoAxeViolations', () => {
     jest.doMock('axe-core', () => {
       throw new Error('Cannot find module "axe-core"')
     })
-    const { expectNoAxeViolations: loadWithoutAxe } = await import('./expect-no-axe-violations')
-    await expect(loadWithoutAxe(document.createElement('div'))).rejects.toThrow(/Could not load axe-core/)
+    try {
+      const { expectNoAxeViolations: loadWithoutAxe } = await import('./expect-no-axe-violations')
+      await expect(loadWithoutAxe(document.createElement('div'))).rejects.toThrow(/Could not load axe-core/)
+    } finally {
+      // Cleanup must also run when the assertion fails, so the mock cannot leak into later tests.
+      jest.dontMock('axe-core')
+      jest.resetModules()
+    }
+  })
+
+  it('does not load axe-core until the helper is called', () => {
     jest.resetModules()
+    require('./expect-no-axe-violations')
+    expect(require.cache[require.resolve('axe-core')]).toBeUndefined()
   })
 })

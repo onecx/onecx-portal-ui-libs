@@ -73,6 +73,21 @@ function formatViolations(violations: AxeViolation[]): string {
 /**
  * Runs axe-core on the given element and fails if a violation of an enforced rule is found.
  *
+ * @remarks
+ * **Peer dependency:** `axe-core` is lazily imported, so it only has to be installed for consumers that
+ * use this helper: it is declared as an *optional* peer dependency of `@onecx/angular-testing`:
+ * `npm install --save-dev axe-core`.
+ *
+ * **Test environment:** `axe-core` runs on the `@happy-dom/jest-environment`, no per-spec jsdom environment is
+ * needed. One workaround is required there: zone.js wraps `MutationObserver` and drops the methods of happy-dom's
+ * implementation, which makes axe-core fail on load (`observer.observe is not a function`). The jest `setupFiles`
+ * of the project therefore has to set `__Zone_disable_MutationObserver` before zone.js is loaded, see
+ * `libs/angular-accelerator/src/test-env-flags.ts`. As a consequence, MutationObserver callbacks run outside
+ * NgZone in these tests. Other projects that use this helper on happy-dom need the same `setupFiles` entry.
+ * With happy-dom and zone.js, disable MutationObserver patching before zone.js loads by setting
+ * `globalThis.__Zone_disable_MutationObserver = true` in a Jest `setupFiles` script. Observer
+ * callbacks will then run outside NgZone.
+ *
  * @param element element (or fixture native element) to check; it must be attached to the document
  * @param options allow-list of known violations and optional rule override
  *
