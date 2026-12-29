@@ -67,7 +67,6 @@ const Location = () => {
         'output',
         {
           'data-testid': 'publication-failure',
-          'data-phase': failure.phase,
           'data-delivery': failure.delivery,
         },
         String(failure.error)

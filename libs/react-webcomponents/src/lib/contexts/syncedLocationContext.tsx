@@ -22,7 +22,7 @@ const BrowserTraversalPublicationFailureContext = createContext<BrowserTraversal
 
 /**
  * Returns this router's last failed browser traversal announcement.
- * Delivery is unknown even for a synchronous throw; failures are not automatically retried.
+ * Delivery is unknown even when publishing throws; failures are not automatically retried.
  * The failure remains available after the app's initial route gate opens.
  * @returns The last failure, or `undefined` if none has been observed.
  */

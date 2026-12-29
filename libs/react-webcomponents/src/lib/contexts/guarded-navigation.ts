@@ -1,5 +1,5 @@
 import { createPath, type Location } from 'react-router'
-import { resolveGuardRedirect } from './guard-redirect'
+import { MAX_REDIRECT_DEPTH, resolveGuardRedirect } from './guard-redirect'
 import { runNavigationGuard } from './run-navigation-guard'
 import type { SyncedNavigationGuard, SyncedNavigationRequest } from './syncedNavigation'
 import type { NavigationActivity, NavigationOutcome } from './navigation-activity'
@@ -122,7 +122,7 @@ function denyNavigation(
 export async function resolveGuardedNavigation(options: GuardedNavigationOptions): Promise<Location | undefined> {
   let target = options.request.to
   const visited = new Set(options.redirectTrail)
-  while (visited.size < 16 && options.isCurrent()) {
+  while (visited.size < MAX_REDIRECT_DEPTH && options.isCurrent()) {
     const url = createPath(target)
     if (visited.has(url)) return undefined
     visited.add(url)

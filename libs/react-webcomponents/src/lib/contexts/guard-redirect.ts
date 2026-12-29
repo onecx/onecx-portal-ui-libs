@@ -1,3 +1,6 @@
+/** Maximum number of chained redirects followed before navigation is denied. */
+export const MAX_REDIRECT_DEPTH = 16
+
 /** Redirect to an absolute router URL within the current application's base path. */
 export interface GuardRedirect {
   /** Absolute pathname with optional search and hash. */

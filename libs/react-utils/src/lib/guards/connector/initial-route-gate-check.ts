@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { createPath, type Location } from 'react-router'
-import { resolveGuardRedirect } from '@onecx/react-webcomponents'
+import { MAX_REDIRECT_DEPTH, resolveGuardRedirect } from '@onecx/react-webcomponents'
 import { GUARD_MODE } from '../model/guard-navigation.model'
 import type { GuardsRegistry } from './guards-registry'
 import {
@@ -103,7 +103,7 @@ function tryRedirect({
   const attempt = state.current.attempt
   if (destination && attempt?.source === url && attempt.destination === destination) return attempt.outcome
   state.current.redirects.add(url)
-  if (!destination || state.current.redirects.has(destination) || state.current.redirects.size >= 16) return undefined
+  if (!destination || state.current.redirects.has(destination) || state.current.redirects.size >= MAX_REDIRECT_DEPTH) return undefined
   // The async function runs `redirect` synchronously and turns a synchronous throw into a rejection.
   const outcome = runRedirect(redirect, destination).catch(redirectFailure)
   state.current.attempt = { source: url, destination, outcome }

@@ -97,11 +97,7 @@ function settleParticipants(options: { publish: boolean }): void {
   const claimPublication = (publish: () => void) => {
     if (claimed) return false
     claimed = true
-    try {
-      publish()
-    } catch (error) {
-      logger.error('Could not publish browser traversal:', error)
-    }
+    publish()
     return true
   }
   for (const { participant } of participants) {
