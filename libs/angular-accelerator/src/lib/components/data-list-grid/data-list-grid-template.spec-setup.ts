@@ -133,7 +133,7 @@ export async function setColumns(
   await fixture.whenStable()
 }
 
-export async function resolve(
+export function resolve(
   grid: DataListGridComponent,
   columnType: ColumnType,
   id: string

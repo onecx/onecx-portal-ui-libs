@@ -95,6 +95,6 @@ export function setMenuInputs(fixture: ComponentFixture<DataListGridComponent>, 
   }
 }
 
-export async function readMenuItems(component: DataListGridComponent): Promise<MenuItem[]> {
+export function readMenuItems(component: DataListGridComponent): Promise<MenuItem[]> {
   return firstValueFrom(component.gridMenuItems$)
 }
