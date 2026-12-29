@@ -329,6 +329,7 @@ describe('DataTableComponent', () => {
   it('should have no axe violations', async () => {
     await expectNoAxeViolations(fixture.nativeElement)
   })
+
   it('should create the data table component', () => {
     expect(component).toBeTruthy()
   })

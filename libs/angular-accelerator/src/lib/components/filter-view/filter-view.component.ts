@@ -30,6 +30,7 @@ import { ColumnTemplateResolver, CHIP_TEMPLATE_NAMES, TABLE_TEMPLATE_NAMES } fro
 import type { ColumnTemplates } from './filter-view-template-names.utils'
 import { focusTargetAfterPanelDestroyed } from '../../utils/filter-focus.utils'
 import { chipFocusTarget, renderedChips } from './filter-view-chip-focus.utils'
+import { filterCountBadge } from './filter-view-badge.utils'
 import type { ChipRemovalClicked } from './filter-view-chip-focus.utils'
 import { filterValueLabel } from '../../utils/filter-value-label.utils'
 import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
@@ -85,6 +86,7 @@ export class FilterViewComponent {
 
   ColumnType = ColumnType
   FilterType = FilterType
+  filterCountBadge = filterCountBadge
 
   private readonly ownService = inject(DataViewStateService)
   private readonly parentService = inject(DataViewStateService, { skipSelf: true, optional: true })

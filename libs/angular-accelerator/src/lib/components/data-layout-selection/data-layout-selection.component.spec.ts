@@ -1,34 +1,64 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { DataLayoutSelectionComponent } from './data-layout-selection.component'
-import { TranslateModule } from '@ngx-translate/core'
+import { TranslateModule, TranslateService } from '@ngx-translate/core'
 import { FormsModule } from '@angular/forms'
 import { By } from '@angular/platform-browser'
 import { SelectButton, SelectButtonModule } from '@openng/optimus-ui/selectbutton'
 import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 import { DataViewStateService } from '../../services/data-view-state.service'
-import { expectNoAxeViolations } from '@onecx/angular-testing'
+import { expectNoAxeViolations, provideTranslateTestingService } from '@onecx/angular-testing'
 
 describe('DataLayoutSelectionComponent', () => {
   let component: DataLayoutSelectionComponent
   let fixture: ComponentFixture<DataLayoutSelectionComponent>
   let stateService: DataViewStateService
+  let translateService: TranslateService
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [DataLayoutSelectionComponent],
       imports: [TranslateModule.forRoot(), FormsModule, SelectButtonModule, OcxTooltipDirective],
-      providers: [DataViewStateService],
+      providers: [
+        DataViewStateService,
+        provideTranslateTestingService({
+          en: require('./../../../../assets/i18n/en.json'),
+        }),
+      ],
       schemas: [],
     }).compileComponents()
 
     fixture = TestBed.createComponent(DataLayoutSelectionComponent)
     component = fixture.componentInstance
     stateService = TestBed.inject(DataViewStateService)
+    translateService = TestBed.inject(TranslateService)
+    translateService.setFallbackLang('en')
+    translateService.use('en')
   })
 
   it('should have no axe violations', async () => {
     fixture.detectChanges()
     await expectNoAxeViolations(fixture.nativeElement)
+  })
+
+  describe('layout toggle buttons', () => {
+    beforeEach(async () => {
+      fixture.componentRef.setInput('supportedViewLayouts', ['list', 'grid', 'table'])
+      fixture.detectChanges()
+      await fixture.whenStable()
+    })
+
+    // The unit-test axe run (happy-dom) does not flag a nameless custom-element host with role="button" (p-togglebutton),
+    // so this DOM assertion is the guard for the button names. The Storybook axe run covers button-name.
+    it('should give every icon-only toggle button a visually hidden accessible name', () => {
+      const toggleButtons: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('p-togglebutton'))
+
+      expect(toggleButtons.map((button) => button.querySelector('.sr-only')?.textContent?.trim())).toEqual([
+        'List',
+        'Grid',
+        'Table',
+      ])
+      toggleButtons.forEach((button) => expect(button.querySelector('.sr-only')?.closest('[aria-hidden]')).toBeNull())
+    })
   })
 
   it('should create', () => {
@@ -55,7 +85,7 @@ describe('DataLayoutSelectionComponent', () => {
       fixture.detectChanges()
       component.onDataViewLayoutChange({
         layout: 'table',
-        icon: 'pi pi-address-book'
+        icon: 'pi pi-address-book',
       })
 
       expect(stateService.layout()).toBe('table')
@@ -91,7 +121,6 @@ describe('DataLayoutSelectionComponent', () => {
 
   describe('onDataViewLayoutChange', () => {
     it('should call service setLayout and update layout signal', () => {
-
       fixture.detectChanges()
 
       component.onDataViewLayoutChange({ icon: 'x' as any, layout: 'grid' })
