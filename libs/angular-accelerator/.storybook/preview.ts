@@ -13,8 +13,9 @@ const preview: Preview = {
   // `waitForSettledCanvas`.
   //
   // The scopes differ on purpose: the addon covers `document.body` with axe's default rule set, while
-  // `postVisit` covers `#storybook-root` with `wcag2a`/`wcag2aa`. Document-level best-practice rules are
-  // out of scope for a single story, which renders one component and not a page.
+  // `postVisit` covers `#storybook-root` with the WCAG rules plus the best-practice rules that carry no WCAG
+  // tag (see a11y-rule-scope.ts). Page-level best-practice rules are out of scope for a single story, which
+  // renders one component and not a page.
   // The addon panel keeps working: `manual` only suppresses the automatic per-story run.
   initialGlobals: { a11y: { manual: true } },
   parameters: {
