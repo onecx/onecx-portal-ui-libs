@@ -5,15 +5,15 @@ import { Gatherer } from '@onecx/accelerator'
 import { GuardsNavigationStateController } from './guards-navigation-controller.service'
 import { GUARD_CHECK } from '../model/guard-navigation.model'
 
-jest.mock('@onecx/accelerator', () => {
-  const actual = jest.requireActual('@onecx/accelerator')
+vi.mock('@onecx/accelerator', async () => {
+  const actual = await vi.importActual<typeof import('@onecx/accelerator')>('@onecx/accelerator')
 
   return {
     ...actual,
-    Gatherer: jest.fn().mockImplementation(function () {
+    Gatherer: vi.fn().mockImplementation(function () {
       return {
-        gather: jest.fn(),
-        destroy: jest.fn(),
+        gather: vi.fn(),
+        destroy: vi.fn(),
       }
     }),
   }
@@ -21,9 +21,9 @@ jest.mock('@onecx/accelerator', () => {
 
 describe('GuardsGatherer', () => {
   let service: GuardsGatherer
-  const routerMock = { navigateByUrl: jest.fn() }
+  const routerMock = { navigateByUrl: vi.fn() }
   const guardsNavigationStateController = {
-    createGuardCheckState: jest.fn().mockReturnValue({}),
+    createGuardCheckState: vi.fn().mockReturnValue({}),
   }
 
   beforeEach(() => {
@@ -39,7 +39,7 @@ describe('GuardsGatherer', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should be created', () => {
@@ -49,7 +49,7 @@ describe('GuardsGatherer', () => {
   it('should destroy guardsGatherer on destroy', () => {
     service.activate()
     expect(service['guardsGatherer']).toBeDefined()
-    const destroySpy = jest.spyOn(service['guardsGatherer']!, 'destroy')
+    const destroySpy = vi.spyOn(service['guardsGatherer']!, 'destroy')
 
     service.ngOnDestroy()
 
@@ -64,7 +64,7 @@ describe('GuardsGatherer', () => {
   it('should destroy the gatherer on deactivate', () => {
     service.activate()
     expect(service['guardsGatherer']).toBeDefined()
-    const destroySpy = jest.spyOn(service['guardsGatherer']!, 'destroy')
+    const destroySpy = vi.spyOn(service['guardsGatherer']!, 'destroy')
 
     service.deactivate()
     expect(destroySpy).toHaveBeenCalled()
@@ -75,7 +75,7 @@ describe('GuardsGatherer', () => {
     const request = { url: '/test' }
     const response = [true, true]
 
-    service['guardsGatherer']!.gather = jest.fn().mockResolvedValue(response)
+    service['guardsGatherer']!.gather = vi.fn().mockResolvedValue(response)
 
     const result = await service.gather(request)
 
@@ -92,7 +92,7 @@ describe('GuardsGatherer', () => {
   it('should call executeGuardsCallback on gather', async () => {
     service.activate()
     const request = { url: '/test' }
-    const navigateSpy = jest.spyOn(routerMock, 'navigateByUrl')
+    const navigateSpy = vi.spyOn(routerMock, 'navigateByUrl')
     guardsNavigationStateController.createGuardCheckState.mockReturnValue({ [GUARD_CHECK]: true })
 
     // Mock the callback function call
