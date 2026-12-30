@@ -11,24 +11,31 @@
  * `root.source.input.file` or, as a fallback, `result.opts.from`.
  */
 
-// Registered (hoisted) before the plugin is required; the plugin's runtime `require`s inside `Once`
-// resolve to these mocks. Both factories are jest.fn so their calls can be asserted.
-jest.mock('@tailwindcss/postcss', () => {
-  const factory = jest.fn((opts: unknown) => ({ kind: 'onecx-mock-tailwind', opts }))
-  return factory
-}, { virtual: true })
-
-jest.mock('postcss', () => {
+// `vi.mock` cannot intercept `require()` inside a `.cjs` file: Node resolves it, not Vite.
+// Replace Node's module loader for the two mocked ids while this file runs.
+const { mocks, originalLoad, NodeModule } = vi.hoisted(() => {
+  const NodeModule = require('node:module')
+  const tailwindFactory = vi.fn((opts: unknown) => ({ kind: 'onecx-mock-tailwind', opts }))
   // `process` is shared per pipeline call; it is exposed on the object returned by postcss(plugins).
-  const process = jest.fn(async () => undefined)
-  const postcss = jest.fn((plugins: unknown[]) => ({ plugins, process }))
-  return postcss
+  const process = vi.fn(async () => undefined)
+  const postcss = vi.fn(function (plugins: unknown[]) {
+    return { plugins, process }
+  })
+  const mocks: Record<string, unknown> = { '@tailwindcss/postcss': tailwindFactory, postcss }
+  const originalLoad = NodeModule._load
+  NodeModule._load = function (request: string, ...rest: unknown[]) {
+    return request in mocks ? mocks[request] : originalLoad.call(this, request, ...rest)
+  }
+  return { mocks, originalLoad, NodeModule }
 })
 
-// `require` (not a type-checked import) so the `.cjs` plugin and the mocked deps resolve at runtime.
+afterAll(() => {
+  NodeModule._load = originalLoad
+})
+
 const createAppTailwindPostCssPlugin: any = require('./tailwind-postcss.cjs')
-const postcssMock: any = require('postcss')
-const tailwindMockFactory: any = require('@tailwindcss/postcss')
+const postcssMock: any = mocks['postcss']
+const tailwindMockFactory: any = mocks['@tailwindcss/postcss']
 
 function makeRoot(file: string): any {
   return { source: { input: { file } } }
@@ -40,7 +47,7 @@ function makeResult(from: string): any {
 
 describe('createAppTailwindPostCssPlugin', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('exports a PostCSS factory with .postcss === true', () => {
@@ -84,11 +91,11 @@ describe('createAppTailwindPostCssPlugin', () => {
 
   it('logs a success message on the build console after compiling the entry', async () => {
     const plugin: any = createAppTailwindPostCssPlugin()
-    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
     try {
       await plugin.Once(makeRoot('/app/src/tailwind.css'), makeResult('/app/src/tailwind.css'))
       expect(log).toHaveBeenCalledWith(
-        '[build-utils] Tailwind PostCSS: successfully compiled Tailwind v4 for tailwind.css',
+        '[build-utils] Tailwind PostCSS: successfully compiled Tailwind v4 for tailwind.css'
       )
     } finally {
       log.mockRestore()
@@ -97,7 +104,7 @@ describe('createAppTailwindPostCssPlugin', () => {
 
   it('does not log when the file is not the entry', async () => {
     const plugin: any = createAppTailwindPostCssPlugin()
-    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
     try {
       await plugin.Once(makeRoot('/app/src/other.css'), makeResult('/app/src/other.css'))
       expect(log).not.toHaveBeenCalled()
