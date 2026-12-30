@@ -15,7 +15,7 @@ vi.mock('../../../../utils/withAppGlobals', () => ({
 describe('PrimeReactStyleProvider (remotes)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    scopingModule.attachPrimeReactScoper.mockReturnValue(mockDetach)
+    vi.mocked(scopingModule.attachPrimeReactScoper).mockReturnValue(mockDetach)
   })
 
   it('renders children after scoper attach', async () => {

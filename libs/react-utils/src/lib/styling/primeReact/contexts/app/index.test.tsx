@@ -15,7 +15,7 @@ vi.mock('../../../../utils/withAppGlobals', () => ({
 describe('PrimeReactStyleProvider (app)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    scopingModule.attachPrimeReactScoper.mockReturnValue(mockDetach)
+    vi.mocked(scopingModule.attachPrimeReactScoper).mockReturnValue(mockDetach)
   })
 
   it('renders children and scoped wrapper attributes', () => {
