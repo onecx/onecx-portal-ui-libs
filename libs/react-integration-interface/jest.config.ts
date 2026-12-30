@@ -18,6 +18,16 @@ export default {
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx'],
   ...createReportsConfig('react-integration-interface'),
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '<rootDir>/src/lib/contexts/appStateContext.test.tsx',
+    '<rootDir>/src/lib/contexts/configurationContext.test.tsx',
+    '<rootDir>/src/lib/contexts/imageRepositoryContext.test.tsx',
+    '<rootDir>/src/lib/contexts/parametersContext.test.tsx',
+    '<rootDir>/src/lib/contexts/portalMessageContext.test.tsx',
+    '<rootDir>/src/lib/contexts/remoteComponentsContext.test.tsx',
+    '<rootDir>/src/lib/contexts/shellCapability.test.tsx',
+  ],
   testMatch: ['<rootDir>/src/lib/**/*.test.ts', '<rootDir>/src/lib/**/*.test.tsx'],
   collectCoverageFrom: [
     '<rootDir>/src/lib/**/*.{ts,tsx,js,jsx}',
