@@ -1,21 +1,22 @@
+import type { Mock } from 'vitest'
 import { useShellCapability, setCapabilities } from './shellCapability'
 import { ShellCapability, hasShellCapability, setShellCapabilities } from '@onecx/integration-interface'
 import { renderHook } from '@testing-library/react'
 
-jest.mock('@onecx/integration-interface', () => ({
+vi.mock('@onecx/integration-interface', () => ({
   ShellCapability: {
     CURRENT_LOCATION_TOPIC: 'currentLocationTopic',
     PARAMETERS_TOPIC: 'parametersTopic',
     ACTIVENESS_AWARE_MENUS: 'activenessAwareMenus',
     DYNAMIC_TRANSLATIONS_TOPIC: 'dynamicTranslationsTopic',
   },
-  hasShellCapability: jest.fn(),
-  setShellCapabilities: jest.fn(),
+  hasShellCapability: vi.fn(),
+  setShellCapabilities: vi.fn(),
 }))
 
 describe('shellCapability', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('setCapabilities', () => {
@@ -33,7 +34,7 @@ describe('shellCapability', () => {
     })
 
     it('hasCapability delegates to hasShellCapability', () => {
-      ;(hasShellCapability as jest.Mock).mockReturnValue(true)
+      ;(hasShellCapability as Mock).mockReturnValue(true)
       const { result } = renderHook(() => useShellCapability())
 
       const hasIt = result.current.hasCapability(ShellCapability.PARAMETERS_TOPIC)
