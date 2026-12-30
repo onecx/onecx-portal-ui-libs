@@ -1,4 +1,4 @@
-import { Component, TemplateRef } from '@angular/core'
+import { ChangeDetectionStrategy, Component, TemplateRef } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { NoopAnimationsModule } from '@angular/platform-browser/animations'
 import { provideAppStateServiceMock, provideUserServiceMock } from '@onecx/angular-integration-interface/mocks'
@@ -40,7 +40,7 @@ export const CONTENT_NAMES: Record<ColumnType, string> = {
 
 @Component({
   standalone: false,
-  changeDetection: 0,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ocx-data-list-grid
     name="tpl-host"
     [data]="rows"
@@ -85,6 +85,19 @@ export interface HostOverrides {
   date?: TemplateRef<any>
   relativeDate?: TemplateRef<any>
   translationKey?: TemplateRef<any>
+}
+
+const OVERRIDE_KEYS: Record<ColumnType, keyof HostOverrides> = {
+  [ColumnType.STRING]: 'string',
+  [ColumnType.NUMBER]: 'number',
+  [ColumnType.DATE]: 'date',
+  [ColumnType.RELATIVE_DATE]: 'relativeDate',
+  [ColumnType.TRANSLATION_KEY]: 'translationKey',
+}
+
+/** Host overrides that supply the given template as the input override of one column type. */
+export function overrideFor(columnType: ColumnType, template: TemplateRef<any>): HostOverrides {
+  return { [OVERRIDE_KEYS[columnType]]: template }
 }
 
 export async function createFixture(overrides: HostOverrides = {}) {

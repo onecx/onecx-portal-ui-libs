@@ -15,16 +15,17 @@ import { firstValueFrom } from 'rxjs'
 import { AngularAcceleratorModule } from '../../angular-accelerator.module'
 import { AngularAcceleratorOptimusModule } from '../../angular-accelerator-optimus.module'
 import { DataAction } from '../../model/data-action'
-import { DataListGridComponent } from './data-list-grid.component'
+import { DataListGridComponent, ListGridData } from './data-list-grid.component'
 
 ensureOriginMockExists()
 ensureIntersectionObserverMockExists()
 
-export const MARKER = { id: 'menu-marker', label: 'menu marker item' }
+export const MARKER: ListGridData = { id: 'menu-marker', label: 'menu marker item' }
 export const PERMISSIONS = ['VIEW', 'EDIT', 'DELETE']
 const OBSERVED_ACTIONS = ['viewItem', 'editItem', 'deleteItem'] as const
 /** The automation ids a menu item carries, with and without the hidden variant. */
 export const ARRAY_IDS = ['data-grid-action-button', 'data-grid-action-button-hidden', 'data-grid-action-button']
+export const ARRAY_IDS_VISIBLE = Array(3).fill('data-grid-action-button')
 export const CUSTOM_ACTION: DataAction = {
   permission: 'CUSTOM#ACTION',
   labelKey: 'CUSTOM_ACTION',
@@ -84,7 +85,7 @@ export async function createGridFixture(
   const userServiceMock = TestBed.inject(UserServiceMock)
   userServiceMock.permissionsTopic$.publish(PERMISSIONS)
   for (const action of subscribeTo) {
-    ;(fixture.componentInstance[action] as { subscribe: (fn: () => void) => void }).subscribe(() => undefined)
+    fixture.componentInstance[action].subscribe(() => undefined)
   }
   return { fixture, component: fixture.componentInstance, userServiceMock }
 }

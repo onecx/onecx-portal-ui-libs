@@ -671,13 +671,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
   }
 
   findTemplate(templates: PrimeTemplate[], names: string[]): PrimeTemplate | undefined {
-    for (const name of names) {
-      const template = templates.find((template) => template.name === name)
-      if (template) {
-        return template
-      }
-    }
-    return undefined
+    return names.map((name) => templates.find((template) => template.name === name)).find((template) => !!template)
   }
 
   getTemplate(column: DataTableColumn): Observable<TemplateRef<any> | null> {

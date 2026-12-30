@@ -8,7 +8,7 @@ import {
   setMenuInputs,
 } from './data-list-grid-menu.spec-setup'
 
-describe('DataListGridComponent menu gating and additional actions', () => {
+describe('DataListGridComponent menu gating', () => {
   it('given a required permission missing for one action, when reading menu items, then only that built-in is omitted', async () => {
     const { fixture, component, userServiceMock } = await createGridFixture()
     setMenuInputs(fixture, { deletePermission: 'DELETE' })
@@ -27,12 +27,14 @@ describe('DataListGridComponent menu gating and additional actions', () => {
 
     expect(items.map((item) => item.label)).toEqual(['View', 'Delete'])
   })
+})
 
+describe('DataListGridComponent additional action mapping', () => {
   it('given additional actions, when reading menu items, then they are mapped after the built-ins', async () => {
     const { fixture, component, userServiceMock } = await createGridFixture()
     userServiceMock.permissionsTopic$.publish([...PERMISSIONS, 'CUSTOM#ACTION'])
     setMenuInputs(fixture, { additionalActions: [CUSTOM_ACTION] })
-    component.setSelectedItem(MARKER as never)
+    component.setSelectedItem(MARKER)
     fixture.detectChanges()
 
     const items = await readMenuItems(component)
@@ -64,21 +66,21 @@ describe('DataListGridComponent menu gating and additional actions', () => {
     expect(action.disabled).toBe(false)
     expect(action.visible).toBe(true)
   })
+})
+
+describe('DataListGridComponent additional action label and state', () => {
+  afterEach(() => jest.restoreAllMocks())
 
   it('given an additional action without a label key, when reading menu items, then the default action label is used', async () => {
-    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
-    try {
-      const { fixture, component, userServiceMock } = await createGridFixture()
-      userServiceMock.permissionsTopic$.publish([...PERMISSIONS, 'NO#LABEL'])
-      setMenuInputs(fixture, { additionalActions: [{ permission: 'NO#LABEL', routerLink: '/target' }] })
-      fixture.detectChanges()
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { fixture, component, userServiceMock } = await createGridFixture()
+    userServiceMock.permissionsTopic$.publish([...PERMISSIONS, 'NO#LABEL'])
+    setMenuInputs(fixture, { additionalActions: [{ permission: 'NO#LABEL', routerLink: '/target' }] })
+    fixture.detectChanges()
 
-      const items = await readMenuItems(component)
+    const items = await readMenuItems(component)
 
-      expect(items[3].label).toBe('Default Action')
-    } finally {
-      warnSpy.mockRestore()
-    }
+    expect(items[3].label).toBe('Default Action')
   })
 
   it('given an additional action with disabled set, when reading menu items, then the item is disabled even without an enabled field', async () => {
@@ -89,7 +91,7 @@ describe('DataListGridComponent menu gating and additional actions', () => {
         { permission: 'DISABLED#ACTION', labelKey: 'LINK_ACTION', routerLink: '/target', disabled: true },
       ],
     })
-    component.setSelectedItem(MARKER as never)
+    component.setSelectedItem(MARKER)
     fixture.detectChanges()
 
     const items = await readMenuItems(component)
