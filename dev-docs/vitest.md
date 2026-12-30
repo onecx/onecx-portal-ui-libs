@@ -2,7 +2,7 @@
 
 This document records how the libs in this repository run their tests under Vitest. Follow it literally when you migrate a lib. Where an issue text and this document differ, this document applies (see [Where this document overrides the migration issues](#where-this-document-overrides-the-migration-issues)).
 
-Statements marked **(not verified)** were not run. Everything else was run with Node 24, npm 11.21.3, Angular 22.2 and a proof of concept that is not committed.
+Statements marked **(not verified)** were not run. Everything else was run with Node 24, npm 11.21.3, Angular 22.2 and a proof of concept. The factory and the `ngrx-accelerator` migration from it are in the repository.
 
 ## Decisions
 
@@ -28,6 +28,8 @@ Statements marked **(not verified)** were not run. Everything else was run with 
 
 ## Dependencies
 
+**A lib migration skips this section and [Shared files](#shared-files-workspace-root).** The packages, the four shared files and the `nx.json` entries are already in the repository (onecx/internal-tasks#1872). Do not run the install command below and do not create or change those files. Continue with [Migrating a lib](#migrating-a-lib).
+
 Use npm 11. `npm ci` with npm 10 fails on the current lockfile (`npm ci can only install packages when your package.json and package-lock.json ... are in sync`).
 
 ```bash
@@ -45,7 +47,7 @@ npx --yes npm@11.21.3 install --save-dev --save-exact \
 - Already installed and used as they are: `vite` (8.3), `happy-dom` (21.0), `esbuild` (0.25), `zone.js` (0.16.3).
 - `jsdom` must be 26.1.0 (the version Jest uses today). The root `jsdom` without this pin is 29.1.1, which needs `undici` 7, but `package.json` `overrides` forces `undici` 6. Vitest then stops with `Cannot find module 'undici/lib/handler/wrap-handler.js'`.
 - Do not add `@nx/vitest` or `vite-tsconfig-paths`. `@nx/vitest` 23.2.1 is already in `node_modules` as a dependency of `@nx/plugin`; its executor is not used.
-- After the install, `nx test ngrx-accelerator` and `nx test accelerator` still pass under Jest (76 and 122 tests).
+- When the packages were added, `nx test ngrx-accelerator` and `nx test accelerator` passed under Jest (76 and 122 tests).
 
 ## Shared files (workspace root)
 
@@ -338,7 +340,7 @@ Add these entries to `targetDefaults.test.inputs`, and add a `targetDefaults["te
 | `angular-remote-components`     | `jsdom`       | yes       | no                | own setup file                                                                                                                    |
 | `angular-standalone-shell`      | `jsdom`       | yes       | yes               | `sonar: false`, `include: ['src/**/*.spec.ts']`                                                                                   |
 | `angular-testing`               | `happy-dom`   | yes       | yes               |                                                                                                                                   |
-| `angular-utils`                 | `jsdom`       | yes       | yes               | `include` and `tsconfig`, see below                                                                                               |
+| `angular-utils`                 | `jsdom`       | yes       | yes               | `include`, see below                                                                                                              |
 | `angular-webcomponents`         | `jsdom`       | yes       | yes               |                                                                                                                                   |
 | `build-utils`                   | `node`        | no        | no                |                                                                                                                                   |
 | `integration-interface`         | `node`        | no        | no                |                                                                                                                                   |
@@ -381,10 +383,10 @@ Do this for every lib with `angular: yes`, before its first Vitest run. Analog c
 This command prints the entries for the lib:
 
 ```bash
-for d in src testing mocks guards cdk style theme scripts; do [ -d "libs/<lib>/$d" ] && echo "\"$d/**/*.ts\""; done
+for d in src testing mocks guards cdk style theme scripts; do if [ -d "libs/<lib>/$d" ]; then echo "\"$d/**/*.ts\""; fi; done
 ```
 
-Add every printed entry to `include` in `libs/<lib>/tsconfig.spec.json`. Keep the existing entries.
+Add every printed entry that is not there yet to `include` in `libs/<lib>/tsconfig.spec.json`. Keep the existing entries.
 
 In `angular-utils`, the specs for `cdk`, `guards` and `theme` also need these entries: without them they fail with `Failed to resolve import "@oxc-project/runtime/helpers/decorate"`. Jest still passes with them (328 tests).
 
@@ -448,14 +450,44 @@ For each lib with an own setup file:
 
 ## Migrating a lib
 
-- A lib migrated in **several batch issues**: do [Before you change anything](#before-you-change-anything-in-a-lib) once, before the first batch. In every later batch and before the switch, do [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch). Then do [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib) in every batch. Do [The switch](#the-switch-last-step-of-a-lib) in the last one.
-- A lib migrated in **one issue**: do [Before you change anything](#before-you-change-anything-in-a-lib), then go directly to [The switch](#the-switch-last-step-of-a-lib). Skip the batch section.
+Do these steps before the first command of a migration:
+
+1. Run `node -v`. If it does not print `v24.` and a number, stop and report it.
+2. Run `npm -v`.
+3. Install in the repository root. It must pass:
+   - If step 2 printed `11.` and a number, run `npm ci`.
+   - If step 2 printed anything else, run `npx --yes npm@11.21.3 ci`.
+4. Both commands must list files. If one prints `No such file`, stop and report it:
+
+   ```bash
+   ls vitest-config-factory.ts vitest-config-factory.spec.ts vitest-setup-angular.ts vitest-setup-env-flags.ts
+   ls node_modules/.bin/vitest
+   ```
+
+Then look at the title of your issue and follow the one row that matches it. In `batch <n> of <m>`, `<n>` and `<m>` are numbers.
+
+| Title of the issue                                                                      | Do these sections, in this order                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| contains `batch 1 of <m>`                                                               | 1. [Before you change anything](#before-you-change-anything-in-a-lib). 2. [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib).                                                                                                                                                                                                                                                                                     |
+| contains `batch <n> of <m>`, `<n>` is greater than 1 and smaller than `<m>`             | 1. [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch). 2. [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib).                                                                                                                                                                                                                                                                   |
+| contains `batch <n> of <m>`, `<n>` equals `<m>` (the title decides, not the issue text) | 1. [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch). 2. [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib), for the specs the issue lists and for every file that this command prints (the specs still on Jest; for `build-utils` use `jest.config.cts`), plus the helper files of step 5 (the command is under this table). 3. [The switch](#the-switch-last-step-of-a-lib). |
+| does not contain `batch`                                                                | 1. [Before you change anything](#before-you-change-anything-in-a-lib). 2. [The switch](#the-switch-last-step-of-a-lib). Never create a `test-vitest` target.                                                                                                                                                                                                                                                                                |
+
+The command for the last batch (`<n>` equals `<m>`) prints the specs still on Jest. For `build-utils`, use `jest.config.cts`.
+
+```bash
+npx jest -c libs/<lib>/jest.config.ts --listTests | grep -E '\.(spec|test)\.tsx?$'
+```
+
+If the issue names several libs, do all sections of the row for one lib, then for the next lib.
+
+The `batch` rows are not proven yet: the issue with `batch 1 of <m>` in its title must report in its PR every step that did not work as written.
 
 ### Before you change anything in a lib
 
 `react-webcomponents` skips this whole section: Jest runs no test there, so there is no baseline. In [The switch](#the-switch-last-step-of-a-lib), step 11 expects 1 file and 5 tests there, and you skip step 12.
 
-Replace `<lib>` in every command. The results go into `libs/<lib>/jest-baseline.txt`. Commit this file in the same PR. Later batches and the switch read it; the switch deletes it. Run these steps only once per lib, while all its specs still run under Jest.
+Replace `<lib>` in every command. The results go into `libs/<lib>/jest-baseline.txt`. A lib migrated in batches commits this file with the first batch; later batches and the switch read it, and the switch deletes it. A lib migrated in one issue never commits it: step 13 of the switch deletes it before the commit. Run these steps only once per lib, while all its specs still run under Jest.
 
 1. Run the tests. This must print `exit 0`. If it does not, stop:
 
@@ -486,11 +518,11 @@ Replace `<lib>` in every command. The results go into `libs/<lib>/jest-baseline.
    libs/ngrx-accelerator/src/lib/utils/effects/create-fragment-params-effect.ts 0
    ```
 
-   If a number is missing or `0`, or there is no third line, delete the file and stop: something did not run or no `lcov.info` was written.
+   If there is no number after `JEST_FILES` or `JEST_TESTS`, or that number is `0`, or there is no third line, delete the file and stop: something did not run or no `lcov.info` was written. A `0` at the end of the third or a later line is good: it means that file has no uncovered line.
 
 ### Check the baseline before a later batch and before the switch
 
-Do this in every batch after the first, and in the switch of a lib migrated in batches, **before you change any file**. `main` may have gained or lost tests since the baseline was written.
+Do this once at the start of every batch after the first, **before you change any file**. `main` may have gained or lost tests since the baseline was written.
 
 0. This must print the two lines `JEST_FILES <number>` and `JEST_TESTS <number>`. If it prints `No such file`, stop and report it. Do not create the file:
 
@@ -526,7 +558,7 @@ npx vitest run -c libs/<lib>/vitest.config.mts > /tmp/parse-<lib>.log 2>&1; echo
 grep -c 'Excluding it from coverage' /tmp/parse-<lib>.log
 ```
 
-It must print `exit 0` and then `0`. A `0` does not count without `exit 0`: Vitest writes no coverage report when a test fails.
+It must print `exit 0` and then `0`. (`grep -c` ends with exit code 1 when it prints `0`; that is the pass.) A `0` does not count without `exit 0`: Vitest writes no coverage report when a test fails.
 
 - If it does not print `exit 0`, do not commit. Fix the failing tests and run the gate again.
 - If the second number is not `0`, do not commit. `grep -B3 'Excluding it from coverage' /tmp/parse-<lib>.log` shows the files. Add the missing entries as in [`tsconfig.spec.json`](#libslibtsconfigspecjson-libs-with-angular-yes) and run the gate again. If all entries are there already, stop and report the files.
@@ -535,8 +567,10 @@ Do not change coverage settings and do not delete files to reach `0`.
 
 ### While Jest and Vitest both run in the lib
 
+If `libs/<lib>/vitest.config.mts` does not exist, first do steps 1, 2 and 4 of the "do these things first" list at the start of [The switch](#the-switch-last-step-of-a-lib). Do not do The switch itself.
+
 1. In `vitest.config.mts`, set `include` to the list of converted spec files (one path per file, relative to the lib folder, no `*`). Add each batch's files to it. Without this, Vitest runs unconverted specs and fails.
-2. In `project.json`, add the target `test-vitest` and make `test` depend on it. CI runs only `test`, so without `dependsOn` no CI job runs the converted specs.
+2. If `project.json` has no target `test-vitest`, add it and make `test` depend on it. CI runs only `test`, so without `dependsOn` no CI job runs the converted specs.
 
    ```json
    "test-vitest": {
@@ -580,13 +614,25 @@ Do not change coverage settings and do not delete files to reach `0`.
 
    If a number differs, do not commit: find the spec that is missing or runs twice. Never change `JEST_TESTS` here; the only place it may change is step 4 of [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch), before you change any file. Never delete or skip a test to make the numbers match.
 
-While both run, `test` runs Vitest first and Jest second. Both write `reports/<lib>/`, so Jest's files win and Sonar sees only the specs that are still on Jest. The Sonar coverage of the lib drops until the switch. Converted specs are not type-checked until the switch.
+While both run, `test` runs Vitest first and Jest second. Both write `reports/<lib>/`, so Jest's files win and Sonar sees only the specs that are still on Jest. The Sonar coverage of the lib drops until the switch. Vitest does not type-check specs (see step 9 of [The switch](#the-switch-last-step-of-a-lib)).
 
 ### The switch (last step of a lib)
 
-In a lib migrated in one issue, first create `vitest.config.mts` (and the own setup file, if the table asks for one) and convert all specs and helper files.
+If the title of your issue does not contain `batch`, do these things first; otherwise skip to the steps that follow this list:
 
-1. Replace the `test` target with this one, delete `test-vitest` and `dependsOn`:
+1. Create `libs/<lib>/vitest.config.mts` as shown in [`libs/<lib>/vitest.config.mts`](#libslibvitestconfigmts).
+2. Only if the table says "own setup file": create `libs/<lib>/src/vitest.setup.ts` as shown in [Own setup file](#own-setup-file-liblibsrcvitestsetupts), then do the numbered steps 1, 2 and 3 of that section (`setupFiles` in `vitest.config.mts`, `files` in `tsconfig.spec.json`, `exclude` in `tsconfig.lib.json`).
+3. Convert, as described in [Converting specs](#converting-specs), every file the command prints, and every file of this lib in the helper list (step 5 of [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib)). Use the command, not the file list of the issue:
+
+   ```bash
+   git ls-files libs/<lib> | grep -E '\.(spec|test)\.tsx?$'
+   ```
+
+4. Only for a lib with `angular: yes`: add the source directories to `include` in `libs/<lib>/tsconfig.spec.json`, as described in [`tsconfig.spec.json`](#libslibtsconfigspecjson-libs-with-angular-yes).
+
+Then do these steps:
+
+1. Replace the `test` target with this one, delete `test-vitest` and `dependsOn` if they exist:
 
    ```json
    "test": {
@@ -607,7 +653,7 @@ In a lib migrated in one issue, first create `vitest.config.mts` (and the own se
 4. Only for `angular-utils`, in its sub-folders:
    - Delete `cdk/jest.config.ts`, `style/jest.config.ts` and `theme/optimus/jest.config.ts`.
    - In each of `cdk`, `guards`, `style` and `theme/optimus`: delete `src/test-setup.ts` and `tsconfig.spec.json`, and remove `{ "path": "./tsconfig.spec.json" }` from `references` in that folder's `tsconfig.json`.
-5. In every `tsconfig*.json` and `eslint.config.mjs` of the lib, remove the entries that name `jest.config.ts`, `jest.config.cts`, `src/test-setup.ts` (or `**/test-setup.ts`) or `src/test-env-flags.ts`. This covers `files`, `include`, `exclude` and `ignoredFiles`. (`react-utils` keeps its `src/test-setup.ts`.)
+5. In every `tsconfig*.json` and `eslint.config.mjs` of the lib, remove the entries that name `jest.config.ts`, `jest.config.cts`, `src/test-setup.ts` (or `**/test-setup.ts`) or `src/test-env-flags.ts`. This covers `files`, `include`, `exclude` and `ignoredFiles`. If you removed the last entry from `files` in `tsconfig.spec.json`, delete the `files` key there. Do not change a `"files": []` that was already empty before this step (for example in `tsconfig.json`). If `ignoredFiles` in `eslint.config.mjs` becomes empty, keep `ignoredFiles: []`. (`react-utils` keeps its `src/test-setup.ts`.)
 6. Remove the Jest types:
    - In `tsconfig.spec.json`, replace `"jest"` with `"vitest/globals"` in `types`. Keep the existing `target` value (most Angular libs have `es2016`; `angular-auth` and `shell-auth` have `es2022`).
    - `angular-accelerator/tsconfig.lib.json`: remove `"jest"` from `types` and add `"**/filter-view-spec-support/**"` to `exclude` (without the exclude, `tsc` reports `Cannot find name`).
@@ -644,7 +690,25 @@ In a lib migrated in one issue, first create `vitest.config.mts` (and the own se
 
    Fix each error in the spec without changing what the test does.
 
-10. Run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it. If `@nx/dependency-checks` reports `vitest` for a helper file under `src`, add that file to `ignoredFiles` in the lib's `eslint.config.mjs` **(not verified)**.
+   In every other lib, skip this step. Do not fix type errors that an editor or `tsc` shows in its specs: neither Jest nor Vitest checks them there.
+
+10. Format all files you changed or created. The commit hook rejects unformatted files, for example a list that became shorter in step 5:
+
+    ```bash
+    { git diff --name-only --diff-filter=d HEAD; git ls-files --others --exclude-standard; } | xargs npx prettier --write --ignore-unknown
+    ```
+
+    Then run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it. If `@nx/dependency-checks` reports `vitest` for a helper file under `src`, add that file to `ignoredFiles` in the lib's `eslint.config.mjs` **(not verified)**.
+
+    Then build the lib. This must pass; for a lib without a `build` target it runs nothing:
+
+    ```bash
+    npx nx run-many -t build -p <lib> --skip-nx-cache
+    git checkout -- 'libs/*/assets/tailwind.css'
+    ```
+
+    The second command undoes the CSS files that a build rewrites. If it prints `did not match any file(s)`, ignore that.
+
 11. Test count gate. All of it is mandatory:
     - This command must print `JEST_FILES` (first line of `libs/<lib>/jest-baseline.txt`; `JEST_TESTS` is the second line):
 
@@ -652,7 +716,7 @@ In a lib migrated in one issue, first create `vitest.config.mts` (and the own se
       npx vitest list -c libs/<lib>/vitest.config.mts --filesOnly | grep -cE '\.(spec|test)\.tsx?$'
       ```
 
-    - Run `rm -rf reports/<lib> coverage/libs/<lib> && npx nx test <lib> --skip-nx-cache`. The number in parentheses in the `Tests` line must equal `JEST_TESTS`.
+    - Run `rm -rf reports/<lib> coverage/libs/<lib> && npx nx test <lib> --skip-nx-cache; echo "exit $?"`. It must print `exit 0`, and the `Tests` line must not contain `failed`. If it does not, do not commit: fix the failing spec as described in [Converting specs](#converting-specs) and run again. The number in parentheses in the `Tests` line must equal `JEST_TESTS`. The warnings about `configLoader: 'native'` and `transformWithEsbuild` are not errors.
     - In a lib with `angular: yes`, the [parse gate](#parse-gate-libs-with-angular-yes) must pass.
     - Two libs have other expected numbers. `angular-utils`: `JEST_FILES` + 2 files and `JEST_TESTS` + 22 tests (the `custom-use-style` specs). `react-webcomponents`: 1 file and 5 tests.
 
@@ -667,7 +731,7 @@ In a lib migrated in one issue, first create `vitest.config.mts` (and the own se
       libs/<lib>/jest-baseline.txt /tmp/vitest-<lib>.txt
     ```
 
-    Write every printed line into the PR description. Do not change source files or coverage settings to make lines disappear. If `awk` prints `cannot open`, stop and report it. Never create `jest-baseline.txt` again from the current Jest run: after the first batch Jest no longer runs all specs.
+    Write every printed line into the PR description; if the command prints nothing, write that no file has more uncovered lines than under Jest. Do not change source files or coverage settings to make lines disappear. If `awk` prints `cannot open`, stop and report it. Never create `jest-baseline.txt` again from the current Jest run: after the first batch Jest no longer runs all specs.
 
 13. Delete the baseline. The `find` command must print nothing afterwards:
 
@@ -831,7 +895,7 @@ const tailwindMockFactory: any = mocks['@tailwindcss/postcss']
 - No coverage report is written when a test fails.
 - `lcov.info` has `SF:workspace/...` lines without the leading slash, like Jest's. `bash normalize-lcov.sh` turns them into absolute paths that exist on disk.
 - `sonarqube_report.xml` is the Sonar generic test execution format with absolute file paths. Test names join `describe` and `it` with `-` (`jest-sonar` uses a space).
-- A Sonar upload was not run **(not verified)**.
+- The SonarCloud analysis of the `ngrx-accelerator` migration passed (onecx/onecx-portal-ui-libs#2076).
 - Until onecx/internal-tasks#1913, Sonar hides files that Vitest measures: folders outside `src`, and the files matched by `sonar.coverage.exclusions`. A lib migration does not change this. The changes are in [CI and Sonar](#ci-and-sonar).
 
 ## CI and Sonar
@@ -1118,9 +1182,10 @@ Not run: `angular-auth`, `angular-integration-interface`, `angular-remote-compon
 
 ## Where this document overrides the migration issues
 
-- **The spec file lists in the issues are incomplete.** Specs added after the issues were written are not listed. Before you start a lib, list its specs with `git ls-files libs/<lib> | grep -E '\.(spec|test)\.tsx?$'` and convert all of them that Jest runs. Do this before the switch, also for libs an issue calls "spec-less".
-- "Same outputs as `test`": use `{workspaceRoot}/reports/<lib>` as shown above. The current `coverage/{projectRoot}` output does not match where the reports are written.
-- "Add a `test-vitest` target": also add the `dependsOn`, the batch `include` and the Jest exclusion.
+- **The spec file lists in the issues are incomplete.** Specs added after the issues were written are not listed. List the specs of a lib with `git ls-files libs/<lib> | grep -E '\.(spec|test)\.tsx?$'`. Before the switch of a lib, convert every file the command prints.
+- **Issues titled `switch spec-less libs to Vitest`:** the libs they name do have specs. Convert them as in any issue whose title has no `batch`. Do not add `passWithNoTests`.
+- "Same outputs as `test`": use `{workspaceRoot}/reports/<lib>` as shown above (`coverage/libs/<lib>` for a lib with `sonar: false`). The current `coverage/{projectRoot}` output does not match where the reports are written.
+- "Add a `test-vitest` target": Only in an issue whose title contains `batch`. There, also add the `dependsOn`, the batch `include` and the Jest exclusion. In an issue without `batch` in the title, do not add `test-vitest`; go to [The switch](#the-switch-last-step-of-a-lib).
 - "Remove Jest types": keep the existing `target` value.
 - "Add the `vitest/globals` types to the spec tsconfig" together with the config: do not do this while Jest still runs in the lib. `@types/jest` and `vitest/globals` declare the same globals with different types (`TS6200` with `skipLibCheck: false`; the repository's `skipLibCheck: true` hides it). Change the types only in the switch.
 - Test counts: the issues ask for the same number of tests. Use the test count gates above; `angular-utils` and `react-webcomponents` run more tests than under Jest.
