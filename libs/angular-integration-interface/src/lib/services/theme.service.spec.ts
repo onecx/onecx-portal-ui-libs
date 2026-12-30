@@ -1,9 +1,9 @@
 import { ThemeService } from './theme.service'
 
-const createTopic = () => ({ destroy: jest.fn() })
+const createTopic = () => ({ destroy: vi.fn() })
 
-jest.mock('@onecx/integration-interface', () => ({
-  CurrentThemeTopic: jest.fn(function () {
+vi.mock('@onecx/integration-interface', () => ({
+  CurrentThemeTopic: vi.fn(function () {
     return createTopic()
   }),
 }))

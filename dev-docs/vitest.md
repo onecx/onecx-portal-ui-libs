@@ -910,6 +910,7 @@ Further rules:
   - `TypeError: ... is not iterable` thrown by the code under test: add the missing property (for example `children: []`) to the mock object in the spec.
   - `InvalidStateError: BroadcastChannel is closed`: follow case 1 of the `BroadcastChannel` rule in [Own setup file](#own-setup-file-libslibsrcvitestsetupts).
   - An error whose message this document quotes in another place (for example `done() callback is deprecated` or `is not a constructor`): do what that place says.
+  - `[vitest-pool]: Failed to start forks worker`: the machine is overloaded, no spec is wrong. Run the same command again. If it fails three times with this error, stop and report it. Do not change `maxWorkers` or a timeout.
   - Any other unhandled error: stop and report it.
 - `toEqual` is stricter for arrays. Jest treats `[undefined]` as equal to `[]`; Vitest does not. One test is affected: in `libs/accelerator/src/lib/topic/topic.spec.ts`, test `should have no value if message is undefined`, change `expect(values3).toEqual([])` to `expect(values3).toEqual([undefined])`. Do not change the other `values3` assertions in that file. This changes the text of an assertion, not what the code does.
 - `vi.spyOn` on a module of this repository or on `rxjs/operators` works. On another external ESM package it throws; use `vi.mock` there **(not verified)**.
