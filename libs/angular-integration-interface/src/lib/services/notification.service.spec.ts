@@ -1,14 +1,15 @@
 import { NotificationService } from './notification.service'
 import { NotificationService as NotificationServiceFromIntegrationInterface } from '@onecx/integration-interface'
+import type { Mock } from 'vitest'
 
 const createTopic = () => ({})
 const createNotificationService = () => ({
   notificationTopic: createTopic(),
-  destroy: jest.fn(),
+  destroy: vi.fn(),
 })
 
-jest.mock('@onecx/integration-interface', () => ({
-  NotificationService: jest.fn(function () {
+vi.mock('@onecx/integration-interface', () => ({
+  NotificationService: vi.fn(function () {
     return createNotificationService()
   }),
 }))
@@ -17,13 +18,13 @@ describe('NotificationService', () => {
   let service: NotificationService
 
   const getIntegrationServiceMock = () => {
-    const constructorMock = NotificationServiceFromIntegrationInterface as unknown as jest.Mock
+    const constructorMock = NotificationServiceFromIntegrationInterface as unknown as Mock
     const results = constructorMock.mock.results
     return results.at(-1)?.value as ReturnType<typeof createNotificationService>
   }
 
   beforeEach(() => {
-    const constructorMock = NotificationServiceFromIntegrationInterface as unknown as jest.Mock
+    const constructorMock = NotificationServiceFromIntegrationInterface as unknown as Mock
     constructorMock.mockClear()
     service = new NotificationService()
   })
@@ -39,7 +40,7 @@ describe('NotificationService', () => {
   })
 
   it('should create integration notification service on initialization', () => {
-    const constructorMock = NotificationServiceFromIntegrationInterface as unknown as jest.Mock
+    const constructorMock = NotificationServiceFromIntegrationInterface as unknown as Mock
 
     expect(constructorMock).toHaveBeenCalledTimes(1)
   })

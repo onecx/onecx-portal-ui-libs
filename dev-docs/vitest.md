@@ -458,7 +458,7 @@ In each printed spec, add these two lines after the end of the last `import` sta
 Reflect.deleteProperty(globalThis, 'BroadcastChannel')
 ```
 
-For `angular-accelerator`, generate the file with:
+For `angular-accelerator`, generate `libs/angular-accelerator/src/vitest.setup.ts` with:
 
 ```bash
 sed 's/\bjest\.fn\b/vi.fn/g; /jest-preset-angular/d; /^setupZoneTestEnv/d' \
@@ -794,7 +794,7 @@ Do not change test names, test logic or the number of tests, except where this s
 | `jest.mock(path, factory)`                                                                                                                                                                                       | `vi.mock(path, factory)`                                                                                                                                                                                                                                   |
 | `jest.doMock(path, factory)`                                                                                                                                                                                     | `vi.doMock(path, factory)`, then load the module with `await import(...)`                                                                                                                                                                                  |
 | `jest.dontMock(path)`                                                                                                                                                                                            | `vi.doUnmock(path)`                                                                                                                                                                                                                                        |
-| `mockImplementation()` without an argument                                                                                                                                                                       | `mockImplementation(() => {})` (else Vitest runs the original, for example it prints)                                                                                                                                                                      |
+| `mockImplementation()` without an argument                                                                                                                                                                       | `mockImplementation(() => undefined)` (else Vitest runs the original, for example it prints; `() => {}` fails lint with `no-empty-function`)                                                                                                               |
 | `expect(x.length).toBe(n)` in a converted spec (find them with `grep -nF '.length).toBe(' <converted files>`)                                                                                                    | `expect(x).toHaveLength(n)` (SonarCloud rule S5906 fails the quality gate otherwise)                                                                                                                                                                       |
 | `jest.runAllTimers()`                                                                                                                                                                                            | `vi.runAllTimers()`                                                                                                                                                                                                                                        |
 | `await jest.advanceTimersByTimeAsync(ms)`                                                                                                                                                                        | `await vi.advanceTimersByTimeAsync(ms)`                                                                                                                                                                                                                    |
@@ -912,7 +912,7 @@ Further rules:
   - An error whose message this document quotes in another place (for example `done() callback is deprecated` or `is not a constructor`): do what that place says.
   - Any other unhandled error: stop and report it.
 - `toEqual` is stricter for arrays. Jest treats `[undefined]` as equal to `[]`; Vitest does not. One test is affected: in `libs/accelerator/src/lib/topic/topic.spec.ts`, test `should have no value if message is undefined`, change `expect(values3).toEqual([])` to `expect(values3).toEqual([undefined])`. Do not change the other `values3` assertions in that file. This changes the text of an assertion, not what the code does.
-- `vi.spyOn` on a module of this repository works. On an external ESM package it throws; use `vi.mock` there **(not verified)**.
+- `vi.spyOn` on a module of this repository or on `rxjs/operators` works. On another external ESM package it throws; use `vi.mock` there **(not verified)**.
 
 ### `require()` inside a `.cjs` file (`build-utils`)
 
