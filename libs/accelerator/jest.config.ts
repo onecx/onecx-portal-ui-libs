@@ -22,5 +22,12 @@ export default {
     '<rootDir>/src/lib/topic/topic-publisher.spec.ts',
     '<rootDir>/src/lib/topic/topic.spec.ts',
     '<rootDir>/src/lib/utils/create-logger.utils.spec.ts',
+    '<rootDir>/src/lib/utils/date.utils.spec.ts',
+    '<rootDir>/src/lib/utils/ensure-property.utils.spec.ts',
+    '<rootDir>/src/lib/utils/gatherer.spec.ts',
+    '<rootDir>/src/lib/utils/get-normalized-browser-locales.utils.spec.ts',
+    '<rootDir>/src/lib/utils/is-test.utils.spec.ts',
+    '<rootDir>/src/lib/utils/normalize-locales.utils.spec.ts',
+    '<rootDir>/src/lib/utils/path.utils.node.spec.ts',
   ],
 }
