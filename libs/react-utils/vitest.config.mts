@@ -14,6 +14,13 @@ export default defineConfig(
       'src/lib/guards/hooks/use-wrapped-guards.test.tsx',
       'src/lib/guards/services/guards-gatherer.test.ts',
       'src/lib/guards/services/guards-navigation-controller.test.ts',
+      'src/lib/guards/utils/activate-guards-wrapper.utils.test.ts',
+      'src/lib/guards/utils/deactivate-guards-wrapper.utils.test.ts',
+      'src/lib/guards/utils/guard-handles.utils.test.ts',
+      'src/lib/guards/utils/guards-utils.utils.test.ts',
+      'src/lib/guards/utils/wrap-guards.utils.test.ts',
+      'src/lib/styling/primeReact/contexts/app/index.test.tsx',
+      'src/lib/styling/primeReact/contexts/remotes/index.test.tsx',
     ],
     setupFiles: [`${import.meta.dirname}/src/test-setup.ts`],
   })

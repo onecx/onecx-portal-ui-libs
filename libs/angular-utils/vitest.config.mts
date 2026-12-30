@@ -14,7 +14,13 @@ export default defineConfig(
       'guards/src/services/guards-gatherer.service.spec.ts',
       'guards/src/services/guards-navigation-controller.service.spec.ts',
       'guards/src/utils/activate-guards-wrapper.utils.spec.ts',
+      'guards/src/utils/deactivate-guards-wrapper.utils.spec.ts',
+      'guards/src/utils/guards-utils.utils.spec.ts',
+      'guards/src/utils/wrap-guards.utils.spec.ts',
+      'src/lib/components/portal-page/portal-page.component.spec.ts',
+      'src/lib/providers/multi-language-identifier.provider.spec.ts',
       'src/lib/providers/translation-path-from-meta.provider.spec.ts',
+      'src/lib/services/permission.service.spec.ts',
     ],
   })
 )

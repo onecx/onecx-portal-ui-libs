@@ -1,22 +1,21 @@
 import { render, waitFor } from '@testing-library/react'
 import { PrimeReactStyleProvider } from './index'
+import * as scopingModule from '../../scopingFunctionality'
 
-const mockDetach = jest.fn()
+const mockDetach = vi.fn()
 
-jest.mock('../../scopingFunctionality', () => ({
-  attachPrimeReactScoper: jest.fn(),
+vi.mock('../../scopingFunctionality', () => ({
+  attachPrimeReactScoper: vi.fn(),
 }))
 
-jest.mock('../../../../utils/withAppGlobals', () => ({
-  useAppGlobals: jest.fn(() => ({ PRODUCT_NAME: 'my-product' })),
+vi.mock('../../../../utils/withAppGlobals', () => ({
+  useAppGlobals: vi.fn(() => ({ PRODUCT_NAME: 'my-product' })),
 }))
 
 describe('PrimeReactStyleProvider (remotes)', () => {
-  const scopingModule = jest.requireMock('../../scopingFunctionality')
-
   beforeEach(() => {
-    jest.clearAllMocks()
-    scopingModule.attachPrimeReactScoper.mockReturnValue(mockDetach)
+    vi.clearAllMocks()
+    vi.mocked(scopingModule.attachPrimeReactScoper).mockReturnValue(mockDetach)
   })
 
   it('renders children after scoper attach', async () => {

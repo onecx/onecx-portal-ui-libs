@@ -1,27 +1,29 @@
+import type { Mock } from 'vitest'
 import { Injector } from '@angular/core'
 import { CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
 import Keycloak from 'keycloak-js'
 import { KeycloakAuthService } from './keycloak-auth.service'
+import * as keycloakMock from 'keycloak-js'
 
-const init = jest.fn()
-const login = jest.fn()
-const updateToken = jest.fn()
+const init = vi.fn()
+const login = vi.fn()
+const updateToken = vi.fn()
 
-jest.mock('keycloak-js', () => ({
+vi.mock('keycloak-js', () => ({
   __esModule: true,
-  default: jest.fn(function () {
+  default: vi.fn(function () {
     return { init, login, updateToken }
   }),
 }))
 
-const keycloakCtor = jest.requireMock('keycloak-js').default as jest.Mock
+const keycloakCtor = keycloakMock.default as unknown as Mock
 
 const createFixture = (config?: Record<string, unknown>) => {
   keycloakCtor.mockImplementation(function () {
     return { init, login, updateToken } as unknown as Keycloak
   })
   const configServiceStub = {
-    getProperty: jest.fn(async (key: CONFIG_KEY): Promise<string | undefined> => {
+    getProperty: vi.fn(async (key: CONFIG_KEY): Promise<string | undefined> => {
       if (key === CONFIG_KEY.KEYCLOAK_CLIENT_ID) return 'client-id'
       if (key === CONFIG_KEY.KEYCLOAK_REALM) return 'realm'
       if (key === CONFIG_KEY.KEYCLOAK_URL) return 'https://keycloak.example.com'
@@ -35,7 +37,7 @@ const createFixture = (config?: Record<string, unknown>) => {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   init.mockReset()
   login.mockReset()
   updateToken.mockReset()

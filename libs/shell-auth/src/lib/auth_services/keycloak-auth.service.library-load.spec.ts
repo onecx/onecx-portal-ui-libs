@@ -2,7 +2,7 @@ import { Injector } from '@angular/core'
 import { CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
 import { KeycloakAuthService } from './keycloak-auth.service'
 
-jest.mock('keycloak-js', () => {
+vi.mock('keycloak-js', () => {
   throw new Error('keycloak-js unavailable')
 })
 
