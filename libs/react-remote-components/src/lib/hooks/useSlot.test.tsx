@@ -3,15 +3,15 @@ import { type FC, type PropsWithChildren } from 'react'
 import { SlotContext } from '../contexts/slotContext'
 import { useSlot } from './useSlot'
 
-jest.mock('@onecx/react-integration-interface', () => ({
+vi.mock('@onecx/react-integration-interface', () => ({
   useTopic: (_valueTopic: unknown, TopicClass: new () => unknown) => new TopicClass(),
 }))
 
 const mockSlotService = {
   remoteComponents$: {} as any,
-  getComponentsForSlot: jest.fn(),
-  isSomeComponentDefinedForSlot: jest.fn(),
-  loadComponent: jest.fn(),
+  getComponentsForSlot: vi.fn(),
+  isSomeComponentDefinedForSlot: vi.fn(),
+  loadComponent: vi.fn(),
 }
 
 const SlotProviderWrapper: FC<PropsWithChildren<{}>> = ({ children }) => (
@@ -20,7 +20,7 @@ const SlotProviderWrapper: FC<PropsWithChildren<{}>> = ({ children }) => (
 
 describe('useSlot', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should throw when used outside SlotProvider', () => {

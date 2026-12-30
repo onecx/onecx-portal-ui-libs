@@ -3,12 +3,14 @@ import { render } from '@testing-library/react'
 import { firstValueFrom } from 'rxjs'
 import { getShellMfInstance as getShellMfInstanceOriginal } from '../utils/getShellMfInstance'
 import { SlotProvider, SlotContext } from './slotContext'
+import type { Mock } from 'vitest'
+import * as integrationInterfaceMock from '@onecx/integration-interface'
 
-jest.mock('@onecx/integration-interface', () => {
+vi.mock('@onecx/integration-interface', () => {
   const { BehaviorSubject } = require('rxjs')
   const subject = new BehaviorSubject({ slots: [], components: [] })
   return {
-    RemoteComponentsTopic: jest.fn(function () {
+    RemoteComponentsTopic: vi.fn(function () {
       return subject
     }),
     __mockSubject: subject,
@@ -20,35 +22,35 @@ jest.mock('@onecx/integration-interface', () => {
   }
 })
 
-jest.mock('../utils/getShellMfInstance', () => ({
-  getShellMfInstance: jest.fn(),
+vi.mock('../utils/getShellMfInstance', () => ({
+  getShellMfInstance: vi.fn(),
 }))
 
-jest.mock('../hooks/usePermission', () => ({
-  usePermission: jest.fn(() => ({
-    getPermissions: jest.fn(() => Promise.resolve(['perm1', 'perm2'])),
+vi.mock('../hooks/usePermission', () => ({
+  usePermission: vi.fn(() => ({
+    getPermissions: vi.fn(() => Promise.resolve(['perm1', 'perm2'])),
   })),
 }))
 
-jest.mock('../utils/logger.utils', () => ({
-  createLogger: jest.fn(() => ({
-    error: jest.fn(),
-    warn: jest.fn(),
-    info: jest.fn(),
+vi.mock('../utils/logger.utils', () => ({
+  createLogger: vi.fn(() => ({
+    error: vi.fn(),
+    warn: vi.fn(),
+    info: vi.fn(),
   })),
 }))
 
-const getShellMfInstance = getShellMfInstanceOriginal as jest.Mock
+const getShellMfInstance = getShellMfInstanceOriginal as Mock
 
 function getRemoteComponentsSubject() {
-  return (jest.requireMock('@onecx/integration-interface') as any).__mockSubject
+  return (integrationInterfaceMock as any).__mockSubject
 }
 
 function mockShellInstance(overrides: Record<string, any> = {}) {
   const instance = {
     name: 'onecx-shell-ui',
-    registerRemotes: jest.fn(),
-    loadRemote: jest.fn(),
+    registerRemotes: vi.fn(),
+    loadRemote: vi.fn(),
     ...overrides,
   }
   getShellMfInstance.mockReturnValue(instance)
@@ -70,7 +72,7 @@ function renderAndCaptureContext() {
 }
 
 function setupSlotEmission(slotName: string, components: any[]) {
-  const registerRemotes = jest.fn()
+  const registerRemotes = vi.fn()
   mockShellInstance({ registerRemotes })
   const { getContext } = renderAndCaptureContext()
   getRemoteComponentsSubject().next({
@@ -95,7 +97,7 @@ function makeLoadTestComponent(overrides: Record<string, any> = {}) {
 
 function setupLoadRemote() {
   const mockModule = { default: () => null }
-  const mockLoadRemote = jest.fn().mockResolvedValue(mockModule)
+  const mockLoadRemote = vi.fn().mockResolvedValue(mockModule)
   mockShellInstance({ loadRemote: mockLoadRemote })
   const { getContext } = renderAndCaptureContext()
   return { getContext, mockLoadRemote, mockModule }
@@ -109,7 +111,7 @@ describe('SlotContext', () => {
 
 describe('SlotProvider', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     getRemoteComponentsSubject().next({ slots: [], components: [] })
   })
 
@@ -249,7 +251,7 @@ describe('SlotProvider', () => {
     })
 
     it('should skip components not listed in slot', async () => {
-      mockShellInstance({ registerRemotes: jest.fn() })
+      mockShellInstance({ registerRemotes: vi.fn() })
       const { getContext } = renderAndCaptureContext()
 
       getRemoteComponentsSubject().next({
@@ -333,7 +335,7 @@ describe('SlotProvider', () => {
     })
 
     it('should return undefined when loadRemote fails', async () => {
-      const mockLoadRemote = jest.fn().mockRejectedValue(new Error('Load failed'))
+      const mockLoadRemote = vi.fn().mockRejectedValue(new Error('Load failed'))
       mockShellInstance({ loadRemote: mockLoadRemote })
       const { getContext } = renderAndCaptureContext()
 
