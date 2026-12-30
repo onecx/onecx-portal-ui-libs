@@ -411,7 +411,7 @@ export default defineConfig(
 
 ### Own setup file `libs/<lib>/src/vitest.setup.ts`
 
-Only for the libs marked "own setup file", and for a lib that the `BroadcastChannel` rule in this section applies to. Keep `src/test-setup.ts` unchanged while Jest still runs in the lib.
+Only for the libs marked "own setup file", and for a lib that case 1 of the `BroadcastChannel` rule in this section applies to. Keep `src/test-setup.ts` unchanged while Jest still runs in the lib.
 
 For `angular-integration-interface` and `angular-remote-components`:
 
@@ -433,16 +433,9 @@ Object.defineProperty(window, 'matchMedia', {
 })
 ```
 
-**`BroadcastChannel` rule.** Jest's `jsdom` environment has no `BroadcastChannel`, Vitest keeps the one of Node. This rule applies to `angular-webcomponents` and to every lib for which one of these is true, also if the table does not mark the lib "own setup file":
+**`BroadcastChannel` rule.** Jest's `jsdom` environment has no `BroadcastChannel`, Vitest keeps the one of Node. The rule has two cases. Both apply also if the table does not mark the lib "own setup file".
 
-- The Vitest run reports `InvalidStateError: BroadcastChannel is closed`.
-- This command prints at least one path. Run it after you converted specs. With the `BroadcastChannel` of Node, the `Topic`s of such a spec do not send their messages to the replaced `window.postMessage`, and tests fail with `expected [] to deeply equal [...]`.
-
-  ```bash
-  git grep -lE 'window\.postMessage *=' -- 'libs/<lib>/*.spec.ts' 'libs/<lib>/*.test.ts' 'libs/<lib>/*.test.tsx' | xargs -r grep -L 'BroadcastChannel'
-  ```
-
-If the rule applies, `libs/<lib>/src/vitest.setup.ts` must contain these three lines:
+**Case 1: setup file.** This case applies only if the lib is `angular-webcomponents`, or a Vitest run reports `InvalidStateError: BroadcastChannel is closed`. Do it for `angular-webcomponents` before its first Vitest run, and for every other lib as soon as a run reports the error. Lines that case 2 already added to specs stay. Then `libs/<lib>/src/vitest.setup.ts` must contain these three lines:
 
 ```ts
 // Jest's jsdom environment has no BroadcastChannel, Vitest keeps the one of Node. With it, a delayed topic
@@ -450,7 +443,20 @@ If the rule applies, `libs/<lib>/src/vitest.setup.ts` must contain these three l
 Reflect.deleteProperty(globalThis, 'BroadcastChannel')
 ```
 
-If the rule applies and `libs/<lib>/src/vitest.setup.ts` does not exist, create it with these three lines, then do the numbered steps 1, 2 and 3 below. If the file exists, also when the lib reports `InvalidStateError: BroadcastChannel is closed`, do not overwrite it: add these three lines at its end, unless they are there already.
+If `libs/<lib>/src/vitest.setup.ts` does not exist, create it with these three lines, then do the numbered steps 1, 2 and 3 below. If the file exists, do not overwrite it: add these three lines at its end, unless they are there already.
+
+**Case 2: specs that replace `window.postMessage`.** Run this command after you converted specs. It prints the specs to change. It prints nothing if the setup file of the lib already has the line from case 1.
+
+```bash
+grep -qs "deleteProperty(globalThis, 'BroadcastChannel')" libs/<lib>/src/vitest.setup.ts || git grep -lE 'window\.postMessage *=' -- 'libs/<lib>/*.spec.ts' 'libs/<lib>/*.test.ts' 'libs/<lib>/*.test.tsx' | xargs -r grep -L 'BroadcastChannel'
+```
+
+In each printed spec, add these two lines after the end of the last `import` statement (the line with `from '...'` or `import '...'`). Do not create or change `vitest.setup.ts` for this case. Without the `Reflect.deleteProperty` line, the `Topic`s of the spec do not send their messages to the replaced `window.postMessage`, and tests fail with `expected [] to deeply equal [...]`.
+
+```ts
+// Vitest keeps Node's BroadcastChannel (Jest had none): with it, topics skip the replaced window.postMessage.
+Reflect.deleteProperty(globalThis, 'BroadcastChannel')
+```
 
 For `angular-accelerator`, generate the file with:
 
@@ -657,7 +663,7 @@ While both run, `test` runs Vitest first and Jest second. Both write `reports/<l
 If the title of your issue does not contain `batch`, do these things first; otherwise skip to the steps that follow this list:
 
 1. Create `libs/<lib>/vitest.config.mts` as shown in [`libs/<lib>/vitest.config.mts`](#libslibvitestconfigmts).
-2. Only if the table says "own setup file": create `libs/<lib>/src/vitest.setup.ts` as shown in [Own setup file](#own-setup-file-libslibsrcvitestsetupts), then do the numbered steps 1, 2 and 3 of that section (`setupFiles` in `vitest.config.mts`, `files` in `tsconfig.spec.json`, `exclude` in `tsconfig.lib.json`).
+2. Only if the table says "own setup file": create `libs/<lib>/src/vitest.setup.ts` as shown in [Own setup file](#own-setup-file-libslibsrcvitestsetupts) (for `angular-webcomponents`: the three lines of case 1 of the `BroadcastChannel` rule), then do the numbered steps 1, 2 and 3 of that section (`setupFiles` in `vitest.config.mts`, `files` in `tsconfig.spec.json`, `exclude` in `tsconfig.lib.json`).
 3. Convert, as described in [Converting specs](#converting-specs), every file the command prints, and every file of this lib in the helper list (step 5 of [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib)). Use the command, not the file list of the issue:
 
    ```bash
@@ -831,7 +837,7 @@ In every printed line that is a comment, replace `Jest` with `Vitest`. Do not ch
 
 ### Specs that replace `window.postMessage`
 
-After converting, follow the `BroadcastChannel` rule in [Own setup file](#own-setup-file-libslibsrcvitestsetupts).
+After converting, follow case 2 of the `BroadcastChannel` rule in [Own setup file](#own-setup-file-libslibsrcvitestsetupts).
 
 ### Factories that use outside variables
 
@@ -902,7 +908,7 @@ Further rules:
 
 - Vitest fails a run with `Unhandled Errors` even when all tests pass; Jest did not. Do not set `dangerouslyIgnoreUnhandledErrors` and do not change source code. Follow the line that matches the error:
   - `TypeError: ... is not iterable` thrown by the code under test: add the missing property (for example `children: []`) to the mock object in the spec.
-  - `InvalidStateError: BroadcastChannel is closed`: follow the `BroadcastChannel` rule in [Own setup file](#own-setup-file-libslibsrcvitestsetupts).
+  - `InvalidStateError: BroadcastChannel is closed`: follow case 1 of the `BroadcastChannel` rule in [Own setup file](#own-setup-file-libslibsrcvitestsetupts).
   - An error whose message this document quotes in another place (for example `done() callback is deprecated` or `is not a constructor`): do what that place says.
   - Any other unhandled error: stop and report it.
 - `toEqual` is stricter for arrays. Jest treats `[undefined]` as equal to `[]`; Vitest does not. One test is affected: in `libs/accelerator/src/lib/topic/topic.spec.ts`, test `should have no value if message is undefined`, change `expect(values3).toEqual([])` to `expect(values3).toEqual([undefined])`. Do not change the other `values3` assertions in that file. This changes the text of an assertion, not what the code does.
