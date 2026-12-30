@@ -1,9 +1,9 @@
 /**
  * The test environment that will be used for testing.
- * The default environment in Jest is a Node.js environment.
+ * The default environment in Vitest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { TestBed } from '@angular/core/testing'
 import { FakeTopic, ensureProperty } from '@onecx/accelerator'
@@ -25,7 +25,7 @@ describe('IconService', () => {
 
   afterEach(() => {
     globalThis.onecxIcons = {}
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should create', () => {
@@ -42,7 +42,7 @@ describe('IconService', () => {
     it('should return normalized class and publish IconRequested on first request', () => {
       const topic = iconServiceInterface.iconTopic
       const name = 'mdi:home-battery'
-      const publishSpy = jest.spyOn(topic, 'publish')
+      const publishSpy = vi.spyOn(topic, 'publish')
 
       const result = iconService.requestIconClass(name)
 
@@ -58,7 +58,7 @@ describe('IconService', () => {
 
     it('should not publish when icon already present in cache', () => {
       const topic = FakeTopic.create<any>()
-      const publishSpy = jest.spyOn(topic, 'publish')
+      const publishSpy = vi.spyOn(topic, 'publish')
       ensureProperty(globalThis, ['onecxIcons', 'mdi:cached'], {
         name: 'mdi:cached',
         type: 'svg',
@@ -153,8 +153,8 @@ describe('IconService', () => {
 
   describe('ngOnDestroy', () => {
     it('should destroy the underlying topic', () => {
-      const spyDestroy = jest.spyOn(iconServiceInterface, 'destroy')
-      const spy = jest.spyOn(iconServiceInterface.iconTopic, 'destroy')
+      const spyDestroy = vi.spyOn(iconServiceInterface, 'destroy')
+      const spy = vi.spyOn(iconServiceInterface.iconTopic, 'destroy')
 
       iconService.ngOnDestroy()
 

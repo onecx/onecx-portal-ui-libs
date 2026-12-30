@@ -24,4 +24,14 @@ export default {
     'jest-preset-angular/build/serializers/html-comment',
   ],
   ...createReportsConfig('angular-integration-interface'),
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '<rootDir>/src/lib/services/app-config-service.spec.ts',
+    '<rootDir>/src/lib/services/app-state.service.spec.ts',
+    '<rootDir>/src/lib/services/configuration.service.spec.ts',
+    '<rootDir>/src/lib/services/dynamic-translation.service.spec.ts',
+    '<rootDir>/src/lib/services/icon.service.spec.ts',
+    '<rootDir>/src/lib/services/image-repository.service.spec.ts',
+    '<rootDir>/src/lib/services/notification.service.spec.ts',
+  ],
 }
