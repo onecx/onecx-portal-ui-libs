@@ -49,7 +49,9 @@ const createKeycloakStub = (): KeycloakStub => ({
 
 const createFixture = (properties: Record<string, string> = {}) => {
   const keycloak = createKeycloakStub()
-  keycloakCtor.mockImplementation(() => keycloak as unknown as Keycloak)
+  keycloakCtor.mockImplementation(function () {
+    return keycloak as unknown as Keycloak
+  })
   const configServiceStub = {
     getProperty: jest.fn(async (key: CONFIG_KEY) => {
       if (key === CONFIG_KEY.KEYCLOAK_CLIENT_ID) return 'client-id'
@@ -86,7 +88,7 @@ describe('KeycloakAuthService.init, given an initialized service', () => {
 
   it('when keycloak-js cannot be constructed, then init rejects with a descriptive error', async () => {
     const { service } = createFixture()
-    keycloakCtor.mockImplementation(() => {
+    keycloakCtor.mockImplementation(function () {
       throw new Error('boom')
     })
 

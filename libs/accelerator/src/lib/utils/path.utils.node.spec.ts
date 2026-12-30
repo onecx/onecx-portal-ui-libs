@@ -2,7 +2,7 @@
  * The test environment that will be used for testing.
  * The default environment in Jest is a Node.js environment.
  *
- * @jest-environment node
+ * @vitest-environment node
  */
 
 import { getLocation } from './path.utils'

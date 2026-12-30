@@ -3,14 +3,16 @@
  * The default environment in Jest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { NotificationService } from './notification.service'
 
-const createTopic = () => ({ destroy: jest.fn() })
+const { createTopic } = vi.hoisted(() => ({ createTopic: () => ({ destroy: vi.fn() }) }))
 
-jest.mock('../topics/notification/v1/notification.topic', () => ({
-  NotificationTopic: jest.fn(() => createTopic()),
+vi.mock('../topics/notification/v1/notification.topic', () => ({
+  NotificationTopic: vi.fn(function () {
+    return createTopic()
+  }),
 }))
 
 describe('NotificationService', () => {

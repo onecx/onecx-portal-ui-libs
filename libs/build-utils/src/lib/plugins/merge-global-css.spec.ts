@@ -7,6 +7,8 @@
  * with a minimal hand-rolled compiler/compilation harness so the plugin's hooks can be captured and
  * invoked deterministically.
  */
+import type { MockInstance } from 'vitest'
+
 const webpack: any = require('webpack')
 const { RawSource }: any = require('webpack-sources')
 
@@ -33,7 +35,7 @@ function makeHarness(builtCss: Record<string, string>, plugin: any) {
         },
       },
     },
-    logger: { info: jest.fn() },
+    logger: { info: vi.fn() },
   }
 
   const assets: Record<string, string> = {}
@@ -44,13 +46,11 @@ function makeHarness(builtCss: Record<string, string>, plugin: any) {
       return assets
     },
     getAsset: (name: string) =>
-      assets[name]
-        ? { source: { source: () => assets[name], size: () => assets[name].length } }
-        : null,
-    updateAsset: jest.fn((name: string, newSource: any) => {
+      assets[name] ? { source: { source: () => assets[name], size: () => assets[name].length } } : null,
+    updateAsset: vi.fn((name: string, newSource: any) => {
       assets[name] = newSource.source()
     }),
-    emitAsset: jest.fn((name: string, source: any) => {
+    emitAsset: vi.fn((name: string, source: any) => {
       emitted[name] = source
     }),
     hooks: {
@@ -78,10 +78,10 @@ function makeHarness(builtCss: Record<string, string>, plugin: any) {
 }
 
 describe('MergeGlobalCssPlugin', () => {
-  let logSpy: jest.SpyInstance
+  let logSpy: MockInstance
 
   beforeEach(() => {
-    logSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined)
   })
 
   afterEach(() => {
@@ -171,7 +171,7 @@ describe('MergeGlobalCssPlugin', () => {
             cb({ hooks: { processAssets: { tapPromise: (opts: any) => (capturedOpts = opts) } } }),
         },
       },
-      logger: { info: jest.fn() },
+      logger: { info: vi.fn() },
     }
 
     plugin.apply(compiler)

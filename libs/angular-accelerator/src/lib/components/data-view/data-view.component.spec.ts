@@ -5,7 +5,11 @@ import { ActivatedRoute, RouterModule } from '@angular/router'
 import { DataViewModule } from '@openng/optimus-ui/dataview'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { DataListGridHarness, DataTableHarness, DataViewHarness } from '../../../../testing'
-import { ensureMutationObserverMockExists, provideTranslateTestingService, expectNoAxeViolations } from '@onecx/angular-testing'
+import {
+  ensureMutationObserverMockExists,
+  provideTranslateTestingService,
+  expectNoAxeViolations,
+} from '@onecx/angular-testing'
 import {
   provideAppStateServiceMock,
   provideUserServiceMock,
@@ -437,16 +441,16 @@ describe('DataViewComponent', () => {
   })
 
   describe('effects emitting outputs', () => {
-    it('should emit filtered output when filters change', (done) => {
+    it('should emit filtered output when filters change', () => {
       const testFilters = [{ columnId: 'name', filterType: 'stringContains', value: 'test' }] as any
 
-      component.filtered.subscribe((emittedFilters) => {
-        expect(emittedFilters).toEqual(testFilters)
-        done()
-      })
+      const emissions: unknown[] = []
+      component.filtered.subscribe((emittedFilters) => emissions.push(emittedFilters))
 
       stateService.filters.set(testFilters)
       fixture.detectChanges()
+
+      expect(emissions).toEqual([testFilters])
     })
 
     it('should emit filtered output when filters has items (filters.length > 0)', () => {
@@ -469,22 +473,17 @@ describe('DataViewComponent', () => {
       expect(emitSpy).toHaveBeenCalledWith([])
     })
 
-    it('should emit sorted output when both sortField and sortDirection are set', (done) => {
-      let emitCount = 0
-      component.sorted.subscribe((emittedSort) => {
-        emitCount++
-        if (emitCount === 1) {
-          expect(emittedSort).toEqual({
-            sortColumn: 'name',
-            sortDirection: DataSortDirection.ASCENDING,
-          })
-          done()
-        }
-      })
+    it('should emit sorted output when both sortField and sortDirection are set', async () => {
+      const firstEmission = new Promise((resolve) => component.sorted.subscribe(resolve))
 
       fixture.componentRef.setInput('sortField', 'name')
       fixture.componentRef.setInput('sortDirection', DataSortDirection.ASCENDING)
       fixture.detectChanges()
+
+      expect(await firstEmission).toEqual({
+        sortColumn: 'name',
+        sortDirection: DataSortDirection.ASCENDING,
+      })
     })
 
     it('should not emit pageChanged output when page is undefined', () => {

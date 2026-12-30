@@ -10,10 +10,12 @@ jest.mock('@onecx/accelerator', () => {
 
   return {
     ...actual,
-    Gatherer: jest.fn().mockImplementation(() => ({
-      gather: jest.fn(),
-      destroy: jest.fn(),
-    })),
+    Gatherer: jest.fn().mockImplementation(function () {
+      return {
+        gather: jest.fn(),
+        destroy: jest.fn(),
+      }
+    }),
   }
 })
 

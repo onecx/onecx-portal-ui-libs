@@ -127,12 +127,19 @@
       [id]="'ocxFilterViewManage' + idSuffix"
       (onClick)="showPanel($event)"
       icon="pi pi-sliders-h"
+      [ariaLabel]="
+        'OCX_FILTER_VIEW.MANAGE_FILTERS_BUTTON.ARIA_LABEL'
+          | translate
+            : {
+                label: ('OCX_FILTER_VIEW.MANAGE_FILTERS_BUTTON.LABEL' | translate),
+                count: filters.length
+              }
+      "
       label="{{ 'OCX_FILTER_VIEW.MANAGE_FILTERS_BUTTON.LABEL' | translate }}"
       [ocxTooltip]="'OCX_FILTER_VIEW.MANAGE_FILTERS_BUTTON.DETAIL' | translate"
       tooltipPosition="top"
       tooltipEvent="hover"
-      [badge]="filters.length.toString()"
-      [ariaLabel]="'OCX_FILTER_VIEW.MANAGE_FILTERS_BUTTON.ARIA_LABEL' | translate"
+      [badge]="filterCountBadge(stateService.filters().length)"
       [pt]="manageButtonPt()"
     ></p-button>
     <ng-container [ngTemplateOutlet]="filterTablePanel"></ng-container>

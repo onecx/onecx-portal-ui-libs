@@ -14,7 +14,25 @@
       "inputs": ["production", "^production"]
     },
     "test": {
-      "inputs": ["default", "^production", "{workspaceRoot}/jest.preset.js"]
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/jest.preset.js",
+        "{workspaceRoot}/vitest-config-factory.ts",
+        "{workspaceRoot}/vitest-setup-env-flags.ts",
+        "{workspaceRoot}/vitest-setup-angular.ts",
+        "{workspaceRoot}/tsconfig.base.json"
+      ]
+    },
+    "test-vitest": {
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/vitest-config-factory.ts",
+        "{workspaceRoot}/vitest-setup-env-flags.ts",
+        "{workspaceRoot}/vitest-setup-angular.ts",
+        "{workspaceRoot}/tsconfig.base.json"
+      ]
     },
     "lint": {
       "inputs": [
@@ -42,6 +60,8 @@
       "!{projectRoot}/tsconfig.spec.json",
       "!{projectRoot}/jest.config.[jt]s",
       "!{projectRoot}/src/test-setup.[jt]s",
+      "!{projectRoot}/vitest.config.mts",
+      "!{projectRoot}/src/vitest.setup.[jt]s",
       "!{projectRoot}/test-setup.[jt]s",
       "!{projectRoot}/eslint.config.mjs",
       "!{projectRoot}/eslint.config.js",

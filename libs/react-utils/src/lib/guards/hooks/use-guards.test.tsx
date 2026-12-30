@@ -1,35 +1,36 @@
+import type { Mock } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 import type { WrappedGuards } from '../utils/wrap-guards.utils'
 import * as GuardsHooks from './use-guard-check'
 import { useWrappedGuards } from './use-wrapped-guards'
 
-jest.mock('react-router', () => ({
-  useLocation: jest.fn(() => ({ key: 'loc', pathname: '/', search: '', hash: '', state: null })),
-  useMatches: jest.fn(() => []),
-  useNavigate: jest.fn(() => jest.fn()),
+vi.mock('react-router', () => ({
+  useLocation: vi.fn(() => ({ key: 'loc', pathname: '/', search: '', hash: '', state: null })),
+  useMatches: vi.fn(() => []),
+  useNavigate: vi.fn(() => vi.fn()),
 }))
 
-jest.mock('./use-wrapped-guards', () => ({
-  useWrappedGuards: jest.fn(),
+vi.mock('./use-wrapped-guards', () => ({
+  useWrappedGuards: vi.fn(),
 }))
 
 describe('useGuardCheck', () => {
   it('runs canMatch -> canActivateChild -> canActivate sequence', async () => {
-    const canMatch = jest.fn(async () => true)
-    const canActivateChild = jest.fn(async () => true)
-    const canActivate = jest.fn(async () => true)
+    const canMatch = vi.fn(async () => true)
+    const canActivateChild = vi.fn(async () => true)
+    const canActivate = vi.fn(async () => true)
 
     const wrapped: WrappedGuards = {
       canMatch,
       canActivateChild,
       canActivate,
-      canDeactivate: jest.fn(async () => true),
+      canDeactivate: vi.fn(async () => true),
       guards: { canMatch: [], canActivateChild: [], canActivate: [], canDeactivate: [] },
     }
 
-    ;(useWrappedGuards as jest.Mock).mockReturnValue(wrapped)
+    ;(useWrappedGuards as Mock).mockReturnValue(wrapped)
 
-    const onGuardCheck = jest.fn()
+    const onGuardCheck = vi.fn()
 
     function TestComponent() {
       GuardsHooks.useGuardCheck({ onGuardCheck })
@@ -47,6 +48,6 @@ describe('useGuardCheck', () => {
     expect(canActivate).toHaveBeenCalled()
     expect(onGuardCheck).toHaveBeenCalledWith(true)
 
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 })

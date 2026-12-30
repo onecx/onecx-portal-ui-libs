@@ -1,16 +1,18 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { ConfigurationProvider, useConfiguration } from './configurationContext'
 import type { ReactNode } from 'react'
 
-jest.mock('ts-semaphore', () => ({
+vi.mock('ts-semaphore', () => ({
   __esModule: true,
-  default: jest.fn().mockImplementation(() => ({
-    use: jest.fn((fn) => fn()),
-  })),
+  default: vi.fn().mockImplementation(function () {
+    return {
+      use: vi.fn((fn) => fn()),
+    }
+  }),
 }))
 
 describe('ConfigurationProvider', () => {

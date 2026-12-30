@@ -2,16 +2,18 @@ import { GuardsNavigationStateController } from './guards-navigation-controller'
 import { GuardsGatherer } from './guards-gatherer'
 import { GUARD_CHECK, GUARD_CHECK_KEY } from '../model/guard-navigation.model'
 
-const gatherMock = jest.fn()
-const destroyMock = jest.fn()
-const gatheredCallbacks: Array<(request: { url: string }) => Promise<boolean>> = []
+const { gatherMock, destroyMock, gatheredCallbacks } = vi.hoisted(() => ({
+  gatherMock: vi.fn(),
+  destroyMock: vi.fn(),
+  gatheredCallbacks: [] as Array<(request: { url: string }) => Promise<boolean>>,
+}))
 
-jest.mock('@onecx/accelerator', () => {
-  const actual = jest.requireActual('@onecx/accelerator')
+vi.mock('@onecx/accelerator', async () => {
+  const actual = await vi.importActual<typeof import('@onecx/accelerator')>('@onecx/accelerator')
 
   return {
     ...actual,
-    Gatherer: jest.fn().mockImplementation((_name, _count, callback) => {
+    Gatherer: vi.fn().mockImplementation(function (_name, _count, callback) {
       gatheredCallbacks.push(callback)
       return {
         gather: gatherMock,
@@ -30,7 +32,7 @@ function triggerGuardCheck(url: string): Promise<boolean> {
 }
 
 describe('GuardsGatherer', () => {
-  const navigate = jest.fn()
+  const navigate = vi.fn()
 
   beforeEach(() => {
     gatherMock.mockReset()

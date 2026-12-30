@@ -1,16 +1,16 @@
 import type { TSESLint } from '@typescript-eslint/utils'
-import { rules } from './rules'
+import { applicationRules, testingRules } from './rules'
 
 const pluginName = '@onecx/angular-linter-rules'
 
-const recommendedRules = Object.keys(rules).reduce<Record<string, TSESLint.Linter.RuleEntry>>((acc, ruleName) => {
-  acc[`${pluginName}/${ruleName}`] = 'warn'
-  return acc
-}, {})
+function createConfig(rules: Record<string, unknown>, severity: 'warn' | 'error'): TSESLint.Linter.Config {
+  return {
+    plugins: [pluginName],
+    rules: Object.fromEntries(Object.keys(rules).map((ruleName) => [`${pluginName}/${ruleName}`, severity])),
+  }
+}
 
 export const configs: Record<string, TSESLint.Linter.Config> = {
-  recommended: {
-    plugins: [pluginName],
-    rules: recommendedRules,
-  },
+  recommended: createConfig(applicationRules, 'warn'),
+  testing: createConfig(testingRules, 'error'),
 }

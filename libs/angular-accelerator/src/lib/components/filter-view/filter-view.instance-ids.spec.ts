@@ -14,7 +14,9 @@ const filters = ['a', 'b', 'c', 'd', 'e'].map((value) => ({ columnId: 'status', 
 const createChipsView = () => configureFilterView({ displayMode: 'chips', columns, filters })
 
 describe('FilterViewComponent instance scoped ids', () => {
-  beforeEach(configureFilterViewTestBed)
+  // the arrow keeps jest from reading the hook as taking a `done` callback: jest decides on the arity,
+  // and `configureFilterViewTestBed` now has its optional `translate` parameter
+  beforeEach(async () => await configureFilterViewTestBed())
 
   it('given two filter views, when the chips branch renders, then each trigger keeps its own suffix', async () => {
     const first = await createChipsView()

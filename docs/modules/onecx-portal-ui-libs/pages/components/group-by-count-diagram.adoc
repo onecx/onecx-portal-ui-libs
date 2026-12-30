@@ -75,7 +75,7 @@ Set `customLegends` to show the legend in two columns inside a scroll container.
 
 [source, javascript]
 ----
-    export interface DiagramDataSelectedEvent {
+    export interface DiagramDataSelectedEvent extends ChartDataSelectEvent {
         // position of the selected entry in the diagram data
         index: number
         // the selected entry
@@ -83,7 +83,21 @@ Set `customLegends` to show the legend in two columns inside a scroll container.
     }
 
     export type DiagramData = { label: string; value: number; backgroundColor?: string }
+
+    // what the chart reported, prefer index and data
+    export interface ChartDataSelectEvent {
+        originalEvent?: unknown
+        element?: unknown
+        dataset?: unknown[]
+    }
 ----
+
+`ChartDataSelectEvent` is the payload of former versions. Its fields are still set for a click in the chart, so existing handlers keep working. Use `index` and `data` in new code: they are set for every selection. When a legend entry is selected, `element` only holds `index` and `datasetIndex`, and `originalEvent` and `dataset` are not set.
+
+[NOTE]
+====
+When a chart segment is clicked, `element` is the chart's own element instance, not a plain data object. Do not serialize the whole payload, for example with Angular's `json` pipe: this throws `Converting circular structure to JSON`.
+====
 
 [#diagram-type]
 === DiagramType
