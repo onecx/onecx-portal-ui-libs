@@ -1,13 +1,13 @@
 import { RedirectCommand, UrlTree, ActivatedRouteSnapshot } from '@angular/router'
 import { of } from 'rxjs'
 
-jest.mock('./logger.utils', () => ({
-  createLogger: jest.fn(),
+vi.mock('./logger.utils', () => ({
+  createLogger: vi.fn(),
 }))
 
 import { createLogger } from './logger.utils'
 
-const guardsUtils = require('./guards-utils.utils') as typeof import('./guards-utils.utils')
+const guardsUtils = await import('./guards-utils.utils')
 
 const {
   logGuardsDebug,
@@ -21,14 +21,14 @@ const {
 } = guardsUtils
 
 describe('logGuardsDebug', () => {
-  const loggerDebug = jest.fn()
+  const loggerDebug = vi.fn()
 
   beforeEach(() => {
-    jest.mocked(createLogger).mockReturnValue({
+    vi.mocked(createLogger).mockReturnValue({
       debug: loggerDebug,
-      info: jest.fn(),
-      warn: jest.fn(),
-      error: jest.fn(),
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
     } as any)
   })
 
@@ -40,14 +40,14 @@ describe('logGuardsDebug', () => {
 })
 
 describe('executeRouterSyncGuard', () => {
-  const loggerDebug = jest.fn()
+  const loggerDebug = vi.fn()
 
   beforeEach(() => {
-    jest.mocked(createLogger).mockReturnValue({
+    vi.mocked(createLogger).mockReturnValue({
       debug: loggerDebug,
-      info: jest.fn(),
-      warn: jest.fn(),
-      error: jest.fn(),
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
     } as any)
   })
 
