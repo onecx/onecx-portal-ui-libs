@@ -383,10 +383,10 @@ Do this for every lib with `angular: yes`, before its first Vitest run. Analog c
 This command prints the entries for the lib:
 
 ```bash
-for d in src testing mocks guards cdk style theme scripts; do [ -d "libs/<lib>/$d" ] && echo "\"$d/**/*.ts\""; done
+for d in src testing mocks guards cdk style theme scripts; do if [ -d "libs/<lib>/$d" ]; then echo "\"$d/**/*.ts\""; fi; done
 ```
 
-Add every printed entry to `include` in `libs/<lib>/tsconfig.spec.json`. Keep the existing entries.
+Add every printed entry that is not there yet to `include` in `libs/<lib>/tsconfig.spec.json`. Keep the existing entries.
 
 In `angular-utils`, the specs for `cdk`, `guards` and `theme` also need these entries: without them they fail with `Failed to resolve import "@oxc-project/runtime/helpers/decorate"`. Jest still passes with them (328 tests).
 
@@ -535,7 +535,7 @@ npx vitest run -c libs/<lib>/vitest.config.mts > /tmp/parse-<lib>.log 2>&1; echo
 grep -c 'Excluding it from coverage' /tmp/parse-<lib>.log
 ```
 
-It must print `exit 0` and then `0`. A `0` does not count without `exit 0`: Vitest writes no coverage report when a test fails.
+It must print `exit 0` and then `0`. (`grep -c` ends with exit code 1 when it prints `0`; that is the pass.) A `0` does not count without `exit 0`: Vitest writes no coverage report when a test fails.
 
 - If it does not print `exit 0`, do not commit. Fix the failing tests and run the gate again.
 - If the second number is not `0`, do not commit. `grep -B3 'Excluding it from coverage' /tmp/parse-<lib>.log` shows the files. Add the missing entries as in [`tsconfig.spec.json`](#libslibtsconfigspecjson-libs-with-angular-yes) and run the gate again. If all entries are there already, stop and report the files.
