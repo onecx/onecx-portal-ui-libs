@@ -626,14 +626,23 @@ In every batch, next convert the spec files your issue lists, as described in [C
    - `libs/angular-accelerator/src/lib/directives/loading-indicator.a11y.setup.ts`
    - `libs/angular-accelerator/src/lib/services/export-data.spec-setup.ts`
    - `libs/react-utils/src/lib/guards/hooks/guard-deactivation.spec-helpers.ts`
-   - `libs/shell-auth/src/lib/auth_services/keycloak-auth.test-helpers.ts`
+   - `libs/shell-auth/src/lib/auth_services/keycloak-auth.spec-setup.ts`
+
+   When you convert a helper file whose name ends in `.spec-helpers.ts`, also rename it with `git mv` to the same name ending in `.spec-setup.ts` (CI's `sonar.coverage.exclusions` lists `spec-setup` files, not `spec-helpers` files). Then replace `.spec-helpers` with `.spec-setup` in every line this command prints (imports, `tsconfig*.json`, `eslint.config.mjs`), and run the command again. It must print nothing:
+
+   ```bash
+   git grep -n '\.spec-helpers' -- 'libs/<lib>' ':!*jest-baseline.txt'
+   ```
+
+   If a `.spec-helpers.ts` file of the list above no longer exists, it was renamed already: its name now ends in `.spec-setup.ts`.
+
 6. Format all files you changed or created. The commit hook rejects unformatted files, also for lines you did not change, so reformatted lines in the diff are expected:
 
    ```bash
    { git diff --name-only --diff-filter=d HEAD; git ls-files --others --exclude-standard; } | xargs npx prettier --write --ignore-unknown
    ```
 
-   Then run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it.
+   Then run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it; the only exception is `@nx/dependency-checks` reporting that `vitest` is missing, which you handle as step 10 of [The switch](#the-switch-last-step-of-a-lib) says for that error.
 
 7. Test count gate. All of it is mandatory:
    - This command must print the number of entries in `include`:
@@ -740,7 +749,15 @@ Then do these steps:
     { git diff --name-only --diff-filter=d HEAD; git ls-files --others --exclude-standard; } | xargs npx prettier --write --ignore-unknown
     ```
 
-    Then run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it. If `@nx/dependency-checks` reports `vitest` for a helper file under `src`, add that file to `ignoredFiles` in the lib's `eslint.config.mjs` **(not verified)**.
+    Then run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it; the only exception is `@nx/dependency-checks` reporting that `vitest` is missing.
+
+    For that error, run this command:
+
+    ```bash
+    git grep -l "from 'vitest'" -- 'libs/<lib>/src' ':!*.spec.ts' ':!*.test.ts' ':!*.spec.tsx' ':!*.test.tsx' ':!*/vitest.setup.ts'
+    ```
+
+    Put all printed paths into the one `ignoredFiles` array of `@nx/dependency-checks` in the lib's `eslint.config.mjs`, and keep the entries that are there. If the rule there is only `'error'`, replace `'error'` with `['error', { ignoredFiles: ['<printed path 1>', '<printed path 2>'] }]`, with one entry per printed path. Run the lint command again. If the command prints nothing, stop and report the error.
 
     Then build the lib. This must pass; for a lib without a `build` target it runs nothing:
 
@@ -841,7 +858,7 @@ After converting, follow case 2 of the `BroadcastChannel` rule in [Own setup fil
 
 ### Factories that use outside variables
 
-`vi.mock` is moved to the top of the file. A factory that uses a variable declared outside of it fails with `There was an error when mocking a module`. Declare the variable with `vi.hoisted`:
+`vi.mock` is moved to the top of the file. Only if a run prints `There was an error when mocking a module`, declare the variable that the factory uses with `vi.hoisted`:
 
 ```ts
 // Jest
@@ -853,7 +870,7 @@ const { mockLogger } = vi.hoisted(() => ({ mockLogger: { debug: vi.fn() } }))
 vi.mock('./logger', () => ({ createLogger: () => mockLogger }))
 ```
 
-A variable declared with `let` and assigned inside the factory (`let spy: jest.Mock`, then `spy = jest.fn()` in the factory) is the same case. Replace the `let` with `const { spy } = vi.hoisted(() => ({ spy: vi.fn() }))` and delete the assignment in the factory.
+Only if a run prints that message, the same applies to a variable declared with `let` and assigned inside the factory (`let spy: jest.Mock`, then `spy = jest.fn()` in the factory). Replace the `let` with `const { spy } = vi.hoisted(() => ({ spy: vi.fn() }))` and delete the assignment in the factory.
 
 ### `done` callbacks
 

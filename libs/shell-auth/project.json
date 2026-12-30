@@ -23,18 +23,13 @@
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/reports/shell-auth"],
       "options": {
-        "jestConfig": "libs/shell-auth/jest.config.ts",
-        "passWithNoTests": true
+        "command": "vitest run -c libs/shell-auth/vitest.config.mts",
+        "forwardAllArgs": false
       },
-      "configurations": {
-        "ci": {
-          "ci": true,
-          "codeCoverage": true
-        }
-      }
+      "configurations": { "ci": {} }
     },
     "lint": {
       "executor": "@nx/eslint:lint",

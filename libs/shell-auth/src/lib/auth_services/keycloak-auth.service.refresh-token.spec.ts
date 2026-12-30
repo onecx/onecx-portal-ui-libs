@@ -5,7 +5,7 @@ import {
   KC_REFRESH_TOKEN_LS,
   KC_TOKEN_LS,
   resetKeycloakMocks,
-} from './keycloak-auth.test-helpers'
+} from './keycloak-auth.spec-setup'
 import { getRefreshTokenExp, isStoredRefreshTokenExpired, formatStoredRefreshTokenExpiry } from './refresh-token.utils'
 import { KeycloakAuthService } from './keycloak-auth.service'
 
