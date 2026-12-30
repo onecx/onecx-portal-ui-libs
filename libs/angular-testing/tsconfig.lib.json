@@ -7,12 +7,10 @@
     "inlineSources": true,
     "target": "es2022",
     "useDefineForClassFields": false,
-    "types": ["node"],
+    "types": ["node"]
   },
-  "exclude": ["**/*.spec.ts", "src/test-setup.ts", "jest.config.ts", "**/*.test.ts", "**/*.stories.ts", "jest.config.ts"],
-  "include": [
-    "**/*.ts"
-  ],
+  "exclude": ["**/*.spec.ts", "**/*.test.ts", "**/*.stories.ts"],
+  "include": ["**/*.ts"],
   "angularCompilerOptions": {
     "extendedDiagnostics": {
       "checks": {

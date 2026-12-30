@@ -1,6 +1,6 @@
 /**
  * The test environment that will be used for testing.
- * The default environment in Jest is a Node.js environment.
+ * The default environment in Vitest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
  * @vitest-environment jsdom

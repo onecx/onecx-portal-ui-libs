@@ -22,20 +22,13 @@
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/reports/angular-remote-components"],
       "options": {
-        "jestConfig": "libs/angular-remote-components/jest.config.ts",
-        "tsConfig": "libs/angular-remote-components/tsconfig.spec.json",
-        "codeCoverage": true,
-        "passWithNoTests": true
+        "command": "vitest run -c libs/angular-remote-components/vitest.config.mts",
+        "forwardAllArgs": false
       },
-      "configurations": {
-        "ci": {
-          "ci": true,
-          "codeCoverage": true
-        }
-      }
+      "configurations": { "ci": {} }
     },
     "lint": {
       "executor": "@nx/eslint:lint",
