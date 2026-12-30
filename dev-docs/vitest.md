@@ -116,6 +116,8 @@ function createAliases() {
   }))
 }
 
+// Analog compiles only the files of the lib's tsconfig.spec.json. A source file outside it that no spec
+// imports fails to parse and drops out of coverage, so its `include` must list every source directory.
 function createPlugins(options: VitestProjectOptions, tsconfig: string) {
   return options.angular ? [replaceImportMetaUrl(), angular({ tsconfig }), downlevelCdk()] : []
 }
@@ -213,11 +215,12 @@ import { resolve } from 'node:path'
 import { createVitestConfig } from './vitest-config-factory'
 
 describe('createVitestConfig', () => {
-  const config = createVitestConfig({
+  const options = {
     projectName: 'demo',
     projectRoot: resolve(import.meta.dirname, 'libs/demo'),
-    environment: 'node',
-  })
+    environment: 'node' as const,
+  }
+  const config = createVitestConfig(options)
   const coverage = config.test?.coverage as {
     include: string[]
     exclude: string[]
@@ -240,6 +243,17 @@ describe('createVitestConfig', () => {
     expect(coverage.exclude).toContain('**/filter-view-spec-support/**')
   })
 
+  it('excludes declaration files and generated code', () => {
+    expect(coverage.exclude).toContain('**/*.d.ts')
+    expect(coverage.exclude).toContain('**/generated/**')
+  })
+
+  it('runs the specs of src/lib unless an include list is given', () => {
+    const include = ['src/**/*.spec.ts']
+    expect(config.test?.include).toEqual(['src/lib/**/*.spec.ts'])
+    expect(createVitestConfig({ ...options, include }).test?.include).toEqual(include)
+  })
+
   it('fails when the include list matches no spec', () => {
     expect(config.test?.passWithNoTests).toBe(false)
   })
@@ -248,9 +262,36 @@ describe('createVitestConfig', () => {
     expect(coverage.reportsDirectory).toBe(resolve(import.meta.dirname, 'reports/demo/coverage'))
   })
 
-  it('reports lcov and the Sonar test execution report', () => {
-    expect(coverage.reporter).toContainEqual(['lcov', { projectRoot: '/' }])
-    expect(config.test?.reporters).toContainEqual(['vitest-sonar-reporter', expect.anything()])
+  it('writes all coverage formats', () => {
+    expect(coverage.reporter).toEqual(['json', ['lcov', { projectRoot: '/' }], 'text', 'text-summary', 'html'])
+  })
+
+  it('writes the Sonar test execution report into reports/<project>', () => {
+    const outputFile = resolve(import.meta.dirname, 'reports/demo/sonarqube_report.xml')
+    expect(config.test?.reporters).toEqual([
+      'default',
+      ['vitest-sonar-reporter', { outputFile, onWritePath: expect.any(Function) }],
+    ])
+  })
+
+  it('writes nothing into reports/ with sonar: false', () => {
+    const test = createVitestConfig({ ...options, sonar: false }).test
+    expect(test?.coverage).toMatchObject({ reportsDirectory: resolve(import.meta.dirname, 'coverage/libs/demo') })
+    expect(test?.reporters).toEqual(['default'])
+  })
+
+  it('loads the env flags, the Angular setup and then the own setup files', () => {
+    const setupFiles = ['own-setup.ts']
+    const angular = createVitestConfig({ ...options, environment: 'happy-dom', angular: true, setupFiles })
+    expect(angular.test?.setupFiles).toEqual([
+      resolve(import.meta.dirname, 'vitest-setup-env-flags.ts'),
+      resolve(import.meta.dirname, 'vitest-setup-angular.ts'),
+      'own-setup.ts',
+    ])
+  })
+
+  it('loads no shared setup file without Angular', () => {
+    expect(createVitestConfig({ ...options, environment: 'happy-dom' }).test?.setupFiles).toEqual([])
   })
 })
 ```
@@ -261,7 +302,7 @@ Run it with:
 npx vitest run vitest-config-factory.spec.ts --globals
 ```
 
-It must print `Tests  6 passed (6)`. No CI job runs this spec. The issue that adds the factory (#1872) runs this command and pastes the output into its PR, and so does every later PR that changes the factory.
+It must print `Tests  12 passed (12)`. No CI job runs this spec. The issue that adds the factory (#1872) runs this command and pastes the output into its PR, and so does every later PR that changes the factory.
 
 Vite prints a warning about `configLoader: 'native'` and, for Angular libs, that `transformWithEsbuild` is deprecated. Both are warnings only; do not change the files because of them.
 
@@ -327,19 +368,25 @@ theme/optimus/src/services/theme-config.service.spec.ts
 theme/optimus/src/services/theme-config.service.contrast-guard.spec.ts
 ```
 
-`angular-utils` also needs a change in `libs/angular-utils/tsconfig.spec.json` before its first Vitest run. Add these four entries to `include` and keep the existing entries:
-
-```json
-"cdk/**/*.ts", "guards/**/*.ts", "style/**/*.ts", "theme/**/*.ts"
-```
-
-Without them, the specs for `cdk`, `guards` and `theme` fail with `Failed to resolve import "@oxc-project/runtime/helpers/decorate"`. Jest still passes with them (328 tests).
-
 The two specs `theme/optimus/src/services/custom-use-style.no-options.spec.ts` and `custom-use-style.service.spec.ts` are not run by any target today (they are not in the Jest `testMatch`). Under Vitest both pass (22 tests) after the changes in [Converting specs](#converting-specs). Convert them with the other specs, but add them to `include` only in [The switch](#the-switch-last-step-of-a-lib), even if an issue lists them earlier. In the switch, `include` is:
 
 ```ts
 include: ['src/lib/**/*.spec.ts', 'guards/**/*.spec.ts', 'cdk/**/*.spec.ts', 'theme/**/*.spec.ts'],
 ```
+
+### `libs/<lib>/tsconfig.spec.json` (libs with `angular: yes`)
+
+Do this for every lib with `angular: yes`, before its first Vitest run. Analog compiles only the files of `tsconfig.spec.json`. A source file outside it that no spec imports cannot be parsed: Vitest prints `Excluding it from coverage`, still passes, and the file is missing from coverage.
+
+This command prints the entries for the lib:
+
+```bash
+for d in src testing mocks guards cdk style theme scripts; do [ -d "libs/<lib>/$d" ] && echo "\"$d/**/*.ts\""; done
+```
+
+Add every printed entry to `include` in `libs/<lib>/tsconfig.spec.json`. Keep the existing entries.
+
+In `angular-utils`, the specs for `cdk`, `guards` and `theme` also need these entries: without them they fail with `Failed to resolve import "@oxc-project/runtime/helpers/decorate"`. Jest still passes with them (328 tests).
 
 ### `libs/<lib>/vitest.config.mts`
 
@@ -470,6 +517,22 @@ Do this in every batch after the first, and in the switch of a lib migrated in b
 
    The second number minus the third number must equal `NOW_TESTS` minus `JEST_TESTS`. If it does not, stop and report both differences. If it does, replace the two numbers in the first two lines of `jest-baseline.txt` with `NOW_FILES` and `NOW_TESTS`, leave all other lines, and name the commits in the PR description.
 
+### Parse gate (libs with `angular: yes`)
+
+Run this where a step tells you to:
+
+```bash
+npx vitest run -c libs/<lib>/vitest.config.mts > /tmp/parse-<lib>.log 2>&1; echo "exit $?"
+grep -c 'Excluding it from coverage' /tmp/parse-<lib>.log
+```
+
+It must print `exit 0` and then `0`. A `0` does not count without `exit 0`: Vitest writes no coverage report when a test fails.
+
+- If it does not print `exit 0`, do not commit. Fix the failing tests and run the gate again.
+- If the second number is not `0`, do not commit. `grep -B3 'Excluding it from coverage' /tmp/parse-<lib>.log` shows the files. Add the missing entries as in [`tsconfig.spec.json`](#libslibtsconfigspecjson-libs-with-angular-yes) and run the gate again. If all entries are there already, stop and report the files.
+
+Do not change coverage settings and do not delete files to reach `0`.
+
 ### While Jest and Vitest both run in the lib
 
 1. In `vitest.config.mts`, set `include` to the list of converted spec files (one path per file, relative to the lib folder, no `*`). Add each batch's files to it. Without this, Vitest runs unconverted specs and fails.
@@ -512,6 +575,8 @@ Do this in every batch after the first, and in the switch of a lib migrated in b
      ```
 
    - Run `npx nx test <lib> --skip-nx-cache`. The number in parentheses in Vitest's `Tests` line plus the number before `total` in Jest's `Tests:` line (0 if Jest prints `No tests found`) must equal `JEST_TESTS` (second line of `libs/<lib>/jest-baseline.txt`).
+
+   - In a lib with `angular: yes`, the [parse gate](#parse-gate-libs-with-angular-yes) must pass.
 
    If a number differs, do not commit: find the spec that is missing or runs twice. Never change `JEST_TESTS` here; the only place it may change is step 4 of [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch), before you change any file. Never delete or skip a test to make the numbers match.
 
@@ -559,7 +624,7 @@ In a lib migrated in one issue, first create `vitest.config.mts` (and the own se
        "types": ["vitest/globals", "node"],
        "isolatedModules": true
      },
-     "include": ["src/**/*.test.ts", "src/**/*.spec.ts", "src/**/*.d.ts"]
+     "include": ["src/**/*.test.ts", "src/**/*.spec.ts", "src/**/*.d.ts", "src/**/*.ts"]
    }
    ```
 
@@ -588,6 +653,7 @@ In a lib migrated in one issue, first create `vitest.config.mts` (and the own se
       ```
 
     - Run `rm -rf reports/<lib> coverage/libs/<lib> && npx nx test <lib> --skip-nx-cache`. The number in parentheses in the `Tests` line must equal `JEST_TESTS`.
+    - In a lib with `angular: yes`, the [parse gate](#parse-gate-libs-with-angular-yes) must pass.
     - Two libs have other expected numbers. `angular-utils`: `JEST_FILES` + 2 files and `JEST_TESTS` + 22 tests (the `custom-use-style` specs). `react-webcomponents`: 1 file and 5 tests.
 
     If a number differs, do not commit: find the spec that is missing. Never delete or skip a test to make the numbers match.
