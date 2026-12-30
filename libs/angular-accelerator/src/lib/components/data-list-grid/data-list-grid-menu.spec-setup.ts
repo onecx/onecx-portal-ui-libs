@@ -25,7 +25,7 @@ export const PERMISSIONS = ['VIEW', 'EDIT', 'DELETE']
 const OBSERVED_ACTIONS = ['viewItem', 'editItem', 'deleteItem'] as const
 /** The automation ids a menu item carries, with and without the hidden variant. */
 export const ARRAY_IDS = ['data-grid-action-button', 'data-grid-action-button-hidden', 'data-grid-action-button']
-export const ARRAY_IDS_VISIBLE = Array(3).fill('data-grid-action-button')
+export const ARRAY_IDS_VISIBLE = ['data-grid-action-button', 'data-grid-action-button', 'data-grid-action-button']
 export const CUSTOM_ACTION: DataAction = {
   permission: 'CUSTOM#ACTION',
   labelKey: 'CUSTOM_ACTION',
