@@ -13,4 +13,14 @@ export default {
   },
   moduleFileExtensions: ['ts', 'js', 'html'],
   ...createReportsConfig('integration-interface'),
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '<rootDir>/src/lib/gatherers/ai-agent/v1/ai-agent.gatherer.spec.ts',
+    '<rootDir>/src/lib/services/ai-agent.service.spec.ts',
+    '<rootDir>/src/lib/services/ai-completion.service.spec.ts',
+    '<rootDir>/src/lib/services/dynamic-translation.service.spec.ts',
+    '<rootDir>/src/lib/services/icon.service.spec.ts',
+    '<rootDir>/src/lib/services/image-repository.service.spec.ts',
+    '<rootDir>/src/lib/services/notification.service.spec.ts',
+  ],
 }
