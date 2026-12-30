@@ -12,11 +12,11 @@ import {
 } from '@onecx/angular-integration-interface/mocks'
 import { FakeTopic } from '@onecx/accelerator'
 
-jest.mock('@onecx/integration-interface', () => {
-  const actual = jest.requireActual('@onecx/integration-interface')
+vi.mock('@onecx/integration-interface', async () => {
+  const actual = await vi.importActual<typeof import('@onecx/integration-interface')>('@onecx/integration-interface')
   return {
     ...actual,
-    EventsTopic: jest.fn().mockImplementation(function () {
+    EventsTopic: vi.fn().mockImplementation(function () {
       return new FakeTopic<any>()
     }),
   }
@@ -24,7 +24,7 @@ jest.mock('@onecx/integration-interface', () => {
 
 const providers = [
   NavigatedEventStoreConnectorService,
-  { provide: Store, useValue: { dispatch: jest.fn() } },
+  { provide: Store, useValue: { dispatch: vi.fn() } },
   provideShellCapabilityServiceMock(),
   provideAppStateServiceMock(),
 ]
@@ -35,7 +35,7 @@ let service: NavigatedEventStoreConnectorService
 beforeEach(() => {
   TestBed.configureTestingModule({ providers })
   store = TestBed.inject(Store)
-  jest.spyOn(store, 'dispatch')
+  vi.spyOn(store, 'dispatch')
 })
 
 describe('NavigatedEventStoreConnectorService', () => {
@@ -64,7 +64,7 @@ describe('NavigatedEventStoreConnectorService', () => {
   it('should destroy eventsTopic$ on ngOnDestroy', () => {
     service = TestBed.inject(NavigatedEventStoreConnectorService)
     const eventsTopic: EventsTopic = service.eventsTopic$
-    const destroySpy = jest.spyOn(eventsTopic, 'destroy')
+    const destroySpy = vi.spyOn(eventsTopic, 'destroy')
 
     service.ngOnDestroy()
 

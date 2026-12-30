@@ -23,13 +23,13 @@ describe('CurrentWorkspaceStoreConnectorService', () => {
     TestBed.configureTestingModule({
       providers: [
         CurrentWorkspaceStoreConnectorService,
-        { provide: Store, useValue: { dispatch: jest.fn() } },
+        { provide: Store, useValue: { dispatch: vi.fn() } },
         provideAppStateServiceMock(),
       ],
     })
     store = TestBed.inject(Store)
     appStateServiceMock = TestBed.inject(AppStateServiceMock)
-    jest.spyOn(store, 'dispatch')
+    vi.spyOn(store, 'dispatch')
   })
 
   it('should subscribe and dispatch currentWorkspaceChanged', () => {
