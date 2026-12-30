@@ -401,32 +401,66 @@ For each lib with an own setup file:
 
 ## Migrating a lib
 
-- A lib migrated in **several batch issues**: do [Before you change anything](#before-you-change-anything-in-a-lib) once, before the first batch. Then do [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib) in every batch. Do [The switch](#the-switch-last-step-of-a-lib) in the last one.
+- A lib migrated in **several batch issues**: do [Before you change anything](#before-you-change-anything-in-a-lib) once, before the first batch. In every later batch and before the switch, do [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch). Then do [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib) in every batch. Do [The switch](#the-switch-last-step-of-a-lib) in the last one.
 - A lib migrated in **one issue**: do [Before you change anything](#before-you-change-anything-in-a-lib), then go directly to [The switch](#the-switch-last-step-of-a-lib). Skip the batch section.
 
 ### Before you change anything in a lib
 
-Replace `<lib>` in every command. Put the three results into the PR description. Later batches and the switch read them from there.
+`react-webcomponents` skips this whole section: Jest runs no test there, so there is no baseline. In [The switch](#the-switch-last-step-of-a-lib), step 11 expects 1 file and 5 tests there, and you skip step 12.
 
-1. Count the spec files Jest runs (`build-utils`: the config is `jest.config.cts`). This is `JEST_FILES`:
+Replace `<lib>` in every command. The results go into `libs/<lib>/jest-baseline.txt`. Commit this file in the same PR. Later batches and the switch read it; the switch deletes it. Run these steps only once per lib, while all its specs still run under Jest.
 
-   ```bash
-   npx jest -c libs/<lib>/jest.config.ts --listTests | wc -l
-   ```
-
-2. Run the tests. The number before `total` in the `Tests:` line is `JEST_TESTS`:
+1. Run the tests. This must print `exit 0`. If it does not, stop:
 
    ```bash
    rm -rf reports/<lib> coverage/libs/<lib>
-   npx nx test <lib> --skip-nx-cache --coverage 2>&1 | grep 'Tests:'
+   npx nx test <lib> --skip-nx-cache --coverage > /tmp/jest-<lib>.log 2>&1; echo "exit $?"
    ```
 
-3. Save the uncovered lines per file. Put the content of `/tmp/jest-<lib>.txt` into the PR description. If the file is empty, stop: no `lcov.info` was written **(not verified for `sonar: false` libs)**:
+2. Write the number of spec files Jest runs (`JEST_FILES`) and the number of tests (`JEST_TESTS`). For `build-utils` the config is `jest.config.cts`:
+
+   ```bash
+   echo "JEST_FILES $(npx jest -c libs/<lib>/jest.config.ts --listTests | grep -cE '\.(spec|test)\.tsx?$')" > libs/<lib>/jest-baseline.txt
+   echo "JEST_TESTS $(grep 'Tests:' /tmp/jest-<lib>.log | grep -oE '[0-9]+ total' | cut -d' ' -f1)" >> libs/<lib>/jest-baseline.txt
+   ```
+
+3. Append the uncovered lines per file:
 
    ```bash
    awk -F: '/^SF:/{f=$2; sub(/^.*libs\//,"libs/",f)} /^LF:/{lf=$2} /^LH:/{print f, lf-$2}' \
-     $(find reports/<lib> coverage/libs/<lib> -name lcov.info 2>/dev/null) /dev/null | sort > /tmp/jest-<lib>.txt
+     $(find reports/<lib> coverage/libs/<lib> -name lcov.info 2>/dev/null) /dev/null | sort >> libs/<lib>/jest-baseline.txt
    ```
+
+4. Check the file with `head -n 3 libs/<lib>/jest-baseline.txt`. It must look like this, with your own numbers:
+
+   ```text
+   JEST_FILES 11
+   JEST_TESTS 76
+   libs/ngrx-accelerator/src/lib/utils/effects/create-fragment-params-effect.ts 0
+   ```
+
+   If a number is missing or `0`, or there is no third line, delete the file and stop: something did not run or no `lcov.info` was written **(not verified for `sonar: false` libs)**.
+
+### Check the baseline before a later batch and before the switch
+
+Do this in every batch after the first, and in the switch of a lib migrated in batches, **before you change any file**. `main` may have gained or lost tests since the baseline was written.
+
+1. Run `npx nx test <lib> --skip-nx-cache`. It must pass. Add the number in parentheses in Vitest's `Tests` line and the number before `total` in Jest's `Tests:` line. This is `NOW_TESTS`.
+2. Count the spec files both runners run now, and add the two numbers. This is `NOW_FILES`:
+
+   ```bash
+   npx jest -c libs/<lib>/jest.config.ts --listTests | grep -cE '\.(spec|test)\.tsx?$'
+   npx vitest list -c libs/<lib>/vitest.config.mts --filesOnly | grep -cE '\.(spec|test)\.tsx?$'
+   ```
+
+3. If `NOW_TESTS` equals `JEST_TESTS` and `NOW_FILES` equals `JEST_FILES`, continue with your batch or switch.
+4. If one differs, run this. It lists the commits since the baseline was last changed that changed the lib:
+
+   ```bash
+   git log --oneline "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib>
+   ```
+
+   If it prints no commit that added or removed tests or spec files, stop and report both numbers. Otherwise replace the two numbers in the first two lines of `jest-baseline.txt` with `NOW_FILES` and `NOW_TESTS`, leave all other lines, and name those commits in the PR description.
 
 ### While Jest and Vitest both run in the lib
 
@@ -445,7 +479,7 @@ Replace `<lib>` in every command. Put the three results into the PR description.
    }
    ```
 
-   Add `"dependsOn": ["test-vitest"],` to the existing `test` target.
+   Replace `accelerator` with `<lib>` (two places). For a lib with `sonar: false`, the output is `{workspaceRoot}/coverage/libs/<lib>`. Add `"dependsOn": ["test-vitest"],` to the existing `test` target.
 
 3. In `jest.config.ts`, exclude the converted specs. Put this line after `...createReportsConfig(...)` and list every converted spec:
 
@@ -461,7 +495,7 @@ Replace `<lib>` in every command. Put the three results into the PR description.
    - `libs/angular-accelerator/src/lib/services/export-data.spec-setup.ts`
    - `libs/react-utils/src/lib/guards/hooks/guard-deactivation.spec-helpers.ts`
    - `libs/shell-auth/src/lib/auth_services/keycloak-auth.test-helpers.ts`
-6. Run `npx nx lint <lib>`. It must pass.
+6. Run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`.
 7. Test count gate. All of it is mandatory:
    - This command must print the number of entries in `include`:
 
@@ -469,7 +503,7 @@ Replace `<lib>` in every command. Put the three results into the PR description.
      npx vitest list -c libs/<lib>/vitest.config.mts --filesOnly | grep -cE '\.(spec|test)\.tsx?$'
      ```
 
-   - Run `npx nx test <lib> --skip-nx-cache`. The number in parentheses in Vitest's `Tests` line plus the number before `total` in Jest's `Tests:` line must equal `JEST_TESTS`.
+   - Run `npx nx test <lib> --skip-nx-cache`. The number in parentheses in Vitest's `Tests` line plus the number before `total` in Jest's `Tests:` line must equal `JEST_TESTS` (second line of `libs/<lib>/jest-baseline.txt`).
 
    If a number differs, do not commit: find the spec that is missing or runs twice. Never change `JEST_TESTS`, delete a test or skip a test to make the numbers match.
 
@@ -493,7 +527,7 @@ In a lib migrated in one issue, first create `vitest.config.mts` (and the own se
    }
    ```
 
-   For a lib with `sonar: false`, the output is `{workspaceRoot}/coverage/libs/<lib>`.
+   Replace `ngrx-accelerator` with `<lib>` (two places). For a lib with `sonar: false`, the output is `{workspaceRoot}/coverage/libs/<lib>`.
 
 2. In `vitest.config.mts`, use the `include` from the table (`angular-utils`: the switch `include` above). If the table gives none, remove `include`.
 3. Delete `jest.config.ts` (`build-utils`: `jest.config.cts`), `src/test-setup.ts` (not in `react-utils`) and `src/test-env-flags.ts`, where they exist.
@@ -537,9 +571,9 @@ In a lib migrated in one issue, first create `vitest.config.mts` (and the own se
 
    Fix each error in the spec without changing what the test does.
 
-10. Run `npx nx lint <lib>`. If `@nx/dependency-checks` reports `vitest` for a helper file under `src`, add that file to `ignoredFiles` in the lib's `eslint.config.mjs` **(not verified)**.
+10. Run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If `@nx/dependency-checks` reports `vitest` for a helper file under `src`, add that file to `ignoredFiles` in the lib's `eslint.config.mjs` **(not verified)**.
 11. Test count gate. All of it is mandatory:
-    - This command must print `JEST_FILES`:
+    - This command must print `JEST_FILES` (first line of `libs/<lib>/jest-baseline.txt`; `JEST_TESTS` is the second line):
 
       ```bash
       npx vitest list -c libs/<lib>/vitest.config.mts --filesOnly | grep -cE '\.(spec|test)\.tsx?$'
@@ -550,16 +584,23 @@ In a lib migrated in one issue, first create `vitest.config.mts` (and the own se
 
     If a number differs, do not commit: find the spec that is missing. Never delete or skip a test to make the numbers match.
 
-12. Compare the coverage with the baseline:
+12. Compare the coverage with the baseline (`react-webcomponents` skips this step):
 
     ```bash
     awk -F: '/^SF:/{f=$2; sub(/^.*libs\//,"libs/",f)} /^LF:/{lf=$2} /^LH:/{print f, lf-$2}' \
       $(find reports/<lib> coverage/libs/<lib> -name lcov.info 2>/dev/null) /dev/null | sort > /tmp/vitest-<lib>.txt
-    awk 'NR==FNR{j[$1]=$2; next} {v[$1]=$2} END{for (f in j) if (!(f in v)) print "MISSING", f; else if (v[f]+0>j[f]+0) print "MORE-UNCOVERED", f, "jest=" j[f], "vitest=" v[f]}' \
-      /tmp/jest-<lib>.txt /tmp/vitest-<lib>.txt
+    awk 'NR==FNR{if ($1 ~ /^libs\//) j[$1]=$2; next} {v[$1]=$2} END{for (f in j) if (!(f in v)) print "MISSING", f; else if (v[f]+0>j[f]+0) print "MORE-UNCOVERED", f, "jest=" j[f], "vitest=" v[f]}' \
+      libs/<lib>/jest-baseline.txt /tmp/vitest-<lib>.txt
     ```
 
-    Write every printed line into the PR description. Do not change source files or coverage settings to make lines disappear.
+    Write every printed line into the PR description. Do not change source files or coverage settings to make lines disappear. If `awk` prints `cannot open`, stop and report it. Never create `jest-baseline.txt` again from the current Jest run: after the first batch Jest no longer runs all specs.
+
+13. Delete the baseline. The `find` command must print nothing afterwards:
+
+    ```bash
+    rm -f libs/<lib>/jest-baseline.txt
+    find libs/<lib> -name jest-baseline.txt
+    ```
 
 ## Converting specs
 
@@ -704,7 +745,8 @@ const tailwindMockFactory: any = mocks['@tailwindcss/postcss']
 ## Zone and `fakeAsync`
 
 - `setup-zone` from `@analogjs/vitest-angular` runs every `it`, `beforeEach` and `describe` in the zones that `fakeAsync` needs.
-- zone.js cannot follow native `async`/`await`. Specs and libs are compiled to ES2016 because `tsconfig.spec.json` says so, and the factory compiles `@angular/cdk` down too. Without that, component harness calls fail inside `fakeAsync` with `The code should be running in the fakeAsync zone to call this function`.
+- zone.js cannot follow native `async`/`await`. Specs and libs are compiled to the `target` of `tsconfig.spec.json`; most Angular libs say ES2016. The factory compiles `@angular/cdk` down to ES2016 too. Without that, component harness calls fail inside `fakeAsync` with `The code should be running in the fakeAsync zone to call this function`.
+- `angular-auth` and `shell-auth` say `es2022`, which keeps native `async`. `fakeAsync` with it is **(not verified)** there. If one of their tests fails with the error above, stop and report it.
 - `happy-dom` libs load `vitest-setup-env-flags.ts` before zone.js, as Jest's `test-env-flags.ts` does.
 
 ## Coverage and Sonar
