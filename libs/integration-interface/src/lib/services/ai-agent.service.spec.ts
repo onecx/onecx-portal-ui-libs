@@ -30,6 +30,19 @@ describe('OneCXAiAgentService', () => {
     gathererMock = getGathererMock(service)
   })
 
+  it('should reject with a TIMEOUT error when the gatherer never answers', async () => {
+    vi.useFakeTimers()
+    try {
+      gathererMock.gather.mockReturnValue(new Promise(() => undefined))
+      const pending = service.getAgents(sampleRequest)
+      const assertion = expect(pending).rejects.toMatchObject({ code: 'TIMEOUT' })
+      vi.advanceTimersByTime(15000)
+      await assertion
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('should create the aiAgentGatherer during construction', () => {
     expect(gathererMock).toBeTruthy()
     expect(getGathererMock(new OneCXAiAgentService())).not.toBe(gathererMock)
