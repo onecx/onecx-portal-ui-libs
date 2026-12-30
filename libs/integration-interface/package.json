@@ -8,8 +8,8 @@
   },
   "peerDependencies": {
     "rxjs": "^7.8.1",
+    "@onecx/accelerator": "8.16.0",
     "zod": "^4.1.12"
-    "@onecx/accelerator": "8.16.0"
   },
   "type": "module",
   "dependencies": {
