@@ -79,7 +79,7 @@ describe('Topic', () => {
     }
     jest.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockLogger)
 
-    const g = ensureProperty(acceleratorState, ['@onecx/accelerator','topic','statsEnabled'], false)
+    const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'statsEnabled'], false)
     g['@onecx/accelerator'].topic.statsEnabled = true
     g['@onecx/accelerator'].topic.initDate = Date.now() - 1000000
     g['@onecx/accelerator'].topic.useBroadcastChannel = true
@@ -202,17 +202,15 @@ describe('Topic', () => {
     expect(values1).toEqual(['value1'])
   })
 
-  it('should check isInitialized', (done) => {
+  it('should check isInitialized', async () => {
     let initialized = false
     testTopic1.isInitialized.then(() => (initialized = true))
 
     expect(initialized).toBe(false)
 
     testTopic1.publish('test')
-    setTimeout(() => {
-      expect(initialized).toBe(true)
-      done()
-    })
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(initialized).toBe(true)
   })
 
   it('should have no values if publish is not awaited', async () => {
@@ -485,7 +483,6 @@ describe('Topic', () => {
       throw new Error('boom')
     }
 
-
     const resolveMsg = {
       data: { type: TopicMessageType.TopicResolve, name: 'resolve-error', version: 1, resolveId: 123 },
       // eslint-disable-next-line @typescript-eslint/no-empty-function
@@ -733,7 +730,7 @@ describe('Topic', () => {
       t.destroy()
     })
   })
-    describe('broadcastChannelV2', () => {
+  describe('broadcastChannelV2', () => {
     it('sends messages via BroadcastChannel V2 when enabled', () => {
       const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'tabId'], 1)
       g['@onecx/accelerator'].topic.useBroadcastChannel = 'V2'
@@ -771,7 +768,9 @@ describe('Topic', () => {
         stopPropagation: () => {},
       } as unknown as MessageEvent<unknown>
 
-      ;(t as unknown as { onBroadcastChannelMessage: (message: MessageEvent<unknown>) => void }).onBroadcastChannelMessage(msg)
+      ;(
+        t as unknown as { onBroadcastChannelMessage: (message: MessageEvent<unknown>) => void }
+      ).onBroadcastChannelMessage(msg)
 
       expect(acceleratorState['@onecx/accelerator'].topic.useBroadcastChannel).toBe(true)
       t.destroy()
