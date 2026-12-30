@@ -2,23 +2,23 @@ import { IntersectionObserverMock, ensureIntersectionObserverMockExists } from '
 
 describe('IntersectionObserverMock', () => {
   beforeEach(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('reports the observed target as intersecting via the callback', () => {
-    const callback = jest.fn()
+    const callback = vi.fn()
     const observer = new IntersectionObserverMock(callback, {})
     const target = document.createElement('div')
-    jest.spyOn(target, 'getBoundingClientRect').mockReturnValue({ width: 10, height: 20 } as DOMRect)
+    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({ width: 10, height: 20 } as DOMRect)
 
     observer.observe(target)
     expect(observer.takeRecords()).toHaveLength(1)
 
-    jest.runAllTimers()
+    vi.runAllTimers()
 
     expect(callback).toHaveBeenCalledWith(
       [
@@ -35,7 +35,7 @@ describe('IntersectionObserverMock', () => {
   })
 
   it('removes a single target via unobserve and everything via disconnect', () => {
-    const observer = new IntersectionObserverMock(jest.fn(), {})
+    const observer = new IntersectionObserverMock(vi.fn(), {})
     const first = document.createElement('div')
     const second = document.createElement('span')
     observer.observe(first)

@@ -1,21 +1,24 @@
+import type { Mock } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 import { useWrappedGuards } from './use-wrapped-guards'
 import { wrapGuards } from '../utils/wrap-guards.utils'
 
-const mockLocation = { key: 'test', pathname: '/test', search: '', hash: '', state: null}
-const mockMatches = [{ params: {}, handle: {}, pathname: '/', data: null, id: '1' }]
-
-jest.mock('react-router', () => ({
-  useLocation: jest.fn(() => mockLocation),
-  useMatches: jest.fn(() => mockMatches),
+const { mockLocation, mockMatches } = vi.hoisted(() => ({
+  mockLocation: { key: 'test', pathname: '/test', search: '', hash: '', state: null },
+  mockMatches: [{ params: {}, handle: {}, pathname: '/', data: null, id: '1' }],
 }))
 
-jest.mock('../utils/wrap-guards.utils', () => ({
-  wrapGuards: jest.fn(() => ({
-    canMatch: jest.fn(async () => true),
-    canActivateChild: jest.fn(async () => true),
-    canActivate: jest.fn(async () => true),
-    canDeactivate: jest.fn(async () => true),
+vi.mock('react-router', () => ({
+  useLocation: vi.fn(() => mockLocation),
+  useMatches: vi.fn(() => mockMatches),
+}))
+
+vi.mock('../utils/wrap-guards.utils', () => ({
+  wrapGuards: vi.fn(() => ({
+    canMatch: vi.fn(async () => true),
+    canActivateChild: vi.fn(async () => true),
+    canActivate: vi.fn(async () => true),
+    canDeactivate: vi.fn(async () => true),
     guards: { canMatch: [], canActivateChild: [], canActivate: [], canDeactivate: [] },
   })),
 }))
@@ -36,12 +39,12 @@ function TestComponent({
 
 describe('useWrappedGuards', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(wrapGuards as jest.Mock).mockReturnValue({
-      canMatch: jest.fn(async () => true),
-      canActivateChild: jest.fn(async () => true),
-      canActivate: jest.fn(async () => true),
-      canDeactivate: jest.fn(async () => true),
+    vi.clearAllMocks()
+    ;(wrapGuards as Mock).mockReturnValue({
+      canMatch: vi.fn(async () => true),
+      canActivateChild: vi.fn(async () => true),
+      canActivate: vi.fn(async () => true),
+      canDeactivate: vi.fn(async () => true),
       guards: { canMatch: [], canActivateChild: [], canActivate: [], canDeactivate: [] },
     })
   })

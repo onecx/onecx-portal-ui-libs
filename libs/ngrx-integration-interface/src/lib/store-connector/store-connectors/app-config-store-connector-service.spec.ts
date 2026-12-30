@@ -14,12 +14,12 @@ describe('AppConfigStoreConnectorService', () => {
       providers: [
         AppConfigStoreConnectorService,
         provideAppConfigServiceMock(),
-        { provide: Store, useValue: { dispatch: jest.fn() } },
+        { provide: Store, useValue: { dispatch: vi.fn() } },
       ],
     })
     store = TestBed.inject(Store)
     appConfigService = TestBed.inject(AppConfigService)
-    jest.spyOn(store, 'dispatch')
+    vi.spyOn(store, 'dispatch')
     appConfigService.setProperty('key', 'test')
     TestBed.inject(AppConfigStoreConnectorService)
   })

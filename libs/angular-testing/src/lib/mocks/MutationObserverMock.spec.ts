@@ -4,7 +4,7 @@ describe('MutationObserverMock', () => {
   let observer: MutationObserverMock
 
   beforeEach(() => {
-    observer = new MutationObserverMock(jest.fn())
+    observer = new MutationObserverMock(vi.fn())
   })
 
   it('does nothing when observing, disconnecting or taking records', () => {
@@ -14,7 +14,7 @@ describe('MutationObserverMock', () => {
   })
 
   it('calls the registered callback with the mutations when triggered', () => {
-    const callback = jest.fn()
+    const callback = vi.fn()
     const triggered = new MutationObserverMock(callback)
     const mutations = [{ type: 'childList' }]
 

@@ -6,9 +6,10 @@ import { provideGuardsGathererMock } from '@onecx/angular-utils/mocks'
 import { GuardsGatherer } from '../services/guards-gatherer.service'
 import { GUARD_MODE } from '../model/guard-navigation.model'
 import { Injectable } from '@angular/core'
+import type { MockedObject } from 'vitest'
 
-jest.mock('./logger.utils', () => ({
-  createLogger: jest.fn(),
+vi.mock('./logger.utils', () => ({
+  createLogger: vi.fn(),
 }))
 
 import { createLogger } from './logger.utils'
@@ -26,26 +27,26 @@ class GenericClass {}
 
 describe('ActivateGuardsWrapper', () => {
   let wrapper: ActivateGuardsWrapper
-  let mockRouter: jest.Mocked<Router>
+  let mockRouter: MockedObject<Router>
   let mockGuardsGatherer: GuardsGatherer
-  let mockNavigationStateController: jest.Mocked<Partial<GuardsNavigationStateController>>
-  const loggerWarn = jest.fn()
+  let mockNavigationStateController: MockedObject<Partial<GuardsNavigationStateController>>
+  const loggerWarn = vi.fn()
 
   beforeEach(() => {
-    jest.mocked(createLogger).mockReturnValue({
-      debug: jest.fn(),
-      info: jest.fn(),
+    vi.mocked(createLogger).mockReturnValue({
+      debug: vi.fn(),
+      info: vi.fn(),
       warn: loggerWarn,
-      error: jest.fn(),
+      error: vi.fn(),
     } as any)
 
     mockRouter = {
-      getCurrentNavigation: jest.fn(),
-    } as unknown as jest.Mocked<Router>
+      getCurrentNavigation: vi.fn(),
+    } as unknown as MockedObject<Router>
     mockNavigationStateController = {
-      getMode: jest.fn().mockReturnValue('NAVIGATION_REQUESTED'),
-      getGuardCheckPromise: jest.fn().mockReturnValue(Promise.resolve()),
-    } as jest.Mocked<Partial<GuardsNavigationStateController>>
+      getMode: vi.fn().mockReturnValue('NAVIGATION_REQUESTED'),
+      getGuardCheckPromise: vi.fn().mockReturnValue(Promise.resolve()),
+    } as MockedObject<Partial<GuardsNavigationStateController>>
 
     TestBed.configureTestingModule({
       providers: [
@@ -63,7 +64,7 @@ describe('ActivateGuardsWrapper', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should be created', () => {
@@ -73,9 +74,9 @@ describe('ActivateGuardsWrapper', () => {
   describe('INITIAL_ROUTER_SYNC', () => {
     it('should run guard and return true for successful guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
 
-      const mockGuard = jest.fn().mockResolvedValue(true)
+      const mockGuard = vi.fn().mockResolvedValue(true)
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -90,9 +91,9 @@ describe('ActivateGuardsWrapper', () => {
 
     it('should run guard and return false for failed guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
 
-      const mockGuard = jest.fn().mockResolvedValue(false)
+      const mockGuard = vi.fn().mockResolvedValue(false)
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -107,10 +108,10 @@ describe('ActivateGuardsWrapper', () => {
 
     it('should run guard and return UrlTree for redirecting guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
 
       const urlTree = new UrlTree()
-      const mockGuard = jest.fn().mockResolvedValue(urlTree)
+      const mockGuard = vi.fn().mockResolvedValue(urlTree)
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -125,10 +126,10 @@ describe('ActivateGuardsWrapper', () => {
 
     it('should run guard and return RedirectCommand for redirecting guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
 
       const redirectCommand = new RedirectCommand(new UrlTree())
-      const mockGuard = jest.fn().mockResolvedValue(redirectCommand)
+      const mockGuard = vi.fn().mockResolvedValue(redirectCommand)
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -146,11 +147,11 @@ describe('ActivateGuardsWrapper', () => {
       ['redirecting guard first', false],
     ])('should return the redirect if one guard fails and another redirects (%s)', async (_, failingFirst) => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
 
       const urlTree = new UrlTree()
-      const failingGuard = jest.fn().mockResolvedValue(false)
-      const redirectingGuard = jest.fn().mockResolvedValue(urlTree)
+      const failingGuard = vi.fn().mockResolvedValue(false)
+      const redirectingGuard = vi.fn().mockResolvedValue(urlTree)
       const guards = failingFirst ? [failingGuard, redirectingGuard] : [redirectingGuard, failingGuard]
       const route = {
         routeConfig: {},
@@ -169,9 +170,9 @@ describe('ActivateGuardsWrapper', () => {
   describe('ROUTER_SYNC', () => {
     it('should run guards and return true for successful guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.ROUTER_SYNC)
 
-      const mockGuard = jest.fn().mockResolvedValue(true)
+      const mockGuard = vi.fn().mockResolvedValue(true)
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -186,9 +187,9 @@ describe('ActivateGuardsWrapper', () => {
 
     it('should run guards and return true for failed guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.ROUTER_SYNC)
 
-      const mockGuard = jest.fn().mockResolvedValue(false)
+      const mockGuard = vi.fn().mockResolvedValue(false)
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -203,10 +204,10 @@ describe('ActivateGuardsWrapper', () => {
 
     it('should run guards and return UrlTree for redirecting guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.ROUTER_SYNC)
 
       const urlTree = new UrlTree()
-      const mockGuard = jest.fn().mockResolvedValue(urlTree)
+      const mockGuard = vi.fn().mockResolvedValue(urlTree)
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -221,10 +222,10 @@ describe('ActivateGuardsWrapper', () => {
 
     it('should run guards and return RedirectCommand for redirecting guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.ROUTER_SYNC)
 
       const redirectCommand = new RedirectCommand(new UrlTree())
-      const mockGuard = jest.fn().mockResolvedValue(redirectCommand)
+      const mockGuard = vi.fn().mockResolvedValue(redirectCommand)
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -242,11 +243,11 @@ describe('ActivateGuardsWrapper', () => {
       ['redirecting guard first', false],
     ])('should return the redirect if one guard fails and another redirects (%s)', async (_, failingFirst) => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.ROUTER_SYNC)
 
       const urlTree = new UrlTree()
-      const failingGuard = jest.fn().mockResolvedValue(false)
-      const redirectingGuard = jest.fn().mockResolvedValue(urlTree)
+      const failingGuard = vi.fn().mockResolvedValue(false)
+      const redirectingGuard = vi.fn().mockResolvedValue(urlTree)
       const guards = failingFirst ? [failingGuard, redirectingGuard] : [redirectingGuard, failingGuard]
       const route = {
         routeConfig: {},
@@ -265,10 +266,10 @@ describe('ActivateGuardsWrapper', () => {
   describe('GUARD_CHECK', () => {
     it('should run guards, resolve route and return false for failed guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
-      const guardsGathererSpy = jest.spyOn(mockGuardsGatherer, 'resolveRoute')
-      const mockGuard = jest.fn().mockResolvedValue(false)
+      const guardsGathererSpy = vi.spyOn(mockGuardsGatherer, 'resolveRoute')
+      const mockGuard = vi.fn().mockResolvedValue(false)
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -284,10 +285,10 @@ describe('ActivateGuardsWrapper', () => {
 
     it('should run guards and return true for successful guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
-      const guardsGathererSpy = jest.spyOn(mockGuardsGatherer, 'resolveRoute')
-      const mockGuard = jest.fn().mockResolvedValue(true)
+      const guardsGathererSpy = vi.spyOn(mockGuardsGatherer, 'resolveRoute')
+      const mockGuard = vi.fn().mockResolvedValue(true)
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -303,10 +304,10 @@ describe('ActivateGuardsWrapper', () => {
 
     it('should run guards and return true for redirecting guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
-      const guardsGathererSpy = jest.spyOn(mockGuardsGatherer, 'resolveRoute')
-      const mockGuard = jest.fn().mockResolvedValue(new UrlTree())
+      const guardsGathererSpy = vi.spyOn(mockGuardsGatherer, 'resolveRoute')
+      const mockGuard = vi.fn().mockResolvedValue(new UrlTree())
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -325,12 +326,12 @@ describe('ActivateGuardsWrapper', () => {
       ['redirecting guard first', false],
     ])('should return true if one guard fails and another redirects (%s)', async (_, failingFirst) => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
-      const guardsGathererSpy = jest.spyOn(mockGuardsGatherer, 'resolveRoute')
+      const guardsGathererSpy = vi.spyOn(mockGuardsGatherer, 'resolveRoute')
       const urlTree = new UrlTree()
-      const failingGuard = jest.fn().mockResolvedValue(false)
-      const redirectingGuard = jest.fn().mockResolvedValue(urlTree)
+      const failingGuard = vi.fn().mockResolvedValue(false)
+      const redirectingGuard = vi.fn().mockResolvedValue(urlTree)
       const guards = failingFirst ? [failingGuard, redirectingGuard] : [redirectingGuard, failingGuard]
       const route = {
         routeConfig: {},
@@ -350,10 +351,10 @@ describe('ActivateGuardsWrapper', () => {
   describe('NAVIGATION_REQUESTED', () => {
     it('should wait for guard check promise and return false if guard check fails', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
-      guardsNavigationStateController.getGuardCheckPromise = jest.fn().mockReturnValue(Promise.resolve(false))
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
+      guardsNavigationStateController.getGuardCheckPromise = vi.fn().mockReturnValue(Promise.resolve(false))
 
-      const mockGuard = jest.fn().mockResolvedValue(true)
+      const mockGuard = vi.fn().mockResolvedValue(true)
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -368,10 +369,10 @@ describe('ActivateGuardsWrapper', () => {
 
     it('should wait for guard check promise and return true if guard check passes', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
-      guardsNavigationStateController.getGuardCheckPromise = jest.fn().mockReturnValue(Promise.resolve(true))
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
+      guardsNavigationStateController.getGuardCheckPromise = vi.fn().mockReturnValue(Promise.resolve(true))
 
-      const mockGuard = jest.fn().mockResolvedValue(true)
+      const mockGuard = vi.fn().mockResolvedValue(true)
       const route = {
         routeConfig: {},
         url: [{ path: 'test' }, { path: 'route' }],
@@ -389,11 +390,11 @@ describe('ActivateGuardsWrapper', () => {
       ['redirecting guard first', false],
     ])('should return the redirect if one guard fails and another redirects (%s)', async (_, failingFirst) => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
-      guardsNavigationStateController.getGuardCheckPromise = jest.fn().mockReturnValue(Promise.resolve(true))
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
+      guardsNavigationStateController.getGuardCheckPromise = vi.fn().mockReturnValue(Promise.resolve(true))
       const urlTree = new UrlTree()
-      const failingGuard = jest.fn().mockResolvedValue(false)
-      const redirectingGuard = jest.fn().mockResolvedValue(urlTree)
+      const failingGuard = vi.fn().mockResolvedValue(false)
+      const redirectingGuard = vi.fn().mockResolvedValue(urlTree)
       const guards = failingFirst ? [failingGuard, redirectingGuard] : [redirectingGuard, failingGuard]
       const route = {
         routeConfig: {},
@@ -411,9 +412,9 @@ describe('ActivateGuardsWrapper', () => {
 
   it('should handle no route config gracefully', async () => {
     const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-    guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+    guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
-    const mockGuard = jest.fn().mockResolvedValue(false)
+    const mockGuard = vi.fn().mockResolvedValue(false)
     const route = {
       routeConfig: null,
       url: [{ path: 'test' }, { path: 'route' }],
@@ -428,9 +429,9 @@ describe('ActivateGuardsWrapper', () => {
 
   it('should handle no guards gracefully', async () => {
     const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-    guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+    guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
-    const mockGuard = jest.fn().mockResolvedValue(true)
+    const mockGuard = vi.fn().mockResolvedValue(true)
     const route = {
       routeConfig: {},
       url: [{ path: 'test' }, { path: 'route' }],
@@ -445,9 +446,9 @@ describe('ActivateGuardsWrapper', () => {
 
   it('should handle class based guards', async () => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
     const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-    guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+    guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
     const route = {
       routeConfig: {},
@@ -463,11 +464,11 @@ describe('ActivateGuardsWrapper', () => {
 
   it('should handle function based guards', async () => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
     const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-    guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+    guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
-    const mockGuard = jest.fn().mockImplementation(() => {
+    const mockGuard = vi.fn().mockImplementation(() => {
       console.log('mockGuard function canActivate')
       return Promise.resolve(true)
     })
@@ -485,7 +486,7 @@ describe('ActivateGuardsWrapper', () => {
 
   it('should handle classes not implementing CanActivate', async () => {
     const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-    guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+    guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
     const route = {
       routeConfig: {},
@@ -501,8 +502,8 @@ describe('ActivateGuardsWrapper', () => {
 
   it('should handle no check promise in navigation state', async () => {
     const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-    guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
-    guardsNavigationStateController.getGuardCheckPromise = jest.fn().mockReturnValue(null)
+    guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
+    guardsNavigationStateController.getGuardCheckPromise = vi.fn().mockReturnValue(null)
 
     const route = {
       routeConfig: {},

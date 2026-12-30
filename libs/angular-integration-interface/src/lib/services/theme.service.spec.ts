@@ -3,7 +3,9 @@ import { ThemeService } from './theme.service'
 const createTopic = () => ({ destroy: jest.fn() })
 
 jest.mock('@onecx/integration-interface', () => ({
-  CurrentThemeTopic: jest.fn(() => createTopic()),
+  CurrentThemeTopic: jest.fn(function () {
+    return createTopic()
+  }),
 }))
 
 describe('ThemeService', () => {

@@ -1,24 +1,29 @@
 import { OneCXAiAgentService, consumerAiAgentProvider } from './ai-agent.service'
+import type { Mock } from 'vitest'
 import type { AiAgentRequest, AiAgentResponse } from '../gatherers/ai-agent/v1/ai-agent.model'
 
-const createGathererMock = () => {
-  const gather = jest.fn()
-  const destroy = jest.fn()
-  return { gather, destroy }
-}
+const { createGathererMock } = vi.hoisted(() => ({
+  createGathererMock: () => {
+    const gather = vi.fn()
+    const destroy = vi.fn()
+    return { gather, destroy }
+  },
+}))
 
-jest.mock('../gatherers/ai-agent/v1/ai-agent.gatherer', () => ({
-  AiAgentGatherer: jest.fn().mockImplementation(() => createGathererMock()),
+vi.mock('../gatherers/ai-agent/v1/ai-agent.gatherer', () => ({
+  AiAgentGatherer: vi.fn().mockImplementation(function () {
+    return createGathererMock()
+  }),
 }))
 
 const sampleRequest: AiAgentRequest = { appId: 'app-1' }
 
 describe('OneCXAiAgentService', () => {
   let service: OneCXAiAgentService
-  let gathererMock: { gather: jest.Mock; destroy: jest.Mock }
+  let gathererMock: { gather: Mock; destroy: Mock }
 
   const getGathererMock = (instance: OneCXAiAgentService) =>
-    (instance as unknown as { aiAgentGatherer: { gather: jest.Mock; destroy: jest.Mock } }).aiAgentGatherer
+    (instance as unknown as { aiAgentGatherer: { gather: Mock; destroy: Mock } }).aiAgentGatherer
 
   beforeEach(() => {
     service = new OneCXAiAgentService()

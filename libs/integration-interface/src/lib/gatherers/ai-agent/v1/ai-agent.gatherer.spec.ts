@@ -1,21 +1,22 @@
 import { Gatherer } from '@onecx/accelerator'
+import type { Mock } from 'vitest'
 
 import { AiAgentGatherer } from './ai-agent.gatherer'
 import type { AiAgentRequest, AiAgentResponse } from './ai-agent.model'
 
-jest.mock('@onecx/accelerator', () => ({
-  Gatherer: jest.fn(),
+vi.mock('@onecx/accelerator', () => ({
+  Gatherer: vi.fn(),
 }))
 
 describe('AiAgentGatherer', () => {
-  const GathererMock = Gatherer as unknown as jest.Mock
+  const GathererMock = Gatherer as unknown as Mock
 
   beforeEach(() => {
     GathererMock.mockClear()
   })
 
   it('should register the aiAgent gatherer with version 1', () => {
-    const callback = jest.fn()
+    const callback = vi.fn()
 
     new AiAgentGatherer(callback)
 
@@ -25,7 +26,7 @@ describe('AiAgentGatherer', () => {
 
   it('should pass the provider callback through unchanged', async () => {
     const agents: AiAgentResponse[] = [{ id: 'agent-1', name: 'Agent' }]
-    const callback = jest.fn().mockResolvedValue(agents)
+    const callback = vi.fn().mockResolvedValue(agents)
     const request: AiAgentRequest = { appId: 'app-1' }
 
     new AiAgentGatherer(callback)

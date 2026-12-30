@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { createElement, StrictMode } from 'react'
@@ -17,11 +17,11 @@ const Consumer = () => {
 describe('RemoteComponentsProvider lifecycle', () => {
   afterEach(async () => {
     await wait()
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('does not destroy the internal remoteComponents$ under a StrictMode mount', async () => {
-    const destroySpy = jest.spyOn(RemoteComponentsTopic.prototype, 'destroy')
+    const destroySpy = vi.spyOn(RemoteComponentsTopic.prototype, 'destroy')
 
     const { unmount } = render(
       createElement(StrictMode, null, createElement(RemoteComponentsProvider, null, createElement(Consumer)))
@@ -34,7 +34,7 @@ describe('RemoteComponentsProvider lifecycle', () => {
   })
 
   it('destroys the internal remoteComponents$ on a real unmount', async () => {
-    const destroySpy = jest.spyOn(RemoteComponentsTopic.prototype, 'destroy')
+    const destroySpy = vi.spyOn(RemoteComponentsTopic.prototype, 'destroy')
 
     const { unmount } = render(createElement(RemoteComponentsProvider, null, createElement(Consumer)))
     await wait()
@@ -48,7 +48,7 @@ describe('RemoteComponentsProvider lifecycle', () => {
 
   it('never destroys a supplied remoteComponents$', async () => {
     const supplied = new RemoteComponentsTopic()
-    const suppliedDestroy = jest.spyOn(supplied, 'destroy')
+    const suppliedDestroy = vi.spyOn(supplied, 'destroy')
 
     const { unmount } = render(
       createElement(RemoteComponentsProvider, {

@@ -9,17 +9,8 @@
     "target": "es2022",
     "useDefineForClassFields": false
   },
-  "exclude": [
-    "**/*.spec.ts",
-    "src/test-setup.ts",
-    "jest.config.ts",
-    "**/*.test.ts",
-    "**/*.stories.ts",
-    "jest.config.ts"
-  ],
-  "include": [
-    "**/*.ts"
-  ],
+  "exclude": ["src/vitest.setup.ts", "**/*.spec.ts", "**/*.test.ts", "**/*.stories.ts"],
+  "include": ["**/*.ts"],
   "angularCompilerOptions": {
     "extendedDiagnostics": {
       "checks": {

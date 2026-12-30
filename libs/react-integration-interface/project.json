@@ -26,18 +26,13 @@
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/reports/react-integration-interface"],
       "options": {
-        "jestConfig": "libs/react-integration-interface/jest.config.ts",
-        "passWithNoTests": true
+        "command": "vitest run -c libs/react-integration-interface/vitest.config.mts",
+        "forwardAllArgs": false
       },
-      "configurations": {
-        "ci": {
-          "ci": true,
-          "codeCoverage": true
-        }
-      }
+      "configurations": { "ci": {} }
     },
     "release": {
       "executor": "@onecx/release:update-build-publish",

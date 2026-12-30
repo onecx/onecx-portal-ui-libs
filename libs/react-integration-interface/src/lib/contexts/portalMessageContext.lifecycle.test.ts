@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { createElement, StrictMode } from 'react'
@@ -17,11 +17,11 @@ const Consumer = () => {
 describe('PortalMessageProvider lifecycle', () => {
   afterEach(async () => {
     await wait()
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('does not destroy the internal message$ under a StrictMode mount', async () => {
-    const destroySpy = jest.spyOn(MessageTopic.prototype, 'destroy')
+    const destroySpy = vi.spyOn(MessageTopic.prototype, 'destroy')
 
     const { unmount } = render(
       createElement(StrictMode, null, createElement(PortalMessageProvider, null, createElement(Consumer)))
@@ -34,7 +34,7 @@ describe('PortalMessageProvider lifecycle', () => {
   })
 
   it('destroys the internal message$ on a real unmount', async () => {
-    const destroySpy = jest.spyOn(MessageTopic.prototype, 'destroy')
+    const destroySpy = vi.spyOn(MessageTopic.prototype, 'destroy')
 
     const { unmount } = render(createElement(PortalMessageProvider, null, createElement(Consumer)))
     await wait()
@@ -48,7 +48,7 @@ describe('PortalMessageProvider lifecycle', () => {
 
   it('never destroys a supplied message$', async () => {
     const supplied = new MessageTopic()
-    const suppliedDestroy = jest.spyOn(supplied, 'destroy')
+    const suppliedDestroy = vi.spyOn(supplied, 'destroy')
 
     const { unmount } = render(
       createElement(PortalMessageProvider, { value: { message$: supplied }, children: createElement(Consumer) })

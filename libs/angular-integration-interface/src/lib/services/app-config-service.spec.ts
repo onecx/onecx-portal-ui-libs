@@ -2,14 +2,15 @@ import { HttpClient } from '@angular/common/http'
 import { TestBed } from '@angular/core/testing'
 import { of, throwError } from 'rxjs'
 import { AppConfigService } from './app-config-service'
+import type { Mock } from 'vitest'
 
 describe('AppConfigService', () => {
   let service: AppConfigService
-  let httpClientMock: { get: jest.Mock }
+  let httpClientMock: { get: Mock }
 
   beforeEach(() => {
     httpClientMock = {
-      get: jest.fn(),
+      get: vi.fn(),
     }
 
     TestBed.configureTestingModule({

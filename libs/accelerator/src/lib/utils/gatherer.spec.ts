@@ -3,7 +3,7 @@
  * The default environment in Jest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { TopicPublisher } from '../topic/topic-publisher'
@@ -41,8 +41,8 @@ describe('Gatherer', () => {
   globalThis.postMessage = ((message: unknown) => {
     const event = {
       data: message,
-      stopImmediatePropagation: jest.fn(),
-      stopPropagation: jest.fn(),
+      stopImmediatePropagation: vi.fn(),
+      stopPropagation: vi.fn(),
     } as unknown as MessageEvent<unknown>
     listeners.forEach((l) => l(event))
   }) as unknown as typeof globalThis.postMessage
@@ -61,17 +61,17 @@ describe('Gatherer', () => {
   let gatherer1: Gatherer<string, string>
   let gatherer2: Gatherer<string, string>
 
-  const loggerDebugFn = jest.fn()
-  const loggerWarnFn = jest.fn()
+  const loggerDebugFn = vi.fn()
+  const loggerWarnFn = vi.fn()
 
   beforeEach(() => {
     const mockLogger: ComponentLogger = {
       debug: loggerDebugFn as unknown as ComponentLogger['debug'],
-      info: jest.fn() as unknown as ComponentLogger['info'],
+      info: vi.fn() as unknown as ComponentLogger['info'],
       warn: loggerWarnFn as unknown as ComponentLogger['warn'],
-      error: jest.fn() as unknown as ComponentLogger['error'],
+      error: vi.fn() as unknown as ComponentLogger['error'],
     }
-    jest.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockLogger)
+    vi.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockLogger)
 
     const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'initDate'], Date.now() - 1000000)
     g['@onecx/accelerator'].topic.initDate = Date.now() - 1000000
@@ -85,7 +85,7 @@ describe('Gatherer', () => {
   afterEach(() => {
     gatherer1.destroy()
     gatherer2.destroy()
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     loggerDebugFn.mockClear()
     loggerWarnFn.mockClear()
   })

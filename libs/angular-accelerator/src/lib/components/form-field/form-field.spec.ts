@@ -19,7 +19,7 @@ import { HttpErrorResponse } from '@angular/common/http'
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import { HarnessLoader } from '@angular/cdk/testing'
 import axe from 'axe-core'
-import { Observable, catchError, map, of, throwError } from 'rxjs'
+import { Observable, catchError, firstValueFrom, map, of, throwError } from 'rxjs'
 import {
   OcxFormErrorSummaryHarness,
   OcxFormFieldErrorHarness,
@@ -366,12 +366,9 @@ describe('form field accessibility pattern', () => {
       expect(await name.getErrorText()).toBe('Name is required')
     })
 
-    it('closes after a successful save', (done) => {
+    it('closes after a successful save', async () => {
       component.form.setValue({ name: 'a', email: 'b', note: '' })
-      ;(click() as Observable<boolean>).subscribe((close) => {
-        expect(close).toBe(true)
-        done()
-      })
+      expect(await firstValueFrom(click() as Observable<boolean>)).toBe(true)
     })
 
     it('keeps the dialog open and the input on a 400 and reports the failure inside the dialog', async () => {

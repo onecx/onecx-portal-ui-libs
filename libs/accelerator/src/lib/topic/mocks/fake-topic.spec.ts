@@ -3,7 +3,7 @@
  * The default environment in Jest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { map } from 'rxjs'
@@ -15,7 +15,7 @@ describe('FakeTopic', () => {
     const t = new FakeTopic<number>()
 
     const nextValues: number[] = []
-    const completeFn = jest.fn()
+    const completeFn = vi.fn()
 
     t.subscribe((v) => nextValues.push(v), null, completeFn)
 
@@ -66,7 +66,7 @@ describe('FakeTopic', () => {
     t.publish(2)
     t.publish(3)
 
-    const forEachPromise = t.forEach(jest.fn())
+    const forEachPromise = t.forEach(vi.fn())
     const toPromisePromise = t.toPromise()
 
     t.destroy()
@@ -77,17 +77,17 @@ describe('FakeTopic', () => {
     expect(doubled).toEqual([2, 4, 6])
   })
 
-    it('creates a Topic-compatible instance via FakeTopic.create()', async () => {
-      const topicLike = FakeTopic.create('init')
-      const values: string[] = []
+  it('creates a Topic-compatible instance via FakeTopic.create()', async () => {
+    const topicLike = FakeTopic.create('init')
+    const values: string[] = []
 
-      topicLike.subscribe((v) => values.push(v))
+    topicLike.subscribe((v) => values.push(v))
 
-      await topicLike.publish('next')
+    await topicLike.publish('next')
 
-      expect(values).toEqual(['init', 'next'])
-      topicLike.destroy()
-    })
+    expect(values).toEqual(['init', 'next'])
+    topicLike.destroy()
+  })
 
   it('exposes isInitialized that resolves immediately', async () => {
     const t = new FakeTopic<boolean>()

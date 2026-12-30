@@ -52,19 +52,13 @@
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/reports/build-utils"],
       "options": {
-        "jestConfig": "libs/build-utils/jest.config.cts",
-        "codeCoverage": true,
-        "passWithNoTests": true
+        "command": "vitest run -c libs/build-utils/vitest.config.mts",
+        "forwardAllArgs": false
       },
-      "configurations": {
-        "ci": {
-          "ci": true,
-          "codeCoverage": true
-        }
-      }
+      "configurations": { "ci": {} }
     },
     "lint": {
       "executor": "@nx/eslint:lint",

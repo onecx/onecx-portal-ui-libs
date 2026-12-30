@@ -2,19 +2,20 @@ import { render, act } from '@testing-library/react'
 import { BehaviorSubject, of } from 'rxjs'
 import { useSlot as useSlotOriginal } from '../hooks/useSlot'
 import { SlotComponent } from './slot'
+import type { Mock } from 'vitest'
 
-jest.mock('../hooks/useSlot', () => ({
-  useSlot: jest.fn(),
+vi.mock('../hooks/useSlot', () => ({
+  useSlot: vi.fn(),
 }))
 
-const useSlot = useSlotOriginal as jest.Mock
+const useSlot = useSlotOriginal as Mock
 
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 function setupSlotService(overrides: Record<string, any> = {}) {
   return {
-    getComponentsForSlot: jest.fn(() => of([])),
-    isSomeComponentDefinedForSlot: jest.fn(() => of(false)),
+    getComponentsForSlot: vi.fn(() => of([])),
+    isSomeComponentDefinedForSlot: vi.fn(() => of(false)),
     ...overrides,
   }
 }
@@ -51,7 +52,7 @@ function renderSlot(props: Record<string, any> = {}) {
 
 describe('SlotComponent', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should be a function component', () => {
@@ -76,23 +77,23 @@ describe('SlotComponent', () => {
       { componentType: undefined, remoteComponent: {}, permissions: [] },
     ])
     const { container } = renderSlot()
-    expect(container.querySelectorAll('div[id^="slot-"]').length).toBe(2)
+    expect(container.querySelectorAll('div[id^="slot-"]')).toHaveLength(2)
   })
 
   it('should update DOM when observable emits new components', async () => {
     const components$ = setupComponentSlot([])
     const { container } = renderSlot()
-    expect(container.querySelectorAll('div[id^="slot-"]').length).toBe(0)
+    expect(container.querySelectorAll('div[id^="slot-"]')).toHaveLength(0)
 
     await act(async () => {
       components$.next([{ componentType: undefined, remoteComponent: {}, permissions: [] }])
       await flushPromises()
     })
-    expect(container.querySelectorAll('div[id^="slot-"]').length).toBe(1)
+    expect(container.querySelectorAll('div[id^="slot-"]')).toHaveLength(1)
   })
 
   it('should log error when slotService is not provided', () => {
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation()
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     useSlot.mockReturnValue(undefined)
     renderSlot()
     expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('SLOT_SERVICE token'))
@@ -102,13 +103,13 @@ describe('SlotComponent', () => {
   it('should not crash when components$ is undefined', () => {
     useSlot.mockReturnValue(setupSlotService({ getComponentsForSlot: () => undefined }))
     const { container } = renderSlot()
-    expect(container.querySelectorAll('div[id^="slot-"]').length).toBe(0)
+    expect(container.querySelectorAll('div[id^="slot-"]')).toHaveLength(0)
   })
 
   it('should clean up view containers on unmount', async () => {
     setupComponentSlot([{ componentType: undefined, remoteComponent: {}, permissions: [] }])
     const { container, unmount } = renderSlot()
-    expect(container.querySelectorAll('div[id^="slot-"]').length).toBe(1)
+    expect(container.querySelectorAll('div[id^="slot-"]')).toHaveLength(1)
 
     await act(async () => {
       unmount()
@@ -118,7 +119,7 @@ describe('SlotComponent', () => {
   })
 
   it('should not create element when componentType is falsy', async () => {
-    const createSpy = jest.spyOn(document, 'createElement')
+    const createSpy = vi.spyOn(document, 'createElement')
     setupComponentSlot([makeSlotEntry('test-el', { componentType: undefined })])
     renderSlot()
     await actFlush()
@@ -127,7 +128,7 @@ describe('SlotComponent', () => {
   })
 
   it('should create custom element when componentType resolves to truthy value', async () => {
-    const createSpy = jest.spyOn(document, 'createElement')
+    const createSpy = vi.spyOn(document, 'createElement')
     setupComponentSlot([makeSlotEntry('my-element', { remoteOverrides: { appId: 'app1', productName: 'prod1' } })])
     await act(async () => {
       renderSlot()
@@ -180,7 +181,7 @@ describe('SlotComponent', () => {
   })
 
   it('should not create element when componentType Promise resolves to falsy', async () => {
-    const createSpy = jest.spyOn(document, 'createElement')
+    const createSpy = vi.spyOn(document, 'createElement')
     setupComponentSlot([makeSlotEntry('null-resolved-el', { componentType: Promise.resolve(undefined) })])
     renderSlot()
     await actFlush()
@@ -189,7 +190,7 @@ describe('SlotComponent', () => {
   })
 
   it('should reuse existing element when already present in view container', async () => {
-    const createSpy = jest.spyOn(document, 'createElement')
+    const createSpy = vi.spyOn(document, 'createElement')
     const components$ = setupComponentSlot([makeSlotEntry('reuse-el')])
     renderSlot()
     await actFlush()

@@ -3,7 +3,9 @@ import { RemoteComponentsService } from './remote-components.service'
 const createTopic = () => ({ destroy: jest.fn() })
 
 jest.mock('@onecx/integration-interface', () => ({
-  RemoteComponentsTopic: jest.fn(() => createTopic()),
+  RemoteComponentsTopic: jest.fn(function () {
+    return createTopic()
+  }),
 }))
 
 describe('RemoteComponentsService', () => {
