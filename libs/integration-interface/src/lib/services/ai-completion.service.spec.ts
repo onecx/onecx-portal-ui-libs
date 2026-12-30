@@ -1,14 +1,17 @@
 import { OneCXAiCompletionService, consumerAiCompletionProvider } from './ai-completion.service'
+import type { Mock } from 'vitest'
 import type { AiCompletionRequest, AiCompletionResponse } from '../gatherers/ai-completion/v1/ai-completion.model'
 
-const createGathererMock = () => {
-  const gather = jest.fn()
-  const destroy = jest.fn()
-  return { gather, destroy }
-}
+const { createGathererMock } = vi.hoisted(() => ({
+  createGathererMock: () => {
+    const gather = vi.fn()
+    const destroy = vi.fn()
+    return { gather, destroy }
+  },
+}))
 
-jest.mock('../gatherers/ai-completion/v1/ai-completion.gatherer', () => ({
-  AiCompletionGatherer: jest.fn().mockImplementation(function () {
+vi.mock('../gatherers/ai-completion/v1/ai-completion.gatherer', () => ({
+  AiCompletionGatherer: vi.fn().mockImplementation(function () {
     return createGathererMock()
   }),
 }))
@@ -22,10 +25,10 @@ const sampleRequest: AiCompletionRequest = {
 
 describe('OneCXAiCompletionService', () => {
   let service: OneCXAiCompletionService
-  let gathererMock: { gather: jest.Mock; destroy: jest.Mock }
+  let gathererMock: { gather: Mock; destroy: Mock }
 
   const getGathererMock = (instance: OneCXAiCompletionService) =>
-    (instance as unknown as { aiCompletionGatherer: { gather: jest.Mock; destroy: jest.Mock } }).aiCompletionGatherer
+    (instance as unknown as { aiCompletionGatherer: { gather: Mock; destroy: Mock } }).aiCompletionGatherer
 
   beforeEach(() => {
     service = new OneCXAiCompletionService()
