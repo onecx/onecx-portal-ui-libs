@@ -60,6 +60,8 @@ function createAliases() {
   }))
 }
 
+// Analog compiles only the files of the lib's tsconfig.spec.json. A source file outside it that no spec
+// imports fails to parse and drops out of coverage, so its `include` must list every source directory.
 function createPlugins(options: VitestProjectOptions, tsconfig: string) {
   return options.angular ? [replaceImportMetaUrl(), angular({ tsconfig }), downlevelCdk()] : []
 }

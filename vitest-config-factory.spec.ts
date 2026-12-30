@@ -2,11 +2,12 @@ import { resolve } from 'node:path'
 import { createVitestConfig } from './vitest-config-factory'
 
 describe('createVitestConfig', () => {
-  const config = createVitestConfig({
+  const options = {
     projectName: 'demo',
     projectRoot: resolve(import.meta.dirname, 'libs/demo'),
-    environment: 'node',
-  })
+    environment: 'node' as const,
+  }
+  const config = createVitestConfig(options)
   const coverage = config.test?.coverage as {
     include: string[]
     exclude: string[]
@@ -29,6 +30,17 @@ describe('createVitestConfig', () => {
     expect(coverage.exclude).toContain('**/filter-view-spec-support/**')
   })
 
+  it('excludes declaration files and generated code', () => {
+    expect(coverage.exclude).toContain('**/*.d.ts')
+    expect(coverage.exclude).toContain('**/generated/**')
+  })
+
+  it('runs the specs of src/lib unless an include list is given', () => {
+    const include = ['src/**/*.spec.ts']
+    expect(config.test?.include).toEqual(['src/lib/**/*.spec.ts'])
+    expect(createVitestConfig({ ...options, include }).test?.include).toEqual(include)
+  })
+
   it('fails when the include list matches no spec', () => {
     expect(config.test?.passWithNoTests).toBe(false)
   })
@@ -37,8 +49,35 @@ describe('createVitestConfig', () => {
     expect(coverage.reportsDirectory).toBe(resolve(import.meta.dirname, 'reports/demo/coverage'))
   })
 
-  it('reports lcov and the Sonar test execution report', () => {
-    expect(coverage.reporter).toContainEqual(['lcov', { projectRoot: '/' }])
-    expect(config.test?.reporters).toContainEqual(['vitest-sonar-reporter', expect.anything()])
+  it('writes all coverage formats', () => {
+    expect(coverage.reporter).toEqual(['json', ['lcov', { projectRoot: '/' }], 'text', 'text-summary', 'html'])
+  })
+
+  it('writes the Sonar test execution report into reports/<project>', () => {
+    const outputFile = resolve(import.meta.dirname, 'reports/demo/sonarqube_report.xml')
+    expect(config.test?.reporters).toEqual([
+      'default',
+      ['vitest-sonar-reporter', { outputFile, onWritePath: expect.any(Function) }],
+    ])
+  })
+
+  it('writes nothing into reports/ with sonar: false', () => {
+    const test = createVitestConfig({ ...options, sonar: false }).test
+    expect(test?.coverage).toMatchObject({ reportsDirectory: resolve(import.meta.dirname, 'coverage/libs/demo') })
+    expect(test?.reporters).toEqual(['default'])
+  })
+
+  it('loads the env flags, the Angular setup and then the own setup files', () => {
+    const setupFiles = ['own-setup.ts']
+    const angular = createVitestConfig({ ...options, environment: 'happy-dom', angular: true, setupFiles })
+    expect(angular.test?.setupFiles).toEqual([
+      resolve(import.meta.dirname, 'vitest-setup-env-flags.ts'),
+      resolve(import.meta.dirname, 'vitest-setup-angular.ts'),
+      'own-setup.ts',
+    ])
+  })
+
+  it('loads no shared setup file without Angular', () => {
+    expect(createVitestConfig({ ...options, environment: 'happy-dom' }).test?.setupFiles).toEqual([])
   })
 })
