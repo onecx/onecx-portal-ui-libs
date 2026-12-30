@@ -58,9 +58,9 @@ describe('wrapGuards', () => {
 
   it('should wrap canActivate guards if not already wrapped', () => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
-    const mockGuard = jest.fn()
-    const secondGuard = jest.fn()
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const mockGuard = vi.fn()
+    const secondGuard = vi.fn()
     mockRoute.canActivate = [mockGuard, secondGuard]
 
     wrapGuards(mockRoute)
@@ -78,7 +78,7 @@ describe('wrapGuards', () => {
   })
 
   it('should not wrap canActivate guards if already wrapped', () => {
-    const wrappedGuard = jest.fn()
+    const wrappedGuard = vi.fn()
     ;(wrappedGuard as any)[WRAPPED_GUARD_TAG] = true
     mockRoute.canActivate = [wrappedGuard]
 
@@ -90,9 +90,9 @@ describe('wrapGuards', () => {
 
   it('should wrap canDeactivate guards if not already wrapped', () => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
-    const mockGuard = jest.fn()
-    const secondGuard = jest.fn()
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const mockGuard = vi.fn()
+    const secondGuard = vi.fn()
     mockRoute.canDeactivate = [mockGuard, secondGuard]
 
     wrapGuards(mockRoute)
@@ -110,7 +110,7 @@ describe('wrapGuards', () => {
   })
 
   it('should not wrap canDeactivate guards if already wrapped', () => {
-    const wrappedGuard = jest.fn()
+    const wrappedGuard = vi.fn()
     ;(wrappedGuard as any)[WRAPPED_GUARD_TAG] = true
     mockRoute.canDeactivate = [wrappedGuard]
 
@@ -122,9 +122,9 @@ describe('wrapGuards', () => {
 
   it('should wrap canActivateChild guards if not already wrapped', () => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
-    const mockGuard = jest.fn()
-    const secondGuard = jest.fn()
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const mockGuard = vi.fn()
+    const secondGuard = vi.fn()
     mockRoute.canActivateChild = [mockGuard, secondGuard]
 
     wrapGuards(mockRoute)
@@ -142,7 +142,7 @@ describe('wrapGuards', () => {
   })
 
   it('should not wrap canActivateChild guards if already wrapped', () => {
-    const wrappedGuard = jest.fn()
+    const wrappedGuard = vi.fn()
     ;(wrappedGuard as any)[WRAPPED_GUARD_TAG] = true
     mockRoute.canActivateChild = [wrappedGuard]
 
@@ -155,9 +155,9 @@ describe('wrapGuards', () => {
   it('should recursively wrap guards for child routes', () => {
     const childRoute = {
       path: 'child',
-      canActivate: [jest.fn()],
-      canDeactivate: [jest.fn()],
-      canActivateChild: [jest.fn()],
+      canActivate: [vi.fn()],
+      canDeactivate: [vi.fn()],
+      canActivateChild: [vi.fn()],
       children: [],
     }
     mockRoute.children = [childRoute]
@@ -179,7 +179,7 @@ describe('wrapGuards', () => {
 
   it('should handle empty route guards', () => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
     const injector = TestBed.inject(Injector)
 
     mockRoute.canActivate = []
@@ -221,7 +221,7 @@ describe('wrapGuards', () => {
 
   it('should handle undefined route guards', () => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
     const injector = TestBed.inject(Injector)
 
     mockRoute.canActivate = undefined
@@ -264,16 +264,16 @@ describe('wrapGuards', () => {
   it('should handle multiple child routes', () => {
     const childRoute = {
       path: 'child',
-      canActivate: [jest.fn()],
-      canDeactivate: [jest.fn()],
-      canActivateChild: [jest.fn()],
+      canActivate: [vi.fn()],
+      canDeactivate: [vi.fn()],
+      canActivateChild: [vi.fn()],
       children: [],
     }
     const secondChildRoute = {
       path: 'second-child',
-      canActivate: [jest.fn()],
-      canDeactivate: [jest.fn()],
-      canActivateChild: [jest.fn()],
+      canActivate: [vi.fn()],
+      canDeactivate: [vi.fn()],
+      canActivateChild: [vi.fn()],
       children: [],
     }
     mockRoute.children = [childRoute, secondChildRoute]
@@ -290,8 +290,8 @@ describe('wrapGuards', () => {
   })
 
   it('should react to dynamically added guards', () => {
-    const mockGuard = jest.fn()
-    const wrappedGuard = jest.fn()
+    const mockGuard = vi.fn()
+    const wrappedGuard = vi.fn()
     ;(wrappedGuard as any)[WRAPPED_GUARD_TAG] = true
     mockRoute.canActivate = [wrappedGuard, mockGuard]
     mockRoute.canDeactivate = [wrappedGuard, mockGuard]
@@ -310,8 +310,8 @@ describe('wrapGuards', () => {
   it('should wrap guards based on saved state', () => {
     // Setup
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
-    const mockGuard = jest.fn()
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const mockGuard = vi.fn()
 
     // Setup 1 wrapped guard
     mockRoute.canActivate = [mockGuard]
@@ -353,7 +353,7 @@ describe('wrapGuards', () => {
     consoleSpy.mockClear()
 
     // Add 2nd guard dynamically
-    const newMockGuard = jest.fn()
+    const newMockGuard = vi.fn()
     mockRoute.canActivate.push(newMockGuard)
     mockRoute.canDeactivate.push(newMockGuard)
     mockRoute.canActivateChild.push(newMockGuard)
@@ -400,8 +400,8 @@ describe('wrapGuards', () => {
   it('should not duplicate guards in saved state', () => {
     // Setup
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
-    const mockGuard = jest.fn()
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const mockGuard = vi.fn()
 
     // Setup 1 wrapped guard
     mockRoute.canActivate = [mockGuard]

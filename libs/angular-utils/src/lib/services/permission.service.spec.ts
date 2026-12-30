@@ -10,11 +10,11 @@ describe('PermissionService', () => {
 
   beforeEach(() => {
     userServiceMock = {
-      getPermissions: jest.fn(),
-      hasPermission: jest.fn(),
+      getPermissions: vi.fn(),
+      hasPermission: vi.fn(),
     }
     permissionCheckerMock = {
-      hasPermission: jest.fn(),
+      hasPermission: vi.fn(),
     }
   })
 

@@ -8,6 +8,7 @@ import { PermissionService } from '../../services/permission.service'
 import { of } from 'rxjs'
 import { ChangeDetectionStrategy, Component } from '@angular/core'
 import { TranslateService } from '@ngx-translate/core'
+import type { Mock } from 'vitest'
 
 describe('PortalPageComponent', () => {
   let component: PortalPageComponent
@@ -18,7 +19,7 @@ describe('PortalPageComponent', () => {
       imports: [PortalPageComponent],
       providers: [
         provideAngularUtils(),
-        { provide: PermissionService, useValue: { hasPermission: jest.fn() } },
+        { provide: PermissionService, useValue: { hasPermission: vi.fn() } },
         provideHttpClient(withInterceptorsFromDi()),
         provideUserServiceMock(),
         provideAppStateServiceMock(),
@@ -41,7 +42,7 @@ describe('PortalPageComponent', () => {
   })
 
   it('should show unauthorized message when access is denied', fakeAsync(() => {
-    const permissionService = TestBed.inject(PermissionService) as unknown as { hasPermission: jest.Mock }
+    const permissionService = TestBed.inject(PermissionService) as unknown as { hasPermission: Mock }
     permissionService.hasPermission.mockReturnValue(of(false))
     TestBed.inject(TranslateService).use('en')
 
@@ -83,7 +84,7 @@ describe('PortalPageComponent host projection', () => {
   }
 
   let hostFixture: ComponentFixture<HostComponent>
-  let permissionService: { hasPermission: jest.Mock }
+  let permissionService: { hasPermission: Mock }
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -93,7 +94,7 @@ describe('PortalPageComponent host projection', () => {
         provideHttpClient(withInterceptorsFromDi()),
         provideUserServiceMock(),
         provideAppStateServiceMock(),
-        { provide: PermissionService, useValue: { hasPermission: jest.fn() } },
+        { provide: PermissionService, useValue: { hasPermission: vi.fn() } },
         provideTranslateTestingService({
           en: require('./../../../../assets/i18n/en.json'),
           de: require('./../../../../assets/i18n/de.json'),
@@ -103,7 +104,7 @@ describe('PortalPageComponent host projection', () => {
   })
 
   beforeEach(() => {
-    permissionService = TestBed.inject(PermissionService) as unknown as { hasPermission: jest.Mock }
+    permissionService = TestBed.inject(PermissionService) as unknown as { hasPermission: Mock }
     hostFixture = TestBed.createComponent(HostComponent)
   })
 
