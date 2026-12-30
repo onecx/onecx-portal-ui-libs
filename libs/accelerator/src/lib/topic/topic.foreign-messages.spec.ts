@@ -3,7 +3,7 @@
  * The default environment in Jest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { Topic } from './topic'
@@ -37,14 +37,14 @@ function installMessageListenerCapture(): void {
 }
 
 function createTestTopic(): { topic: Topic<string>; values: string[] } {
-  const loggerDebugFn = jest.fn()
+  const loggerDebugFn = vi.fn()
   const logger: ComponentLogger = {
     debug: loggerDebugFn as unknown as ComponentLogger['debug'],
-    info: jest.fn() as unknown as ComponentLogger['info'],
-    warn: jest.fn() as unknown as ComponentLogger['warn'],
-    error: jest.fn() as unknown as ComponentLogger['error'],
+    info: vi.fn() as unknown as ComponentLogger['info'],
+    warn: vi.fn() as unknown as ComponentLogger['warn'],
+    error: vi.fn() as unknown as ComponentLogger['error'],
   }
-  jest.spyOn(loggerUtils, 'createLogger').mockReturnValue(logger)
+  vi.spyOn(loggerUtils, 'createLogger').mockReturnValue(logger)
 
   const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'useBroadcastChannel'], false)
   g['@onecx/accelerator'].topic.useBroadcastChannel = false
@@ -57,7 +57,7 @@ function createTestTopic(): { topic: Topic<string>; values: string[] } {
 }
 
 function foreignMessage(data: unknown): MessageEvent<unknown> {
-  return { data, stopImmediatePropagation: jest.fn(), stopPropagation: jest.fn() } as unknown as MessageEvent<unknown>
+  return { data, stopImmediatePropagation: vi.fn(), stopPropagation: vi.fn() } as unknown as MessageEvent<unknown>
 }
 
 function topicNextMessage(topic: Topic<string>): MessageEvent<TopicDataMessage<string>> {
@@ -69,7 +69,7 @@ function topicNextMessage(topic: Topic<string>): MessageEvent<TopicDataMessage<s
     timestamp: Date.now(),
     id: 1,
   } as unknown as TopicDataMessage<string>
-  return { data, stopImmediatePropagation: jest.fn(), stopPropagation: jest.fn() } as unknown as MessageEvent<
+  return { data, stopImmediatePropagation: vi.fn(), stopPropagation: vi.fn() } as unknown as MessageEvent<
     TopicDataMessage<string>
   >
 }
@@ -93,7 +93,7 @@ describe('Topic (foreign window messages)', () => {
 
   afterEach(() => {
     BroadcastChannelMock.listeners = {}
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   afterAll(() => {
