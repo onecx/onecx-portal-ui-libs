@@ -77,19 +77,19 @@ describe('SlotComponent', () => {
       { componentType: undefined, remoteComponent: {}, permissions: [] },
     ])
     const { container } = renderSlot()
-    expect(container.querySelectorAll('div[id^="slot-"]').length).toBe(2)
+    expect(container.querySelectorAll('div[id^="slot-"]')).toHaveLength(2)
   })
 
   it('should update DOM when observable emits new components', async () => {
     const components$ = setupComponentSlot([])
     const { container } = renderSlot()
-    expect(container.querySelectorAll('div[id^="slot-"]').length).toBe(0)
+    expect(container.querySelectorAll('div[id^="slot-"]')).toHaveLength(0)
 
     await act(async () => {
       components$.next([{ componentType: undefined, remoteComponent: {}, permissions: [] }])
       await flushPromises()
     })
-    expect(container.querySelectorAll('div[id^="slot-"]').length).toBe(1)
+    expect(container.querySelectorAll('div[id^="slot-"]')).toHaveLength(1)
   })
 
   it('should log error when slotService is not provided', () => {
@@ -103,13 +103,13 @@ describe('SlotComponent', () => {
   it('should not crash when components$ is undefined', () => {
     useSlot.mockReturnValue(setupSlotService({ getComponentsForSlot: () => undefined }))
     const { container } = renderSlot()
-    expect(container.querySelectorAll('div[id^="slot-"]').length).toBe(0)
+    expect(container.querySelectorAll('div[id^="slot-"]')).toHaveLength(0)
   })
 
   it('should clean up view containers on unmount', async () => {
     setupComponentSlot([{ componentType: undefined, remoteComponent: {}, permissions: [] }])
     const { container, unmount } = renderSlot()
-    expect(container.querySelectorAll('div[id^="slot-"]').length).toBe(1)
+    expect(container.querySelectorAll('div[id^="slot-"]')).toHaveLength(1)
 
     await act(async () => {
       unmount()
