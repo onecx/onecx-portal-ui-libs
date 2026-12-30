@@ -28,6 +28,13 @@ export default {
     '<rootDir>/src/lib/guards/hooks/use-wrapped-guards.test.tsx',
     '<rootDir>/src/lib/guards/services/guards-gatherer.test.ts',
     '<rootDir>/src/lib/guards/services/guards-navigation-controller.test.ts',
+    '<rootDir>/src/lib/guards/utils/activate-guards-wrapper.utils.test.ts',
+    '<rootDir>/src/lib/guards/utils/deactivate-guards-wrapper.utils.test.ts',
+    '<rootDir>/src/lib/guards/utils/guard-handles.utils.test.ts',
+    '<rootDir>/src/lib/guards/utils/guards-utils.utils.test.ts',
+    '<rootDir>/src/lib/guards/utils/wrap-guards.utils.test.ts',
+    '<rootDir>/src/lib/styling/primeReact/contexts/app/index.test.tsx',
+    '<rootDir>/src/lib/styling/primeReact/contexts/remotes/index.test.tsx',
   ],
   testMatch: [
     '<rootDir>/src/lib/**/*.spec.ts',

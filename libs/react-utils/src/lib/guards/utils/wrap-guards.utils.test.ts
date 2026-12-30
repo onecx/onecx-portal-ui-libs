@@ -27,9 +27,9 @@ describe('wrapGuards', () => {
   ]
 
   it('executes canMatch, canActivateChild, and canActivate guards', async () => {
-    const canMatch: CanMatchGuard = jest.fn(async () => true)
-    const canActivateChild: CanActivateChildGuard = jest.fn(async () => true)
-    const canActivate: CanActivateGuard = jest.fn(async () => true)
+    const canMatch: CanMatchGuard = vi.fn(async () => true)
+    const canActivateChild: CanActivateChildGuard = vi.fn(async () => true)
+    const canActivate: CanActivateGuard = vi.fn(async () => true)
 
     const wrapped = wrapGuards({
       matches: buildMatches({ canMatch: [canMatch], canActivateChild: [canActivateChild], canActivate: [canActivate] }),
@@ -46,8 +46,8 @@ describe('wrapGuards', () => {
   })
 
   it('returns false when a guard resolves to false', async () => {
-    const canMatch: CanMatchGuard = jest.fn(async () => false)
-    const canActivate: CanActivateGuard = jest.fn(async () => true)
+    const canMatch: CanMatchGuard = vi.fn(async () => false)
+    const canActivate: CanActivateGuard = vi.fn(async () => true)
 
     const wrapped = wrapGuards({
       matches: buildMatches({ canMatch: [canMatch], canActivate: [canActivate] }),
@@ -65,7 +65,7 @@ describe('wrapGuards', () => {
   })
 
   it('executes canDeactivate guards with next location', async () => {
-    const canDeactivate: CanDeactivateGuard = jest.fn(async ({ nextLocation: target }) => target.pathname === '/next')
+    const canDeactivate: CanDeactivateGuard = vi.fn(async ({ nextLocation: target }) => target.pathname === '/next')
 
     const wrapped = wrapGuards({
       matches: buildMatches({ canDeactivate: [canDeactivate] }),
