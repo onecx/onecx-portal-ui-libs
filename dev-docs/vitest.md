@@ -411,7 +411,7 @@ export default defineConfig(
 
 ### Own setup file `libs/<lib>/src/vitest.setup.ts`
 
-Only for the libs marked "own setup file". Keep `src/test-setup.ts` unchanged while Jest still runs in the lib.
+Only for the libs marked "own setup file", and for a lib whose Vitest run reports `InvalidStateError: BroadcastChannel is closed`. Keep `src/test-setup.ts` unchanged while Jest still runs in the lib.
 
 For `angular-integration-interface` and `angular-remote-components`:
 
@@ -433,9 +433,11 @@ Object.defineProperty(window, 'matchMedia', {
 })
 ```
 
-For `angular-webcomponents` (Jest's `jsdom` environment has no `BroadcastChannel`, Vitest keeps the one of Node; with it the run ends with `InvalidStateError: BroadcastChannel is closed`):
+For `angular-webcomponents`, and for a lib whose Vitest run reports `InvalidStateError: BroadcastChannel is closed`:
 
 ```ts
+// Jest's jsdom environment has no BroadcastChannel, Vitest keeps the one of Node. With it, a delayed topic
+// message is posted to a channel that `destroy()` already closed, which Vitest reports as an unhandled error.
 Reflect.deleteProperty(globalThis, 'BroadcastChannel')
 ```
 
@@ -448,10 +450,12 @@ sed 's/\bjest\.fn\b/vi.fn/g; /jest-preset-angular/d; /^setupZoneTestEnv/d' \
 
 `portal-dialog.service.spec.ts` imports `withDocumentUndefined` from `'../../test-setup'`. When you convert that spec, change the import to `'../../vitest.setup'`.
 
+For a lib that reports this error and already has a `src/vitest.setup.ts`, do not overwrite it: add those three lines at its end, unless they are there already.
+
 For each lib with an own setup file:
 
-1. Add ``setupFiles: [`${import.meta.dirname}/src/vitest.setup.ts`],`` to `vitest.config.mts`.
-2. Add `"src/vitest.setup.ts"` to `files` in `tsconfig.spec.json`.
+1. Add ``setupFiles: [`${import.meta.dirname}/src/vitest.setup.ts`],`` to `vitest.config.mts`. If `vitest.config.mts` already has `setupFiles`, add `` `${import.meta.dirname}/src/vitest.setup.ts` `` to that list and keep the other entries.
+2. Add `"src/vitest.setup.ts"` to `files` in `tsconfig.spec.json`. If there is no `files` key, create it.
 3. Add `"src/vitest.setup.ts"` to `exclude` in `tsconfig.lib.json`.
 
 ## Migrating a lib
@@ -759,31 +763,32 @@ Then do these steps:
 
 Do not change test names, test logic or the number of tests, except where this section says so.
 
-| Jest                                                                                                                                                                                                    | Vitest                                                                                          |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `jest.fn`, `jest.spyOn`, `jest.mocked`, `jest.clearAllMocks`, `jest.resetAllMocks`, `jest.restoreAllMocks`, `jest.resetModules`, `jest.useFakeTimers`, `jest.useRealTimers`, `jest.advanceTimersByTime` | the same name on `vi`                                                                           |
-| `jest.Mock`, `jest.Mocked`, `jest.SpyInstance`                                                                                                                                                          | `Mock`, `MockedObject`, `MockInstance`, with `import type { ... } from 'vitest'`                |
-| `jest.setTimeout(60000)`                                                                                                                                                                                | `vi.setConfig({ testTimeout: 60000 })`                                                          |
-| `jest.mock(path, factory)`                                                                                                                                                                              | `vi.mock(path, factory)`                                                                        |
-| `jest.doMock(path, factory)`                                                                                                                                                                            | `vi.doMock(path, factory)`, then load the module with `await import(...)`                       |
-| `jest.dontMock(path)`                                                                                                                                                                                   | `vi.doUnmock(path)`                                                                             |
-| `mockImplementation()` without an argument                                                                                                                                                              | `mockImplementation(() => {})` (else Vitest runs the original, for example it prints)           |
-| `expect(x.length).toBe(n)` in a spec that imports from `vitest`                                                                                                                                         | `expect(x).toHaveLength(n)` (SonarCloud rule S5906 fails the quality gate otherwise)            |
-| `jest.runAllTimers()`                                                                                                                                                                                   | `vi.runAllTimers()`                                                                             |
-| `await jest.advanceTimersByTimeAsync(ms)`                                                                                                                                                               | `await vi.advanceTimersByTimeAsync(ms)`                                                         |
-| `jest.MockedFunction<typeof f>`                                                                                                                                                                         | `MockedFunction<typeof f>`, with `import type { MockedFunction } from 'vitest'`                 |
-| `jest.fn()` passed where a function type is expected (`tsc` reports `Mock<Procedure \| Constructable>`)                                                                                                 | give it the type, for example `vi.fn<(value: string) => void>()`                                |
-| `jest.requireActual(x)` inside a factory                                                                                                                                                                | make the factory `async` and use `await vi.importActual<typeof import(x)>(x)`                   |
-| `jest.requireActual(x)` outside a factory, inside a test                                                                                                                                                | make the test `async` and use `await vi.importActual<typeof import(x)>(x)`                      |
-| a factory that returns a function or class as the module                                                                                                                                                | return `{ default: value }` **(not verified)**                                                  |
-| `jest.requireMock(x)`                                                                                                                                                                                   | `import * as xMock from x` at the top, then use `xMock`                                         |
-| `jest.isolateModules(() => require('./a'))`                                                                                                                                                             | make the test `async`: `vi.resetModules()`, then `await import('./a')`                          |
-| `let x!: T` that only `jest.isolateModules` assigns                                                                                                                                                     | `const x: T = (await import('./a')).x` (`let` fails lint with `prefer-const`)                   |
-| `require('./a')` of a TypeScript file                                                                                                                                                                   | make the test `async` and use `await import('./a')` (`require` fails with `Cannot find module`) |
-| `it('...', (done) => ...)`                                                                                                                                                                              | see [`done` callbacks](#done-callbacks)                                                         |
-| `jest.fn(() => x)` or `mockImplementation(() => x)` that is called with `new`                                                                                                                           | use `function () { return x }` (an arrow fails with `is not a constructor`)                     |
-| `@jest-environment node` / `jsdom` comment                                                                                                                                                              | `@vitest-environment node` / `jsdom`                                                            |
-| `import 'jest-canvas-mock'`                                                                                                                                                                             | `import 'vitest-canvas-mock'`                                                                   |
+| Jest                                                                                                                                                                                                    | Vitest                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jest.fn`, `jest.spyOn`, `jest.mocked`, `jest.clearAllMocks`, `jest.resetAllMocks`, `jest.restoreAllMocks`, `jest.resetModules`, `jest.useFakeTimers`, `jest.useRealTimers`, `jest.advanceTimersByTime` | the same name on `vi`                                                                                                                                 |
+| `jest.Mock`, `jest.Mocked`, `jest.SpyInstance`                                                                                                                                                          | `Mock`, `MockedObject`, `MockInstance`, with `import type { ... } from 'vitest'`                                                                      |
+| `jest.setTimeout(60000)`                                                                                                                                                                                | `vi.setConfig({ testTimeout: 60000 })`                                                                                                                |
+| `jest.mock(path, factory)`                                                                                                                                                                              | `vi.mock(path, factory)`                                                                                                                              |
+| `jest.doMock(path, factory)`                                                                                                                                                                            | `vi.doMock(path, factory)`, then load the module with `await import(...)`                                                                             |
+| `jest.dontMock(path)`                                                                                                                                                                                   | `vi.doUnmock(path)`                                                                                                                                   |
+| `mockImplementation()` without an argument                                                                                                                                                              | `mockImplementation(() => {})` (else Vitest runs the original, for example it prints)                                                                 |
+| `expect(x.length).toBe(n)` in a spec that imports from `vitest`                                                                                                                                         | `expect(x).toHaveLength(n)` (SonarCloud rule S5906 fails the quality gate otherwise)                                                                  |
+| `jest.runAllTimers()`                                                                                                                                                                                   | `vi.runAllTimers()`                                                                                                                                   |
+| `await jest.advanceTimersByTimeAsync(ms)`                                                                                                                                                               | `await vi.advanceTimersByTimeAsync(ms)`                                                                                                               |
+| `jest.MockedFunction<typeof f>`                                                                                                                                                                         | `MockedFunction<typeof f>`, with `import type { MockedFunction } from 'vitest'`                                                                       |
+| `jest.fn()` passed where a function type is expected (`tsc` reports `Mock<Procedure \| Constructable>`)                                                                                                 | give it the type, for example `vi.fn<(value: string) => void>()`                                                                                      |
+| `jest.requireActual(x)` inside a factory                                                                                                                                                                | make the factory `async` and use `await vi.importActual<typeof import(x)>(x)`                                                                         |
+| `jest.requireActual(x)` outside a factory, inside a test                                                                                                                                                | make the test `async` and use `await vi.importActual<typeof import(x)>(x)`                                                                            |
+| `jest.requireActual(x)` in a `describe` block, outside every test and hook                                                                                                                              | write `const xActual = await vi.importActual<typeof import(x)>(x)` after the imports, outside every `describe`; use `xActual` in the `describe` block |
+| a factory that returns a function or class as the module                                                                                                                                                | return `{ default: value }` **(not verified)**                                                                                                        |
+| `jest.requireMock(x)`, or `require(x)` of a path that the spec passes to `jest.mock`                                                                                                                    | `import * as xMock from x` at the top, then use `xMock`                                                                                               |
+| `jest.isolateModules(() => require('./a'))`                                                                                                                                                             | make the test `async`: `vi.resetModules()`, then `await import('./a')`                                                                                |
+| `let x!: T` that only `jest.isolateModules` assigns                                                                                                                                                     | `const x: T = (await import('./a')).x` (`let` fails lint with `prefer-const`)                                                                         |
+| `require('./a')` of a TypeScript file that the spec does not pass to `jest.mock`                                                                                                                        | make the test `async` and use `await import('./a')` (`require` fails with `Cannot find module`)                                                       |
+| `it('...', (done) => ...)`                                                                                                                                                                              | see [`done` callbacks](#done-callbacks)                                                                                                               |
+| `jest.fn(() => x)` or `mockImplementation(() => x)` that is called with `new`                                                                                                                           | use `function () { return x }` (an arrow fails with `is not a constructor`)                                                                           |
+| `@jest-environment node` / `jsdom` comment                                                                                                                                                              | `@vitest-environment node` / `jsdom`                                                                                                                  |
+| `import 'jest-canvas-mock'`                                                                                                                                                                             | `import 'vitest-canvas-mock'`                                                                                                                         |
 
 After converting, run this command on the converted files (`jest` can be on its own line before `.spyOn`, so do not search for `jest.` only):
 
@@ -864,7 +869,11 @@ it('does not load axe-core until the helper is called', async () => {
 
 Further rules:
 
-- Vitest fails a run with `Unhandled Errors` even when all tests pass; Jest did not. For `TypeError: ... is not iterable` thrown by the code under test, add the missing property (for example `children: []`) to the mock object in the spec. Do not set `dangerouslyIgnoreUnhandledErrors` and do not change source code.
+- Vitest fails a run with `Unhandled Errors` even when all tests pass; Jest did not. Do not set `dangerouslyIgnoreUnhandledErrors` and do not change source code. Follow the line that matches the error:
+  - `TypeError: ... is not iterable` thrown by the code under test: add the missing property (for example `children: []`) to the mock object in the spec.
+  - `InvalidStateError: BroadcastChannel is closed`: do this also if the table does not mark your lib "own setup file". If `libs/<lib>/src/vitest.setup.ts` does not exist, create it with the content shown for `angular-webcomponents` in [Own setup file](#own-setup-file-liblibsrcvitestsetupts), then do the numbered steps 1, 2 and 3 of that section. If the file exists, do not overwrite it: add those three lines at its end, unless they are there already.
+  - An error whose message this document quotes in another place (for example `done() callback is deprecated` or `is not a constructor`): do what that place says.
+  - Any other unhandled error: stop and report it.
 - `toEqual` is stricter for arrays. Jest treats `[undefined]` as equal to `[]`; Vitest does not. One test is affected: in `libs/accelerator/src/lib/topic/topic.spec.ts`, test `should have no value if message is undefined`, change `expect(values3).toEqual([])` to `expect(values3).toEqual([undefined])`. Do not change the other `values3` assertions in that file. This changes the text of an assertion, not what the code does.
 - `vi.spyOn` on a module of this repository works. On an external ESM package it throws; use `vi.mock` there **(not verified)**.
 

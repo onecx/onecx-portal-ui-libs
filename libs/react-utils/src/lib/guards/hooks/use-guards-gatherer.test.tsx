@@ -1,12 +1,13 @@
+import type { Mock } from 'vitest'
 import { act, render, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { useGuardsGatherer } from './use-guards-gatherer'
+import * as gathererModuleMock from '../services/guards-gatherer'
 
-const mockActivate = jest.fn()
-const mockDeactivate = jest.fn()
+const { mockActivate, mockDeactivate } = vi.hoisted(() => ({ mockActivate: vi.fn(), mockDeactivate: vi.fn() }))
 
-jest.mock('../services/guards-gatherer', () => ({
-  GuardsGatherer: jest.fn(function () {
+vi.mock('../services/guards-gatherer', () => ({
+  GuardsGatherer: vi.fn(function () {
     return {
       activate: mockActivate,
       deactivate: mockDeactivate,
@@ -18,19 +19,22 @@ jest.mock('../services/guards-gatherer', () => ({
 // like the one in the unit tests: run the local guard callback instead of
 // publishing the request on the accelerator topic (which would resolve to []
 // when no other gatherer instances are registered).
-jest.mock('@onecx/accelerator', () => {
-  const actual = jest.requireActual('@onecx/accelerator')
+vi.mock('@onecx/accelerator', async () => {
+  const actual = await vi.importActual<typeof import('@onecx/accelerator')>('@onecx/accelerator')
 
   return {
     ...actual,
-    Gatherer: jest.fn().mockImplementation(function (_name, _count, callback) {
+    Gatherer: vi.fn().mockImplementation(function (_name, _count, callback) {
       return {
         gather: (request: { url: string }) => Promise.resolve(callback({ url: request.url })),
-        destroy: jest.fn(),
+        destroy: vi.fn(),
       }
     }),
   }
 })
+
+const gathererActual =
+  await vi.importActual<typeof import('../services/guards-gatherer')>('../services/guards-gatherer')
 
 function TestComponent({
   activate,
@@ -46,7 +50,7 @@ function TestComponent({
 
 describe('useGuardsGatherer', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   function renderInRouter(ui: React.ReactElement) {
@@ -112,13 +116,12 @@ describe('useGuardsGatherer', () => {
  * tests pin that behavior down.
  */
 describe('useGuardsGatherer with a real router', () => {
-  const realGuardsGatherer =
-    jest.requireActual<typeof import('../services/guards-gatherer')>('../services/guards-gatherer').GuardsGatherer
+  const realGuardsGatherer = gathererActual.GuardsGatherer
 
   // The file-level mock replaces GuardsGatherer with a plain object. For
   // these integration checks the mock class is re-pointed at the real class,
   // so the hook receives instances with the real internal check map.
-  const gathererMock = require('../services/guards-gatherer').GuardsGatherer as jest.Mock
+  const gathererMock = gathererModuleMock.GuardsGatherer as unknown as Mock
 
   let latestGatherer: any
   let routerNavigate: any
@@ -140,7 +143,7 @@ describe('useGuardsGatherer with a real router', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     latestGatherer = undefined
     routerNavigate = undefined
     gathererMock.mockImplementation(function (navigate: any, controller?: any) {
