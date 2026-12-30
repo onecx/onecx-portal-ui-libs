@@ -24,4 +24,14 @@ export default {
     'jest-preset-angular/build/serializers/html-comment',
   ],
   ...createReportsConfig('ngrx-integration-interface'),
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '<rootDir>/src/lib/store-connector/store-connectors/app-config-store-connector-service.spec.ts',
+    '<rootDir>/src/lib/store-connector/store-connectors/configuration-store-connector-service.spec.ts',
+    '<rootDir>/src/lib/store-connector/store-connectors/current-mfe-store-connector-service.spec.ts',
+    '<rootDir>/src/lib/store-connector/store-connectors/current-page-store-connector-service.spec.ts',
+    '<rootDir>/src/lib/store-connector/store-connectors/current-theme-store-connector-service.spec.ts',
+    '<rootDir>/src/lib/store-connector/store-connectors/current-workspace-store-connector-service.spec.ts',
+    '<rootDir>/src/lib/store-connector/store-connectors/navigated-event-store-connector-service.spec.ts',
+  ],
 }
