@@ -3,7 +3,7 @@
  * The default environment in Jest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { ensureProperty } from '@onecx/accelerator'
@@ -13,6 +13,8 @@ import { RequestedEventsChangedEvent } from './resized-update-requested-type'
 import { SlotGroupResizedEvent } from './slot-groups-resized-type'
 import { SlotResizedEvent } from './slots-resized-type'
 import { TopicResizedEventType } from './topic-resized-event-type'
+
+Reflect.deleteProperty(globalThis, 'BroadcastChannel')
 
 describe('ResizedEventsTopic', () => {
   const origAddEventListener = window.addEventListener
@@ -32,9 +34,9 @@ describe('ResizedEventsTopic', () => {
     listeners.forEach((l) => l({ data: m, stopImmediatePropagation: () => {}, stopPropagation: () => {} }))
   }
 
-  const mutationObserverMock = jest.fn(function MutationObserver(callback) {
-    this.observe = jest.fn()
-    this.disconnect = jest.fn()
+  const mutationObserverMock = vi.fn(function MutationObserver(this: any, callback: any) {
+    this.observe = vi.fn()
+    this.disconnect = vi.fn()
     this.trigger = (mockedMutationsList: any) => {
       callback(mockedMutationsList, this)
     }
@@ -54,7 +56,7 @@ describe('ResizedEventsTopic', () => {
   beforeEach(() => {
     ensureProperty(globalThis as object, ['@onecx/accelerator', 'topic', 'initDate'], Date.now() - 1000000)
 
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     listeners = []
     topicValues = []
 
@@ -65,7 +67,7 @@ describe('ResizedEventsTopic', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should initialize window properties', () => {
@@ -79,7 +81,7 @@ describe('ResizedEventsTopic', () => {
     expect(window['@onecx/integration-interface']?.['resizedEvents']?.[ResizedEventType.SLOT_RESIZED]).toContain(
       'test-slot'
     )
-    expect(topicValues.length).toBe(1)
+    expect(topicValues).toHaveLength(1)
     const value = topicValues[0] as RequestedEventsChangedEvent
     expect(value.type).toBe(ResizedEventType.REQUESTED_EVENTS_CHANGED)
     expect(value.payload.type).toBe(ResizedEventType.SLOT_RESIZED)
@@ -97,7 +99,7 @@ describe('ResizedEventsTopic', () => {
 
     await resizedEventsTopic.publish(event)
 
-    expect(topicValues.length).toBe(1)
+    expect(topicValues).toHaveLength(1)
     expect(topicValues[0]).toBe(event)
   })
 
@@ -105,7 +107,7 @@ describe('ResizedEventsTopic', () => {
     it('should publish if someone requested slot resized event for the entity', async () => {
       ResizedEventsTopic.requestEvent(ResizedEventType.SLOT_RESIZED, 'test-slot')
 
-      expect(topicValues.length).toBe(1) // from the requestEvent call
+      expect(topicValues).toHaveLength(1) // from the requestEvent call
       topicValues = [] // reset for easier testing
 
       const event: SlotResizedEvent = {
@@ -121,7 +123,7 @@ describe('ResizedEventsTopic', () => {
 
       await resizedEventsTopic.publish(event)
 
-      expect(topicValues.length).toBe(1)
+      expect(topicValues).toHaveLength(1)
       expect(topicValues[0]).toBe(event)
     })
 
@@ -139,7 +141,7 @@ describe('ResizedEventsTopic', () => {
 
       await resizedEventsTopic.publish(event)
 
-      expect(topicValues.length).toBe(0)
+      expect(topicValues).toHaveLength(0)
     })
   })
 
@@ -147,7 +149,7 @@ describe('ResizedEventsTopic', () => {
     it('should publish if someone requested slot group resized event for the entity', async () => {
       ResizedEventsTopic.requestEvent(ResizedEventType.SLOT_GROUP_RESIZED, 'test-slot-group')
 
-      expect(topicValues.length).toBe(1) // from the requestEvent call
+      expect(topicValues).toHaveLength(1) // from the requestEvent call
       topicValues = [] // reset for easier testing
 
       const event: SlotGroupResizedEvent = {
@@ -163,7 +165,7 @@ describe('ResizedEventsTopic', () => {
 
       await resizedEventsTopic.publish(event)
 
-      expect(topicValues.length).toBe(1)
+      expect(topicValues).toHaveLength(1)
       expect(topicValues[0]).toBe(event)
     })
 
@@ -181,7 +183,7 @@ describe('ResizedEventsTopic', () => {
 
       await resizedEventsTopic.publish(event)
 
-      expect(topicValues.length).toBe(0)
+      expect(topicValues).toHaveLength(0)
     })
   })
 })
