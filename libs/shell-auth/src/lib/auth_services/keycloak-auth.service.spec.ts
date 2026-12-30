@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { CONFIG_KEY } from '@onecx/angular-integration-interface'
 import {
   buildKeycloakService,
@@ -7,13 +8,13 @@ import {
   KC_TOKEN_LS,
   mockKeycloakState,
   resetKeycloakMocks,
-} from './keycloak-auth.test-helpers'
+} from './keycloak-auth.spec-setup'
 import * as loggerUtils from '../utils/logger.utils'
 
 type ComponentLogger = ReturnType<typeof loggerUtils.createLogger>
 
-const loggerErrorFn: jest.Mock = jest.fn()
-const loggerWarnFn: jest.Mock = jest.fn()
+const loggerErrorFn: Mock = vi.fn()
+const loggerWarnFn: Mock = vi.fn()
 
 /**
  * Resets the shared keycloak mock and puts a logger spy in place. The service builds its logger in a
@@ -24,8 +25,8 @@ function useMockLogger(): void {
   document.head.innerHTML = '<base href="http://localhost/base">'
   loggerErrorFn.mockClear()
   loggerWarnFn.mockClear()
-  const mockLogger = { debug: jest.fn(), info: jest.fn(), warn: loggerWarnFn, error: loggerErrorFn }
-  jest.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockLogger as unknown as ComponentLogger)
+  const mockLogger = { debug: vi.fn(), info: vi.fn(), warn: loggerWarnFn, error: loggerErrorFn }
+  vi.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockLogger as unknown as ComponentLogger)
 }
 
 /** Creates the service under test and runs init() with the config the event tests assert on. */
@@ -56,7 +57,7 @@ const EXPIRY_CASES: [string, { exp: number } | undefined][] = [
 
 describe('KeycloakAuthService init from config', () => {
   beforeEach(useMockLogger)
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('given no stored tokens and a complete config, when init() runs, then keycloak is created from the config and init resolves true', async () => {
     const service = buildKeycloakService({ [CONFIG_KEY.KEYCLOAK_TIME_SKEW]: '5' })
@@ -89,7 +90,7 @@ describe('KeycloakAuthService init from config', () => {
 
 describe('KeycloakAuthService init failures', () => {
   beforeEach(useMockLogger)
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('given the clientId is missing, when init() runs, then it rejects', async () => {
     const service = buildKeycloakService({ [CONFIG_KEY.KEYCLOAK_CLIENT_ID]: '' })
@@ -110,7 +111,7 @@ describe('KeycloakAuthService init failures', () => {
 
 describe('KeycloakAuthService init login fallback', () => {
   beforeEach(useMockLogger)
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('given keycloak.init resolves false, when init() runs, then a login is triggered and init resolves true', async () => {
     mockKeycloakState.init = () => Promise.resolve(false)
@@ -137,7 +138,7 @@ describe('KeycloakAuthService init login fallback', () => {
 
 describe('KeycloakAuthService events persisting tokens', () => {
   beforeEach(useMockLogger)
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('given onAuthError fires, then the keycloak tokens are persisted to local storage', async () => {
     await initialized()
@@ -184,7 +185,7 @@ describe('KeycloakAuthService events persisting tokens', () => {
 
 describe('KeycloakAuthService logout events', () => {
   beforeEach(useMockLogger)
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('given onAuthLogout fires, then stored tokens are cleared and a login is triggered', async () => {
     await initialized()
@@ -207,7 +208,7 @@ describe('KeycloakAuthService logout events', () => {
 
 describe('KeycloakAuthService refresh error events', () => {
   beforeEach(useMockLogger)
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('given onAuthRefreshError fires and the re-login is enabled, then a login is triggered', async () => {
     await initialized({ [CONFIG_KEY.KEYCLOAK_ON_AUTH_REFRESH_ERROR_ENABLED]: 'true' })
@@ -224,7 +225,7 @@ describe('KeycloakAuthService refresh error events', () => {
 
 describe('KeycloakAuthService token accessors', () => {
   beforeEach(useMockLogger)
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('given keycloak is not initialized, then the tokens are null and logout does nothing', () => {
     const service = buildKeycloakService()
@@ -259,7 +260,7 @@ describe('KeycloakAuthService token accessors', () => {
 
 describe('KeycloakAuthService updateTokenIfNeeded', () => {
   beforeEach(useMockLogger)
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('given keycloak is not initialized, then it rejects', async () => {
     await expect(buildKeycloakService().updateTokenIfNeeded()).rejects.toBe('Keycloak not initialized!')
@@ -288,7 +289,7 @@ describe('KeycloakAuthService updateTokenIfNeeded', () => {
 
 describe('KeycloakAuthService getConfigValueNumberOrUndefined', () => {
   beforeEach(useMockLogger)
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it('given a numeric, a missing and a non numeric value, then the number or undefined is returned', async () => {
     const service = buildKeycloakService({

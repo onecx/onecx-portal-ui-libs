@@ -7,11 +7,12 @@ import { Injectable } from '@angular/core'
 import { GuardsGatherer } from '../services/guards-gatherer.service'
 import { provideGuardsGathererMock } from '@onecx/angular-utils/mocks'
 
-jest.mock('./logger.utils', () => ({
-  createLogger: jest.fn(),
+vi.mock('./logger.utils', () => ({
+  createLogger: vi.fn(),
 }))
 
 import { createLogger } from './logger.utils'
+import type { MockedObject } from 'vitest'
 
 @Injectable()
 class MockGuard {
@@ -26,26 +27,26 @@ class GenericClass {}
 
 describe('DeactivateGuardsWrapper', () => {
   let wrapper: DeactivateGuardsWrapper
-  let mockRouter: jest.Mocked<Router>
+  let mockRouter: MockedObject<Router>
   let mockGuardsGatherer: GuardsGatherer
-  let mockNavigationStateController: jest.Mocked<Partial<GuardsNavigationStateController>>
-  const loggerWarn = jest.fn()
+  let mockNavigationStateController: MockedObject<Partial<GuardsNavigationStateController>>
+  const loggerWarn = vi.fn()
 
   beforeEach(() => {
-    jest.mocked(createLogger).mockReturnValue({
-      debug: jest.fn(),
-      info: jest.fn(),
+    vi.mocked(createLogger).mockReturnValue({
+      debug: vi.fn(),
+      info: vi.fn(),
       warn: loggerWarn,
-      error: jest.fn(),
+      error: vi.fn(),
     } as any)
 
     mockRouter = {
-      getCurrentNavigation: jest.fn(),
-    } as unknown as jest.Mocked<Router>
+      getCurrentNavigation: vi.fn(),
+    } as unknown as MockedObject<Router>
     mockNavigationStateController = {
-      getMode: jest.fn().mockReturnValue('NAVIGATION_REQUESTED'),
-      getGuardCheckPromise: jest.fn().mockReturnValue(Promise.resolve()),
-    } as jest.Mocked<Partial<GuardsNavigationStateController>>
+      getMode: vi.fn().mockReturnValue('NAVIGATION_REQUESTED'),
+      getGuardCheckPromise: vi.fn().mockReturnValue(Promise.resolve()),
+    } as MockedObject<Partial<GuardsNavigationStateController>>
 
     TestBed.configureTestingModule({
       providers: [
@@ -63,7 +64,7 @@ describe('DeactivateGuardsWrapper', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should be created', () => {
@@ -73,9 +74,9 @@ describe('DeactivateGuardsWrapper', () => {
   describe('INITIAL_ROUTER_SYNC', () => {
     it('should run guard and return true for successful guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
 
-      const mockGuard = jest.fn().mockResolvedValue(true)
+      const mockGuard = vi.fn().mockResolvedValue(true)
       const component = {}
       const currentRoute = {
         routeConfig: {},
@@ -93,9 +94,9 @@ describe('DeactivateGuardsWrapper', () => {
 
     it('should run guard and return false for failed guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
 
-      const mockGuard = jest.fn().mockResolvedValue(false)
+      const mockGuard = vi.fn().mockResolvedValue(false)
       const component = {}
       const currentRoute = {
         routeConfig: {},
@@ -115,9 +116,9 @@ describe('DeactivateGuardsWrapper', () => {
   describe('ROUTER_SYNC', () => {
     it('should run guards and return true for successful guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.ROUTER_SYNC)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.ROUTER_SYNC)
 
-      const mockGuard = jest.fn().mockResolvedValue(true)
+      const mockGuard = vi.fn().mockResolvedValue(true)
       const component = {}
       const currentRoute = {
         routeConfig: {},
@@ -135,10 +136,10 @@ describe('DeactivateGuardsWrapper', () => {
   describe('GUARD_CHECK', () => {
     it('should run guards, resolve route and return false for failed guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
-      const guardsGathererSpy = jest.spyOn(mockGuardsGatherer, 'resolveRoute')
-      const mockGuard = jest.fn().mockResolvedValue(false)
+      const guardsGathererSpy = vi.spyOn(mockGuardsGatherer, 'resolveRoute')
+      const mockGuard = vi.fn().mockResolvedValue(false)
       const component = {}
       const currentRoute = {
         routeConfig: {},
@@ -157,10 +158,10 @@ describe('DeactivateGuardsWrapper', () => {
 
     it('should run guards and return true for successful guard check', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
-      const guardsGathererSpy = jest.spyOn(mockGuardsGatherer, 'resolveRoute')
-      const mockGuard = jest.fn().mockResolvedValue(true)
+      const guardsGathererSpy = vi.spyOn(mockGuardsGatherer, 'resolveRoute')
+      const mockGuard = vi.fn().mockResolvedValue(true)
       const component = {}
       const currentRoute = {
         routeConfig: {},
@@ -181,10 +182,10 @@ describe('DeactivateGuardsWrapper', () => {
   describe('NAVIGATION_REQUESTED', () => {
     it('should wait for guard check promise and return false if guard check fails', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
-      guardsNavigationStateController.getGuardCheckPromise = jest.fn().mockReturnValue(Promise.resolve(false))
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
+      guardsNavigationStateController.getGuardCheckPromise = vi.fn().mockReturnValue(Promise.resolve(false))
 
-      const mockGuard = jest.fn().mockResolvedValue(true)
+      const mockGuard = vi.fn().mockResolvedValue(true)
       const component = {}
       const currentRoute = {
         routeConfig: {},
@@ -201,10 +202,10 @@ describe('DeactivateGuardsWrapper', () => {
 
     it('should wait for guard check promise and return true if guard check passes', async () => {
       const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-      guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
-      guardsNavigationStateController.getGuardCheckPromise = jest.fn().mockReturnValue(Promise.resolve(true))
+      guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
+      guardsNavigationStateController.getGuardCheckPromise = vi.fn().mockReturnValue(Promise.resolve(true))
 
-      const mockGuard = jest.fn().mockResolvedValue(true)
+      const mockGuard = vi.fn().mockResolvedValue(true)
       const component = {}
       const currentRoute = {
         routeConfig: {},
@@ -222,9 +223,9 @@ describe('DeactivateGuardsWrapper', () => {
 
   it('should handle no route config gracefully', async () => {
     const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-    guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+    guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
-    const mockGuard = jest.fn().mockResolvedValue(true)
+    const mockGuard = vi.fn().mockResolvedValue(true)
     const component = {}
     const currentRoute = {} as any // No routeConfig
     const currentState = {} as any
@@ -240,7 +241,7 @@ describe('DeactivateGuardsWrapper', () => {
 
   it('should handle empty guards array', async () => {
     const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-    guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+    guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
     const component = {}
     const currentRoute = {
@@ -258,9 +259,9 @@ describe('DeactivateGuardsWrapper', () => {
 
   it('should handle class based guards', async () => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
     const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-    guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+    guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
     const component = {}
     const currentRoute = {
@@ -279,11 +280,11 @@ describe('DeactivateGuardsWrapper', () => {
 
   it('should handle function based guards', async () => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
     const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-    guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+    guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
-    const mockGuard = jest.fn().mockImplementation(() => {
+    const mockGuard = vi.fn().mockImplementation(() => {
       console.log('mockGuard function canDeactivate')
       return Promise.resolve(true)
     })
@@ -304,7 +305,7 @@ describe('DeactivateGuardsWrapper', () => {
 
   it('should handle classes not implementing canDeactivate', async () => {
     const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-    guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
+    guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
     const component = {}
     const currentRoute = {
@@ -323,8 +324,8 @@ describe('DeactivateGuardsWrapper', () => {
 
   it('should handle no check promise in navigation state', async () => {
     const guardsNavigationStateController = TestBed.inject(GuardsNavigationStateController)
-    guardsNavigationStateController.getMode = jest.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
-    guardsNavigationStateController.getGuardCheckPromise = jest.fn().mockReturnValue(null)
+    guardsNavigationStateController.getMode = vi.fn().mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
+    guardsNavigationStateController.getGuardCheckPromise = vi.fn().mockReturnValue(null)
 
     const component = {}
     const currentRoute = {
