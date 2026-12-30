@@ -22,20 +22,13 @@
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/reports/angular-auth"],
       "options": {
-        "jestConfig": "libs/angular-auth/jest.config.ts",
-        "tsConfig": "libs/angular-auth/tsconfig.spec.json",
-        "codeCoverage": true,
-        "passWithNoTests": true
+        "command": "vitest run -c libs/angular-auth/vitest.config.mts",
+        "forwardAllArgs": false
       },
-      "configurations": {
-        "ci": {
-          "ci": true,
-          "codeCoverage": true
-        }
-      }
+      "configurations": { "ci": {} }
     },
     "lint": {
       "executor": "@nx/eslint:lint",
