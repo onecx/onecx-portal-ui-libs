@@ -487,7 +487,7 @@ npx jest -c libs/<lib>/jest.config.ts --listTests | grep -E '\.(spec|test)\.tsx?
 
 If the issue names several libs, do all sections of the row for one lib, then for the next lib.
 
-The `batch` rows are not proven yet: the issue with `batch 1 of <m>` in its title must report in its PR every step that did not work as written.
+The `batch 1 of <m>` row was run in onecx/onecx-portal-ui-libs#2079. In every batch, report in the PR description every step that did not work as written.
 
 ### Before you change anything in a lib
 
@@ -575,7 +575,7 @@ Do not change coverage settings and do not delete files to reach `0`.
 
 If `libs/<lib>/vitest.config.mts` does not exist, first do steps 1, 2 and 4 of the "do these things first" list at the start of [The switch](#the-switch-last-step-of-a-lib). Do not do The switch itself.
 
-Then convert the spec files your issue lists, as described in [Converting specs](#converting-specs). In the last batch (`<n>` equals `<m>`), convert the files that the table in [Migrating a lib](#migrating-a-lib) names for it. In the steps below, "converted specs" means these files.
+In every batch, next convert the spec files your issue lists, as described in [Converting specs](#converting-specs). In the last batch (`<n>` equals `<m>`), convert the files that the table in [Migrating a lib](#migrating-a-lib) names for it. In the steps below, "converted specs" means these files.
 
 1. In `vitest.config.mts`, set `include` to the list of converted spec files (one path per file, relative to the lib folder, no `*`). Add each batch's files to it. Without this, Vitest runs unconverted specs and fails.
 2. If `project.json` has no target `test-vitest`, add it and make `test` depend on it. CI runs only `test`, so without `dependsOn` no CI job runs the converted specs.
@@ -594,13 +594,13 @@ Then convert the spec files your issue lists, as described in [Converting specs]
 
    Replace `accelerator` with `<lib>` (two places). For a lib with `sonar: false`, the output is `{workspaceRoot}/coverage/libs/<lib>`. Add `"dependsOn": ["test-vitest"],` to the existing `test` target.
 
-3. In `jest.config.ts`, exclude the converted specs. Put this line after `...createReportsConfig(...)` and list every converted spec:
+3. In `jest.config.ts` (`build-utils`: `jest.config.cts`), exclude the converted specs. If `testPathIgnorePatterns` already exists, add this batch's specs to its list; do not add a second `testPathIgnorePatterns`. Otherwise put this line after `...createReportsConfig(...)` and list every converted spec:
 
    ```ts
    testPathIgnorePatterns: ['/node_modules/', '<rootDir>/src/lib/declarations.spec.ts'],
    ```
 
-4. Do not change the `types` in `tsconfig.spec.json` yet. `tsc` or an editor reports `Cannot find name 'vi'` in a converted spec until the switch. This is expected: do not add an import for `vi` and do not run `tsc` on the specs.
+4. Do not change the `types` in `tsconfig.spec.json` yet. Until the switch, an editor, and `tsc` without the `--types` option of step 8, report `Cannot find name 'vi'` in a converted spec. This is expected: do not add an import for `vi`.
 5. A helper file that uses `jest.` must be converted in the same batch as all specs that import it. These helpers are:
    - `libs/angular-accelerator/src/lib/components/filter-view/filter-view.spec-setup.ts`
    - `libs/angular-accelerator/src/lib/components/filter-view/filter-view-spec-support/filter-view-test-module.ts`
@@ -629,7 +629,15 @@ Then convert the spec files your issue lists, as described in [Converting specs]
 
    If a number differs, do not commit: find the spec that is missing or runs twice. Never change `JEST_TESTS` here; the only place it may change is step 4 of [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch), before you change any file. Never delete or skip a test to make the numbers match.
 
-While both run, `test` runs Vitest first and Jest second. Both write `reports/<lib>/`, so Jest's files win and Sonar sees only the specs that are still on Jest. The Sonar coverage of the lib drops until the switch. Vitest does not type-check specs (see step 9 of [The switch](#the-switch-last-step-of-a-lib)).
+8. Only in `accelerator`, `integration-interface`, `build-utils`, `angular-linter-rules` and `ngrx-linter-rules`: Jest type-checks the specs there (`ts-jest`), Vitest does not. This command must print nothing:
+
+   ```bash
+   npx tsc -p libs/<lib>/tsconfig.spec.json --noEmit --types vitest/globals,jest,node
+   ```
+
+   If it prints an error, fix it in the spec without changing what the test does, then do steps 6 and 7 again and run this command again. Do not commit while it prints anything. In every other lib, skip this step.
+
+While both run, `test` runs Vitest first and Jest second. Both write `reports/<lib>/`, so Jest's files win and Sonar sees only the specs that are still on Jest. The Sonar coverage of the lib drops until the switch. Vitest does not type-check specs (see step 8 above and step 9 of [The switch](#the-switch-last-step-of-a-lib)).
 
 ### The switch (last step of a lib)
 
@@ -697,13 +705,13 @@ Then do these steps:
    ```
 
 8. Do not change `sonar-project.properties` in a lib migration (see [CI and Sonar](#ci-and-sonar)).
-9. Only in `accelerator`, `integration-interface`, `build-utils`, `angular-linter-rules` and `ngrx-linter-rules`: Jest type-checks the specs there (`ts-jest`), Vitest does not. This command must print nothing. It does so today:
+9. Only in `accelerator`, `integration-interface`, `build-utils`, `angular-linter-rules` and `ngrx-linter-rules`: Jest type-checks the specs there (`ts-jest`), Vitest does not. This command must print nothing:
 
    ```bash
    npx tsc -p libs/<lib>/tsconfig.spec.json --noEmit
    ```
 
-   Fix each error in the spec without changing what the test does.
+   Fix each error in the spec without changing what the test does, then run the command again. Do not continue while it prints anything.
 
    In every other lib, skip this step. Do not fix type errors that an editor or `tsc` shows in its specs: neither Jest nor Vitest checks them there.
 

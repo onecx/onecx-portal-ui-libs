@@ -3,11 +3,13 @@
  * The default environment in Jest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
-jest.mock('./normalize-locales.utils', () => ({
-  normalizeLocales: jest.fn(),
+import type { Mock } from 'vitest'
+
+vi.mock('./normalize-locales.utils', () => ({
+  normalizeLocales: vi.fn(),
 }))
 
 import { normalizeLocales } from './normalize-locales.utils'
@@ -15,10 +17,10 @@ import { getNormalizedBrowserLocales } from './get-normalized-browser-locales.ut
 
 describe('getNormalizedBrowserLocales', () => {
   const originalNavigator = window.navigator
-  let mockNormalizeLocales: jest.Mock
+  let mockNormalizeLocales: Mock
 
   beforeEach(() => {
-    mockNormalizeLocales = normalizeLocales as jest.Mock
+    mockNormalizeLocales = normalizeLocales as Mock
   })
 
   afterEach(() => {

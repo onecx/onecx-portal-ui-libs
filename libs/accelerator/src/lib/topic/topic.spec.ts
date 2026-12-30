@@ -354,7 +354,7 @@ describe('Topic', () => {
     g['@onecx/accelerator'].topic.useBroadcastChannel = false
 
     const t = new Topic<string>('timeout-no-get', 1)
-    t.subscribe(vi.fn())
+    t.subscribe(vi.fn<(value: string) => void>())
 
     const tInternal = t as unknown as { sendMessage: (message: { type?: unknown }) => void }
     const sendSpy = vi.spyOn(tInternal, 'sendMessage')
@@ -391,7 +391,7 @@ describe('Topic', () => {
       Reflect.set(globalThis, 'removeEventListener', removeSpy)
 
       const t = new Topic<string>('destroy-removes', 1, false)
-      t.subscribe(vi.fn())
+      t.subscribe(vi.fn<(value: string) => void>())
 
       t.destroy()
 
@@ -407,7 +407,7 @@ describe('Topic', () => {
       Reflect.set(globalThis, 'removeEventListener', undefined)
 
       const t = new Topic<string>('destroy-no-remove', 1, false)
-      t.subscribe(vi.fn())
+      t.subscribe(vi.fn<(value: string) => void>())
 
       expect(() => t.destroy()).not.toThrow()
     } finally {
