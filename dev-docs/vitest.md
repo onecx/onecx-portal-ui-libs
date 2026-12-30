@@ -725,7 +725,7 @@ Then do these steps:
     { git diff --name-only --diff-filter=d HEAD; git ls-files --others --exclude-standard; } | xargs npx prettier --write --ignore-unknown
     ```
 
-    Then run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it. If `@nx/dependency-checks` reports `vitest` for a helper file under `src`, add that file to `ignoredFiles` in the lib's `eslint.config.mjs` **(not verified)**.
+    Then run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it. If `@nx/dependency-checks` reports that `vitest` is missing, run `git grep -l "from 'vitest'" -- 'libs/<lib>/src' ':!*.spec.ts' ':!*.test.ts'`. Add each printed path to `ignoredFiles` of `@nx/dependency-checks` in the lib's `eslint.config.mjs`. If the rule there is only `'error'`, replace `'error'` with `['error', { ignoredFiles: ['<printed path>'] }]`. Run the lint command again.
 
     Then build the lib. This must pass; for a lib without a `build` target it runs nothing:
 
@@ -820,7 +820,7 @@ In every printed line that is a comment, replace `Jest` with `Vitest`. Do not ch
 
 ### Factories that use outside variables
 
-`vi.mock` is moved to the top of the file. A factory that uses a variable declared outside of it fails with `There was an error when mocking a module`. Declare the variable with `vi.hoisted`:
+`vi.mock` is moved to the top of the file. Only if a run prints `There was an error when mocking a module`, declare the variable that the factory uses with `vi.hoisted`:
 
 ```ts
 // Jest

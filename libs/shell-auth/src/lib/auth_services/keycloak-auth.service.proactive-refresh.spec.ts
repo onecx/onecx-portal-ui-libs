@@ -1,10 +1,11 @@
+import type { Mock } from 'vitest'
 import { CONFIG_KEY } from '@onecx/angular-integration-interface'
 import { buildKeycloakService, kc, resetKeycloakMocks } from './keycloak-auth.test-helpers'
 import * as loggerUtils from '../utils/logger.utils'
 
 type ComponentLogger = ReturnType<typeof loggerUtils.createLogger>
 
-const loggerWarnFn: jest.Mock = jest.fn()
+const loggerWarnFn: Mock = vi.fn()
 
 /**
  * Puts a logger spy and the shared keycloak fake in place. The service builds its logger in a field
@@ -13,8 +14,8 @@ const loggerWarnFn: jest.Mock = jest.fn()
 function useMockLogger(): void {
   resetKeycloakMocks()
   loggerWarnFn.mockClear()
-  const mockLogger = { debug: jest.fn(), info: jest.fn(), warn: loggerWarnFn, error: jest.fn() }
-  jest.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockLogger as unknown as ComponentLogger)
+  const mockLogger = { debug: vi.fn(), info: vi.fn(), warn: loggerWarnFn, error: vi.fn() }
+  vi.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockLogger as unknown as ComponentLogger)
 }
 
 /** Builds the service with proactive refresh switched on and init() already run. */
@@ -66,7 +67,7 @@ const EXPIRY_CASES: [string, { exp: number } | undefined][] = [
 
 describe('KeycloakAuthService onTokenExpired proactive refresh', () => {
   beforeEach(useMockLogger)
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   it.each(EXPIRY_CASES)('given onTokenExpired fires %s an expiry, then updateToken is called', async (_n, parsed) => {
     await initializedWithProactiveRefresh()
