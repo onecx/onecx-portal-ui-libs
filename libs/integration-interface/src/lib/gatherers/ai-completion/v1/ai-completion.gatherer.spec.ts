@@ -1,21 +1,22 @@
 import { Gatherer } from '@onecx/accelerator'
+import type { Mock } from 'vitest'
 
 import { AiCompletionGatherer } from './ai-completion.gatherer'
 import type { AiCompletionRequest, AiCompletionResponse } from './ai-completion.model'
 
-jest.mock('@onecx/accelerator', () => ({
-  Gatherer: jest.fn(),
+vi.mock('@onecx/accelerator', () => ({
+  Gatherer: vi.fn(),
 }))
 
 describe('AiCompletionGatherer', () => {
-  const GathererMock = Gatherer as unknown as jest.Mock
+  const GathererMock = Gatherer as unknown as Mock
 
   beforeEach(() => {
     GathererMock.mockClear()
   })
 
   it('should register the aiCompletion gatherer with version 1', () => {
-    const callback = jest.fn()
+    const callback = vi.fn()
 
     new AiCompletionGatherer(callback)
 
@@ -25,7 +26,7 @@ describe('AiCompletionGatherer', () => {
 
   it('should pass the provider callback through unchanged', async () => {
     const response: AiCompletionResponse = { message: '{"text":"hello"}' }
-    const callback = jest.fn().mockResolvedValue(response)
+    const callback = vi.fn().mockResolvedValue(response)
     const request = { agent: { id: 'agent-1', name: 'Agent' }, message: 'hi' } as AiCompletionRequest
 
     new AiCompletionGatherer(callback)

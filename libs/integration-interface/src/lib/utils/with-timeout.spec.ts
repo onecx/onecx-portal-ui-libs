@@ -3,11 +3,11 @@ import { withTimeout } from './with-timeout'
 
 describe('withTimeout', () => {
   beforeEach(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('should resolve with the value of the promise when it settles before the timeout', async () => {
@@ -24,7 +24,7 @@ describe('withTimeout', () => {
     const result = withTimeout(new Promise<string>(() => undefined), 1000, 'too slow')
     const assertion = expect(result).rejects.toMatchObject({ code: 'TIMEOUT', message: 'too slow', retryable: false })
 
-    await jest.advanceTimersByTimeAsync(1000)
+    await vi.advanceTimersByTimeAsync(1000)
 
     await assertion
     await expect(result).rejects.toBeInstanceOf(AiProviderError)
@@ -33,6 +33,6 @@ describe('withTimeout', () => {
   it('should clear the timer once the promise has settled', async () => {
     await withTimeout(Promise.resolve('done'), 1000, 'too slow')
 
-    expect(jest.getTimerCount()).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
