@@ -15,12 +15,12 @@ describe('ConfigurationStoreConnectorService', () => {
     TestBed.configureTestingModule({
       providers: [
         ConfigurationStoreConnectorService,
-        { provide: Store, useValue: { dispatch: jest.fn() } },
+        { provide: Store, useValue: { dispatch: vi.fn() } },
         { provide: ConfigurationService, useValue: { config$: configTopic } },
       ],
     })
     store = TestBed.inject(Store)
-    jest.spyOn(store, 'dispatch')
+    vi.spyOn(store, 'dispatch')
   })
 
   it('given the connector is created, when the initial configuration is published, then configChanged is dispatched for it', () => {

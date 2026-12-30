@@ -21,20 +21,20 @@ describe('CurrentMfeStoreConnectorService', () => {
     TestBed.configureTestingModule({
       providers: [
         CurrentMfeStoreConnectorService,
-        { provide: Store, useValue: { dispatch: jest.fn() } },
+        { provide: Store, useValue: { dispatch: vi.fn() } },
         provideAppStateServiceMock(),
       ],
     })
     store = TestBed.inject(Store)
     appStateServiceMock = TestBed.inject(AppStateServiceMock)
-    jest.spyOn(store, 'dispatch')
+    vi.spyOn(store, 'dispatch')
   })
 
   it('should subscribe and dispatch currentMfeChanged', () => {
     TestBed.inject(CurrentMfeStoreConnectorService)
-    
+
     appStateServiceMock.currentMfe$.publish(mockMfe)
-    
+
     const expectedAction = OneCxActions.currentMfeChanged({ currentMfe: mockMfe })
     expect(store.dispatch).toHaveBeenCalledWith(expectedAction)
   })

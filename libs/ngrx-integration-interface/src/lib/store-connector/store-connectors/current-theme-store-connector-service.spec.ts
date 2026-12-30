@@ -5,11 +5,11 @@ import { OneCxActions } from '../onecx-actions'
 import { Theme } from '@onecx/integration-interface'
 import { FakeTopic } from '@onecx/accelerator'
 
-jest.mock('@onecx/integration-interface', () => {
-  const actual = jest.requireActual('@onecx/integration-interface')
+vi.mock('@onecx/integration-interface', async () => {
+  const actual = await vi.importActual<typeof import('@onecx/integration-interface')>('@onecx/integration-interface')
   return {
     ...actual,
-    CurrentThemeTopic: jest.fn().mockImplementation(function () {
+    CurrentThemeTopic: vi.fn().mockImplementation(function () {
       return new FakeTopic<Theme>()
     }),
   }
@@ -22,10 +22,10 @@ describe('CurrentThemeStoreConnectorService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [CurrentThemeStoreConnectorService, { provide: Store, useValue: { dispatch: jest.fn() } }],
+      providers: [CurrentThemeStoreConnectorService, { provide: Store, useValue: { dispatch: vi.fn() } }],
     })
     store = TestBed.inject(Store)
-    jest.spyOn(store, 'dispatch')
+    vi.spyOn(store, 'dispatch')
   })
 
   it('should subscribe and dispatch currentThemeChanged', () => {
@@ -41,7 +41,7 @@ describe('CurrentThemeStoreConnectorService', () => {
     const service = TestBed.inject(CurrentThemeStoreConnectorService)
     fakeTopic = (service as any).currentThemeTopic$ as FakeTopic<Theme>
 
-    const destroySpy = jest.spyOn(fakeTopic, 'destroy')
+    const destroySpy = vi.spyOn(fakeTopic, 'destroy')
     service.ngOnDestroy()
     expect(destroySpy).toHaveBeenCalled()
   })
