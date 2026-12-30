@@ -14,14 +14,14 @@ describe('PermissionsStoreConnectorService', () => {
     TestBed.configureTestingModule({
       providers: [
         PermissionsStoreConnectorService,
-        { provide: Store, useValue: { dispatch: jest.fn() } },
+        { provide: Store, useValue: { dispatch: vi.fn() } },
         UserServiceMock,
         { provide: UserService, useExisting: UserServiceMock },
       ],
     })
     store = TestBed.inject(Store)
     userServiceMock = TestBed.inject(UserServiceMock)
-    jest.spyOn(store, 'dispatch')
+    vi.spyOn(store, 'dispatch')
   })
 
   it('should subscribe and dispatch permissionsChanged', () => {
