@@ -78,22 +78,22 @@ describe('OneCXAiCompletionService', () => {
     expect(result).toEqual({ answer: 'yes' })
   })
 
-  it('should parse JSON wrapped in a markdown code fence', async () => {
-    gathererMock.gather.mockResolvedValue([jsonResponse('```json\n{"answer":"yes"}\n```')])
+  it.each([
+    ['is wrapped in a markdown code fence', '```json\n{"answer":"yes"}\n```', { answer: 'yes' }],
+    [
+      'is in a code fence that follows an introductory sentence',
+      'Here is the answer:\n```json\n{"answer":"yes"}\n```',
+      { answer: 'yes' },
+    ],
+    [
+      'is valid and a string value contains a code fence',
+      '{"answer":"use ```ts\\nfoo\\n``` here"}',
+      { answer: 'use ```ts\nfoo\n``` here' },
+    ],
+  ])('should parse JSON that %s', async (_name, message, expected) => {
+    gathererMock.gather.mockResolvedValue([jsonResponse(message)])
 
-    await expect(service.getCompletion(sampleInput)).resolves.toEqual({ answer: 'yes' })
-  })
-
-  it('should parse JSON in a code fence that follows an introductory sentence', async () => {
-    gathererMock.gather.mockResolvedValue([jsonResponse('Here is the answer:\n```json\n{"answer":"yes"}\n```')])
-
-    await expect(service.getCompletion(sampleInput)).resolves.toEqual({ answer: 'yes' })
-  })
-
-  it('should keep valid JSON whose string value contains a code fence', async () => {
-    gathererMock.gather.mockResolvedValue([jsonResponse('{"answer":"use ```ts\\nfoo\\n``` here"}')])
-
-    await expect(service.getCompletion(sampleInput)).resolves.toEqual({ answer: 'use ```ts\nfoo\n``` here' })
+    await expect(service.getCompletion(sampleInput)).resolves.toEqual(expected)
   })
 
   it('should use a later provider when the first response is not valid', async () => {
@@ -121,20 +121,12 @@ describe('OneCXAiCompletionService', () => {
     await expect(service.getCompletion(sampleInput)).resolves.toEqual({ answer: 'use ```ts\nfoo\n``` here' })
   })
 
-  it('should fail with INVALID_JSON when a fence is opened but never closed', async () => {
-    gathererMock.gather.mockResolvedValue([jsonResponse('```json\n{"answer":"yes"}')])
-
-    await expect(service.getCompletion(sampleInput)).rejects.toMatchObject({ code: 'INVALID_JSON', retryable: false })
-  })
-
-  it('should fail with INVALID_JSON when the closing fence comes before the body starts', async () => {
-    gathererMock.gather.mockResolvedValue([jsonResponse('``` ```\n{"answer":"yes"}')])
-
-    await expect(service.getCompletion(sampleInput)).rejects.toMatchObject({ code: 'INVALID_JSON', retryable: false })
-  })
-
-  it('should fail with INVALID_JSON when the fenced content is not JSON', async () => {
-    gathererMock.gather.mockResolvedValue([jsonResponse('```json\nnot json\n```')])
+  it.each([
+    ['a fence is opened but never closed', '```json\n{"answer":"yes"}'],
+    ['the closing fence comes before the body starts', '``` ```\n{"answer":"yes"}'],
+    ['the fenced content is not JSON', '```json\nnot json\n```'],
+  ])('should fail with INVALID_JSON when %s', async (_name, message) => {
+    gathererMock.gather.mockResolvedValue([jsonResponse(message)])
 
     await expect(service.getCompletion(sampleInput)).rejects.toMatchObject({ code: 'INVALID_JSON', retryable: false })
   })
