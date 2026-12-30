@@ -1,4 +1,4 @@
-import { buildKeycloakService, kc, resetKeycloakMocks } from './keycloak-auth.test-helpers'
+import { buildKeycloakService, kc, resetKeycloakMocks } from './keycloak-auth.spec-setup'
 
 describe('KeycloakAuthService.getHeaderValues', () => {
   beforeEach(() => {

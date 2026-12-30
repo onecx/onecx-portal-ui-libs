@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { Injector } from '@angular/core'
 import { CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
 import { KeycloakAuthService } from './keycloak-auth.service'
@@ -7,10 +8,10 @@ import { KeycloakAuthService } from './keycloak-auth.service'
  * fake. Its state is exposed through the members below.
  */
 export type MockKeycloak = {
-  init: jest.Mock
-  login: jest.Mock
-  logout: jest.Mock
-  updateToken: jest.Mock
+  init: Mock
+  login: Mock
+  logout: Mock
+  updateToken: Mock
   token?: string
   idToken?: string
   refreshToken?: string
@@ -37,12 +38,12 @@ export const mockKeycloakState = {
   login: defaultLogin,
 }
 
-jest.mock('keycloak-js', () => {
+vi.mock('keycloak-js', () => {
   class Keycloak {
-    init = jest.fn(() => mockKeycloakState.init())
-    login = jest.fn(() => mockKeycloakState.login())
-    logout = jest.fn()
-    updateToken = jest.fn().mockResolvedValue(true)
+    init = vi.fn(() => mockKeycloakState.init())
+    login = vi.fn(() => mockKeycloakState.login())
+    logout = vi.fn()
+    updateToken = vi.fn().mockResolvedValue(true)
 
     constructor(...args: unknown[]) {
       if (mockKeycloakState.constructorError) throw mockKeycloakState.constructorError
@@ -78,7 +79,7 @@ export function resetKeycloakMocks(): void {
 export function buildKeycloakService(properties: Partial<Record<CONFIG_KEY, string>> = {}): KeycloakAuthService {
   const config = { ...KEYCLOAK_CONFIG_DEFAULTS, ...properties }
   const configService = {
-    getProperty: jest.fn(async (key: CONFIG_KEY) => {
+    getProperty: vi.fn(async (key: CONFIG_KEY) => {
       // the service awaits every lookup; the stub resolves on the next microtask like the real one
       const value = config[key]
       await Promise.resolve()
