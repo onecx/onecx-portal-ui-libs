@@ -1,14 +1,15 @@
 import { TRANSLATION_PATH } from '../injection-tokens/translation-path'
 import { provideTranslationPathFromMeta } from './translation-path-from-meta.providers'
 import { isTest } from '@onecx/accelerator'
+import type { MockedFunction } from 'vitest'
 
 // Mock the isTest function and Topic class
-jest.mock('@onecx/accelerator', () => ({
-  isTest: jest.fn(),
+vi.mock('@onecx/accelerator', () => ({
+  isTest: vi.fn(),
   Topic: class MockTopic {},
 }))
 
-const mockIsTest = isTest as jest.MockedFunction<typeof isTest>
+const mockIsTest = isTest as MockedFunction<typeof isTest>
 
 describe('provideTranslationPathFromMeta', () => {
   beforeEach(() => {
