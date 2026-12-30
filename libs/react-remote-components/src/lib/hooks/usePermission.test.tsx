@@ -3,12 +3,12 @@ import { type FC, type PropsWithChildren } from 'react'
 import { PermissionContext } from '../contexts/permissionContext'
 import { usePermission } from './usePermission'
 
-jest.mock('@onecx/react-integration-interface', () => ({
+vi.mock('@onecx/react-integration-interface', () => ({
   useTopic: (_valueTopic: unknown, TopicClass: new () => unknown) => new TopicClass(),
 }))
 
 const mockPermissionService = {
-  getPermissions: jest.fn(() => Promise.resolve(['perm1', 'perm2'])),
+  getPermissions: vi.fn(() => Promise.resolve(['perm1', 'perm2'])),
 }
 
 const PermissionProviderWrapper: FC<PropsWithChildren<{}>> = ({ children }) => (
@@ -17,7 +17,7 @@ const PermissionProviderWrapper: FC<PropsWithChildren<{}>> = ({ children }) => (
 
 describe('usePermission', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should throw when used outside PermissionProvider', () => {

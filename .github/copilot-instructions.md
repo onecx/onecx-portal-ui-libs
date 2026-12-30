@@ -5,6 +5,7 @@
 This is an Nx monorepo containing Angular libraries for the OneCX portal platform. The workspace includes multiple libraries providing accelerators, utilities, authentication, state management, and testing tools.
 
 **Key Technologies:**
+
 - Angular 20 (with standalone components and signals support)
 - NgRx for state management
 - PrimeNG 20 for UI components
@@ -191,15 +192,15 @@ describe('ComponentName', () => {
       // Arrange
       // Act
       // Assert
-    });
+    })
 
     it('should handle error case gracefully', () => {
       // Arrange
       // Act
       // Assert
-    });
-  });
-});
+    })
+  })
+})
 ```
 
 ## File Organization
@@ -245,7 +246,7 @@ describe('ComponentName', () => {
 
 ## Clean Code Guardrail
 
-After the work is done and **before every commit**, stage your changes (`git add <files>`) and run the OneCX guardrail on them. It is a deterministic Clean Code and architecture check (function and file size, complexity, nesting, parameters, boolean flags, fan-out, cycles, duplicates, suppressions). Any non-zero exit code means: do not commit (`1` = violations, `2` = tool error; fix the setup, do not skip the check). There is no workspace task for it; run the snippet directly from the repository root. It needs Node 20+ and, for the fallback, an authenticated `gh` CLI.
+After the work is done and **before every commit**, stage your changes (`git add <files>`) and run the OneCX guardrail on them. It is a deterministic Clean Code and architecture check (function and file size, complexity, nesting, parameters, boolean flags, fan-out, cycles, duplicates, suppressions). Any non-zero exit code means: do not commit (`1` = violations, `2` = tool error; fix the setup, do not skip the check). Only this non-strict run gates the commit; the strict run described below is informational. There is no workspace task for it; run the snippet directly from the repository root. It needs Node 20+ and, for the fallback, an authenticated `gh` CLI.
 
 ```sh
 G="${TMPDIR:-/tmp}/onecx-guardrail"
@@ -264,6 +265,14 @@ Rules:
 
 - **New code must be compliant.** New files and new functions/methods must meet all thresholds: functions and methods at most 25 non-blank, non-comment lines (50 in `*.spec.ts` / `*.test.ts`); files at most 250; cyclomatic complexity at most 10; cognitive complexity at most 15; nesting depth at most 3; at most 5 `case` branches per `switch`; at most 3 parameters; no boolean flag parameters; at most 15 non-type imports per file; no new circular dependencies; no new copy-paste.
 - **Old code follows the boy scout rule.** Existing violations may stay, but no metric that is already over its limit may grow and nothing may newly cross a limit (compared against `HEAD`, or against `.guardrail-baseline.json` if present). A legacy file that is over 250 lines fails on any net growth, so put new code into a new file. Every time you touch legacy code, also leave it better than you found it: split the function you change, replace boolean flags or long parameter lists with options objects, remove a dependency cycle you run into. Keep such cleanups behaviour-neutral and covered by tests.
+- **Strict is the target.** The ratchet above is a stepping stone; the goal is that the whole repository passes plain `onecx-guardrail --strict` (no `HEAD` or baseline fallback), at which point ratchet mode is dropped. Every time you change a legacy file, move it towards that:
+  - **Baseline and comparison use one procedure.** The guardrail has no per-file selector, so run the comparison entirely in one fresh temporary tree so both states are analysed over the same scope. Shell variables may not survive between separate commands, and an empty path could make a later step write to or delete the wrong place, so only step 1 creates the tree and prints its path, and every later step starts its commands by setting `d` to that printed path literally:
+    1. **Baseline, before you edit.** Run the setup as one `sh -c '...'` command so `d` cannot be lost mid-step: inside it, `d=$(mktemp -d "${TMPDIR:-/tmp}/onecx-guardrail-strict-XXXXXX")`, `git init -q "$d"`, `mkdir -p "$d/$(dirname <file>)"` (`<file>` is the repository-root-relative path), then write the pre-change content with `git show HEAD:<file> > "$d/<file>"`. The tool lists files with `git ls-files --cached --others --exclude-standard`, so it sees the file as untracked; no `git add` is needed, but the tree does have to be a repository, which is what `git init -q` is for. The command ends with two statements, in this order: the path print `echo "$d"`, then the optional config copy `[ -f <repo>/.guardrailrc.json ] && cp <repo>/.guardrailrc.json "$d/.guardrailrc.json" || true`, guarded and last so a missing file cannot fail the setup. Keep the printed path: the later steps re-use it literally. With the config present the thresholds and excludes match the repository's; without one, both runs use the same default thresholds. Passing `--config <repo>/.guardrailrc.json` to the guardrail run is an alternative, since that path does not depend on `$d`. Run the guardrail from the snippet above as a separate command with `--strict`, `--root "<the path printed above>"` and `--format json`, and keep the violations whose `target` starts with `<file>`: symbol-level rules report `<file> :: <symbol>`, so an exact match would drop exactly the per-function findings step 3 asks about. `--root` makes the tool analyse only that tree, so the output stays small. Do not use `--staged` for the baseline: for an already-tracked, unmodified file there is nothing staged to report.
+    2. After the edit, write the edited content into the same tree (start the command with `d=<the path printed in step 1>`, then `git show :<file> > "$d/<file>"` if it is staged, or copy the edited file in place) and re-run the guardrail command with the same `--strict`, `--root "$d"` and `--format json`. Compare the two violation sets for that file: the strict count must go down whenever the file is over a threshold, and every violation on the lines, functions or classes you changed must be fixed.
+    3. Cross-file findings (dependency cycles, copy-paste detection, and cross-module import fan-out, which needs the imported modules to be resolved) are not comparable: in a one-file tree those relations are missing, so their counts say nothing about the edited file. Ignore them in the comparison and judge only the single-file findings, that is, the per-function and per-file metrics of **New code must be compliant** above (function length, file length, cyclomatic and cognitive complexity, nesting depth, `switch` cases, parameters, boolean flags, import count). If the file's imports cannot be resolved in the temp tree, fall back to a full-repository run: run the same `--strict --format json` command against the repository root (no `--staged`) on the pre-change state — either because you captured the baseline before editing, or by checking out `HEAD` into a `git worktree` and running the command from inside that worktree (remove it afterwards with `git worktree remove`) — then run it again on the edited working tree, and filter both JSON outputs to targets starting with `<file>`, comparing the same single-file findings only.
+    4. Delete the temp tree when done (start with `d=<the path printed in step 1>`, then `rm -rf "$d"`; the path came from `mktemp -d`, so this only ever removes the directory this procedure created). This strict run is an explicit, informational exception to the commit gate: it exits `1` for legacy debt and never blocks the commit; the gate is only the non-strict `--staged` run above.
+  - **Scope.** A one-line fix in an already-compliant region of an already-compliant file does not require unrelated refactoring, so nothing new is expected there, and you do not have to make a whole legacy file strict-clean in one change.
+  - **Exemptions and hygiene.** Pure renames and moves and import-path-only edits are exempt, so a move stays reviewable as a move. Do the cleanup behaviour-neutral and covered by tests, and put it in the same PR as the change that touched the file.
 - **Never hide violations.** Do not add suppression comments (`eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `jscpd:ignore`) and do not edit the guardrail configuration or a baseline to make the check pass. Fix the design instead, as described in the tool output (extract functions, guard clauses, parameter objects, strategy maps, smaller modules).
 - Shell variables may not survive between commands: re-run the whole snippet above, not only its last line, until it prints `[ONECX-GUARDRAIL PASSED]`, then commit.
 

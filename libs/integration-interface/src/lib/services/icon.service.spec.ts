@@ -3,19 +3,21 @@
  * The default environment in Jest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { FakeTopic, ensureProperty } from '@onecx/accelerator'
 import { IconCache, IconClassType } from '../topics/icons/v1/icon.model'
 import { ensureIconCache, generateClassName, IconService } from './icon.service'
 import '../declarations'
 
-jest.mock('../topics/icons/v1/icon.topic', () => {
-  const actual = jest.requireActual('../topics/icons/v1/icon.topic')
-  const { FakeTopic } = jest.requireActual('@onecx/accelerator')
+vi.mock('../topics/icons/v1/icon.topic', async () => {
+  const actual = await vi.importActual<typeof import('../topics/icons/v1/icon.topic')>('../topics/icons/v1/icon.topic')
+  const { FakeTopic } = await vi.importActual<typeof import('@onecx/accelerator')>('@onecx/accelerator')
   return {
     ...actual,
-    IconTopic: jest.fn().mockImplementation(() => new FakeTopic()),
+    IconTopic: vi.fn().mockImplementation(function () {
+      return new FakeTopic()
+    }),
   }
 })
 
@@ -29,7 +31,7 @@ describe('IconService', () => {
 
   afterEach(() => {
     globalThis.onecxIcons = {}
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('initializes global icon cache', () => {
@@ -38,8 +40,10 @@ describe('IconService', () => {
   })
 
   describe('iconTopic getter & setter', () => {
-    it('should set the iconTopic via setter', () => {
-      const { IconTopic: MockIconTopic } = jest.requireActual('../topics/icons/v1/icon.topic')
+    it('should set the iconTopic via setter', async () => {
+      const { IconTopic: MockIconTopic } = await vi.importActual<typeof import('../topics/icons/v1/icon.topic')>(
+        '../topics/icons/v1/icon.topic'
+      )
       const mockTopic = new MockIconTopic()
 
       iconService.iconTopic = mockTopic
@@ -60,7 +64,7 @@ describe('IconService', () => {
       const name = 'mdi:home-battery'
       const classType: IconClassType = 'background-before'
       const topic = iconService.iconTopic as unknown as FakeTopic<any>
-      const publishSpy = jest.spyOn(topic, 'publish')
+      const publishSpy = vi.spyOn(topic, 'publish')
 
       const cls = iconService.requestIconClass(name, classType)
 
@@ -71,7 +75,7 @@ describe('IconService', () => {
 
     it('should not publish IconRequested when icon already present in cache (object or null)', () => {
       const topic = iconService.iconTopic as unknown as FakeTopic<any>
-      const publishSpy = jest.spyOn(topic, 'publish')
+      const publishSpy = vi.spyOn(topic, 'publish')
 
       ensureProperty(globalThis, ['onecxIcons', 'prime:user'], { name: 'prime:user' } as IconCache)
       iconService.requestIconClass('prime:user', 'background')
@@ -87,7 +91,7 @@ describe('IconService', () => {
 
     it('should use default classType when none provided', () => {
       const topic = iconService.iconTopic as unknown as FakeTopic<any>
-      const publishSpy = jest.spyOn(topic, 'publish')
+      const publishSpy = vi.spyOn(topic, 'publish')
 
       iconService.requestIconClass('mdi:settings')
 
@@ -173,7 +177,7 @@ describe('IconService', () => {
 
   it('should call topic.destroy when destroy is called', () => {
     const topic = iconService.iconTopic as unknown as FakeTopic<any>
-    const spy = jest.spyOn(topic, 'destroy')
+    const spy = vi.spyOn(topic, 'destroy')
 
     iconService.destroy()
 

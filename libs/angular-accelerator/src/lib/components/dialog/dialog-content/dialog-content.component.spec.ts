@@ -530,7 +530,7 @@ describe('DialogContentComponent', () => {
       resizeCallback = undefined
       observe.mockClear()
       disconnect.mockClear()
-      globalWithResizeObserver.ResizeObserver = jest.fn((callback: () => void) => {
+      globalWithResizeObserver.ResizeObserver = jest.fn(function (callback: () => void) {
         resizeCallback = callback
         return { observe, disconnect, unobserve: jest.fn() }
       }) as unknown as typeof ResizeObserver

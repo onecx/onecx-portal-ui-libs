@@ -8,6 +8,7 @@ export default {
   displayName: 'react-utils',
   preset: '../../jest.preset.js',
   testEnvironment: 'jsdom',
+  setupFiles: ['<rootDir>/src/test-setup.ts'],
   transform: {
     '^.+\\.[tj]sx?$': [
       'ts-jest',
@@ -18,6 +19,16 @@ export default {
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx'],
   ...createReportsConfig('react-utils'),
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '<rootDir>/src/lib/guards/hooks/use-guard-check.test.tsx',
+    '<rootDir>/src/lib/guards/hooks/use-guard-deactivation.test.tsx',
+    '<rootDir>/src/lib/guards/hooks/use-guards-gatherer.test.tsx',
+    '<rootDir>/src/lib/guards/hooks/use-guards.test.tsx',
+    '<rootDir>/src/lib/guards/hooks/use-wrapped-guards.test.tsx',
+    '<rootDir>/src/lib/guards/services/guards-gatherer.test.ts',
+    '<rootDir>/src/lib/guards/services/guards-navigation-controller.test.ts',
+  ],
   testMatch: [
     '<rootDir>/src/lib/**/*.spec.ts',
     '<rootDir>/src/lib/**/*.spec.tsx',

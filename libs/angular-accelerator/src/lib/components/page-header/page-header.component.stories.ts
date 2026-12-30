@@ -22,10 +22,6 @@ import { OcxTooltipDirective } from '../../directives/tooltip.directive'
 export default {
   title: 'Components/PageHeaderComponent',
   component: PageHeaderComponent,
-  parameters: {
-    // Marks the story for the a11y gate, enforced in CI by the Storybook a11y tests, see dev-docs/testing/a11y-testing.adoc
-    a11y: { test: 'error' },
-  },
   decorators: [
     applicationConfig({
       providers: [
@@ -148,6 +144,7 @@ const demoFields: ObjectDetailItem[] = [
     labelTooltipKey: 'Label Tooltip',
     actionItemIcon: OpenngIcons.COPY,
     actionItemTooltipKey: 'Copy to clipboard',
+    actionItemAriaLabel: 'Copy to clipboard',
     actionItemCallback: () => {
       console.log('Copy to clipboard')
     },

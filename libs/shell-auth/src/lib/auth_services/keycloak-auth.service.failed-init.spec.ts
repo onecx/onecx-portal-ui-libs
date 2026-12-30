@@ -9,13 +9,17 @@ const updateToken = jest.fn()
 
 jest.mock('keycloak-js', () => ({
   __esModule: true,
-  default: jest.fn(() => ({ init, login, updateToken })),
+  default: jest.fn(function () {
+    return { init, login, updateToken }
+  }),
 }))
 
 const keycloakCtor = jest.requireMock('keycloak-js').default as jest.Mock
 
 const createFixture = (config?: Record<string, unknown>) => {
-  keycloakCtor.mockImplementation(() => ({ init, login, updateToken }) as unknown as Keycloak)
+  keycloakCtor.mockImplementation(function () {
+    return { init, login, updateToken } as unknown as Keycloak
+  })
   const configServiceStub = {
     getProperty: jest.fn(async (key: CONFIG_KEY): Promise<string | undefined> => {
       if (key === CONFIG_KEY.KEYCLOAK_CLIENT_ID) return 'client-id'
@@ -128,7 +132,8 @@ describe('KeycloakAuthService.init options', () => {
 
   it('given a stored refresh token is valid, when init runs, then options reuse the stored tokens', async () => {
     const now = Date.now()
-    const refreshToken = `.${Buffer.from(JSON.stringify({ exp: Math.floor(now / 1000) + 3600 })).toString('base64')}`
+    const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+    const refreshToken = `${encode({ alg: 'none' })}.${encode({ exp: Math.floor(now / 1000) + 3600 })}.`
     localStorage.setItem('onecx_kc_token', 'access-token')
     localStorage.setItem('onecx_kc_idToken', 'id-token')
     localStorage.setItem('onecx_kc_refreshToken', refreshToken)

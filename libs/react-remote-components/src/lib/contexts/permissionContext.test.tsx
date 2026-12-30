@@ -1,33 +1,36 @@
 import { render, act } from '@testing-library/react'
 import { type FC, useContext } from 'react'
 import { PermissionContext, PermissionProvider } from './permissionContext'
+import * as integrationInterfaceMock from '@onecx/integration-interface'
 
-jest.mock('@onecx/integration-interface', () => {
+vi.mock('@onecx/integration-interface', () => {
   const { Subject } = require('rxjs')
   const subject = new Subject()
 
   const topicInstance = {
     pipe: (...args: any[]) => subject.pipe(...args),
-    subscribe: jest.fn((...args: any[]) => subject.subscribe(...args)),
-    publish: jest.fn(({ appId, productName }: any) => {
+    subscribe: vi.fn((...args: any[]) => subject.subscribe(...args)),
+    publish: vi.fn(({ appId, productName }: any) => {
       subject.next({ appId, productName, permissions: [`${appId}-perm`] })
     }),
-    destroy: jest.fn(),
+    destroy: vi.fn(),
   }
 
   return {
-    PermissionsRpcTopic: jest.fn(() => topicInstance),
+    PermissionsRpcTopic: vi.fn(function () {
+      return topicInstance
+    }),
     __mockTopic: topicInstance,
     __subject: subject,
   }
 })
 
-jest.mock('@onecx/react-integration-interface', () => ({
+vi.mock('@onecx/react-integration-interface', () => ({
   useTopic: (_valueTopic: unknown, TopicClass: new () => unknown) => new TopicClass(),
 }))
 
 function getMockTopic() {
-  return (jest.requireMock('@onecx/integration-interface') as any).__mockTopic
+  return (integrationInterfaceMock as any).__mockTopic
 }
 
 function renderAndCaptureContext() {
@@ -62,7 +65,7 @@ describe('PermissionContext', () => {
 
 describe('PermissionProvider', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should be a function component', () => {
