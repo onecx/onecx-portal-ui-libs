@@ -414,7 +414,7 @@ Replace `<lib>` in every command. The results go into `libs/<lib>/jest-baseline.
 
    ```bash
    rm -rf reports/<lib> coverage/libs/<lib>
-   npx nx test <lib> --skip-nx-cache --coverage > /tmp/jest-<lib>.log 2>&1; echo "exit $?"
+   npx nx test <lib> --skip-nx-cache --coverage --coverageReporters=lcov > /tmp/jest-<lib>.log 2>&1; echo "exit $?"
    ```
 
 2. Write the number of spec files Jest runs (`JEST_FILES`) and the number of tests (`JEST_TESTS`). For `build-utils` the config is `jest.config.cts`:
@@ -439,14 +439,20 @@ Replace `<lib>` in every command. The results go into `libs/<lib>/jest-baseline.
    libs/ngrx-accelerator/src/lib/utils/effects/create-fragment-params-effect.ts 0
    ```
 
-   If a number is missing or `0`, or there is no third line, delete the file and stop: something did not run or no `lcov.info` was written **(not verified for `sonar: false` libs)**.
+   If a number is missing or `0`, or there is no third line, delete the file and stop: something did not run or no `lcov.info` was written.
 
 ### Check the baseline before a later batch and before the switch
 
 Do this in every batch after the first, and in the switch of a lib migrated in batches, **before you change any file**. `main` may have gained or lost tests since the baseline was written.
 
-1. Run `npx nx test <lib> --skip-nx-cache`. It must pass. Add the number in parentheses in Vitest's `Tests` line and the number before `total` in Jest's `Tests:` line. This is `NOW_TESTS`.
-2. Count the spec files both runners run now, and add the two numbers. This is `NOW_FILES`:
+0. This must print the two lines `JEST_FILES <number>` and `JEST_TESTS <number>`. If it prints `No such file`, stop and report it. Do not create the file:
+
+   ```bash
+   head -n 2 libs/<lib>/jest-baseline.txt
+   ```
+
+1. Run `npx nx test <lib> --skip-nx-cache`. It must pass. If it does not, stop and report it. Add the number in parentheses in Vitest's `Tests` line and the number before `total` in Jest's `Tests:` line (if Jest prints `No tests found`, Jest's number is 0). This is `NOW_TESTS`.
+2. Count the spec files both runners run now, and add the two numbers. This is `NOW_FILES`. For `build-utils` the Jest config is `jest.config.cts`:
 
    ```bash
    npx jest -c libs/<lib>/jest.config.ts --listTests | grep -cE '\.(spec|test)\.tsx?$'
@@ -454,13 +460,15 @@ Do this in every batch after the first, and in the switch of a lib migrated in b
    ```
 
 3. If `NOW_TESTS` equals `JEST_TESTS` and `NOW_FILES` equals `JEST_FILES`, continue with your batch or switch.
-4. If one differs, run this. It lists the commits since the baseline was last changed that changed the lib:
+4. If one differs, run these three commands. The first lists the commits since the baseline was last changed that changed the lib. The second prints the number of added test lines, the third the number of removed test lines:
 
    ```bash
    git log --oneline "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib>
+   git diff "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib> | grep -cE '^\+\s*(it|test)\('
+   git diff "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib> | grep -cE '^-\s*(it|test)\('
    ```
 
-   If it prints no commit that added or removed tests or spec files, stop and report both numbers. Otherwise replace the two numbers in the first two lines of `jest-baseline.txt` with `NOW_FILES` and `NOW_TESTS`, leave all other lines, and name those commits in the PR description.
+   The second number minus the third number must equal `NOW_TESTS` minus `JEST_TESTS`. If it does not, stop and report both differences. If it does, replace the two numbers in the first two lines of `jest-baseline.txt` with `NOW_FILES` and `NOW_TESTS`, leave all other lines, and name the commits in the PR description.
 
 ### While Jest and Vitest both run in the lib
 
@@ -495,7 +503,7 @@ Do this in every batch after the first, and in the switch of a lib migrated in b
    - `libs/angular-accelerator/src/lib/services/export-data.spec-setup.ts`
    - `libs/react-utils/src/lib/guards/hooks/guard-deactivation.spec-helpers.ts`
    - `libs/shell-auth/src/lib/auth_services/keycloak-auth.test-helpers.ts`
-6. Run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`.
+6. Run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it.
 7. Test count gate. All of it is mandatory:
    - This command must print the number of entries in `include`:
 
@@ -503,9 +511,9 @@ Do this in every batch after the first, and in the switch of a lib migrated in b
      npx vitest list -c libs/<lib>/vitest.config.mts --filesOnly | grep -cE '\.(spec|test)\.tsx?$'
      ```
 
-   - Run `npx nx test <lib> --skip-nx-cache`. The number in parentheses in Vitest's `Tests` line plus the number before `total` in Jest's `Tests:` line must equal `JEST_TESTS` (second line of `libs/<lib>/jest-baseline.txt`).
+   - Run `npx nx test <lib> --skip-nx-cache`. The number in parentheses in Vitest's `Tests` line plus the number before `total` in Jest's `Tests:` line (0 if Jest prints `No tests found`) must equal `JEST_TESTS` (second line of `libs/<lib>/jest-baseline.txt`).
 
-   If a number differs, do not commit: find the spec that is missing or runs twice. Never change `JEST_TESTS`, delete a test or skip a test to make the numbers match.
+   If a number differs, do not commit: find the spec that is missing or runs twice. Never change `JEST_TESTS` here; the only place it may change is step 4 of [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch), before you change any file. Never delete or skip a test to make the numbers match.
 
 While both run, `test` runs Vitest first and Jest second. Both write `reports/<lib>/`, so Jest's files win and Sonar sees only the specs that are still on Jest. The Sonar coverage of the lib drops until the switch. Converted specs are not type-checked until the switch.
 
@@ -571,7 +579,7 @@ In a lib migrated in one issue, first create `vitest.config.mts` (and the own se
 
    Fix each error in the spec without changing what the test does.
 
-10. Run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If `@nx/dependency-checks` reports `vitest` for a helper file under `src`, add that file to `ignoredFiles` in the lib's `eslint.config.mjs` **(not verified)**.
+10. Run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it. If `@nx/dependency-checks` reports `vitest` for a helper file under `src`, add that file to `ignoredFiles` in the lib's `eslint.config.mjs` **(not verified)**.
 11. Test count gate. All of it is mandatory:
     - This command must print `JEST_FILES` (first line of `libs/<lib>/jest-baseline.txt`; `JEST_TESTS` is the second line):
 
