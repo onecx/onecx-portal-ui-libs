@@ -925,7 +925,28 @@ The first command prints exactly two lines, both starting with the number `21`. 
       1 sonar.tests=src,testing
 ```
 
-SonarCloud then analyses more files than before. New issues and a lower coverage percentage can appear. Do not add exclusions to hide them; write this into the PR description. No Sonar scan or upload was run with these values **(not verified)**; in particular that SonarCloud accepts the same folders in `sonar.sources` and `sonar.tests` for these libs.
+Then check the duplication exclusions:
+
+```bash
+grep -h 'sonar\.cpd\.exclusions=' libs/*/sonar-project.properties .github/workflows/sonar*.yml | sed 's/^ *//; s/"//g; s/^-D//' | sort | uniq -c
+```
+
+It prints:
+
+```text
+      6 sonar.cpd.exclusions=**/*.ts,**/*.html
+      9 sonar.cpd.exclusions=src/**/*.ts,src/**/*.html
+      5 sonar.cpd.exclusions=src/**/*.ts,src/**/*.tsx,src/**/*.html
+```
+
+SonarCloud then analyses more files than before. New issues and a lower coverage percentage can appear. Do not add exclusions to hide them. No Sonar scan or upload was run with these values **(not verified)**; in particular that SonarCloud accepts the same folders in `sonar.sources` and `sonar.tests` for these libs.
+
+Add these two sentences to the PR description, exactly as written:
+
+```text
+SonarCloud now analyses and measures more files (folders outside src and formerly excluded code), so new issues and a lower coverage percentage can appear; no exclusion was added to hide them.
+Known gap: tools/sonar-staged.js is unchanged, so staged files in folders added to sonar.sources are not scanned before commit, .spec.tsx and .test.tsx files are analysed as source, and the comment above TEST_FILE is now wrong.
+```
 
 ### Step 4: `nx.json`
 
@@ -967,22 +988,28 @@ for f in libs/*/sonar-project.properties; do l=$(basename "$(dirname "$f")"); te
 cat reports/*/coverage/lcov.info | sed -n 's/^SF://p' | while read -r path; do test -f "$path" || echo "BAD PATH $path"; done
 ```
 
-It must print `exit 0`, then `18` for `ls reports | wc -l`, and no `MISSING` or `BAD PATH` line. Run `normalize-lcov.sh` only once per test run: a second run writes `SF://`. **(not verified)** Do not run `npm run sonar:all` or `npm run sonar:lib` for this check: they upload to SonarCloud.
+**(not verified, step 5 was not run)** It must print `exit 0`, then `18` for `ls reports | wc -l`, and no `MISSING` or `BAD PATH` line. Run `normalize-lcov.sh` only once per test run: a second run writes `SF://`. Do not run `npm run sonar:all` or `npm run sonar:lib` for this check: they upload to SonarCloud.
 
 ### Files that need no change
 
 Checked by reading the files, not by running them.
 
-| File                                                                          | Why                                                                                         |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `.github/workflows/release.yml`                                               | `npx nx run-many -t test --configuration=ci` works with the targets above                   |
-| `sonar-all.js`, `sonar-single.js`                                             | they run the `test` targets, `normalize-lcov.sh` and the scanner; no Jest flag or file name |
-| `normalize-lcov.sh`                                                           | same paths and `SF:` format                                                                 |
-| `tools/sonar-staged.js`                                                       | pre-commit scan of staged files under `src`; it sets its own inclusions and reads no report |
-| `.github/actions/setup-environment`, `ci-common.yml`, `ci-p.yml`, `ci-pr.yml` | they only install and call the workflows above                                              |
-| `storybook-a11y.yml`                                                          | runs `@storybook/test-runner`, which brings its own Jest **(not verified after #1914)**     |
-| `ai-review.yml`                                                               | runs `node --test`                                                                          |
-| `build.yml`, `lint.yml` and the other workflows                               | run no unit tests                                                                           |
+| File                                                                          | Why                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/release.yml`                                               | `npx nx run-many -t test --configuration=ci` works with the targets above                                                                                                                                                                                                                                                                                                                                                              |
+| `sonar-all.js`, `sonar-single.js`                                             | they run the `test` targets, `normalize-lcov.sh` and the scanner; no Jest flag or file name                                                                                                                                                                                                                                                                                                                                            |
+| `normalize-lcov.sh`                                                           | same paths and `SF:` format                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `tools/sonar-staged.js`                                                       | Not changed in #1913. It runs the scanner with the lib's `sonar-project.properties`, but limits `sonar.inclusions` to staged files under `src`. Known gap after step 3: staged files in folders added to `sonar.sources` are not scanned before commit, `.spec.tsx` and `.test.tsx` files are analysed as source, and the comment above `TEST_FILE` becomes wrong. Do not change the file; report this in the PR description (step 3). |
+| `package.json` `scripts`                                                      | `test`, `test:tools` and the `sonar*` scripts pass no Jest flag. The Jest packages are removed in #1914                                                                                                                                                                                                                                                                                                                                |
+| `.husky/pre-commit`                                                           | runs `package.json` scripts by name; no Jest flag or file name                                                                                                                                                                                                                                                                                                                                                                         |
+| `.vscode/tasks.json`                                                          | its test tasks call `nx` with `--no-interactive`, two also with `--coverage`; `forwardAllArgs: false` keeps the flags away from Vitest. The task `nx test release` stops working when #1914 deletes that target; the text of #1914 does not name this file                                                                                                                                                                             |
+| `.github/copilot-instructions.md`                                             | its Jest mentions are replaced in the docs issue onecx/internal-tasks#1912                                                                                                                                                                                                                                                                                                                                                             |
+| root `project.json`                                                           | `targets` is empty                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `renovate.json`                                                               | names no test runner, report or Sonar file                                                                                                                                                                                                                                                                                                                                                                                             |
+| `.github/actions/setup-environment`, `ci-common.yml`, `ci-p.yml`, `ci-pr.yml` | they only install and call the workflows above                                                                                                                                                                                                                                                                                                                                                                                         |
+| `storybook-a11y.yml`                                                          | runs `@storybook/test-runner`, which brings its own Jest **(not verified after #1914)**                                                                                                                                                                                                                                                                                                                                                |
+| `ai-review.yml`                                                               | runs `node --test`                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `build.yml`, `lint.yml` and the other workflows                               | run no unit tests                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ## Commands
 
