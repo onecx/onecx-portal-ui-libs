@@ -11,7 +11,7 @@ jest.mock('@onecx/accelerator', () => {
 
   return {
     ...actual,
-    Gatherer: jest.fn().mockImplementation((_name, _count, callback) => {
+    Gatherer: jest.fn().mockImplementation(function (_name, _count, callback) {
       gatheredCallbacks.push(callback)
       return {
         gather: gatherMock,

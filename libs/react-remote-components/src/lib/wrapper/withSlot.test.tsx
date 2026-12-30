@@ -7,8 +7,12 @@ import { withSlot } from './withSlot'
 jest.mock('@onecx/integration-interface', () => {
   const { BehaviorSubject } = require('rxjs')
   return {
-    RemoteComponentsTopic: jest.fn(() => new BehaviorSubject({ slots: [], components: [] })),
-    PermissionsRpcTopic: jest.fn(() => new BehaviorSubject({ appId: '', productName: '', permissions: [] })),
+    RemoteComponentsTopic: jest.fn(function () {
+      return new BehaviorSubject({ slots: [], components: [] })
+    }),
+    PermissionsRpcTopic: jest.fn(function () {
+      return new BehaviorSubject({ appId: '', productName: '', permissions: [] })
+    }),
     Technologies: {
       Angular: 'ANGULAR',
       React: 'REACT',

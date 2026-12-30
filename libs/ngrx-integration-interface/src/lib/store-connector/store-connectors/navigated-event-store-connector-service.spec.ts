@@ -16,7 +16,7 @@ jest.mock('@onecx/integration-interface', () => {
   const actual = jest.requireActual('@onecx/integration-interface')
   return {
     ...actual,
-    EventsTopic: jest.fn().mockImplementation(() => {
+    EventsTopic: jest.fn().mockImplementation(function () {
       return new FakeTopic<any>()
     }),
   }

@@ -9,7 +9,7 @@ jest.mock('@onecx/integration-interface', () => {
   const actual = jest.requireActual('@onecx/integration-interface')
   return {
     ...actual,
-    CurrentThemeTopic: jest.fn().mockImplementation(() => {
+    CurrentThemeTopic: jest.fn().mockImplementation(function () {
       return new FakeTopic<Theme>()
     }),
   }
@@ -22,10 +22,7 @@ describe('CurrentThemeStoreConnectorService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        CurrentThemeStoreConnectorService,
-        { provide: Store, useValue: { dispatch: jest.fn() } },
-      ],
+      providers: [CurrentThemeStoreConnectorService, { provide: Store, useValue: { dispatch: jest.fn() } }],
     })
     store = TestBed.inject(Store)
     jest.spyOn(store, 'dispatch')
@@ -34,7 +31,7 @@ describe('CurrentThemeStoreConnectorService', () => {
   it('should subscribe and dispatch currentThemeChanged', () => {
     const service = TestBed.inject(CurrentThemeStoreConnectorService)
     fakeTopic = (service as any).currentThemeTopic$ as FakeTopic<Theme>
-    
+
     fakeTopic.publish(mockTheme)
     const expectedAction = OneCxActions.currentThemeChanged({ currentTheme: mockTheme })
     expect(store.dispatch).toHaveBeenCalledWith(expectedAction)

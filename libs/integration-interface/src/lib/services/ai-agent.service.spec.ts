@@ -8,7 +8,9 @@ const createGathererMock = () => {
 }
 
 jest.mock('../gatherers/ai-agent/v1/ai-agent.gatherer', () => ({
-  AiAgentGatherer: jest.fn().mockImplementation(() => createGathererMock()),
+  AiAgentGatherer: jest.fn().mockImplementation(function () {
+    return createGathererMock()
+  }),
 }))
 
 const sampleRequest: AiAgentRequest = { appId: 'app-1' }
