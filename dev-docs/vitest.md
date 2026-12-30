@@ -570,7 +570,7 @@ In a lib migrated in one issue, first create `vitest.config.mts` (and the own se
    find libs/<lib> \( -name 'jest.config.*' -o -name test-setup.ts -o -name test-env-flags.ts \) -not -path 'libs/react-utils/src/test-setup.ts'
    ```
 
-8. Do not change `sonar-project.properties` in a lib migration (see [Coverage and Sonar](#coverage-and-sonar)).
+8. Do not change `sonar-project.properties` in a lib migration (see [CI and Sonar](#ci-and-sonar)).
 9. Only in `accelerator`, `integration-interface`, `build-utils`, `angular-linter-rules` and `ngrx-linter-rules`: Jest type-checks the specs there (`ts-jest`), Vitest does not. This command must print nothing. It does so today:
 
    ```bash
@@ -766,16 +766,223 @@ const tailwindMockFactory: any = mocks['@tailwindcss/postcss']
 - `lcov.info` has `SF:workspace/...` lines without the leading slash, like Jest's. `bash normalize-lcov.sh` turns them into absolute paths that exist on disk.
 - `sonarqube_report.xml` is the Sonar generic test execution format with absolute file paths. Test names join `describe` and `it` with `-` (`jest-sonar` uses a space).
 - A Sonar upload was not run **(not verified)**.
-- `sonar.sources` is `src`, so Sonar ignores coverage of folders outside `src`.
-- Sonar still hides files that Vitest now measures. `sonar.coverage.exclusions` in each lib's `sonar-project.properties` and in `.github/workflows/sonar.yml` and `sonar-pr.yml` excludes, among others, `*.ts` and `src/*.ts` (`index.ts`, `version.ts`), `**/*.module.ts`, `**/*.harness.ts` and `**/logger.utils.ts`; the two workflows also list the logger files in `sonar.exclusions`. A lib migration does not change this. It is to be recorded in #1870 and changed in #1913.
+- Until onecx/internal-tasks#1913, Sonar hides files that Vitest measures: folders outside `src`, and the files matched by `sonar.coverage.exclusions`. A lib migration does not change this. The changes are in [CI and Sonar](#ci-and-sonar).
 
-## Facts for CI
+## CI and Sonar
 
-- `test.yml` runs `nx affected -t test test-migrations --watch=false --browsers=ChromeHeadless --coverage`. `vitest run` stops on `--browsers` with `CACError: Unknown option`. `forwardAllArgs: false` keeps these flags away from Vitest; Jest targets still receive them.
-- `ci.yml` and `release.yml` use `--configuration=ci`; the targets above define an empty `ci` configuration.
-- No project defines `test-migrations`; Nx skips it.
+onecx/internal-tasks#1913 applies the changes in this section. It applies them once, after **all** libs finished [The switch](#the-switch-last-step-of-a-lib). A lib migration changes none of the files of steps 1 to 4. The factory issue (onecx/internal-tasks#1872) changes `nx.json` earlier, as described in [`nx.json`](#nxjson).
+
+The commands of steps 1 to 4 were run on the files of this repository and their output compared; the changes were then reverted. Step 5 was not run.
+
+### Facts while Jest and Vitest libs exist side by side
+
+- `test.yml` passes `--watch=false --browsers=ChromeHeadless --coverage`. `vitest run` stops on `--browsers` with `CACError: Unknown option`. `forwardAllArgs: false` keeps these flags away from Vitest; Jest targets still receive them.
+- `ci.yml` and `release.yml` use `--configuration=ci`; the Vitest targets above define an empty `ci` configuration.
+- No project defines `test-migrations`. `npx nx show projects --with-target test-migrations` prints `[]`; Nx skips the target.
 - `tools/release` is a 22nd Jest project, without specs. Do not create a Vitest config for it. When Jest is removed (#1914), delete its `test` target, `jest.config.ts` and `tsconfig.spec.json`, and remove `{ "path": "./tsconfig.spec.json" }` from its `tsconfig.json`.
 - The factory limits Vitest to 2 `forks` workers. With Analog's default pool `vmThreads`, the `angular-accelerator` run did not finish within 30 minutes on a loaded machine; with `forks` it took under 15 minutes.
+
+### Before you start
+
+Both commands must print nothing. If one prints a file, that lib has not finished the switch: stop and report it.
+
+```bash
+git grep -l '@nx/jest:jest' -- 'libs/*project.json'
+git grep -l '"test-vitest"' -- 'libs/*project.json'
+```
+
+Do the steps in this order, from the repository root. If a command fails or prints something else than shown, stop and report it. Do not edit a file by hand to get the shown output.
+
+### Step 1: `test.yml` and `ci.yml`
+
+| File                         | Old line                                                                                     | New line                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `.github/workflows/test.yml` | `npx nx affected -t test test-migrations --watch=false --browsers=ChromeHeadless --coverage` | `npx nx affected -t test`                         |
+| `.github/workflows/ci.yml`   | `run: npx nx affected -t test test-migrations --configuration=ci`                            | `run: npx nx affected -t test --configuration=ci` |
+
+The factory switches coverage on itself, so `--coverage` is not needed.
+
+```bash
+sed -i 's|npx nx affected -t test test-migrations --watch=false --browsers=ChromeHeadless --coverage$|npx nx affected -t test|' .github/workflows/test.yml
+sed -i 's|npx nx affected -t test test-migrations --configuration=ci$|npx nx affected -t test --configuration=ci|' .github/workflows/ci.yml
+grep -rnE 'test-migrations|--browsers|--watch=false' .github
+grep -rn 'nx affected -t test' .github/workflows
+```
+
+The third command prints nothing. The fourth prints these two lines (the order may differ):
+
+```text
+.github/workflows/test.yml:20:          npx nx affected -t test
+.github/workflows/ci.yml:30:        run: npx nx affected -t test --configuration=ci
+```
+
+### Step 2: `sonar.yml` and `sonar-pr.yml`
+
+The report paths (`reports/<lib>/coverage/lcov.info`, `reports/<lib>/sonarqube_report.xml`), the matrix over `reports/` and the `sed` that normalizes `lcov.info` do not change. Only four `-D` arguments change, the same in both files. They replace the values of `sonar-project.properties` in CI **(not verified)**.
+
+The old values hide code that is not generated: `*.ts` and `src/*.ts` (`index.ts`, `version.ts`), `**/*.module.ts`, `**/*.harness.ts`, `**/*.stories.ts` and the logger files. The new `coverage.exclusions` is the `exclude` list of the factory, written without `{}`.
+
+| Argument                    | Old value                                                                                                             | New value                                            |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `sonar.exclusions`          | `src/assets/**/*,src/migrations/**/*,src/mocks/**/*,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts`       | `src/assets/**/*,src/migrations/**/*,src/mocks/**/*` |
+| `sonar.cpd.exclusions`      | `src/**/*.ts,src/**/*.html`                                                                                           | `**/*.ts,**/*.html`                                  |
+| `sonar.coverage.exclusions` | the value of the default file in [step 3](#step-3-sonar-projectproperties-18-libs-and-defaultsonar-projectproperties) | `COVERAGE` in the command below                      |
+| `sonar.test.inclusions`     | `src/**/*.spec.ts,src/**/*.spec.tsx,src/**/*.test.ts,src/**/*.test.tsx`                                               | `TESTS` in the command below                         |
+
+Run steps 2 and 3 as **one** command block, because step 3 uses `COVERAGE` and `TESTS`.
+
+```bash
+COVERAGE='**/*.spec.ts,**/*.spec.tsx,**/*.test.ts,**/*.test.tsx,**/*.spec-setup.ts,**/*.setup.ts,**/*.assertions.ts,**/*.spec-helpers.ts,**/*.test-helpers.ts,**/filter-view-spec-support/**,**/test-setup.ts,**/test-env-flags.ts,**/*.d.ts,**/generated/**'
+TESTS='**/*.spec.ts,**/*.spec.tsx,**/*.test.ts,**/*.test.tsx'
+
+# step 2: workflows
+sed -i \
+  -e "s#\"-Dsonar.coverage.exclusions=[^\"]*\"#\"-Dsonar.coverage.exclusions=$COVERAGE\"#" \
+  -e "s#\"-Dsonar.test.inclusions=[^\"]*\"#\"-Dsonar.test.inclusions=$TESTS\"#" \
+  -e 's#,\*\*/logger\.utils\.ts,\*\*/\*logger\.utils\.ts,\*\*/logger\*\.utils\.ts"#"#' \
+  -e 's#"-Dsonar.cpd.exclusions=[^"]*"#"-Dsonar.cpd.exclusions=**/*.ts,**/*.html"#' \
+  .github/workflows/sonar.yml .github/workflows/sonar-pr.yml
+
+# step 3: properties files
+sed -i \
+  -e "s#^sonar\.coverage\.exclusions=.*#sonar.coverage.exclusions=$COVERAGE#" \
+  -e "s#^sonar\.test\.inclusions=.*#sonar.test.inclusions=$TESTS#" \
+  libs/*/sonar-project.properties default.sonar-project.properties
+for entry in angular-accelerator:src,testing angular-integration-interface:src,mocks angular-remote-components:src,mocks,testing angular-utils:src,cdk,guards,mocks,scripts,style,theme; do
+  file="libs/${entry%%:*}/sonar-project.properties"
+  sed -i \
+    -e "s#^sonar\.sources=.*#sonar.sources=${entry#*:}#" \
+    -e "s#^sonar\.tests=.*#sonar.tests=${entry#*:}#" \
+    -e 's#^sonar\.cpd\.exclusions=.*#sonar.cpd.exclusions=**/*.ts,**/*.html#' \
+    "$file"
+done
+```
+
+### Step 3: `sonar-project.properties` (18 libs) and `default.sonar-project.properties`
+
+The command block of step 2 makes these changes. `default.sonar-project.properties` is the template for new libs. Without this step, local scans (`npm run sonar:lib`, `npm run sonar:all`) still hide code, and folders outside `src` are not scanned in CI either, because the workflows do not set `sonar.sources`.
+
+`sonar.coverage.exclusions`, all 19 files, becomes `COVERAGE`. The old values are listed here; each comment line names the files that have the value below it:
+
+```text
+# accelerator, angular-auth, angular-integration-interface, angular-remote-components, angular-testing, angular-utils, build-utils, integration-interface, ngrx-accelerator, ngrx-integration-interface
+*.ts,*.js,src/*.ts,**/*.spec.ts,**/*.test.ts,**/*.stories.ts,**/*.harness.ts,**/logger.utils.ts,**/environments/**,**/assets/**,**/generated/**,**/*.module.ts,**/*.main.ts
+# angular-accelerator
+*.ts,*.js,src/*.ts,**/*.spec.ts,**/*.spec-setup.ts,**/*.test.ts,**/*.stories.ts,**/*.harness.ts,**/logger.utils.ts,**/environments/**,**/assets/**,**/generated/**,**/*.module.ts,**/*.main.ts
+# angular-webcomponents
+*.ts,*.js,src/*.ts,**/*.spec.ts,**/*.test.ts,**/*.stories.ts,**/*.harness.ts,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts,**/environments/**,**/assets/**,**/generated/**,**/*.module.ts,**/*.main.ts
+# react-auth, react-integration-interface, react-remote-components, react-utils, react-webcomponents
+**/*.spec.ts,**/*.spec.tsx,**/*.test.ts,**/*.test.tsx,**/*.stories.ts,**/*.stories.tsx,**/environments/**,**/assets/**,**/generated/**
+# shell-auth
+*.ts,*.js,src/*.ts,**/*.spec.ts,**/*.test.ts,**/*.stories.ts,**/*.harness.ts,**/environments/**,**/assets/**,**/generated/**,**/*.module.ts,**/*.main.ts
+# default.sonar-project.properties
+*.ts,*.js,*.tsx,src/*.ts,**/*.spec.ts,**/*.spec.tsx,**/*.spec-setup.ts,**/*.test.ts,**/*.test.tsx,**/*.stories.ts,**/*.stories.tsx,**/*.harness.ts,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts,**/environments/**,**/assets/**,**/generated/**,**/*.module.ts,**/*.main.ts
+```
+
+The value of `default.sonar-project.properties` is also the old value in `sonar.yml` and `sonar-pr.yml`.
+
+`sonar.test.inclusions`, all 19 files, becomes `TESTS`. The old values are:
+
+```text
+# accelerator, angular-accelerator, angular-auth, angular-integration-interface, angular-remote-components, angular-testing, angular-utils, angular-webcomponents, build-utils, integration-interface, ngrx-accelerator, ngrx-integration-interface, shell-auth
+src/**/*.spec.ts, src/**/*.test.ts
+# react-auth, react-integration-interface, react-remote-components, react-utils, react-webcomponents, default.sonar-project.properties
+src/**/*.spec.ts,src/**/*.spec.tsx,src/**/*.test.ts,src/**/*.test.tsx
+```
+
+Four libs have source folders outside `src`:
+
+| Lib                             | Old `sonar.sources` and `sonar.tests` | New `sonar.sources` and `sonar.tests`      |
+| ------------------------------- | ------------------------------------- | ------------------------------------------ |
+| `angular-accelerator`           | `src`                                 | `src,testing`                              |
+| `angular-integration-interface` | `src`                                 | `src,mocks`                                |
+| `angular-remote-components`     | `src`                                 | `src,mocks,testing`                        |
+| `angular-utils`                 | `src`                                 | `src,cdk,guards,mocks,scripts,style,theme` |
+
+In these four files `sonar.cpd.exclusions` also changes from `src/**/*.ts,src/**/*.html` to `**/*.ts,**/*.html`, so that the new folders are not checked for duplication either.
+
+After the command block, run:
+
+```bash
+grep -h 'sonar\.coverage\.exclusions=\|sonar\.test\.inclusions=' libs/*/sonar-project.properties default.sonar-project.properties .github/workflows/sonar*.yml | sed 's/^ *//; s/"//g; s/^-D//' | sort | uniq -c
+grep -rnE 'logger[^,]*utils' libs/*/sonar-project.properties default.sonar-project.properties .github/workflows
+grep -hE '^sonar\.(sources|tests)=' libs/*/sonar-project.properties | sort | uniq -c
+for f in libs/*/sonar-project.properties; do for s in $(sed -n 's/^sonar\.sources=//p' "$f" | tr ',' ' '); do test -d "$(dirname "$f")/$s" || echo "NO DIR $f $s"; done; done
+```
+
+The first command prints exactly two lines, both starting with the number `21`. The second and the fourth print nothing. The third prints:
+
+```text
+     14 sonar.sources=src
+      1 sonar.sources=src,cdk,guards,mocks,scripts,style,theme
+      1 sonar.sources=src,mocks
+      1 sonar.sources=src,mocks,testing
+      1 sonar.sources=src,testing
+     14 sonar.tests=src
+      1 sonar.tests=src,cdk,guards,mocks,scripts,style,theme
+      1 sonar.tests=src,mocks
+      1 sonar.tests=src,mocks,testing
+      1 sonar.tests=src,testing
+```
+
+SonarCloud then analyses more files than before. New issues and a lower coverage percentage can appear. Do not add exclusions to hide them; write this into the PR description. No Sonar scan or upload was run with these values **(not verified)**; in particular that SonarCloud accepts the same folders in `sonar.sources` and `sonar.tests` for these libs.
+
+### Step 4: `nx.json`
+
+| Entry                                                                 | Old                                         | New                                                                            |
+| --------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
+| `targetDefaults.test.inputs`                                          | contains `{workspaceRoot}/jest.preset.js`   | `default`, `^production` and the four files of [`nx.json`](#nxjson)            |
+| `targetDefaults["test-vitest"]`                                       | exists                                      | deleted (no lib has this target any more)                                      |
+| `namedInputs.production`                                              | contains `!{projectRoot}/jest.config.[jt]s` | line deleted; keep both `test-setup` lines (`react-utils` still has that file) |
+| `generators["@nx/angular:application"]` and `["@nx/angular:library"]` | `"unitTestRunner": "jest"`                  | `"unitTestRunner": "vitest-analog"`                                            |
+
+```bash
+node -e '
+const fs = require("fs")
+const nx = JSON.parse(fs.readFileSync("nx.json", "utf8"))
+const files = ["vitest-config-factory.ts", "vitest-setup-env-flags.ts", "vitest-setup-angular.ts", "tsconfig.base.json"]
+nx.targetDefaults.test.inputs = ["default", "^production", ...files.map((file) => "{workspaceRoot}/" + file)]
+delete nx.targetDefaults["test-vitest"]
+nx.namedInputs.production = nx.namedInputs.production.filter((input) => input !== "!{projectRoot}/jest.config.[jt]s")
+for (const name of ["@nx/angular:application", "@nx/angular:library"]) nx.generators[name].unitTestRunner = "vitest-analog"
+fs.writeFileSync("nx.json", JSON.stringify(nx, null, 2) + "\n")
+'
+npx prettier --write nx.json
+grep -nE 'jest|test-vitest' nx.json
+grep -c '"unitTestRunner": "vitest-analog"' nx.json
+```
+
+The first `grep` prints nothing, the second prints `2`.
+
+`vitest-analog` is a value of the `@nx/angular` 23.2.1 generators. A generated lib does not use the factory: set it up as in [Per-lib settings](#per-lib-settings) **(generator output not verified)**.
+
+### Step 5: check the tests and the report paths
+
+```bash
+rm -rf reports coverage
+npx nx run-many -t test --skip-nx-cache; echo "exit $?"
+bash normalize-lcov.sh
+ls reports | wc -l
+for f in libs/*/sonar-project.properties; do l=$(basename "$(dirname "$f")"); test -f "reports/$l/coverage/lcov.info" && test -f "reports/$l/sonarqube_report.xml" || echo "MISSING $l"; done
+cat reports/*/coverage/lcov.info | sed -n 's/^SF://p' | while read -r path; do test -f "$path" || echo "BAD PATH $path"; done
+```
+
+It must print `exit 0`, then `18` for `ls reports | wc -l`, and no `MISSING` or `BAD PATH` line. Run `normalize-lcov.sh` only once per test run: a second run writes `SF://`. **(not verified)** Do not run `npm run sonar:all` or `npm run sonar:lib` for this check: they upload to SonarCloud.
+
+### Files that need no change
+
+Checked by reading the files, not by running them.
+
+| File                                                                          | Why                                                                                         |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `.github/workflows/release.yml`                                               | `npx nx run-many -t test --configuration=ci` works with the targets above                   |
+| `sonar-all.js`, `sonar-single.js`                                             | they run the `test` targets, `normalize-lcov.sh` and the scanner; no Jest flag or file name |
+| `normalize-lcov.sh`                                                           | same paths and `SF:` format                                                                 |
+| `tools/sonar-staged.js`                                                       | pre-commit scan of staged files under `src`; it sets its own inclusions and reads no report |
+| `.github/actions/setup-environment`, `ci-common.yml`, `ci-p.yml`, `ci-pr.yml` | they only install and call the workflows above                                              |
+| `storybook-a11y.yml`                                                          | runs `@storybook/test-runner`, which brings its own Jest **(not verified after #1914)**     |
+| `ai-review.yml`                                                               | runs `node --test`                                                                          |
+| `build.yml`, `lint.yml` and the other workflows                               | run no unit tests                                                                           |
 
 ## Commands
 
@@ -824,5 +1031,6 @@ Not run: `angular-auth`, `angular-integration-interface`, `angular-remote-compon
 - "Remove Jest types": keep the existing `target` value.
 - "Add the `vitest/globals` types to the spec tsconfig" together with the config: do not do this while Jest still runs in the lib. `@types/jest` and `vitest/globals` declare the same globals with different types (`TS6200` with `skipLibCheck: false`; the repository's `skipLibCheck: true` hides it). Change the types only in the switch.
 - Test counts: the issues ask for the same number of tests. Use the test count gates above; `angular-utils` and `react-webcomponents` run more tests than under Jest.
-- #1913 does not name the libs' `sonar-project.properties`; it has to change them too (see [Coverage and Sonar](#coverage-and-sonar)).
+- #1913 does not name the libs' `sonar-project.properties`; it has to change them too (see [CI and Sonar](#ci-and-sonar)).
+- #1913 says to run the Sonar script locally without upload. `sonar-all.js` always uploads. Run step 5 of [CI and Sonar](#ci-and-sonar) instead.
 - #1914 asks that `grep -ri jest` finds nothing. `@jest/globals` stays in `no-focused-or-skipped-tests.rule.ts` and its spec: the lint rule detects that import.
