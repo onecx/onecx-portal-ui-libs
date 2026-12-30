@@ -9,13 +9,17 @@ const updateToken = jest.fn()
 
 jest.mock('keycloak-js', () => ({
   __esModule: true,
-  default: jest.fn(() => ({ init, login, updateToken })),
+  default: jest.fn(function () {
+    return { init, login, updateToken }
+  }),
 }))
 
 const keycloakCtor = jest.requireMock('keycloak-js').default as jest.Mock
 
 const createFixture = (config?: Record<string, unknown>) => {
-  keycloakCtor.mockImplementation(() => ({ init, login, updateToken }) as unknown as Keycloak)
+  keycloakCtor.mockImplementation(function () {
+    return { init, login, updateToken } as unknown as Keycloak
+  })
   const configServiceStub = {
     getProperty: jest.fn(async (key: CONFIG_KEY): Promise<string | undefined> => {
       if (key === CONFIG_KEY.KEYCLOAK_CLIENT_ID) return 'client-id'

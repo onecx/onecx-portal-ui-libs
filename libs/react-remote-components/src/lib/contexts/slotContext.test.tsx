@@ -8,7 +8,9 @@ jest.mock('@onecx/integration-interface', () => {
   const { BehaviorSubject } = require('rxjs')
   const subject = new BehaviorSubject({ slots: [], components: [] })
   return {
-    RemoteComponentsTopic: jest.fn(() => subject),
+    RemoteComponentsTopic: jest.fn(function () {
+      return subject
+    }),
     __mockSubject: subject,
     Technologies: {
       Angular: 'ANGULAR',

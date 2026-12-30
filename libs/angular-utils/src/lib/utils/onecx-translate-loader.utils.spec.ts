@@ -10,7 +10,7 @@ jest.mock('./caching-translate-loader.utils', () => {
   }
 
   return {
-    CachingTranslateLoader: jest.fn().mockImplementation((_service, _injector, path, _suffix) => {
+    CachingTranslateLoader: jest.fn().mockImplementation(function (_service, _injector, path, _suffix) {
       return new FakeCachingTranslateLoader(path)
     }),
   }
@@ -34,7 +34,7 @@ jest.mock('./translate.combined.loader', () => {
   }
 
   return {
-    TranslateCombinedLoader: jest.fn().mockImplementation((...loaders: TranslateLoader[]) => {
+    TranslateCombinedLoader: jest.fn().mockImplementation(function (...loaders: TranslateLoader[]) {
       return new FakeTranslateCombinedLoader({ hello: 'world' }, ...loaders)
     }),
   }

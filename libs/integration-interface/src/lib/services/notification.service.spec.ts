@@ -10,7 +10,9 @@ import { NotificationService } from './notification.service'
 const createTopic = () => ({ destroy: jest.fn() })
 
 jest.mock('../topics/notification/v1/notification.topic', () => ({
-  NotificationTopic: jest.fn(() => createTopic()),
+  NotificationTopic: jest.fn(function () {
+    return createTopic()
+  }),
 }))
 
 describe('NotificationService', () => {

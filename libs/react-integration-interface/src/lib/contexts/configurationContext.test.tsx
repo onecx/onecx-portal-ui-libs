@@ -8,9 +8,11 @@ import type { ReactNode } from 'react'
 
 jest.mock('ts-semaphore', () => ({
   __esModule: true,
-  default: jest.fn().mockImplementation(() => ({
-    use: jest.fn((fn) => fn()),
-  })),
+  default: jest.fn().mockImplementation(function () {
+    return {
+      use: jest.fn((fn) => fn()),
+    }
+  }),
 }))
 
 describe('ConfigurationProvider', () => {

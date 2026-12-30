@@ -15,7 +15,9 @@ jest.mock('../topics/icons/v1/icon.topic', () => {
   const { FakeTopic } = jest.requireActual('@onecx/accelerator')
   return {
     ...actual,
-    IconTopic: jest.fn().mockImplementation(() => new FakeTopic()),
+    IconTopic: jest.fn().mockImplementation(function () {
+      return new FakeTopic()
+    }),
   }
 })
 

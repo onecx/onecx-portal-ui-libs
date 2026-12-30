@@ -16,7 +16,9 @@ jest.mock('@onecx/integration-interface', () => {
   }
 
   return {
-    PermissionsRpcTopic: jest.fn(() => topicInstance),
+    PermissionsRpcTopic: jest.fn(function () {
+      return topicInstance
+    }),
     __mockTopic: topicInstance,
     __subject: subject,
   }

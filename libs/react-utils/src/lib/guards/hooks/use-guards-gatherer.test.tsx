@@ -6,10 +6,12 @@ const mockActivate = jest.fn()
 const mockDeactivate = jest.fn()
 
 jest.mock('../services/guards-gatherer', () => ({
-  GuardsGatherer: jest.fn(() => ({
-    activate: mockActivate,
-    deactivate: mockDeactivate,
-  })),
+  GuardsGatherer: jest.fn(function () {
+    return {
+      activate: mockActivate,
+      deactivate: mockDeactivate,
+    }
+  }),
 }))
 
 // The real GuardsGatherer is used below, so its internal Gatherer must behave
@@ -21,10 +23,12 @@ jest.mock('@onecx/accelerator', () => {
 
   return {
     ...actual,
-    Gatherer: jest.fn().mockImplementation((_name, _count, callback) => ({
-      gather: (request: { url: string }) => Promise.resolve(callback({ url: request.url })),
-      destroy: jest.fn(),
-    })),
+    Gatherer: jest.fn().mockImplementation(function (_name, _count, callback) {
+      return {
+        gather: (request: { url: string }) => Promise.resolve(callback({ url: request.url })),
+        destroy: jest.fn(),
+      }
+    }),
   }
 })
 
@@ -139,7 +143,9 @@ describe('useGuardsGatherer with a real router', () => {
     jest.clearAllMocks()
     latestGatherer = undefined
     routerNavigate = undefined
-    gathererMock.mockImplementation((navigate: any, controller?: any) => new realGuardsGatherer(navigate, controller))
+    gathererMock.mockImplementation(function (navigate: any, controller?: any) {
+      return new realGuardsGatherer(navigate, controller)
+    })
   })
 
   it('deactivates the old gatherer and settles a pending check with false when the location changes mid-check', async () => {
