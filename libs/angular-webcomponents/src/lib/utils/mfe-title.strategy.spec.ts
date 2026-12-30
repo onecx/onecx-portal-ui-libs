@@ -5,6 +5,7 @@ import { ShellCapabilityService } from '@onecx/angular-integration-interface'
 import { DocumentTitle, DocumentTitleTopic, ShellCapability } from '@onecx/integration-interface'
 import { distinctUntilKeyChanged, firstValueFrom, take, toArray } from 'rxjs'
 import { provideMfeTitleStrategy } from './mfe-title.strategy'
+import type { MockInstance } from 'vitest'
 
 @Component({ template: '' })
 class EmptyComponent {}
@@ -105,10 +106,10 @@ describe('MfeTitleStrategy given the shell does not provide the document title t
 })
 
 describe('MfeTitleStrategy on destroy', () => {
-  let destroySpy: jest.SpyInstance
+  let destroySpy: MockInstance
 
   beforeEach(() => {
-    destroySpy = jest.spyOn(DocumentTitleTopic.prototype, 'destroy')
+    destroySpy = vi.spyOn(DocumentTitleTopic.prototype, 'destroy')
   })
 
   afterEach(() => {
