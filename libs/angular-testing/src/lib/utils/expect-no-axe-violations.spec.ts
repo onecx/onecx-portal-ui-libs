@@ -36,9 +36,9 @@ describe('expectNoAxeViolations', () => {
   })
 
   it('formats structured node targets in the violation message', async () => {
-    jest.resetModules()
-    jest.doMock('axe-core', () => ({
-      run: jest.fn().mockResolvedValue({
+    vi.resetModules()
+    vi.doMock('axe-core', () => ({
+      run: vi.fn().mockResolvedValue({
         violations: [
           {
             id: 'fake-rule',
@@ -57,8 +57,8 @@ describe('expectNoAxeViolations', () => {
       )
     } finally {
       // Cleanup must also run when the assertion fails, so the mock cannot leak into later tests.
-      jest.dontMock('axe-core')
-      jest.resetModules()
+      vi.doUnmock('axe-core')
+      vi.resetModules()
     }
   })
 
@@ -69,8 +69,8 @@ describe('expectNoAxeViolations', () => {
   })
 
   it('fails with a descriptive error when axe-core cannot be loaded', async () => {
-    jest.resetModules()
-    jest.doMock('axe-core', () => {
+    vi.resetModules()
+    vi.doMock('axe-core', () => {
       throw new Error('Cannot find module "axe-core"')
     })
     try {
@@ -78,14 +78,21 @@ describe('expectNoAxeViolations', () => {
       await expect(loadWithoutAxe(document.createElement('div'))).rejects.toThrow(/Could not load axe-core/)
     } finally {
       // Cleanup must also run when the assertion fails, so the mock cannot leak into later tests.
-      jest.dontMock('axe-core')
-      jest.resetModules()
+      vi.doUnmock('axe-core')
+      vi.resetModules()
     }
   })
 
-  it('does not load axe-core until the helper is called', () => {
-    jest.resetModules()
-    require('./expect-no-axe-violations')
-    expect(require.cache[require.resolve('axe-core')]).toBeUndefined()
+  it('does not load axe-core until the helper is called', async () => {
+    vi.resetModules()
+    let loaded = false
+    vi.doMock('axe-core', () => {
+      loaded = true
+      return {}
+    })
+    await import('./expect-no-axe-violations')
+    expect(loaded).toBe(false)
+    vi.doUnmock('axe-core')
+    vi.resetModules()
   })
 })
