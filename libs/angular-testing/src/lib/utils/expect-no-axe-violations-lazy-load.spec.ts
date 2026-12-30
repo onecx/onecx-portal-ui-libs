@@ -2,7 +2,7 @@ import { expectNoAxeViolations } from './expect-no-axe-violations'
 
 /**
  * The lazy-load guard needs its own spec file: the helper's own spec loads axe-core in other tests
- * of the same file, while Jest gives every test file its own module registry, so this file starts
+ * of the same file, while Vitest gives every test file its own module registry, so this file starts
  * with a clean registry and can assert that axe-core is only loaded when the helper runs.
  */
 describe('expectNoAxeViolations lazy axe-core load', () => {
