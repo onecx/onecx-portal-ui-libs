@@ -1,0 +1,828 @@
+# Vitest setup for the libs
+
+This document records how the libs in this repository run their tests under Vitest. Follow it literally when you migrate a lib. Where an issue text and this document differ, this document applies (see [Where this document overrides the migration issues](#where-this-document-overrides-the-migration-issues)).
+
+Statements marked **(not verified)** were not run. Everything else was run with Node 24, npm 11.21.3, Angular 22.2 and a proof of concept that is not committed.
+
+## Decisions
+
+| Point                                        | Decision                                                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Test runner                                  | Vitest 4.1.12. Vitest 5 is not used: `@nx/vitest` 23.2.1 accepts only Vitest 3 or 4.                                                             |
+| Angular compile                              | `@analogjs/vite-plugin-angular` (compiles templates and styles) and `@analogjs/vitest-angular` (zone and TestBed helpers).                       |
+| Nx target                                    | `nx:run-commands` that calls `vitest run`, with `forwardAllArgs: false`.                                                                         |
+| Not used: `@nx/vitest:test`                  | Deprecated (removed in Nx 24). In the proof of concept it could not load a setup file from the workspace root (`Cannot find module '/@fs/...'`). |
+| Not used: `@nx/vitest/plugin`                | It infers targets from config files and would compete with the explicit `test` targets **(not verified)**.                                       |
+| Zone                                         | zone-based change detection, `fakeAsync` and `waitForAsync` keep working.                                                                        |
+| Environments                                 | `happy-dom`, `jsdom` or `node` per lib, same as Jest today (see the table).                                                                      |
+| `@onecx/*` imports                           | Aliases read from `tsconfig.base.json` by the config factory.                                                                                    |
+| `@openng/optimus-ui-themes`                  | No mapping needed. The Jest `moduleNameMapper` entries have no Vitest equivalent: Vite resolves the ESM build and its `/aura` subpath itself.    |
+| Other `moduleNameMapper` entry (`^d3-(.*)$`) | Not needed **(not verified for `angular-remote-components`)**.                                                                                   |
+| `import.meta.url`                            | Replaced with `'https://www.url.com'` by a small plugin in the factory, the same value `ts-jest-mock-import-meta` uses.                          |
+| ESM dependencies                             | No general inlining. Only `@angular/cdk` is inlined, so that it can be compiled down for `fakeAsync`.                                            |
+| Canvas mock                                  | `vitest-canvas-mock` replaces `jest-canvas-mock`.                                                                                                |
+| Linter rule tests                            | Keep `RuleTester.afterAll = afterAll`; it works with `globals: true`.                                                                            |
+| Coverage                                     | v8 provider, all source files of the lib, also files no test imports.                                                                            |
+| lcov                                         | `['lcov', { projectRoot: '/' }]`; `normalize-lcov.sh` works unchanged.                                                                           |
+| Sonar test report                            | `vitest-sonar-reporter` writes `reports/<lib>/sonarqube_report.xml`, the same path as `jest-sonar`.                                              |
+
+## Dependencies
+
+Use npm 11. `npm ci` with npm 10 fails on the current lockfile (`npm ci can only install packages when your package.json and package-lock.json ... are in sync`).
+
+```bash
+npx --yes npm@11.21.3 install --save-dev --save-exact \
+  vitest@4.1.12 \
+  @vitest/coverage-v8@4.1.12 \
+  @analogjs/vite-plugin-angular@3.2.1 \
+  @analogjs/vitest-angular@3.2.1 \
+  vitest-sonar-reporter@3.0.0 \
+  vitest-canvas-mock@1.2.0 \
+  jsdom@26.1.0
+```
+
+- Keep every Jest package.
+- Already installed and used as they are: `vite` (8.3), `happy-dom` (21.0), `esbuild` (0.25), `zone.js` (0.16.3).
+- `jsdom` must be 26.1.0 (the version Jest uses today). The root `jsdom` without this pin is 29.1.1, which needs `undici` 7, but `package.json` `overrides` forces `undici` 6. Vitest then stops with `Cannot find module 'undici/lib/handler/wrap-handler.js'`.
+- Do not add `@nx/vitest` or `vite-tsconfig-paths`. `@nx/vitest` 23.2.1 is already in `node_modules` as a dependency of `@nx/plugin`; its executor is not used.
+- After the install, `nx test ngrx-accelerator` and `nx test accelerator` still pass under Jest (76 and 122 tests).
+
+## Shared files (workspace root)
+
+Create these four files exactly as shown.
+
+### `vitest-config-factory.ts`
+
+```ts
+import angular from '@analogjs/vite-plugin-angular'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { transformWithEsbuild, type Plugin } from 'vite'
+import type { ViteUserConfig } from 'vitest/config'
+
+const SOURCE_DIRS = '{src,testing,mocks,guards,cdk,style,theme,scripts}'
+const SUPPORT_FILES = [
+  '**/*.{spec,test}.{ts,tsx}',
+  '**/*.{spec-setup,setup,assertions}.ts',
+  '**/*.{spec-helpers,test-helpers}.ts',
+  '**/filter-view-spec-support/**',
+  '**/test-{setup,env-flags}.ts',
+]
+
+type TestOptions = NonNullable<ViteUserConfig['test']>
+
+export interface VitestProjectOptions {
+  projectName: string
+  projectRoot: string
+  environment: 'happy-dom' | 'jsdom' | 'node'
+  angular?: boolean
+  strictTemplates?: boolean
+  setupFiles?: string[]
+  include?: string[]
+  // false: the lib has no sonar-project.properties; write nothing into reports/.
+  sonar?: boolean
+}
+
+// zone.js cannot follow native async/await. The CDK harness code must be downlevelled for fakeAsync.
+function downlevelCdk(): Plugin {
+  return {
+    name: 'onecx-downlevel-cdk',
+    enforce: 'post',
+    async transform(code, id) {
+      if (!/@angular\/cdk\/fesm2022/.test(id) || !code.includes('async ')) return
+      return transformWithEsbuild(code, id, { loader: 'js', format: 'esm', target: 'es2016', sourcemap: true })
+    },
+  }
+}
+
+// Same value as the ts-jest-mock-import-meta replacement used by Jest.
+function replaceImportMetaUrl(): Plugin {
+  return {
+    name: 'onecx-import-meta-url',
+    enforce: 'post',
+    transform(code, id) {
+      if (id.includes('/node_modules/') || !code.includes('import.meta.url')) return
+      return { code: code.replaceAll('import.meta.url', "'https://www.url.com'"), map: null }
+    },
+  }
+}
+
+// Resolves the `@onecx/*` path aliases of tsconfig.base.json for every importing file.
+function createAliases() {
+  const { compilerOptions } = JSON.parse(readFileSync(resolve(import.meta.dirname, 'tsconfig.base.json'), 'utf8'))
+  return Object.entries(compilerOptions.paths as Record<string, string[]>).map(([name, [target]]) => ({
+    find: new RegExp(`^${name}$`),
+    replacement: resolve(import.meta.dirname, target),
+  }))
+}
+
+function createPlugins(options: VitestProjectOptions, tsconfig: string) {
+  return options.angular ? [replaceImportMetaUrl(), angular({ tsconfig }), downlevelCdk()] : []
+}
+
+function createCoverage(reportsDirectory: string): TestOptions['coverage'] {
+  return {
+    enabled: true,
+    provider: 'v8' as const,
+    include: [`${SOURCE_DIRS}/**/*.{ts,tsx,js,jsx,cjs,mjs}`],
+    exclude: [...SUPPORT_FILES, '**/*.d.ts', '**/generated/**'],
+    reportsDirectory,
+    reporter: ['json', ['lcov', { projectRoot: '/' }], 'text', 'text-summary', 'html'],
+  }
+}
+
+function createReporters(reportsRoot: string): TestOptions['reporters'] {
+  const outputFile = `${reportsRoot}/sonarqube_report.xml`
+  const onWritePath = (path: string) => resolve(path)
+  return ['default', ['vitest-sonar-reporter', { outputFile, onWritePath }]]
+}
+
+function createSetupFiles(options: VitestProjectOptions) {
+  const flags = options.environment === 'happy-dom' ? ['vitest-setup-env-flags.ts'] : []
+  const shared = options.angular ? [...flags, 'vitest-setup-angular.ts'] : []
+  return [...shared.map((file) => resolve(import.meta.dirname, file)), ...(options.setupFiles ?? [])]
+}
+
+function createReportOptions({ projectName, sonar = true }: VitestProjectOptions) {
+  const root = import.meta.dirname
+  if (!sonar) return { coverage: createCoverage(resolve(root, 'coverage/libs', projectName)), reporters: ['default'] }
+  const reportsRoot = resolve(root, 'reports', projectName)
+  return { coverage: createCoverage(`${reportsRoot}/coverage`), reporters: createReporters(reportsRoot) }
+}
+
+function createTestOptions(options: VitestProjectOptions): TestOptions {
+  return {
+    name: options.projectName,
+    pool: 'forks',
+    maxWorkers: 2,
+    globals: true,
+    environment: options.environment,
+    env: { ONECX_STRICT_TEMPLATES: String(options.strictTemplates ?? false) },
+    setupFiles: createSetupFiles(options),
+    include: options.include ?? ['src/lib/**/*.spec.ts'],
+    // Every lib that uses this factory has specs: an `include` that matches nothing must fail.
+    passWithNoTests: false,
+    server: { deps: { inline: options.angular ? [/@angular\/cdk/] : [] } },
+    ...createReportOptions(options),
+  }
+}
+
+export function createVitestConfig(options: VitestProjectOptions): ViteUserConfig {
+  const tsconfig = resolve(options.projectRoot, 'tsconfig.spec.json')
+  return {
+    root: options.projectRoot,
+    plugins: createPlugins(options, tsconfig),
+    resolve: { alias: createAliases() },
+    test: createTestOptions(options),
+  }
+}
+```
+
+### `vitest-setup-env-flags.ts`
+
+```ts
+// Must run before zone.js is loaded. zone.js wraps MutationObserver and drops the class methods of
+// happy-dom's implementation ("observe is not a function"), which breaks axe-core.
+;(globalThis as Record<string, unknown>)['__Zone_disable_MutationObserver'] = true
+```
+
+### `vitest-setup-angular.ts`
+
+Angular 22 TestBed is zoneless unless `provideZoneChangeDetection()` is provided. `jest-preset-angular` provides it today, so this file must too.
+
+```ts
+import '@analogjs/vitest-angular/setup-zone'
+import '@analogjs/vitest-angular/setup-serializers'
+import { provideZoneChangeDetection } from '@angular/core'
+import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed'
+
+const strict = process.env['ONECX_STRICT_TEMPLATES'] === 'true'
+
+setupTestBed({
+  zoneless: false,
+  providers: [provideZoneChangeDetection()],
+  errorOnUnknownElements: strict,
+  errorOnUnknownProperties: strict,
+})
+```
+
+### `vitest-config-factory.spec.ts`
+
+```ts
+import { resolve } from 'node:path'
+import { createVitestConfig } from './vitest-config-factory'
+
+describe('createVitestConfig', () => {
+  const config = createVitestConfig({
+    projectName: 'demo',
+    projectRoot: resolve(import.meta.dirname, 'libs/demo'),
+    environment: 'node',
+  })
+  const coverage = config.test?.coverage as {
+    include: string[]
+    exclude: string[]
+    reportsDirectory: string
+    reporter: unknown[]
+  }
+
+  it('covers every source directory of the project', () => {
+    expect(coverage.include).toEqual([
+      '{src,testing,mocks,guards,cdk,style,theme,scripts}/**/*.{ts,tsx,js,jsx,cjs,mjs}',
+    ])
+  })
+
+  it('excludes no modules, harnesses, testing helpers or index files', () => {
+    expect(coverage.exclude.join(' ')).not.toMatch(/module|harness|testing|index/)
+  })
+
+  it('excludes the spec-only helpers', () => {
+    expect(coverage.exclude).toContain('**/*.{spec-helpers,test-helpers}.ts')
+    expect(coverage.exclude).toContain('**/filter-view-spec-support/**')
+  })
+
+  it('fails when the include list matches no spec', () => {
+    expect(config.test?.passWithNoTests).toBe(false)
+  })
+
+  it('writes coverage into reports/<project>/coverage', () => {
+    expect(coverage.reportsDirectory).toBe(resolve(import.meta.dirname, 'reports/demo/coverage'))
+  })
+
+  it('reports lcov and the Sonar test execution report', () => {
+    expect(coverage.reporter).toContainEqual(['lcov', { projectRoot: '/' }])
+    expect(config.test?.reporters).toContainEqual(['vitest-sonar-reporter', expect.anything()])
+  })
+})
+```
+
+Run it with:
+
+```bash
+npx vitest run vitest-config-factory.spec.ts --globals
+```
+
+It must print `Tests  6 passed (6)`. No CI job runs this spec. The issue that adds the factory (#1872) runs this command and pastes the output into its PR, and so does every later PR that changes the factory.
+
+Vite prints a warning about `configLoader: 'native'` and, for Angular libs, that `transformWithEsbuild` is deprecated. Both are warnings only; do not change the files because of them.
+
+### `nx.json`
+
+Add to `namedInputs.production`:
+
+```json
+"!{projectRoot}/vitest.config.mts",
+"!{projectRoot}/src/vitest.setup.[jt]s",
+```
+
+Without the first line, `nx lint <lib>` fails in `@nx/dependency-checks` with `missing from "peerDependencies": vitest`.
+
+Add these entries to `targetDefaults.test.inputs`, and add a `targetDefaults["test-vitest"]` with `"inputs": ["default", "^production"]` plus the same entries **(not verified)**:
+
+```json
+"{workspaceRoot}/vitest-config-factory.ts",
+"{workspaceRoot}/vitest-setup-env-flags.ts",
+"{workspaceRoot}/vitest-setup-angular.ts",
+"{workspaceRoot}/tsconfig.base.json"
+```
+
+## Per-lib settings
+
+| Lib                             | `environment` | `angular` | `strictTemplates` | Other options                                                                                                                     |
+| ------------------------------- | ------------- | --------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `accelerator`                   | `node`        | no        | no                |                                                                                                                                   |
+| `angular-accelerator`           | `happy-dom`   | yes       | no                | own setup file                                                                                                                    |
+| `angular-auth`                  | `jsdom`       | yes       | yes               |                                                                                                                                   |
+| `angular-integration-interface` | `jsdom`       | yes       | no                | own setup file                                                                                                                    |
+| `angular-linter-rules`          | `node`        | no        | no                | `sonar: false`, `include: ['src/**/*.spec.ts']`                                                                                   |
+| `angular-remote-components`     | `jsdom`       | yes       | no                | own setup file                                                                                                                    |
+| `angular-standalone-shell`      | `jsdom`       | yes       | yes               | `sonar: false`, `include: ['src/**/*.spec.ts']`                                                                                   |
+| `angular-testing`               | `happy-dom`   | yes       | yes               |                                                                                                                                   |
+| `angular-utils`                 | `jsdom`       | yes       | yes               | `include` and `tsconfig`, see below                                                                                               |
+| `angular-webcomponents`         | `jsdom`       | yes       | yes               |                                                                                                                                   |
+| `build-utils`                   | `node`        | no        | no                |                                                                                                                                   |
+| `integration-interface`         | `node`        | no        | no                |                                                                                                                                   |
+| `ngrx-accelerator`              | `jsdom`       | yes       | yes               |                                                                                                                                   |
+| `ngrx-integration-interface`    | `jsdom`       | yes       | yes               |                                                                                                                                   |
+| `ngrx-linter-rules`             | `node`        | no        | no                | `sonar: false`, `include: ['src/**/*.spec.ts']`                                                                                   |
+| `react-auth`                    | `jsdom`       | no        | no                |                                                                                                                                   |
+| `react-integration-interface`   | `jsdom`       | no        | no                | `include: ['src/lib/**/*.test.{ts,tsx}']`                                                                                         |
+| `react-remote-components`       | `jsdom`       | no        | no                | `include: ['src/lib/**/*.{spec,test}.{ts,tsx}']`                                                                                  |
+| `react-utils`                   | `jsdom`       | no        | no                | `include: ['src/lib/**/*.{spec,test}.{ts,tsx}']`, ``setupFiles: [`${import.meta.dirname}/src/test-setup.ts`]`` **(not verified)** |
+| `react-webcomponents`           | `jsdom`       | no        | no                | `include: ['src/lib/**/*.{spec,test}.{ts,tsx}']`                                                                                  |
+| `shell-auth`                    | `jsdom`       | yes       | yes               |                                                                                                                                   |
+
+`react-webcomponents` has only a `.test.ts` file, which its Jest `testMatch` does not match, so Jest runs no test there today. The `include` above makes Vitest run it.
+
+`sonar: false` is for libs without `sonar-project.properties`. The Sonar workflows start one scan per directory in `reports/`, so these libs must not write there.
+
+Jest runs these files of `angular-utils` today:
+
+```text
+src/lib/**/*.spec.ts
+guards/**/*.spec.ts
+cdk/**/*.spec.ts
+theme/optimus/src/preset/**/*.spec.ts
+theme/optimus/src/utils/**/*.spec.ts
+theme/optimus/src/services/theme-config.service.spec.ts
+theme/optimus/src/services/theme-config.service.contrast-guard.spec.ts
+```
+
+`angular-utils` also needs a change in `libs/angular-utils/tsconfig.spec.json` before its first Vitest run. Add these four entries to `include` and keep the existing entries:
+
+```json
+"cdk/**/*.ts", "guards/**/*.ts", "style/**/*.ts", "theme/**/*.ts"
+```
+
+Without them, the specs for `cdk`, `guards` and `theme` fail with `Failed to resolve import "@oxc-project/runtime/helpers/decorate"`. Jest still passes with them (328 tests).
+
+The two specs `theme/optimus/src/services/custom-use-style.no-options.spec.ts` and `custom-use-style.service.spec.ts` are not run by any target today (they are not in the Jest `testMatch`). Under Vitest both pass (22 tests) after the changes in [Converting specs](#converting-specs). Convert them with the other specs, but add them to `include` only in [The switch](#the-switch-last-step-of-a-lib), even if an issue lists them earlier. In the switch, `include` is:
+
+```ts
+include: ['src/lib/**/*.spec.ts', 'guards/**/*.spec.ts', 'cdk/**/*.spec.ts', 'theme/**/*.spec.ts'],
+```
+
+### `libs/<lib>/vitest.config.mts`
+
+Example for `ngrx-accelerator`. For another lib, change `projectName` and the options from the table. Leave out `angular`, `strictTemplates`, `sonar`, `include` and `setupFiles` when the table says "no" or nothing.
+
+```ts
+import { defineConfig } from 'vitest/config'
+import { createVitestConfig } from '../../vitest-config-factory'
+
+export default defineConfig(
+  createVitestConfig({
+    projectName: 'ngrx-accelerator',
+    projectRoot: import.meta.dirname,
+    environment: 'jsdom',
+    angular: true,
+    strictTemplates: true,
+  })
+)
+```
+
+### Own setup file `libs/<lib>/src/vitest.setup.ts`
+
+Only for the three libs marked "own setup file". Keep `src/test-setup.ts` unchanged while Jest still runs in the lib.
+
+For `angular-integration-interface` and `angular-remote-components`:
+
+```ts
+import { vi } from 'vitest'
+
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: vi.fn().mockImplementation((query) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(), // deprecated
+    removeListener: vi.fn(), // deprecated
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })),
+})
+```
+
+For `angular-accelerator`, generate the file with:
+
+```bash
+sed 's/\bjest\.fn\b/vi.fn/g; /jest-preset-angular/d; /^setupZoneTestEnv/d' \
+  libs/angular-accelerator/src/test-setup.ts > libs/angular-accelerator/src/vitest.setup.ts
+```
+
+`portal-dialog.service.spec.ts` imports `withDocumentUndefined` from `'../../test-setup'`. When you convert that spec, change the import to `'../../vitest.setup'`.
+
+For each lib with an own setup file:
+
+1. Add ``setupFiles: [`${import.meta.dirname}/src/vitest.setup.ts`],`` to `vitest.config.mts`.
+2. Add `"src/vitest.setup.ts"` to `files` in `tsconfig.spec.json`.
+3. Add `"src/vitest.setup.ts"` to `exclude` in `tsconfig.lib.json`.
+
+## Migrating a lib
+
+- A lib migrated in **several batch issues**: do [Before you change anything](#before-you-change-anything-in-a-lib) once, before the first batch. In every later batch and before the switch, do [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch). Then do [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib) in every batch. Do [The switch](#the-switch-last-step-of-a-lib) in the last one.
+- A lib migrated in **one issue**: do [Before you change anything](#before-you-change-anything-in-a-lib), then go directly to [The switch](#the-switch-last-step-of-a-lib). Skip the batch section.
+
+### Before you change anything in a lib
+
+`react-webcomponents` skips this whole section: Jest runs no test there, so there is no baseline. In [The switch](#the-switch-last-step-of-a-lib), step 11 expects 1 file and 5 tests there, and you skip step 12.
+
+Replace `<lib>` in every command. The results go into `libs/<lib>/jest-baseline.txt`. Commit this file in the same PR. Later batches and the switch read it; the switch deletes it. Run these steps only once per lib, while all its specs still run under Jest.
+
+1. Run the tests. This must print `exit 0`. If it does not, stop:
+
+   ```bash
+   rm -rf reports/<lib> coverage/libs/<lib>
+   npx nx test <lib> --skip-nx-cache --coverage --coverageReporters=lcov > /tmp/jest-<lib>.log 2>&1; echo "exit $?"
+   ```
+
+2. Write the number of spec files Jest runs (`JEST_FILES`) and the number of tests (`JEST_TESTS`). For `build-utils` the config is `jest.config.cts`:
+
+   ```bash
+   echo "JEST_FILES $(npx jest -c libs/<lib>/jest.config.ts --listTests | grep -cE '\.(spec|test)\.tsx?$')" > libs/<lib>/jest-baseline.txt
+   echo "JEST_TESTS $(grep 'Tests:' /tmp/jest-<lib>.log | grep -oE '[0-9]+ total' | cut -d' ' -f1)" >> libs/<lib>/jest-baseline.txt
+   ```
+
+3. Append the uncovered lines per file:
+
+   ```bash
+   awk -F: '/^SF:/{f=$2; sub(/^.*libs\//,"libs/",f)} /^LF:/{lf=$2} /^LH:/{print f, lf-$2}' \
+     $(find reports/<lib> coverage/libs/<lib> -name lcov.info 2>/dev/null) /dev/null | sort >> libs/<lib>/jest-baseline.txt
+   ```
+
+4. Check the file with `head -n 3 libs/<lib>/jest-baseline.txt`. It must look like this, with your own numbers:
+
+   ```text
+   JEST_FILES 11
+   JEST_TESTS 76
+   libs/ngrx-accelerator/src/lib/utils/effects/create-fragment-params-effect.ts 0
+   ```
+
+   If a number is missing or `0`, or there is no third line, delete the file and stop: something did not run or no `lcov.info` was written.
+
+### Check the baseline before a later batch and before the switch
+
+Do this in every batch after the first, and in the switch of a lib migrated in batches, **before you change any file**. `main` may have gained or lost tests since the baseline was written.
+
+0. This must print the two lines `JEST_FILES <number>` and `JEST_TESTS <number>`. If it prints `No such file`, stop and report it. Do not create the file:
+
+   ```bash
+   head -n 2 libs/<lib>/jest-baseline.txt
+   ```
+
+1. Run `npx nx test <lib> --skip-nx-cache`. It must pass. If it does not, stop and report it. Add the number in parentheses in Vitest's `Tests` line and the number before `total` in Jest's `Tests:` line (if Jest prints `No tests found`, Jest's number is 0). This is `NOW_TESTS`.
+2. Count the spec files both runners run now, and add the two numbers. This is `NOW_FILES`. For `build-utils` the Jest config is `jest.config.cts`:
+
+   ```bash
+   npx jest -c libs/<lib>/jest.config.ts --listTests | grep -cE '\.(spec|test)\.tsx?$'
+   npx vitest list -c libs/<lib>/vitest.config.mts --filesOnly | grep -cE '\.(spec|test)\.tsx?$'
+   ```
+
+3. If `NOW_TESTS` equals `JEST_TESTS` and `NOW_FILES` equals `JEST_FILES`, continue with your batch or switch.
+4. If one differs, run these three commands. The first lists the commits since the baseline was last changed that changed the lib. The second prints the number of added test lines, the third the number of removed test lines:
+
+   ```bash
+   git log --oneline "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib>
+   git diff "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib> | grep -cE '^\+\s*(it|test)\('
+   git diff "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib> | grep -cE '^-\s*(it|test)\('
+   ```
+
+   The second number minus the third number must equal `NOW_TESTS` minus `JEST_TESTS`. If it does not, stop and report both differences. If it does, replace the two numbers in the first two lines of `jest-baseline.txt` with `NOW_FILES` and `NOW_TESTS`, leave all other lines, and name the commits in the PR description.
+
+### While Jest and Vitest both run in the lib
+
+1. In `vitest.config.mts`, set `include` to the list of converted spec files (one path per file, relative to the lib folder, no `*`). Add each batch's files to it. Without this, Vitest runs unconverted specs and fails.
+2. In `project.json`, add the target `test-vitest` and make `test` depend on it. CI runs only `test`, so without `dependsOn` no CI job runs the converted specs.
+
+   ```json
+   "test-vitest": {
+     "executor": "nx:run-commands",
+     "outputs": ["{workspaceRoot}/reports/accelerator"],
+     "options": {
+       "command": "vitest run -c libs/accelerator/vitest.config.mts",
+       "forwardAllArgs": false
+     },
+     "configurations": { "ci": {} }
+   }
+   ```
+
+   Replace `accelerator` with `<lib>` (two places). For a lib with `sonar: false`, the output is `{workspaceRoot}/coverage/libs/<lib>`. Add `"dependsOn": ["test-vitest"],` to the existing `test` target.
+
+3. In `jest.config.ts`, exclude the converted specs. Put this line after `...createReportsConfig(...)` and list every converted spec:
+
+   ```ts
+   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/src/lib/declarations.spec.ts'],
+   ```
+
+4. Do not change the `types` in `tsconfig.spec.json` yet.
+5. A helper file that uses `jest.` must be converted in the same batch as all specs that import it. These helpers are:
+   - `libs/angular-accelerator/src/lib/components/filter-view/filter-view.spec-setup.ts`
+   - `libs/angular-accelerator/src/lib/components/filter-view/filter-view-spec-support/filter-view-test-module.ts`
+   - `libs/angular-accelerator/src/lib/directives/loading-indicator.a11y.setup.ts`
+   - `libs/angular-accelerator/src/lib/services/export-data.spec-setup.ts`
+   - `libs/react-utils/src/lib/guards/hooks/guard-deactivation.spec-helpers.ts`
+   - `libs/shell-auth/src/lib/auth_services/keycloak-auth.test-helpers.ts`
+6. Run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it.
+7. Test count gate. All of it is mandatory:
+   - This command must print the number of entries in `include`:
+
+     ```bash
+     npx vitest list -c libs/<lib>/vitest.config.mts --filesOnly | grep -cE '\.(spec|test)\.tsx?$'
+     ```
+
+   - Run `npx nx test <lib> --skip-nx-cache`. The number in parentheses in Vitest's `Tests` line plus the number before `total` in Jest's `Tests:` line (0 if Jest prints `No tests found`) must equal `JEST_TESTS` (second line of `libs/<lib>/jest-baseline.txt`).
+
+   If a number differs, do not commit: find the spec that is missing or runs twice. Never change `JEST_TESTS` here; the only place it may change is step 4 of [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch), before you change any file. Never delete or skip a test to make the numbers match.
+
+While both run, `test` runs Vitest first and Jest second. Both write `reports/<lib>/`, so Jest's files win and Sonar sees only the specs that are still on Jest. The Sonar coverage of the lib drops until the switch. Converted specs are not type-checked until the switch.
+
+### The switch (last step of a lib)
+
+In a lib migrated in one issue, first create `vitest.config.mts` (and the own setup file, if the table asks for one) and convert all specs and helper files.
+
+1. Replace the `test` target with this one, delete `test-vitest` and `dependsOn`:
+
+   ```json
+   "test": {
+     "executor": "nx:run-commands",
+     "outputs": ["{workspaceRoot}/reports/ngrx-accelerator"],
+     "options": {
+       "command": "vitest run -c libs/ngrx-accelerator/vitest.config.mts",
+       "forwardAllArgs": false
+     },
+     "configurations": { "ci": {} }
+   }
+   ```
+
+   Replace `ngrx-accelerator` with `<lib>` (two places). For a lib with `sonar: false`, the output is `{workspaceRoot}/coverage/libs/<lib>`.
+
+2. In `vitest.config.mts`, use the `include` from the table (`angular-utils`: the switch `include` above). If the table gives none, remove `include`.
+3. Delete `jest.config.ts` (`build-utils`: `jest.config.cts`), `src/test-setup.ts` (not in `react-utils`) and `src/test-env-flags.ts`, where they exist.
+4. Only for `angular-utils`, in its sub-folders:
+   - Delete `cdk/jest.config.ts`, `style/jest.config.ts` and `theme/optimus/jest.config.ts`.
+   - In each of `cdk`, `guards`, `style` and `theme/optimus`: delete `src/test-setup.ts` and `tsconfig.spec.json`, and remove `{ "path": "./tsconfig.spec.json" }` from `references` in that folder's `tsconfig.json`.
+5. In every `tsconfig*.json` and `eslint.config.mjs` of the lib, remove the entries that name `jest.config.ts`, `jest.config.cts`, `src/test-setup.ts` (or `**/test-setup.ts`) or `src/test-env-flags.ts`. This covers `files`, `include`, `exclude` and `ignoredFiles`. (`react-utils` keeps its `src/test-setup.ts`.)
+6. Remove the Jest types:
+   - In `tsconfig.spec.json`, replace `"jest"` with `"vitest/globals"` in `types`. Keep the existing `target` value (most Angular libs have `es2016`; `angular-auth` and `shell-auth` have `es2022`).
+   - `angular-accelerator/tsconfig.lib.json`: remove `"jest"` from `types` and add `"**/filter-view-spec-support/**"` to `exclude` (without the exclude, `tsc` reports `Cannot find name`).
+   - `angular-testing/tsconfig.json`: remove `"jest"` from `types`. Do not add `vitest/globals` there.
+
+   Result of `tsconfig.spec.json` for `ngrx-accelerator`:
+
+   ```json
+   {
+     "extends": "./tsconfig.json",
+     "compilerOptions": {
+       "outDir": "../../dist/out-tsc",
+       "target": "es2016",
+       "types": ["vitest/globals", "node"],
+       "isolatedModules": true
+     },
+     "include": ["src/**/*.test.ts", "src/**/*.spec.ts", "src/**/*.d.ts"]
+   }
+   ```
+
+7. Both commands must print nothing:
+
+   ```bash
+   git grep -nE 'jest|test-setup\.ts|test-env-flags' -- 'libs/<lib>/*tsconfig*.json' 'libs/<lib>/*.mjs' 'libs/<lib>/*project.json'
+   find libs/<lib> \( -name 'jest.config.*' -o -name test-setup.ts -o -name test-env-flags.ts \) -not -path 'libs/react-utils/src/test-setup.ts'
+   ```
+
+8. Do not change `sonar-project.properties` in a lib migration (see [Coverage and Sonar](#coverage-and-sonar)).
+9. Only in `accelerator`, `integration-interface`, `build-utils`, `angular-linter-rules` and `ngrx-linter-rules`: Jest type-checks the specs there (`ts-jest`), Vitest does not. This command must print nothing. It does so today:
+
+   ```bash
+   npx tsc -p libs/<lib>/tsconfig.spec.json --noEmit
+   ```
+
+   Fix each error in the spec without changing what the test does.
+
+10. Run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it. If `@nx/dependency-checks` reports `vitest` for a helper file under `src`, add that file to `ignoredFiles` in the lib's `eslint.config.mjs` **(not verified)**.
+11. Test count gate. All of it is mandatory:
+    - This command must print `JEST_FILES` (first line of `libs/<lib>/jest-baseline.txt`; `JEST_TESTS` is the second line):
+
+      ```bash
+      npx vitest list -c libs/<lib>/vitest.config.mts --filesOnly | grep -cE '\.(spec|test)\.tsx?$'
+      ```
+
+    - Run `rm -rf reports/<lib> coverage/libs/<lib> && npx nx test <lib> --skip-nx-cache`. The number in parentheses in the `Tests` line must equal `JEST_TESTS`.
+    - Two libs have other expected numbers. `angular-utils`: `JEST_FILES` + 2 files and `JEST_TESTS` + 22 tests (the `custom-use-style` specs). `react-webcomponents`: 1 file and 5 tests.
+
+    If a number differs, do not commit: find the spec that is missing. Never delete or skip a test to make the numbers match.
+
+12. Compare the coverage with the baseline (`react-webcomponents` skips this step):
+
+    ```bash
+    awk -F: '/^SF:/{f=$2; sub(/^.*libs\//,"libs/",f)} /^LF:/{lf=$2} /^LH:/{print f, lf-$2}' \
+      $(find reports/<lib> coverage/libs/<lib> -name lcov.info 2>/dev/null) /dev/null | sort > /tmp/vitest-<lib>.txt
+    awk 'NR==FNR{if ($1 ~ /^libs\//) j[$1]=$2; next} {v[$1]=$2} END{for (f in j) if (!(f in v)) print "MISSING", f; else if (v[f]+0>j[f]+0) print "MORE-UNCOVERED", f, "jest=" j[f], "vitest=" v[f]}' \
+      libs/<lib>/jest-baseline.txt /tmp/vitest-<lib>.txt
+    ```
+
+    Write every printed line into the PR description. Do not change source files or coverage settings to make lines disappear. If `awk` prints `cannot open`, stop and report it. Never create `jest-baseline.txt` again from the current Jest run: after the first batch Jest no longer runs all specs.
+
+13. Delete the baseline. The `find` command must print nothing afterwards:
+
+    ```bash
+    rm -f libs/<lib>/jest-baseline.txt
+    find libs/<lib> -name jest-baseline.txt
+    ```
+
+## Converting specs
+
+Do not change test names, test logic or the number of tests, except where this section says so.
+
+| Jest                                                                                                                                                                                                    | Vitest                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `jest.fn`, `jest.spyOn`, `jest.mocked`, `jest.clearAllMocks`, `jest.resetAllMocks`, `jest.restoreAllMocks`, `jest.resetModules`, `jest.useFakeTimers`, `jest.useRealTimers`, `jest.advanceTimersByTime` | the same name on `vi`                                                                           |
+| `jest.Mock`, `jest.Mocked`, `jest.SpyInstance`                                                                                                                                                          | `Mock`, `MockedObject`, `MockInstance`, with `import type { ... } from 'vitest'`                |
+| `jest.setTimeout(60000)`                                                                                                                                                                                | `vi.setConfig({ testTimeout: 60000 })`                                                          |
+| `jest.mock(path, factory)`                                                                                                                                                                              | `vi.mock(path, factory)`                                                                        |
+| `jest.doMock(path, factory)`                                                                                                                                                                            | `vi.doMock(path, factory)`, then load the module with `await import(...)`                       |
+| `jest.dontMock(path)`                                                                                                                                                                                   | `vi.doUnmock(path)`                                                                             |
+| `jest.runAllTimers()`                                                                                                                                                                                   | `vi.runAllTimers()`                                                                             |
+| `await jest.advanceTimersByTimeAsync(ms)`                                                                                                                                                               | `await vi.advanceTimersByTimeAsync(ms)`                                                         |
+| `jest.MockedFunction<typeof f>`                                                                                                                                                                         | `MockedFunction<typeof f>`, with `import type { MockedFunction } from 'vitest'`                 |
+| `jest.fn()` passed where a function type is expected (`tsc` reports `Mock<Procedure \| Constructable>`)                                                                                                 | give it the type, for example `vi.fn<(value: string) => void>()`                                |
+| `jest.requireActual(x)` inside a factory                                                                                                                                                                | make the factory `async` and use `await vi.importActual<typeof import(x)>(x)`                   |
+| a factory that returns a function or class as the module                                                                                                                                                | return `{ default: value }` **(not verified)**                                                  |
+| `jest.requireMock(x)`                                                                                                                                                                                   | `import * as xMock from x` at the top, then use `xMock`                                         |
+| `jest.isolateModules(() => require('./a'))`                                                                                                                                                             | make the test `async`: `vi.resetModules()`, then `await import('./a')`                          |
+| `require('./a')` of a TypeScript file                                                                                                                                                                   | make the test `async` and use `await import('./a')` (`require` fails with `Cannot find module`) |
+| `it('...', (done) => ...)`                                                                                                                                                                              | see [`done` callbacks](#done-callbacks)                                                         |
+| `jest.fn(() => x)` or `mockImplementation(() => x)` that is called with `new`                                                                                                                           | use `function () { return x }` (an arrow fails with `is not a constructor`)                     |
+| `@jest-environment node` / `jsdom` comment                                                                                                                                                              | `@vitest-environment node` / `jsdom`                                                            |
+| `import 'jest-canvas-mock'`                                                                                                                                                                             | `import 'vitest-canvas-mock'`                                                                   |
+
+After converting, run this command on the converted files (`jest` can be on its own line before `.spyOn`, so do not search for `jest.` only):
+
+```bash
+grep -nwE "jest" <converted files>
+```
+
+It may print only these lines:
+
+- In `libs/angular-linter-rules/src/lib/rules/no-focused-or-skipped-tests.rule.spec.ts`, the line with `from "@jest/globals"`. It is test input for the lint rule. Do not change it.
+
+For every other printed line that is a comment, replace the word `jest` in the comment with `vitest`. Change only the comment text. Every other printed line is code that is not converted yet.
+
+### Factories that use outside variables
+
+`vi.mock` is moved to the top of the file. A factory that uses a variable declared outside of it fails with `There was an error when mocking a module`. Declare the variable with `vi.hoisted`:
+
+```ts
+// Jest
+const mockLogger = { debug: jest.fn() }
+jest.mock('./logger', () => ({ createLogger: () => mockLogger }))
+
+// Vitest
+const { mockLogger } = vi.hoisted(() => ({ mockLogger: { debug: vi.fn() } }))
+vi.mock('./logger', () => ({ createLogger: () => mockLogger }))
+```
+
+### `done` callbacks
+
+Vitest stops with `done() callback is deprecated`. onecx/onecx-portal-ui-libs#2071 removes the existing callbacks while the libs still run on Jest. This command prints the specs of a lib that still have one:
+
+```bash
+git grep -lE '\(done\) *=>' -- 'libs/<lib>/*.spec.ts'
+```
+
+Change each callback in the printed files like this:
+
+```ts
+// Jest
+it('should get translations', (done) => {
+  loader.getTranslation('en').subscribe((t) => {
+    expect(t).toEqual(translation)
+    done()
+  })
+})
+
+// Vitest
+it('should get translations', async () => {
+  await new Promise<void>((done) => {
+    loader.getTranslation('en').subscribe((t) => {
+      expect(t).toEqual(translation)
+      done()
+    })
+  })
+})
+```
+
+### The axe-core lazy load test (`angular-testing`)
+
+In `expect-no-axe-violations.spec.ts`, replace the test `does not load axe-core until the helper is called` (it uses `require`) with:
+
+```ts
+it('does not load axe-core until the helper is called', async () => {
+  vi.resetModules()
+  let loaded = false
+  vi.doMock('axe-core', () => {
+    loaded = true
+    return {}
+  })
+  await import('./expect-no-axe-violations')
+  expect(loaded).toBe(false)
+  vi.doUnmock('axe-core')
+  vi.resetModules()
+})
+```
+
+Further rules:
+
+- `toEqual` is stricter for arrays. Jest treats `[undefined]` as equal to `[]`; Vitest does not. One test is affected: in `libs/accelerator/src/lib/topic/topic.spec.ts`, test `should have no value if message is undefined`, change `expect(values3).toEqual([])` to `expect(values3).toEqual([undefined])`. Do not change the other `values3` assertions in that file. This changes the text of an assertion, not what the code does.
+- `vi.spyOn` on a module of this repository works. On an external ESM package it throws; use `vi.mock` there **(not verified)**.
+
+### `require()` inside a `.cjs` file (`build-utils`)
+
+`vi.mock` does not intercept `require()` calls made by `libs/build-utils/src/lib/plugins/tailwind-postcss.cjs`. In `tailwind-postcss.spec.ts`, replace everything from the first `jest.mock(` call up to (not including) `function makeRoot` with:
+
+```ts
+// `vi.mock` cannot intercept `require()` inside a `.cjs` file: Node resolves it, not Vite.
+// Replace Node's module loader for the two mocked ids while this file runs.
+const { mocks, originalLoad, NodeModule } = vi.hoisted(() => {
+  const NodeModule = require('node:module')
+  const tailwindFactory = vi.fn((opts: unknown) => ({ kind: 'onecx-mock-tailwind', opts }))
+  // `process` is shared per pipeline call; it is exposed on the object returned by postcss(plugins).
+  const process = vi.fn(async () => undefined)
+  const postcss = vi.fn(function (plugins: unknown[]) {
+    return { plugins, process }
+  })
+  const mocks: Record<string, unknown> = { '@tailwindcss/postcss': tailwindFactory, postcss }
+  const originalLoad = NodeModule._load
+  NodeModule._load = function (request: string, ...rest: unknown[]) {
+    return request in mocks ? mocks[request] : originalLoad.call(this, request, ...rest)
+  }
+  return { mocks, originalLoad, NodeModule }
+})
+
+afterAll(() => {
+  NodeModule._load = originalLoad
+})
+
+const createAppTailwindPostCssPlugin: any = require('./tailwind-postcss.cjs')
+const postcssMock: any = mocks['postcss']
+const tailwindMockFactory: any = mocks['@tailwindcss/postcss']
+```
+
+`require()` of a `.cjs` file in a spec works, and v8 coverage includes the `.cjs` files.
+
+## Zone and `fakeAsync`
+
+- `setup-zone` from `@analogjs/vitest-angular` runs every `it`, `beforeEach` and `describe` in the zones that `fakeAsync` needs.
+- zone.js cannot follow native `async`/`await`. Specs and libs are compiled to the `target` of `tsconfig.spec.json`; most Angular libs say ES2016. The factory compiles `@angular/cdk` down to ES2016 too. Without that, component harness calls fail inside `fakeAsync` with `The code should be running in the fakeAsync zone to call this function`.
+- `angular-auth` and `shell-auth` say `es2022`, which keeps native `async`. `fakeAsync` with it is **(not verified)** there. If one of their tests fails with the error above, stop and report it.
+- `happy-dom` libs load `vitest-setup-env-flags.ts` before zone.js, as Jest's `test-env-flags.ts` does.
+
+## Coverage and Sonar
+
+- Coverage includes `src`, `testing`, `mocks`, `guards`, `cdk`, `style`, `theme` and `scripts` of the lib. It excludes only specs, spec setup files and spec helpers (`*.spec-helpers.ts`, `*.test-helpers.ts`, `filter-view-spec-support/`), declaration files and generated code. `index.ts`, `version.ts`, `logger.utils.ts`, modules, harnesses, testing helpers and stories are included.
+- Vitest counts differently from Jest (v8, not istanbul) and over more files, so percentages of the two cannot be compared directly. `ngrx-accelerator`: Jest 100 % lines (142/142), Vitest 97.34 % (110/113). `accelerator`: Jest 100 % (311/311), Vitest 99.28 % (279/281).
+- To check "coverage is not lower", compare the uncovered lines per file (step 12 of [The switch](#the-switch-last-step-of-a-lib)).
+- No coverage report is written when a test fails.
+- `lcov.info` has `SF:workspace/...` lines without the leading slash, like Jest's. `bash normalize-lcov.sh` turns them into absolute paths that exist on disk.
+- `sonarqube_report.xml` is the Sonar generic test execution format with absolute file paths. Test names join `describe` and `it` with `-` (`jest-sonar` uses a space).
+- A Sonar upload was not run **(not verified)**.
+- `sonar.sources` is `src`, so Sonar ignores coverage of folders outside `src`.
+- Sonar still hides files that Vitest now measures. `sonar.coverage.exclusions` in each lib's `sonar-project.properties` and in `.github/workflows/sonar.yml` and `sonar-pr.yml` excludes, among others, `*.ts` and `src/*.ts` (`index.ts`, `version.ts`), `**/*.module.ts`, `**/*.harness.ts` and `**/logger.utils.ts`; the two workflows also list the logger files in `sonar.exclusions`. A lib migration does not change this. It is to be recorded in #1870 and changed in #1913.
+
+## Facts for CI
+
+- `test.yml` runs `nx affected -t test test-migrations --watch=false --browsers=ChromeHeadless --coverage`. `vitest run` stops on `--browsers` with `CACError: Unknown option`. `forwardAllArgs: false` keeps these flags away from Vitest; Jest targets still receive them.
+- `ci.yml` and `release.yml` use `--configuration=ci`; the targets above define an empty `ci` configuration.
+- No project defines `test-migrations`; Nx skips it.
+- `tools/release` is a 22nd Jest project, without specs. Do not create a Vitest config for it. When Jest is removed (#1914), delete its `test` target, `jest.config.ts` and `tsconfig.spec.json`, and remove `{ "path": "./tsconfig.spec.json" }` from its `tsconfig.json`.
+- The factory limits Vitest to 2 `forks` workers. With Analog's default pool `vmThreads`, the `angular-accelerator` run did not finish within 30 minutes on a loaded machine; with `forks` it took under 15 minutes.
+
+## Commands
+
+```bash
+# all tests of a lib (after the switch: npx nx test <lib>)
+npx vitest run -c libs/<lib>/vitest.config.mts
+
+# only some specs (part of the file name)
+npx vitest run -c libs/<lib>/vitest.config.mts tooltip
+
+# without coverage
+npx vitest run -c libs/<lib>/vitest.config.mts --coverage.enabled=false
+
+# lcov paths for Sonar
+bash normalize-lcov.sh
+```
+
+## What the proof of concept ran
+
+| Run                                                                                  | Result                                                                                  |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `ngrx-accelerator`                                                                   | 11 files, 76 tests passed (Jest: 76)                                                    |
+| `accelerator`                                                                        | 16 files, 122 tests passed (Jest: 122)                                                  |
+| `build-utils` (includes the `jest.requireActual` conversion and the CJS case)        | 4 files, 68 tests passed (Jest: 68)                                                     |
+| `ngrx-linter-rules`                                                                  | 19 tests passed                                                                         |
+| `ngrx-accelerator`, one spec converted, both runners (`dependsOn`, Jest exclusion)   | 13 tests under Vitest, 63 under Jest                                                    |
+| `ngrx-accelerator`, the switch as written above                                      | `nx test` with the CI flags: 76 tests passed; `nx lint` passed                          |
+| `angular-linter-rules`                                                               | 226 tests passed                                                                        |
+| `angular-accelerator` (happy-dom, `fakeAsync`, canvas, axe)                          | 106 files, 1674 tests, 1663 passed                                                      |
+| `angular-utils` theme preset specs                                                   | 23 tests passed                                                                         |
+| `angular-utils`, the `tsconfig.spec.json` change (specs converted mechanically only) | no `decorate` import errors; 23 of 29 files passed, the rest need the other conversions |
+| `angular-utils`, the two `custom-use-style` specs                                    | 22 tests passed                                                                         |
+| `angular-testing`                                                                    | 7 files, 26 tests passed                                                                |
+| `react-webcomponents`                                                                | 5 tests passed                                                                          |
+| `react-remote-components`                                                            | partly: tests failed on arrow constructor mocks                                         |
+
+The failures in `angular-accelerator` were arrow functions used with `new` (`dialog-content.component.spec.ts`), and timeouts on a heavily loaded machine; the files with timeouts passed when run again without coverage (570 of 570). The run also reported unhandled errors from `done` callbacks. The default `testTimeout` of 5000 ms is kept.
+
+Not run: `angular-auth`, `angular-integration-interface`, `angular-remote-components`, `angular-standalone-shell`, `angular-webcomponents`, `integration-interface`, `ngrx-integration-interface`, `react-auth`, `react-integration-interface`, `react-utils`, `shell-auth`.
+
+## Where this document overrides the migration issues
+
+- **The spec file lists in the issues are incomplete.** Specs added after the issues were written are not listed. Before you start a lib, list its specs with `git ls-files libs/<lib> | grep -E '\.(spec|test)\.tsx?$'` and convert all of them that Jest runs. Do this before the switch, also for libs an issue calls "spec-less".
+- "Same outputs as `test`": use `{workspaceRoot}/reports/<lib>` as shown above. The current `coverage/{projectRoot}` output does not match where the reports are written.
+- "Add a `test-vitest` target": also add the `dependsOn`, the batch `include` and the Jest exclusion.
+- "Remove Jest types": keep the existing `target` value.
+- "Add the `vitest/globals` types to the spec tsconfig" together with the config: do not do this while Jest still runs in the lib. `@types/jest` and `vitest/globals` declare the same globals with different types (`TS6200` with `skipLibCheck: false`; the repository's `skipLibCheck: true` hides it). Change the types only in the switch.
+- Test counts: the issues ask for the same number of tests. Use the test count gates above; `angular-utils` and `react-webcomponents` run more tests than under Jest.
+- #1913 does not name the libs' `sonar-project.properties`; it has to change them too (see [Coverage and Sonar](#coverage-and-sonar)).
+- #1914 asks that `grep -ri jest` finds nothing. `@jest/globals` stays in `no-focused-or-skipped-tests.rule.ts` and its spec: the lint rule detects that import.
