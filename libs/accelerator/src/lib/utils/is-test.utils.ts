@@ -5,11 +5,11 @@
  * @returns {boolean} - Returns true if running in a test environment, otherwise false.
  */
 export function isTest(): boolean {
-  if (typeof (globalThis as { jasmine?: unknown }).jasmine !== 'undefined') {
+  if ((globalThis as { jasmine?: unknown }).jasmine !== undefined) {
     return true
   }
   // Vitest browser mode has no `process`, only the Vitest worker global.
-  if (typeof (globalThis as { __vitest_worker__?: unknown }).__vitest_worker__ !== 'undefined') {
+  if ((globalThis as { __vitest_worker__?: unknown }).__vitest_worker__ !== undefined) {
     return true
   }
   if (
