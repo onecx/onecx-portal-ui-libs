@@ -11,7 +11,7 @@ import { DataViewStateService } from '../../services/data-view-state.service'
 import { PortalDialogService } from '../../services/portal-dialog.service'
 import type { Filter } from '../../model/filter.model'
 import { FilterType } from '../../model/filter.model'
-import { of, Subject, take } from 'rxjs'
+import { firstValueFrom, of, Subject } from 'rxjs'
 import { ButtonModule } from '@openng/optimus-ui/button'
 import { PopoverModule } from '@openng/optimus-ui/popover'
 import { TooltipModule } from '@openng/optimus-ui/tooltip'
@@ -448,7 +448,7 @@ describe('FilterViewComponent (class logic)', () => {
     })
   })
 
-  it('should compute templates in columns setter (tableTemplates$)', (done) => {
+  it('should compute templates in columns setter (tableTemplates$)', async () => {
     fixture.componentRef.setInput('columns', [makeColumn({ id: 'c1', columnType: ColumnType.STRING })])
     fixture.componentRef.setInput('templates', undefined)
 
@@ -457,20 +457,15 @@ describe('FilterViewComponent (class logic)', () => {
     const table$ = component.tableTemplates$
 
     if (!table$) {
-      done(new Error('Expected tableTemplates$ to be defined after setting columns'))
-      return
+      throw new Error('Expected tableTemplates$ to be defined after setting columns')
     }
 
-    table$.pipe(take(1)).subscribe({
-      next: (value) => {
-        expect(Object.keys(value).sort()).toEqual(['actions', 'c1', 'column', 'value'].sort())
-        expect(value['c1']).toBeDefined()
-        done()
-      },
-    })
+    const value = await firstValueFrom(table$)
+    expect(Object.keys(value).sort()).toEqual(['actions', 'c1', 'column', 'value'].sort())
+    expect(value['c1']).toBeDefined()
   })
 
-  it('should compute templates in columns setter (chipTemplates$)', (done) => {
+  it('should compute templates in columns setter (chipTemplates$)', async () => {
     fixture.componentRef.setInput('columns', [makeColumn({ id: 'c1', columnType: ColumnType.STRING })])
     fixture.componentRef.setInput('templates', undefined)
 
@@ -479,16 +474,11 @@ describe('FilterViewComponent (class logic)', () => {
     const chip$ = component.chipTemplates$
 
     if (!chip$) {
-      done(new Error('Expected chipTemplates$ to be defined after setting columns'))
-      return
+      throw new Error('Expected chipTemplates$ to be defined after setting columns')
     }
 
-    chip$.pipe(take(1)).subscribe({
-      next: (value) => {
-        expect(value['c1']).toBeDefined()
-        done()
-      },
-    })
+    const value = await firstValueFrom(chip$)
+    expect(value['c1']).toBeDefined()
   })
 
   describe('[a11y] - filter', () => {
