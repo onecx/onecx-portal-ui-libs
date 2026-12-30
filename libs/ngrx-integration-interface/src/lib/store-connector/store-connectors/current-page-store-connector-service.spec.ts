@@ -14,19 +14,19 @@ describe('CurrentPageStoreConnectorService', () => {
     TestBed.configureTestingModule({
       providers: [
         CurrentPageStoreConnectorService,
-        { provide: Store, useValue: { dispatch: jest.fn() } },
+        { provide: Store, useValue: { dispatch: vi.fn() } },
         provideAppStateServiceMock(),
       ],
     })
     store = TestBed.inject(Store)
     appStateServiceMock = TestBed.inject(AppStateServiceMock)
-    jest.spyOn(store, 'dispatch')
+    vi.spyOn(store, 'dispatch')
   })
 
   it('should subscribe and dispatch currentPageChanged', () => {
     TestBed.inject(CurrentPageStoreConnectorService)
     appStateServiceMock.currentPage$.publish(mockPage)
-    
+
     const expectedAction = OneCxActions.currentPageChanged({ currentPage: mockPage })
     expect(store.dispatch).toHaveBeenCalledWith(expectedAction)
   })

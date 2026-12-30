@@ -144,6 +144,7 @@ const demoFields: ObjectDetailItem[] = [
     labelTooltipKey: 'Label Tooltip',
     actionItemIcon: OpenngIcons.COPY,
     actionItemTooltipKey: 'Copy to clipboard',
+    actionItemAriaLabel: 'Copy to clipboard',
     actionItemCallback: () => {
       console.log('Copy to clipboard')
     },
@@ -322,7 +323,8 @@ const TemplateWithFigureProjection: StoryFn<PageHeaderComponent> = (args) => ({
     </div>
     <div>
       The figure is an html with the following content:
-      <textarea readonly class="block w-full"><div [ngStyle]="{backgroundColor:'var(--p-orange-500)'}" class="text-white"><i class="pi pi-user"></i></div></textarea>
+      <!-- aria-label: the code snippet is decorative; the textarea needs an accessible name (axe label rule) -->
+      <textarea readonly aria-label="Figure HTML snippet" class="block w-full"><div [ngStyle]="{backgroundColor:'var(--p-orange-500)'}" class="text-white"><i class="pi pi-user"></i></div></textarea>
     </div>
   </ocx-page-header>`,
 })
@@ -398,7 +400,8 @@ const objectDetailsWithIcons: ObjectDetailItem[] = [
     label: 'Status with style',
     value: 'Completed',
     icon: OpenngIcons.CHECK_SQUARE,
-    valueCssClass: 'bg-green-400 text-white rounded-sm p-1',
+    // Dark green so the white text passes the WCAG AA contrast ratio (the gate checks color-contrast).
+    valueCssClass: 'bg-green-800 text-white rounded-sm p-1',
   },
 ]
 
@@ -499,6 +502,65 @@ export const ObjectDetailsIconOnlyWithTooltip = {
     loading: false,
     objectDetails: objectDetailsIconOnlyWithTooltip,
     showBreadcrumbs: false,
+  },
+}
+
+// A11y: keyboard reachability of disabled inline actions (WCAG 4.1.2 / 2.1.1).
+// A disabled action that supplies a reason (disabledTooltip/disabledTooltipKey) is wrapped in a
+// keyboard-focusable role=button that announces the reason; a disabled action with no reason stays
+// a plain, non-focusable dead button. Tab through the three cases to feel the difference.
+const disabledActionReachability: Action[] = [
+  {
+    // 1) reachable + already named: disabled WITH a reason, and has a label of its own.
+    id: 'disabled-with-reason',
+    label: 'Delete',
+    icon: OpenngIcons.TRASH,
+    disabled: true,
+    disabledTooltip: 'You do not have permission to delete',
+    show: 'always',
+    actionCallback: () => undefined,
+  },
+  {
+    // 2) reachable + named by the reason (the WCAG 4.1.2 fallback): icon-only, no label/ariaLabel/title,
+    //    so the focusable wrapper falls back to the disabled reason as its accessible name.
+    id: 'icon-only-disabled-with-reason',
+    icon: OpenngIcons.LOCK,
+    disabled: true,
+    disabledTooltip: 'Locked until an approver reviews it',
+    show: 'always',
+    actionCallback: () => undefined,
+  },
+  {
+    // 3) NOT reachable: disabled with NO reason. No focusable wrapper — a plain, dead disabled button.
+    id: 'disabled-without-reason',
+    label: 'Archive',
+    icon: OpenngIcons.BRIEFCASE,
+    disabled: true,
+    show: 'always',
+    actionCallback: () => undefined,
+  },
+]
+
+export const DisabledActionReachability = {
+  render: Template,
+
+  args: {
+    header: 'Disabled inline actions',
+    subheader:
+      'A disabled action with a reason is keyboard-reachable and announces why; a disabled action without a reason is a plain dead button',
+    loading: false,
+    actions: disabledActionReachability,
+    disableDefaultActions: true,
+    showBreadcrumbs: false,
+  },
+
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Tab through the toolbar. The first two actions are disabled **with** a reason, so each is wrapped in a focusable `role="button"` (`tabindex=0`, `aria-disabled=true`) that a keyboard user can reach and that a screen reader announces — including the reason. The second is icon-only with no label/title/ariaLabel, so its accessible name falls back to the disabled reason (WCAG 4.1.2). The third action is disabled **without** a reason, so it is left as a plain disabled button: not in the Tab order and not announced.',
+      },
+    },
   },
 }
 

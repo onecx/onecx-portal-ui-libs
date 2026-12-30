@@ -20,10 +20,12 @@ import { AngularAcceleratorModule } from '../../angular-accelerator.module'
 import { DynamicPipe } from '../../pipes/dynamic.pipe'
 import { Action, ObjectDetailItem, PageHeaderComponent } from './page-header.component'
 import { provideRouter, Router } from '@angular/router'
-import { of } from 'rxjs'
+import { BehaviorSubject, firstValueFrom, of } from 'rxjs'
 import { BreadcrumbService } from '../../services/breadcrumb.service'
 import { Component, Injectable, ChangeDetectionStrategy } from '@angular/core'
 import { By } from '@angular/platform-browser'
+import { expectNoAxeViolations } from '@onecx/angular-testing'
+import { expectInstanceScopedIds } from '../../../../testing/instance-scoped-id'
 
 export function provideBreadcrumbServiceMock() {
   return [BreadcrumbServiceMock, { provide: BreadcrumbService, useExisting: BreadcrumbServiceMock }]
@@ -136,13 +138,17 @@ describe('PageHeaderComponent', () => {
     jest.restoreAllMocks()
   })
 
+  it('should have no axe violations', async () => {
+    await expectNoAxeViolations(fixture.nativeElement)
+  })
+
   it('should create', async () => {
     expect(component).toBeTruthy()
     const pageHeaderWrapper = await pageHeaderHarness.getPageHeaderWrapperHarness()
     expect(pageHeaderWrapper).toBeTruthy()
   })
 
-  it('should apply translated aria-label to breadcrumb links when manualBreadcrumbs is true', async () => {
+  it('should not override the visible name of breadcrumb links when manualBreadcrumbs is true', async () => {
     fixture = TestBed.createComponent(PageHeaderComponent)
     component = fixture.componentInstance
     fixture.componentRef.setInput('manualBreadcrumbs', true)
@@ -150,25 +156,22 @@ describe('PageHeaderComponent', () => {
     fixture.detectChanges()
     await fixture.whenStable()
     pageHeaderHarness = await TestbedHarnessEnvironment.harnessForFixture(fixture, PageHeaderHarness)
-    component.ngAfterViewInit()
 
     const breadcrumbItem = await pageHeaderHarness.getBreadcrumbItem('Test breadcrumb from itemsHandler')
     expect(breadcrumbItem).toBeTruthy()
     expect(await breadcrumbItem?.getText()).toContain('Test breadcrumb')
-    expect(await breadcrumbItem?.getLinkAriaLabel()).toBe('Go to Test breadcrumb from itemsHandler page')
+    expect(await breadcrumbItem?.getLinkAriaLabel()).toBeNull()
   })
 
-  it('should apply translated aria-label to breadcrumb links when manualBreadcrumbs is false', async () => {
+  it('should not override the visible name of breadcrumb links when manualBreadcrumbs is false', async () => {
     fixture.componentRef.setInput('manualBreadcrumbs', false)
 
     fixture.detectChanges()
     await fixture.whenStable()
-    component.ngAfterViewInit()
 
     const breadcrumbItem = await pageHeaderHarness.getBreadcrumbItem('Test breadcrumb from generated source')
     expect(breadcrumbItem).toBeTruthy()
-    expect(await breadcrumbItem?.getText()).toContain('Test breadcrumb')
-    expect(await breadcrumbItem?.getLinkAriaLabel()).toBe('Go to Test breadcrumb from generated source page')
+    expect(await breadcrumbItem?.getLinkAriaLabel()).toBeNull()
   })
 
   it('should test if breadcrumb is not rendered when there are no breadcrumbs', async () => {
@@ -176,46 +179,54 @@ describe('PageHeaderComponent', () => {
 
     fixture.detectChanges()
     await fixture.whenStable()
-    component.ngAfterViewInit()
 
     const breadcrumbItem = await pageHeaderHarness.getBreadcrumbItem('Test breadcrumb')
     expect(breadcrumbItem).toBeNull()
-    expect(await breadcrumbItem?.getText()).toBeUndefined()
   })
 
-  it('should not add aria-current for non-last breadcrumb with empty label', async () => {
-    component.breadcrumbs$ = of([
-      {
-        label: 'Second breadcrumb',
-        show: 'always',
-        routerLink: '/second',
-        permission: 'TEST#TEST_BREADCRUMB_PERMISSION',
-      },
-      {
-        label: '',
-        show: 'always',
-        routerLink: '/empty',
-        permission: 'TEST#TEST_BREADCRUMB_PERMISSION',
-      },
+  it('should set aria-current=page only on the last breadcrumb and follow changes after navigation', async () => {
+    const items$ = new BehaviorSubject<MenuItem[]>([
+      { label: 'First', routerLink: '/first' },
+      { label: 'Second', routerLink: '/second' },
     ])
+    component.breadcrumbs$ = items$
+    await router.navigateByUrl('/second')
 
     fixture.detectChanges()
     await fixture.whenStable()
-    component.ngAfterViewInit()
+    fixture.detectChanges()
+    let links = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+    expect(links.map((l) => l.nativeElement.getAttribute('aria-current'))).toEqual([null, 'page'])
+    expect(links.every((l) => !l.nativeElement.hasAttribute('aria-label'))).toBe(true)
+    expect(links.map((l) => l.nativeElement.tagName)).toEqual(['A', 'A'])
+    const home = fixture.debugElement.query(By.css('.p-breadcrumb-home-item a'))
+    expect(home.attributes['aria-label']).toBeTruthy()
 
-    const breadcrumbLinks = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item-link'))
-    expect(breadcrumbLinks[0].attributes['aria-current']).toBeUndefined()
+    items$.next([
+      { label: 'First', routerLink: '/first' },
+      { label: 'Second', routerLink: '/second' },
+      { label: 'Third', routerLink: '/third' },
+    ])
+    await router.navigateByUrl('/third')
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    links = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+    expect(links.map((l) => l.nativeElement.getAttribute('aria-current'))).toEqual([null, null, 'page'])
   })
 
-  it('should handle null ViewChild', async () => {
-    component.breadcrumbElementRef = undefined
+  it('should not set aria-current on a manual last breadcrumb whose routerLink does not match the current URL', async () => {
+    component.breadcrumbs$ = of([
+      { label: 'First', routerLink: '/first' },
+      { label: 'Second', routerLink: '/second' },
+    ])
+    await router.navigateByUrl('/elsewhere')
 
     fixture.detectChanges()
     await fixture.whenStable()
-    component.ngAfterViewInit()
-
-    const breadcrumbItem = await pageHeaderHarness.getBreadcrumbItem('Test breadcrumb')
-    expect(breadcrumbItem).toBeNull()
+    fixture.detectChanges()
+    const links = fixture.debugElement.queryAll(By.css('.p-breadcrumb-item .p-breadcrumb-item-link'))
+    expect(links.map((l) => l.nativeElement.getAttribute('aria-current'))).toEqual([null, null])
   })
 
   it("should check permissions and not render button that user isn't allowed to see", async () => {
@@ -776,6 +787,30 @@ describe('PageHeaderComponent', () => {
     expect(await objectInfo.getActionItemTooltipContent()).toBeNull()
   })
 
+  it('should scope action ids per instance', async () => {
+    const actionsWithIds: Action[] = [
+      { id: 'inlineAction', label: 'Inline', show: 'always', actionCallback: () => undefined },
+      { id: 'overflowAction', label: 'Overflow', show: 'asOverflow', actionCallback: () => undefined },
+      { label: 'Overflow without id', show: 'asOverflow', actionCallback: () => undefined },
+    ]
+    const second = TestBed.createComponent(PageHeaderComponent)
+    for (const f of [fixture, second]) {
+      f.componentRef.setInput('actions', actionsWithIds)
+      f.detectChanges()
+      await f.whenStable()
+      f.detectChanges()
+    }
+
+    expect(component.scopedActionId(undefined)).toBeUndefined()
+    expect(fixture.nativeElement.querySelector('#inlineAction')).not.toBeNull()
+    expect(second.nativeElement.querySelector('#inlineAction-1')).not.toBeNull()
+    expect(second.nativeElement.querySelector('#inlineAction')).toBeNull()
+    const secondOverflowItems = await firstValueFrom(second.componentInstance.overflowActions$)
+    expect(secondOverflowItems.map((item) => item.id)).toEqual(['overflowAction-1', undefined])
+    expect((await firstValueFrom(component.overflowActions$))[0].id).toBe('overflowAction')
+    expectInstanceScopedIds([fixture.nativeElement, second.nativeElement])
+  })
+
   describe('layout classes', () => {
     it('should use the default object panel and object info layout when grid view is not set', () => {
       expect(component.objectPanelLayoutClasses()).toBe('flex flex-col gap-y-2 md:flex-row md:justify-between')
@@ -1029,6 +1064,117 @@ describe('PageHeaderComponent', () => {
       TestBed.inject(TranslateService).use('en')
       fixture.detectChanges()
       expect(fixture.nativeElement.querySelector('[name="object-detail-value"] .sr-only').textContent).toBe('Confirmed')
+    })
+  })
+
+  describe('disabled action reason', () => {
+    it('should make the wrapper of a disabled action with a reason keyboard-focusable', async () => {
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'd1',
+          icon: 'pi pi-lock',
+          title: 'Edit',
+          disabledTooltip: 'No permission',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+        { id: 'e1', icon: 'pi pi-lock', title: 'Enabled', show: 'always', actionCallback: () => undefined },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers[0].getAttribute('tabindex')).toBe('0')
+      expect(wrappers[0].getAttribute('aria-disabled')).toBe('true')
+      expect(wrappers[0].getAttribute('aria-label')).toBe('Edit')
+      expect(wrappers[1].hasAttribute('tabindex')).toBe(false)
+      expect(wrappers[1].hasAttribute('aria-disabled')).toBe(false)
+    })
+
+    it('should name the wrapper of an icon-only disabled action with no title or label by the disabled reason', async () => {
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'd2',
+          icon: 'pi pi-lock',
+          disabledTooltip: 'No permission',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers.length).toBeGreaterThan(0)
+      // the focusable wrapper must not be an unnamed role=button (WCAG 4.1.2): fall back to the reason
+      expect(wrappers[0].getAttribute('tabindex')).toBe('0')
+      expect(wrappers[0].getAttribute('role')).toBe('button')
+      expect(wrappers[0].getAttribute('aria-disabled')).toBe('true')
+      expect(wrappers[0].getAttribute('aria-label')).toBe('No permission')
+      // the button element itself must also be named (axe button-name rule)
+      expect(wrappers[0].querySelector('button')?.getAttribute('aria-label')).toBe('No permission')
+    })
+
+    it('should not override the button name of a labeled disabled action with the disabled reason', async () => {
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'd-labeled',
+          label: 'Delete',
+          icon: 'pi pi-trash',
+          disabledTooltip: 'No permission',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers.length).toBeGreaterThan(0)
+      // the wrapper announces the reason, but the button keeps its own visible label (WCAG 2.5.3):
+      // a visible label always wins, so no ariaLabel override is set for the button element at all.
+      expect(wrappers[0].getAttribute('role')).toBe('button')
+      expect(wrappers[0].getAttribute('aria-label')).toBe('No permission')
+      expect(wrappers[0].querySelector('button')?.textContent).toContain('Delete')
+      expect(wrappers[0].querySelector('button')?.hasAttribute('aria-label')).toBe(false)
+    })
+
+    it('should translate the disabled-reason name for an icon-only disabled action via disabledTooltipKey', async () => {
+      TestBed.inject(TranslateService).setTranslation('en', { NO_PERMISSION: 'No permission' }, true)
+      fixture.componentRef.setInput('actions', [
+        {
+          id: 'd3',
+          icon: 'pi pi-lock',
+          disabledTooltipKey: 'NO_PERMISSION',
+          disabled: true,
+          show: 'always',
+          actionCallback: () => undefined,
+        },
+      ])
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+      const wrappers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.toolbar > span'))
+      expect(wrappers.length).toBeGreaterThan(0)
+      expect(wrappers[0].getAttribute('role')).toBe('button')
+      expect(wrappers[0].getAttribute('aria-label')).toBe('No permission')
+    })
+
+    it('should only report a disabled reason for disabled actions that have a tooltip or tooltip key', () => {
+      const base = { id: 'x', show: 'always' as const, actionCallback: () => undefined }
+      expect(component.hasDisabledReason({ ...base, disabledTooltip: 'Nope' })).toBe(false)
+      expect(component.hasDisabledReason({ ...base, disabled: true })).toBe(false)
+      expect(component.hasDisabledReason({ ...base, disabled: true, disabledTooltip: 'Nope' })).toBe(true)
+      expect(component.hasDisabledReason({ ...base, disabled: true, disabledTooltipKey: 'KEY' })).toBe(true)
+    })
+
+    it('should not name a wrapper without a disabled reason', () => {
+      const base = { id: 'x', show: 'always' as const, actionCallback: () => undefined }
+      expect(component.getInlineActionWrapperAriaLabel({ ...base, title: 'Edit' })).toBeUndefined()
+      expect(component.getInlineActionWrapperAriaLabel({ ...base, title: 'Edit', disabled: true })).toBeUndefined()
     })
   })
 })

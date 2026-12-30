@@ -3,13 +3,11 @@
  * The default environment in Jest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { SyncableTopic } from './syncable-topic'
-import {
-  BroadcastChannelMock
-} from "./mocks/broadcast-channel.mock"
+import { BroadcastChannelMock } from './mocks/broadcast-channel.mock'
 import { acceleratorState } from '../declarations'
 import { ensureProperty } from '../utils/ensure-property.utils'
 
@@ -38,8 +36,8 @@ describe('Syncable Topic', () => {
   globalThis.postMessage = ((message: unknown) => {
     const event = {
       data: message,
-      stopImmediatePropagation: jest.fn(),
-      stopPropagation: jest.fn(),
+      stopImmediatePropagation: vi.fn(),
+      stopPropagation: vi.fn(),
     } as unknown as MessageEvent<unknown>
     listeners.forEach((l) => l(event))
   }) as unknown as typeof globalThis.postMessage
@@ -64,13 +62,12 @@ describe('Syncable Topic', () => {
 
     testSyncableTopic1 = new SyncableTopic<string>('test', 1)
     testSyncableTopic2 = new SyncableTopic<string>('test', 1)
-
   })
 
   afterEach(() => {
     testSyncableTopic1.destroy()
     testSyncableTopic2.destroy()
-    BroadcastChannelMock.listeners =  {}
+    BroadcastChannelMock.listeners = {}
     BroadcastChannelMock.asyncCalls = false
   })
 

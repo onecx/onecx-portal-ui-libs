@@ -1,16 +1,17 @@
+import type { Mock } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 import { useGuardCheck } from './use-guard-check'
 import { useWrappedGuards } from './use-wrapped-guards'
 import type { WrappedGuards } from '../utils/wrap-guards.utils'
 
-jest.mock('react-router', () => ({
-  useLocation: jest.fn(() => ({ key: 'loc', pathname: '/', search: '', hash: '', state: null })),
-  useMatches: jest.fn(() => []),
-  useNavigate: jest.fn(() => jest.fn()),
+vi.mock('react-router', () => ({
+  useLocation: vi.fn(() => ({ key: 'loc', pathname: '/', search: '', hash: '', state: null })),
+  useMatches: vi.fn(() => []),
+  useNavigate: vi.fn(() => vi.fn()),
 }))
 
-jest.mock('./use-wrapped-guards', () => ({
-  useWrappedGuards: jest.fn(),
+vi.mock('./use-wrapped-guards', () => ({
+  useWrappedGuards: vi.fn(),
 }))
 
 function TestComponent({
@@ -18,7 +19,7 @@ function TestComponent({
   enabled,
   onResult,
 }: {
-  onGuardCheck?: jest.Mock
+  onGuardCheck?: Mock
   enabled?: boolean
   onResult?: (r: any) => void
 } = {}) {
@@ -28,23 +29,23 @@ function TestComponent({
 }
 
 const makeWrapped = (overrides: Partial<WrappedGuards> = {}): WrappedGuards => ({
-  canMatch: jest.fn(async () => true),
-  canActivateChild: jest.fn(async () => true),
-  canActivate: jest.fn(async () => true),
-  canDeactivate: jest.fn(async () => true),
+  canMatch: vi.fn(async () => true),
+  canActivateChild: vi.fn(async () => true),
+  canActivate: vi.fn(async () => true),
+  canDeactivate: vi.fn(async () => true),
   guards: { canMatch: [], canActivateChild: [], canActivate: [], canDeactivate: [] },
   ...overrides,
 })
 
 describe('useGuardCheck', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('runs canMatch → canActivateChild → canActivate and calls onGuardCheck with true', async () => {
     const wrapped = makeWrapped()
-    ;(useWrappedGuards as jest.Mock).mockReturnValue(wrapped)
-    const onGuardCheck = jest.fn()
+    ;(useWrappedGuards as Mock).mockReturnValue(wrapped)
+    const onGuardCheck = vi.fn()
 
     render(<TestComponent onGuardCheck={onGuardCheck} />)
 
@@ -59,7 +60,7 @@ describe('useGuardCheck', () => {
 
   it('skips guard execution when enabled is false', async () => {
     const wrapped = makeWrapped()
-    ;(useWrappedGuards as jest.Mock).mockReturnValue(wrapped)
+    ;(useWrappedGuards as Mock).mockReturnValue(wrapped)
 
     render(<TestComponent enabled={false} />)
 
@@ -69,9 +70,9 @@ describe('useGuardCheck', () => {
   })
 
   it('stops sequence and returns false when canMatch returns false', async () => {
-    const wrapped = makeWrapped({ canMatch: jest.fn(async () => false) })
-    ;(useWrappedGuards as jest.Mock).mockReturnValue(wrapped)
-    const onGuardCheck = jest.fn()
+    const wrapped = makeWrapped({ canMatch: vi.fn(async () => false) })
+    ;(useWrappedGuards as Mock).mockReturnValue(wrapped)
+    const onGuardCheck = vi.fn()
 
     render(<TestComponent onGuardCheck={onGuardCheck} />)
 
@@ -84,9 +85,9 @@ describe('useGuardCheck', () => {
   })
 
   it('stops sequence and returns false when canActivateChild returns false', async () => {
-    const wrapped = makeWrapped({ canActivateChild: jest.fn(async () => false) })
-    ;(useWrappedGuards as jest.Mock).mockReturnValue(wrapped)
-    const onGuardCheck = jest.fn()
+    const wrapped = makeWrapped({ canActivateChild: vi.fn(async () => false) })
+    ;(useWrappedGuards as Mock).mockReturnValue(wrapped)
+    const onGuardCheck = vi.fn()
 
     render(<TestComponent onGuardCheck={onGuardCheck} />)
 
@@ -100,7 +101,7 @@ describe('useGuardCheck', () => {
 
   it('returns wrapped guards and lastResult from the hook', async () => {
     const wrapped = makeWrapped()
-    ;(useWrappedGuards as jest.Mock).mockReturnValue(wrapped)
+    ;(useWrappedGuards as Mock).mockReturnValue(wrapped)
 
     let hookResult: any
     render(

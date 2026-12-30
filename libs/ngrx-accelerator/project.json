@@ -22,20 +22,13 @@
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/reports/ngrx-accelerator"],
       "options": {
-        "jestConfig": "libs/ngrx-accelerator/jest.config.ts",
-        "codeCoverage": true,
-        "passWithNoTests": true,
-        "tsConfig": "libs/ngrx-accelerator/tsconfig.spec.json"
+        "command": "vitest run -c libs/ngrx-accelerator/vitest.config.mts",
+        "forwardAllArgs": false
       },
-      "configurations": {
-        "ci": {
-          "ci": true,
-          "codeCoverage": true
-        }
-      }
+      "configurations": { "ci": {} }
     },
     "lint": {
       "executor": "@nx/eslint:lint",

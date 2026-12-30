@@ -19,17 +19,17 @@ import { provideAppStateServiceMock } from '@onecx/angular-integration-interface
 import { ReplaySubject, Subject } from 'rxjs'
 import { Location } from '@angular/common'
 import { Route } from '@onecx/integration-interface'
+import type { MockedObject } from 'vitest'
 
-let loggerWarnSpy: jest.Mock
+const { loggerWarnSpy } = vi.hoisted(() => ({ loggerWarnSpy: vi.fn() }))
 
-jest.mock('./logger.utils', () => {
-  loggerWarnSpy = jest.fn()
+vi.mock('./logger.utils', () => {
   return {
     createLogger: () => ({
-      debug: jest.fn(),
-      info: jest.fn(),
+      debug: vi.fn(),
+      info: vi.fn(),
       warn: loggerWarnSpy,
-      error: jest.fn(),
+      error: vi.fn(),
     }),
   }
 })
@@ -40,19 +40,19 @@ const deploymentPathMock = '/mock-path/'
 const applicationPathMock = 'admin/ui'
 const locationPathMock = Location.joinWithSlash(deploymentPathMock, applicationPathMock)
 
-jest.mock('@onecx/accelerator', () => {
-  const actual = jest.requireActual('@onecx/accelerator')
+vi.mock('@onecx/accelerator', async () => {
+  const actual = await vi.importActual<typeof import('@onecx/accelerator')>('@onecx/accelerator')
   return {
     ...actual,
-    getLocation: jest.fn().mockReturnValue({ deploymentPath: '/mock-path/' }),
+    getLocation: vi.fn().mockReturnValue({ deploymentPath: '/mock-path/' }),
   }
 })
 
-jest.mock('@onecx/angular-utils/guards', () => {
-  const actual = jest.requireActual('@onecx/angular-utils/guards')
+vi.mock('@onecx/angular-utils/guards', async () => {
+  const actual = await vi.importActual<typeof import('@onecx/angular-utils/guards')>('@onecx/angular-utils/guards')
   return {
     ...actual,
-    wrapGuards: jest.fn(),
+    wrapGuards: vi.fn(),
   }
 })
 
@@ -62,27 +62,27 @@ const changeLocation = (pathName: string) => {
 
 describe('WebcomponentConnector', () => {
   let connector: WebcomponentConnector
-  let mockGuardsNavigationStateController: jest.Mocked<GuardsNavigationStateController>
-  let mockCapabilityService: jest.Mocked<ShellCapabilityService>
-  let mockRouter: jest.Mocked<Router>
+  let mockGuardsNavigationStateController: MockedObject<GuardsNavigationStateController>
+  let mockCapabilityService: MockedObject<ShellCapabilityService>
+  let mockRouter: MockedObject<Router>
   let mockAppStateService: AppStateService
   let eventsTopic: FakeTopic<any>
   let mockGuardsGatherer: GuardsGatherer
   beforeEach(() => {
     mockGuardsNavigationStateController = {
-      getMode: jest.fn(),
-      createNavigationRequestedState: jest.fn(),
-    } as unknown as jest.Mocked<GuardsNavigationStateController>
+      getMode: vi.fn(),
+      createNavigationRequestedState: vi.fn(),
+    } as unknown as MockedObject<GuardsNavigationStateController>
 
     mockCapabilityService = {
-      hasCapability: jest.fn().mockReturnValue(true),
-    } as unknown as jest.Mocked<ShellCapabilityService>
+      hasCapability: vi.fn().mockReturnValue(true),
+    } as unknown as MockedObject<ShellCapabilityService>
 
     mockRouter = {
       events: new Subject<any>(),
-      navigateByUrl: jest.fn(),
-      currentNavigation: jest.fn().mockReturnValue({ extras: { state: {} } }),
-    } as unknown as jest.Mocked<Router>
+      navigateByUrl: vi.fn(),
+      currentNavigation: vi.fn().mockReturnValue({ extras: { state: {} } }),
+    } as unknown as MockedObject<Router>
 
     TestBed.configureTestingModule({
       providers: [
@@ -104,11 +104,11 @@ describe('WebcomponentConnector', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should activate guards gatherer on connect', () => {
-    const spy = jest.spyOn(mockGuardsGatherer, 'activate')
+    const spy = vi.spyOn(mockGuardsGatherer, 'activate')
     connector.connect()
 
     expect(spy).toHaveBeenCalled()
@@ -118,8 +118,8 @@ describe('WebcomponentConnector', () => {
   it('should deactivate guards gatherer and destroy events topic on disconnect', () => {
     connector.connect()
 
-    const destroySpy = jest.spyOn(eventsTopic, 'destroy')
-    const deactivateSpy = jest.spyOn(mockGuardsGatherer, 'deactivate')
+    const destroySpy = vi.spyOn(eventsTopic, 'destroy')
+    const deactivateSpy = vi.spyOn(mockGuardsGatherer, 'deactivate')
 
     connector.disconnect()
 
@@ -129,7 +129,7 @@ describe('WebcomponentConnector', () => {
 
   it('should warn if no router is found', () => {
     const injector = TestBed.inject(Injector)
-    jest.spyOn(injector, 'get').mockReturnValueOnce(null)
+    vi.spyOn(injector, 'get').mockReturnValueOnce(null)
 
     connector.connect()
 
@@ -138,7 +138,7 @@ describe('WebcomponentConnector', () => {
 
   it('should warn if no AppStateService is found', () => {
     const injector = TestBed.inject(Injector)
-    jest.spyOn(injector, 'get').mockReturnValueOnce(mockRouter).mockReturnValueOnce(null)
+    vi.spyOn(injector, 'get').mockReturnValueOnce(mockRouter).mockReturnValueOnce(null)
 
     connector.connect()
 
@@ -146,7 +146,7 @@ describe('WebcomponentConnector', () => {
   })
 
   it('should perform initial navigation on connect', () => {
-    const navigationSpy = jest.spyOn(mockRouter, 'navigateByUrl')
+    const navigationSpy = vi.spyOn(mockRouter, 'navigateByUrl')
 
     connector.connect()
 
@@ -160,7 +160,7 @@ describe('WebcomponentConnector', () => {
   })
 
   it('should perform router sync on currentLocation change', () => {
-    const navigationSpy = jest.spyOn(mockRouter, 'navigateByUrl')
+    const navigationSpy = vi.spyOn(mockRouter, 'navigateByUrl')
 
     connector.connect()
 
@@ -180,7 +180,7 @@ describe('WebcomponentConnector', () => {
   })
 
   it('should not perform router sync if currentLocation is not changed', () => {
-    const navigationSpy = jest.spyOn(mockRouter, 'navigateByUrl')
+    const navigationSpy = vi.spyOn(mockRouter, 'navigateByUrl')
 
     connector.connect()
 
@@ -195,7 +195,7 @@ describe('WebcomponentConnector', () => {
 
   it('should perform router sync on events topic navigated message', () => {
     mockCapabilityService.hasCapability.mockReturnValue(false)
-    const navigationSpy = jest.spyOn(mockRouter, 'navigateByUrl')
+    const navigationSpy = vi.spyOn(mockRouter, 'navigateByUrl')
 
     connector.connect()
 
@@ -230,6 +230,7 @@ describe('WebcomponentConnector', () => {
           children: [
             {
               routeConfig: childRouteConfig,
+              children: [],
             },
           ],
         },
@@ -258,11 +259,11 @@ describe('WebcomponentConnector', () => {
 
   describe('GuardsCheckStart', () => {
     it('should schedule guards results gathering on GuardsCheckStart', async () => {
-      const spy = jest.spyOn(mockGuardsGatherer, 'gather').mockReturnValue(Promise.resolve([true, true]))
+      const spy = vi.spyOn(mockGuardsGatherer, 'gather').mockReturnValue(Promise.resolve([true, true]))
       connector.connect()
 
       const navigationObject = {} as GuardsNavigationState
-      jest.spyOn(mockRouter, 'currentNavigation').mockReturnValue({ extras: { state: navigationObject } } as any)
+      vi.spyOn(mockRouter, 'currentNavigation').mockReturnValue({ extras: { state: navigationObject } } as any)
 
       mockGuardsNavigationStateController.getMode.mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
       mockGuardsNavigationStateController.createNavigationRequestedState.mockImplementation(
@@ -283,10 +284,10 @@ describe('WebcomponentConnector', () => {
     })
 
     it('should not schedule guards results gathering if no current navigation', () => {
-      const spy = jest.spyOn(mockGuardsGatherer, 'gather')
+      const spy = vi.spyOn(mockGuardsGatherer, 'gather')
       connector.connect()
 
-      jest.spyOn(mockRouter, 'currentNavigation').mockReturnValue(null)
+      vi.spyOn(mockRouter, 'currentNavigation').mockReturnValue(null)
 
       const guardsCheckStartMock = new GuardsCheckStart(1, '', '/test', {} as RouterStateSnapshot)
 
@@ -296,10 +297,10 @@ describe('WebcomponentConnector', () => {
     })
 
     it('should not schedule guards results gathering if guard mode is INITIAL_ROUTER_SYNC', () => {
-      const spy = jest.spyOn(mockGuardsGatherer, 'gather')
+      const spy = vi.spyOn(mockGuardsGatherer, 'gather')
       connector.connect()
 
-      jest.spyOn(mockRouter, 'currentNavigation').mockReturnValue({ extras: { state: {} } } as any)
+      vi.spyOn(mockRouter, 'currentNavigation').mockReturnValue({ extras: { state: {} } } as any)
       mockGuardsNavigationStateController.getMode.mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
 
       const guardsCheckStartMock = new GuardsCheckStart(1, '', '/test', {} as RouterStateSnapshot)
@@ -310,10 +311,10 @@ describe('WebcomponentConnector', () => {
     })
 
     it('should not schedule guards results gathering if guard mode is GUARD_CHECK', () => {
-      const spy = jest.spyOn(mockGuardsGatherer, 'gather')
+      const spy = vi.spyOn(mockGuardsGatherer, 'gather')
       connector.connect()
 
-      jest.spyOn(mockRouter, 'currentNavigation').mockReturnValue({ extras: { state: {} } } as any)
+      vi.spyOn(mockRouter, 'currentNavigation').mockReturnValue({ extras: { state: {} } } as any)
       mockGuardsNavigationStateController.getMode.mockReturnValue(GUARD_MODE.GUARD_CHECK)
 
       const guardsCheckStartMock = new GuardsCheckStart(1, '', '/test', {} as RouterStateSnapshot)
@@ -324,10 +325,10 @@ describe('WebcomponentConnector', () => {
     })
 
     it('should not schedule guards results gathering if guard mode is ROUTER_SYNC', () => {
-      const spy = jest.spyOn(mockGuardsGatherer, 'gather')
+      const spy = vi.spyOn(mockGuardsGatherer, 'gather')
       connector.connect()
 
-      jest.spyOn(mockRouter, 'currentNavigation').mockReturnValue({ extras: { state: {} } } as any)
+      vi.spyOn(mockRouter, 'currentNavigation').mockReturnValue({ extras: { state: {} } } as any)
       mockGuardsNavigationStateController.getMode.mockReturnValue(GUARD_MODE.ROUTER_SYNC)
 
       const guardsCheckStartMock = new GuardsCheckStart(1, '', '/test', {} as RouterStateSnapshot)
@@ -338,12 +339,12 @@ describe('WebcomponentConnector', () => {
     })
 
     it('should not schedule guards results gathering if no navigation state', async () => {
-      const spy = jest.spyOn(mockGuardsGatherer, 'gather').mockReturnValue(Promise.resolve([true, true]))
+      const spy = vi.spyOn(mockGuardsGatherer, 'gather').mockReturnValue(Promise.resolve([true, true]))
       connector.connect()
 
       const extrasObject = {} as any
 
-      jest.spyOn(mockRouter, 'currentNavigation').mockReturnValue({ extras: extrasObject } as any)
+      vi.spyOn(mockRouter, 'currentNavigation').mockReturnValue({ extras: extrasObject } as any)
       mockGuardsNavigationStateController.getMode.mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
       mockGuardsNavigationStateController.createNavigationRequestedState.mockImplementation(
         (promise: GuardCheckPromise, state?: GuardsNavigationState | undefined) => {
@@ -365,7 +366,7 @@ describe('WebcomponentConnector', () => {
 
   describe('GuardsCheckEnd', () => {
     it('should request navigation revert on INITIAL_ROUTER_SYNC failure', async () => {
-      const spy = jest.spyOn(eventsTopic, 'publish')
+      const spy = vi.spyOn(eventsTopic, 'publish')
       connector.connect()
 
       mockGuardsNavigationStateController.getMode.mockReturnValue(GUARD_MODE.INITIAL_ROUTER_SYNC)
@@ -379,7 +380,7 @@ describe('WebcomponentConnector', () => {
     })
 
     it('should resolve guard check on GUARD_CHECK if should activate the route', () => {
-      const spy = jest.spyOn(mockGuardsGatherer, 'resolveRoute')
+      const spy = vi.spyOn(mockGuardsGatherer, 'resolveRoute')
       connector.connect()
 
       mockGuardsNavigationStateController.getMode.mockReturnValue(GUARD_MODE.GUARD_CHECK)
@@ -395,7 +396,7 @@ describe('WebcomponentConnector', () => {
     })
 
     it('should not resolve guard check on GUARD_CHECK if should not activate the route', () => {
-      const spy = jest.spyOn(mockGuardsGatherer, 'resolveRoute')
+      const spy = vi.spyOn(mockGuardsGatherer, 'resolveRoute')
       connector.connect()
 
       mockGuardsNavigationStateController.getMode.mockReturnValue(GUARD_MODE.GUARD_CHECK)
@@ -409,7 +410,7 @@ describe('WebcomponentConnector', () => {
     })
 
     it('should not resolve guard check on ROUTER_SYNC', () => {
-      const spy = jest.spyOn(mockGuardsGatherer, 'resolveRoute')
+      const spy = vi.spyOn(mockGuardsGatherer, 'resolveRoute')
       connector.connect()
 
       mockGuardsNavigationStateController.getMode.mockReturnValue(GUARD_MODE.ROUTER_SYNC)
@@ -423,7 +424,7 @@ describe('WebcomponentConnector', () => {
     })
 
     it('should not resolve guard check on NAVIGATION_REQUESTED', () => {
-      const spy = jest.spyOn(mockGuardsGatherer, 'resolveRoute')
+      const spy = vi.spyOn(mockGuardsGatherer, 'resolveRoute')
       connector.connect()
 
       mockGuardsNavigationStateController.getMode.mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
@@ -437,10 +438,10 @@ describe('WebcomponentConnector', () => {
     })
 
     it('should not resolve guard check if no navigation state', () => {
-      const spy = jest.spyOn(mockGuardsGatherer, 'resolveRoute')
+      const spy = vi.spyOn(mockGuardsGatherer, 'resolveRoute')
       connector.connect()
 
-      jest.spyOn(mockRouter, 'currentNavigation').mockReturnValue({ extras: {} } as any)
+      vi.spyOn(mockRouter, 'currentNavigation').mockReturnValue({ extras: {} } as any)
       mockGuardsNavigationStateController.getMode.mockReturnValue(GUARD_MODE.NAVIGATION_REQUESTED)
       const guardsCheckEndMock = new GuardsCheckEnd(1, '', '/test', {} as RouterStateSnapshot, true)
 
@@ -455,7 +456,7 @@ describe('WebcomponentConnector', () => {
     it('should have empty navigation state if no current navigation', () => {
       connector.connect()
 
-      jest.spyOn(mockRouter, 'currentNavigation').mockReturnValue(null)
+      vi.spyOn(mockRouter, 'currentNavigation').mockReturnValue(null)
       const guardsCheckEndMock = new GuardsCheckEnd(1, '', '/test', {} as RouterStateSnapshot, true)
 
       mockRouter.navigateByUrl.mockClear()

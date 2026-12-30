@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { renderHook } from '@testing-library/react'
@@ -7,7 +7,9 @@ import { ImageRepositoryProvider, useImageRepositoryService } from './imageRepos
 import type { ReactNode } from 'react'
 
 describe('ImageRepositoryProvider', () => {
-  const wrapper = ({ children }: { children: ReactNode }) => <ImageRepositoryProvider>{children}</ImageRepositoryProvider>
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <ImageRepositoryProvider>{children}</ImageRepositoryProvider>
+  )
 
   it('provides image repository service', () => {
     const { result } = renderHook(() => useImageRepositoryService(), { wrapper })
@@ -16,7 +18,7 @@ describe('ImageRepositoryProvider', () => {
   })
 
   it('allows overriding imageRepositoryService via value prop', () => {
-    const customService = { destroy: jest.fn() } as any
+    const customService = { destroy: vi.fn() } as any
 
     const { result } = renderHook(() => useImageRepositoryService(), {
       wrapper: ({ children }: { children: ReactNode }) => (

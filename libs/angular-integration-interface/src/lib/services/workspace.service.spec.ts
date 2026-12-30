@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing'
+import { firstValueFrom } from 'rxjs'
 import { WorkspaceService } from './workspace.service'
 import { AppStateServiceMock, provideAppStateServiceMock } from '@onecx/angular-integration-interface/mocks'
 
@@ -50,14 +51,13 @@ describe('WorkspaceService', () => {
   })
 
   describe('getUrl', () => {
-    it('should find endpoint and return correct url from route and endpoint ', (done) => {
-      service.getUrl(productName, appId, 'details', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl/details/5')
-        done()
-      })
+    it('should find endpoint and return correct url from route and endpoint ', async () => {
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'details', endpointParameters))).toBe(
+        'http://example.com/workspace/baseurl/details/5'
+      )
     })
 
-    it('should return empty string when workspace baseUrl is empty string"', (done) => {
+    it('should return empty string when workspace baseUrl is empty string"', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -66,13 +66,10 @@ describe('WorkspaceService', () => {
         routes: [],
       })
 
-      service.getUrl(productName, appId, 'detailswrong', endpointParameters).subscribe((url) => {
-        expect(url).toBe('')
-        done()
-      })
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'detailswrong', endpointParameters))).toBe('')
     })
 
-    it('should return workspace baseUrl when workspace has no routes at all"', (done) => {
+    it('should return workspace baseUrl when workspace has no routes at all"', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -80,13 +77,12 @@ describe('WorkspaceService', () => {
         baseUrl: 'http://example.com',
       })
 
-      service.getUrl(productName, appId, 'detailswrong', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com')
-        done()
-      })
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'detailswrong', endpointParameters))).toBe(
+        'http://example.com'
+      )
     })
 
-    it('should return workspace baseUrl when workspace.routes is empty"', (done) => {
+    it('should return workspace baseUrl when workspace.routes is empty"', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -95,20 +91,16 @@ describe('WorkspaceService', () => {
         routes: [],
       })
 
-      service.getUrl(productName, appId, 'detailswrong', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com')
-        done()
-      })
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'detailswrong', endpointParameters))).toBe(
+        'http://example.com'
+      )
     })
 
-    it('should return workspace baseUrl when route for productName and appId was not found"', (done) => {
-      service.getUrl('wrong-productname', appId, 'details', {}).subscribe((url) => {
-        expect(url).toBe('http://example.com')
-        done()
-      })
+    it('should return workspace baseUrl when route for productName and appId was not found"', async () => {
+      expect(await firstValueFrom(service.getUrl('wrong-productname', appId, 'details', {}))).toBe('http://example.com')
     })
 
-    it('should return workspace baseUrl and endpoints when route has no baseUrl', (done) => {
+    it('should return workspace baseUrl and endpoints when route has no baseUrl', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -127,13 +119,12 @@ describe('WorkspaceService', () => {
         ],
       })
 
-      service.getUrl(productName, appId, 'details', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com/details/5')
-        done()
-      })
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'details', endpointParameters))).toBe(
+        'http://example.com/details/5'
+      )
     })
 
-    it('should return workspace baseUrl with endpoints when route has empty baseUrl', (done) => {
+    it('should return workspace baseUrl with endpoints when route has empty baseUrl', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -153,13 +144,12 @@ describe('WorkspaceService', () => {
         ],
       })
 
-      service.getUrl(productName, appId, 'details', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com/details/5')
-        done()
-      })
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'details', endpointParameters))).toBe(
+        'http://example.com/details/5'
+      )
     })
 
-    it('should return route.baseUrl when endpoints are empty"', (done) => {
+    it('should return route.baseUrl when endpoints are empty"', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -175,41 +165,36 @@ describe('WorkspaceService', () => {
         ],
       })
 
-      service.getUrl(productName, appId, 'detailswrong', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl')
-        done()
-      })
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'detailswrong', endpointParameters))).toBe(
+        'http://example.com/workspace/baseurl'
+      )
     })
 
-    it('should return route.baseUrl when endpoint was not found', (done) => {
-      service.getUrl(productName, appId, 'detailswrong', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl')
-        done()
-      })
+    it('should return route.baseUrl when endpoint was not found', async () => {
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'detailswrong', endpointParameters))).toBe(
+        'http://example.com/workspace/baseurl'
+      )
     })
 
-    it('should return well formed url for endpoint with 1 alias', (done) => {
-      service.getUrl(productName, appId, 'edit', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl/details/5')
-        done()
-      })
+    it('should return well formed url for endpoint with 1 alias', async () => {
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'edit', endpointParameters))).toBe(
+        'http://example.com/workspace/baseurl/details/5'
+      )
     })
 
-    it('should return well formed url for endpoint with 2 alias ', (done) => {
-      service.getUrl(productName, appId, 'change', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl/details/5')
-        done()
-      })
+    it('should return well formed url for endpoint with 2 alias ', async () => {
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'change', endpointParameters))).toBe(
+        'http://example.com/workspace/baseurl/details/5'
+      )
     })
 
-    it('should return baseurl when endpoint was not found', (done) => {
-      service.getUrl(productName, appId, 'changexy', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl')
-        done()
-      })
+    it('should return baseurl when endpoint was not found', async () => {
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'changexy', endpointParameters))).toBe(
+        'http://example.com/workspace/baseurl'
+      )
     })
 
-    it('should return baseurl when endpoint has wrong alias', (done) => {
+    it('should return baseurl when endpoint has wrong alias', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -228,13 +213,12 @@ describe('WorkspaceService', () => {
         ],
       })
 
-      service.getUrl(productName, appId, 'change', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl')
-        done()
-      })
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'change', endpointParameters))).toBe(
+        'http://example.com/workspace/baseurl'
+      )
     })
 
-    it('should return baseurl + endpoint with no endpointparameters', (done) => {
+    it('should return baseurl + endpoint with no endpointparameters', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -253,13 +237,12 @@ describe('WorkspaceService', () => {
         ],
       })
 
-      service.getUrl(productName, appId, 'details').subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl/details')
-        done()
-      })
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'details'))).toBe(
+        'http://example.com/workspace/baseurl/details'
+      )
     })
 
-    it('should return baseurl + endpoint with no endpointparameters', (done) => {
+    it('should return baseurl + endpoint with no endpointparameters', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -278,34 +261,28 @@ describe('WorkspaceService', () => {
         ],
       })
 
-      service.getUrl(productName, appId, 'details', undefined).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl/details')
-        done()
-      })
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'details', undefined))).toBe(
+        'http://example.com/workspace/baseurl/details'
+      )
     })
 
-    it('should return baseurl when param was not found"', (done) => {
-      service.getUrl(productName, appId, 'details', endpointParametersWrong).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl')
-        done()
-      })
+    it('should return baseurl when param was not found"', async () => {
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'details', endpointParametersWrong))).toBe(
+        'http://example.com/workspace/baseurl'
+      )
     })
 
-    it('should return baseurl when no endpointName and endpointParameters are given"', (done) => {
-      service.getUrl(productName, appId).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl')
-        done()
-      })
+    it('should return baseurl when no endpointName and endpointParameters are given"', async () => {
+      expect(await firstValueFrom(service.getUrl(productName, appId))).toBe('http://example.com/workspace/baseurl')
     })
 
-    it('should baseurl without endpoint when endpointParameters are empty"', (done) => {
-      service.getUrl(productName, appId, 'details', {}).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl')
-        done()
-      })
+    it('should baseurl without endpoint when endpointParameters are empty"', async () => {
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'details', {}))).toBe(
+        'http://example.com/workspace/baseurl'
+      )
     })
 
-    it('should return well formed url with 2 endpointParameters in endpoint', (done) => {
+    it('should return well formed url with 2 endpointParameters in endpoint', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -325,13 +302,12 @@ describe('WorkspaceService', () => {
         ],
       })
 
-      service.getUrl(productName, appId, 'details', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl/details/5/xy')
-        done()
-      })
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'details', endpointParameters))).toBe(
+        'http://example.com/workspace/baseurl/details/5/xy'
+      )
     })
 
-    it('should return route.baseUrl when no endpoints are available"', (done) => {
+    it('should return route.baseUrl when no endpoints are available"', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -346,13 +322,12 @@ describe('WorkspaceService', () => {
         ],
       })
 
-      service.getUrl(productName, appId, 'detailswrong', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl')
-        done()
-      })
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'detailswrong', endpointParameters))).toBe(
+        'http://example.com/workspace/baseurl'
+      )
     })
 
-    it('should return well formed url although double / are retrieved', (done) => {
+    it('should return well formed url although double / are retrieved', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -372,27 +347,20 @@ describe('WorkspaceService', () => {
         ],
       })
 
-      service.getUrl(productName, appId, 'details', endpointParameters).subscribe((url) => {
-        expect(url).toBe('http://example.com/workspace/baseurl/details/5')
-        done()
-      })
+      expect(await firstValueFrom(service.getUrl(productName, appId, 'details', endpointParameters))).toBe(
+        'http://example.com/workspace/baseurl/details/5'
+      )
     })
   })
 
   describe('doesUrlExistFor', () => {
-    it('should find endpoint by name and return true', (done) => {
-      service.doesUrlExistFor(productName, appId, 'details').subscribe((result) => {
-        expect(result).toBe(true)
-        done()
-      })
+    it('should find endpoint by name and return true', async () => {
+      expect(await firstValueFrom(service.doesUrlExistFor(productName, appId, 'details'))).toBe(true)
     })
-    it('should find no endpoint by name and return false', (done) => {
-      service.doesUrlExistFor(productName, appId, 'detailsx').subscribe((result) => {
-        expect(result).toBe(false)
-        done()
-      })
+    it('should find no endpoint by name and return false', async () => {
+      expect(await firstValueFrom(service.doesUrlExistFor(productName, appId, 'detailsx'))).toBe(false)
     })
-    it('should find empty endpoint list in route and return false', (done) => {
+    it('should find empty endpoint list in route and return false', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -407,12 +375,9 @@ describe('WorkspaceService', () => {
           },
         ],
       })
-      service.doesUrlExistFor(productName, appId, 'details').subscribe((result) => {
-        expect(result).toBe(false)
-        done()
-      })
+      expect(await firstValueFrom(service.doesUrlExistFor(productName, appId, 'details'))).toBe(false)
     })
-    it('should find no endpoint in route and return false', (done) => {
+    it('should find no endpoint in route and return false', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -426,18 +391,12 @@ describe('WorkspaceService', () => {
           },
         ],
       })
-      service.doesUrlExistFor(productName, appId, 'details').subscribe((result) => {
-        expect(result).toBe(false)
-        done()
-      })
+      expect(await firstValueFrom(service.doesUrlExistFor(productName, appId, 'details'))).toBe(false)
     })
-    it('should check existing route baseUrl and return true', (done) => {
-      service.doesUrlExistFor(productName, appId).subscribe((result) => {
-        expect(result).toBe(true)
-        done()
-      })
+    it('should check existing route baseUrl and return true', async () => {
+      expect(await firstValueFrom(service.doesUrlExistFor(productName, appId))).toBe(true)
     })
-    it('should check empty route baseUrl and return false', (done) => {
+    it('should check empty route baseUrl and return false', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -451,13 +410,10 @@ describe('WorkspaceService', () => {
           },
         ],
       })
-      service.doesUrlExistFor(productName, appId).subscribe((result) => {
-        expect(result).toBe(false)
-        done()
-      })
+      expect(await firstValueFrom(service.doesUrlExistFor(productName, appId))).toBe(false)
     })
 
-    it('should check route with no baseUrl and return false', (done) => {
+    it('should check route with no baseUrl and return false', async () => {
       mockAppStateService.currentWorkspace$.publish({
         workspaceName: 'test-workspace',
         portalName: 'test-workspace',
@@ -471,17 +427,11 @@ describe('WorkspaceService', () => {
           },
         ],
       })
-      service.doesUrlExistFor(productName, appId).subscribe((result) => {
-        expect(result).toBe(false)
-        done()
-      })
+      expect(await firstValueFrom(service.doesUrlExistFor(productName, appId))).toBe(false)
     })
 
-    it('should check not existing route baseUrl and return false', (done) => {
-      service.doesUrlExistFor(productName, 'wrongappId').subscribe((result) => {
-        expect(result).toBe(false)
-        done()
-      })
+    it('should check not existing route baseUrl and return false', async () => {
+      expect(await firstValueFrom(service.doesUrlExistFor(productName, 'wrongappId'))).toBe(false)
     })
   })
 })

@@ -1,17 +1,22 @@
 import { z } from 'zod'
+import type { Mock } from 'vitest'
 
 import { OneCXAiCompletionService, consumerAiCompletionProvider } from './ai-completion.service'
 import type { AiCompletionResponse } from '../gatherers/ai-completion/v1/ai-completion.model'
 import { AiProviderError } from '../errors/ai-provider-error'
 
-const createGathererMock = () => {
-  const gather = jest.fn()
-  const destroy = jest.fn()
-  return { gather, destroy }
-}
+const { createGathererMock } = vi.hoisted(() => ({
+  createGathererMock: () => {
+    const gather = vi.fn()
+    const destroy = vi.fn()
+    return { gather, destroy }
+  },
+}))
 
-jest.mock('../gatherers/ai-completion/v1/ai-completion.gatherer', () => ({
-  AiCompletionGatherer: jest.fn().mockImplementation(() => createGathererMock()),
+vi.mock('../gatherers/ai-completion/v1/ai-completion.gatherer', () => ({
+  AiCompletionGatherer: vi.fn().mockImplementation(function () {
+    return createGathererMock()
+  }),
 }))
 
 const outputSchema = z.object({ answer: z.string() })
@@ -36,10 +41,10 @@ const jsonResponse = (message: string): AiCompletionResponse => ({ message })
 
 describe('OneCXAiCompletionService', () => {
   let service: OneCXAiCompletionService
-  let gathererMock: { gather: jest.Mock; destroy: jest.Mock }
+  let gathererMock: { gather: Mock; destroy: Mock }
 
   const getGathererMock = (instance: OneCXAiCompletionService) =>
-    (instance as unknown as { aiCompletionGatherer: { gather: jest.Mock; destroy: jest.Mock } }).aiCompletionGatherer
+    (instance as unknown as { aiCompletionGatherer: { gather: Mock; destroy: Mock } }).aiCompletionGatherer
 
   beforeEach(() => {
     service = new OneCXAiCompletionService()
@@ -47,7 +52,7 @@ describe('OneCXAiCompletionService', () => {
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('should create the aiCompletionGatherer during construction', () => {
@@ -199,12 +204,12 @@ describe('OneCXAiCompletionService', () => {
   })
 
   it('should fail with TIMEOUT when the provider does not answer in time and not retry it', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     gathererMock.gather.mockReturnValue(new Promise(() => undefined))
 
     const result = service.getCompletion(sampleInput)
     const assertion = expect(result).rejects.toMatchObject({ code: 'TIMEOUT', retryable: false })
-    await jest.advanceTimersByTimeAsync(60000)
+    await vi.advanceTimersByTimeAsync(60000)
 
     await assertion
     expect(gathererMock.gather).toHaveBeenCalledTimes(1)

@@ -52,7 +52,6 @@ This documentation contains information about the libraries, how to install/use 
 
 | xref:onecx-portal-ui-libs:libraries/build-utils.adoc[**@onecx/build-utils**]
 | Provides build utilities for OneCX applications
-|
 |===
 
 For detailed guides on migrations, services and components, visit the xref:documentation:onecx-portal-ui-libs:index.adoc[OneCX Portal UI Libraries guides].

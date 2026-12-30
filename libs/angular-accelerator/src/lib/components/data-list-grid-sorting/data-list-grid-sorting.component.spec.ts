@@ -28,7 +28,13 @@ describe('DataListGridSortingComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [DataListGridSortingComponent],
       imports: [AngularAcceleratorOptimusModule, FormsModule, TranslateModule.forRoot(), OcxTooltipDirective],
-      providers: [provideTranslateTestingService({}), DataViewStateService],
+      providers: [
+        provideTranslateTestingService({
+          en: require('../../../../assets/i18n/en.json'),
+          de: require('../../../../assets/i18n/de.json'),
+        }),
+        DataViewStateService,
+      ],
     }).compileComponents()
 
     fixture = TestBed.createComponent(DataListGridSortingComponent)
@@ -148,6 +154,16 @@ describe('DataListGridSortingComponent', () => {
       expect(component.sortDirectionToTitle(DataSortDirection.DESCENDING)).toBe(
         'OCX_LIST_GRID_SORT.TOGGLE_BUTTON.DESCENDING_TOOLTIP'
       )
+    })
+  })
+
+  describe('sortDirectionToLabel', () => {
+    it.each([
+      [DataSortDirection.ASCENDING, 'OCX_LIST_GRID_SORT.DIRECTION.ASCENDING'],
+      [DataSortDirection.DESCENDING, 'OCX_LIST_GRID_SORT.DIRECTION.DESCENDING'],
+      [DataSortDirection.NONE, 'OCX_LIST_GRID_SORT.DIRECTION.NONE'],
+    ])('should map %s to %s', (direction, key) => {
+      expect(component.sortDirectionToLabel(direction)).toBe(key)
     })
   })
 

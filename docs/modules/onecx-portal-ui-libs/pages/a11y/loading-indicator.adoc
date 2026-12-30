@@ -1,0 +1,70 @@
+[#loading-indicator-a11y-overview]
+== Loading Indicator Accessibility
+
+`[ocxLoadingIndicator]` does more than show a spinner. While a load is in flight it communicates the
+state to assistive technology and prevents the user from acting on the region being loaded. The
+behaviour below is what app developers should be aware of when placing the directive on a host
+element.
+
+[#loading-indicator-a11y-announce]
+=== Announcements (WCAG 4.1.3 Status Messages)
+
+The directive announces the loading state through the CDK `LiveAnnouncer`, which maintains a visually
+hidden `aria-live="polite"` `aria-atomic="true"` region. Screen readers read it out automatically — no
+action is needed by the user.
+
+* When loading **starts** the translated `OCX_LOADING_INDICATOR.LOADING_STARTED` message is announced.
+* When loading **ends** the translated `OCX_LOADING_INDICATOR.LOADING_FINISHED` message is announced.
+
+The two announcements are promise-chained so the *finished* message is never announced before the
+*started* one, even when the start translation is still resolving at the moment loading ends. If the
+directive is destroyed before an announcement resolves, that announcement is skipped.
+
+[#loading-indicator-a11y-busy-inert]
+=== `aria-busy` and `inert` (WCAG 2.1.1 Keyboard / 2.4.3 Focus Order)
+
+While loading, the host element is given `aria-busy="true"` and `inert`. `inert` removes the element
+(and everything inside it) from the tab order and from the accessibility tree, so neither the keyboard
+nor a screen reader can reach interactive content behind the spinner. Both attributes are removed when
+loading ends.
+
+In **full-page** mode (the `overlayFullPage` input) the overlay covers the entire viewport, not just
+the host. To keep the rest of the page out of reach, the directive inertes the host's sibling elements
+at every ancestor level up to and including the children of `document.body` while loading, and clears
+them again afterwards. `document.body` itself is never inerted, and neither is the host's own ancestor
+chain (the app root, or the shell root in a micro-frontend): `inert` on an ancestor hides its
+descendants, which would take the host and its full-page overlay out of the accessibility tree.
+
+The following nodes are deliberately left alone while loading:
+
+* `document.body` and the host's ancestors, for the reason given above;
+* nodes that are already `inert`, so another modal or a second full-page indicator keeps the blocking it
+  set up; only the nodes this instance inerted are cleared again when its own loading ends;
+* the CDK overlay container (`div.cdk-overlay-container`), where dialogs and toasts live, and live
+  regions (`[aria-live]`, which covers the CDK `div.cdk-live-announcer-element`), so an open dialog or
+  a toast shown during loading stays usable and announced — inerting them would silence the very
+  announcements described above.
+
+Switching `overlayFullPage` while a load is in flight re-syncs the page-wide inert, so the page cannot
+stay blocked under an element-only spinner.
+
+[#loading-indicator-a11y-focus-restore]
+=== Focus restoration
+
+Before loading starts, the element that currently has focus inside the host is remembered. When loading
+ends and the host becomes usable again, focus is returned:
+
+* to that remembered element, if it is still in the document and inside the host, or
+* to the host itself, if the remembered element was removed from the document in the meantime.
+
+In **full-page** mode the rest of the page is inerted as well, so a focusable element outside the host
+is remembered too and focus is returned to it when loading ends. In **element** mode, if the user has
+moved focus to a focusable element outside the host while loading, focus is left where the user put it
+rather than being yanked back into the host.
+
+[#loading-indicator-a11y-spinner-hidden]
+=== The spinner is hidden from the accessibility tree
+
+The spinner graphic itself carries `aria-hidden="true"` so it is not exposed as a separate, nameless
+node in the accessibility tree; the polite announcement above is the single source of truth for the
+loading state.

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
-import { provideTranslateTestingService } from '@onecx/angular-testing'
+import { expectNoAxeViolations, provideTranslateTestingService } from '@onecx/angular-testing'
 import { FilterViewComponent } from './filter-view.component'
 import { AddFilterDialogComponent } from './add-filter-dialog/add-filter-dialog.component'
 import type { DataTableColumn } from '../../model/data-table-column.model'
@@ -11,7 +11,7 @@ import { DataViewStateService } from '../../services/data-view-state.service'
 import { PortalDialogService } from '../../services/portal-dialog.service'
 import type { Filter } from '../../model/filter.model'
 import { FilterType } from '../../model/filter.model'
-import { of, Subject, take } from 'rxjs'
+import { firstValueFrom, of, Subject } from 'rxjs'
 import { ButtonModule } from '@openng/optimus-ui/button'
 import { PopoverModule } from '@openng/optimus-ui/popover'
 import { TooltipModule } from '@openng/optimus-ui/tooltip'
@@ -72,8 +72,22 @@ describe('FilterViewComponent (class logic)', () => {
     stateService = TestBed.inject(DataViewStateService)
   })
 
+  it('should have no axe violations', async () => {
+    fixture.detectChanges()
+    await expectNoAxeViolations(fixture.nativeElement)
+  })
+
+  it('should default the panel title heading level to 2 and clamp configured levels', () => {
+    expect((component as any).panelTitleLevel()).toBe(2)
+    fixture.componentRef.setInput('panelTitleHeadingLevel', 4)
+    expect((component as any).panelTitleLevel()).toBe(4)
+    fixture.componentRef.setInput('panelTitleHeadingLevel', 9)
+    expect((component as any).panelTitleLevel()).toBe(6)
+  })
+
   it('should initialize columnFilterDataRows and display filters from service', () => {
-    fixture.componentRef.setInput('columns', [makeColumn({ id: 'c1', nameKey: 'C1' }), makeColumn({ id: 'c2', nameKey: 'C2' })])
+    const columns = [makeColumn({ id: 'c1', nameKey: 'C1' }), makeColumn({ id: 'c2', nameKey: 'C2' })]
+    fixture.componentRef.setInput('columns', columns)
     fixture.componentRef.setInput('filters', [
       { columnId: 'c2', value: 'v2' } as Filter,
       { columnId: 'c1', value: 'v1' } as Filter,
@@ -147,6 +161,30 @@ describe('FilterViewComponent (class logic)', () => {
     expect(setFiltersSpy).toHaveBeenCalledWith([{ columnId: 'c1', value: 'keep' }])
   })
 
+  it('should remove a chip and focus the manage button when there is no chip to focus (button display mode)', () => {
+    const focus = jest.fn()
+    ;(component as any).manageButton = () => ({ el: { nativeElement: { firstChild: { focus } } } })
+    fixture.componentRef.setInput('filters', [{ columnId: 'c1', value: 'remove' } as Filter])
+    fixture.detectChanges()
+
+    expect(component.addFilterChip()).toBeUndefined()
+    component.onChipRemoveClick({ columnId: 'c1', value: 'remove' } as Filter)
+    fixture.detectChanges()
+
+    expect(component.stateService.filters()).toEqual([])
+    expect(focus).toHaveBeenCalledTimes(1)
+  })
+
+  it('should not fail when no element is left to focus after removing a chip', () => {
+    ;(component as any).manageButton = () => undefined
+    fixture.componentRef.setInput('filters', [{ columnId: 'c1', value: 'remove' } as Filter])
+    fixture.detectChanges()
+
+    component.onChipRemoveClick({ columnId: 'c1', value: 'remove' } as Filter)
+    expect(() => fixture.detectChanges()).not.toThrow()
+    expect(component.stateService.filters()).toEqual([])
+  })
+
   it('should delete filter by row valueColumnId/value by calling service setFilters when onFilterDelete is called', () => {
     const setFiltersSpy = jest.spyOn(stateService.filters, 'set')
 
@@ -161,6 +199,21 @@ describe('FilterViewComponent (class logic)', () => {
 
     expect(component.stateService.filters()).toEqual([{ columnId: 'c1', value: 'keep' }])
     expect(setFiltersSpy).toHaveBeenCalledWith([{ columnId: 'c1', value: 'keep' }])
+  })
+
+  describe('removeFilterValue (accessible name of the remove button)', () => {
+    it('should return printable strings and numbers', () => {
+      expect(component.removeFilterValue({ id: 'r', value: 'abc' } as any)).toBe('abc')
+      expect(component.removeFilterValue({ id: 'r', value: 42 } as any)).toBe('42')
+    })
+
+    it('should return undefined for values that are not plain text so the generic name is used', () => {
+      // a boolean is named by its yes/no text, see filter-view.remove-filter-value.spec.ts
+      expect(component.removeFilterValue({ id: 'r', value: { a: 1 } } as any)).toBeUndefined()
+      expect(component.removeFilterValue({ id: 'r', value: new Date() } as any)).toBeUndefined()
+      expect(component.removeFilterValue({ id: 'r', value: '  ' } as any)).toBeUndefined()
+      expect(component.removeFilterValue({ id: 'r' } as any)).toBeUndefined()
+    })
   })
 
   it('should open the add filter dialog via PortalDialogService in onAddFilter', async () => {
@@ -361,6 +414,23 @@ describe('FilterViewComponent (class logic)', () => {
     expect(panelMock.toggle).toHaveBeenCalledWith(event)
   })
 
+  it('should prefer currentTarget over srcElement as trigger in showPanel', () => {
+    const event = { currentTarget: { id: 'button' }, srcElement: { id: 'inner-text' } } as any
+
+    component.showPanel(event)
+
+    expect(component.trigger()).toBe(event.currentTarget)
+    expect(panelMock.toggle).toHaveBeenCalledWith(event)
+  })
+
+  it('should set the trigger without a panel to toggle in showPanel', () => {
+    ;(component as any).panel = () => undefined
+    const event = { currentTarget: { id: 'button' } } as any
+
+    expect(() => component.showPanel(event)).not.toThrow()
+    expect(component.trigger()).toBe(event.currentTarget)
+  })
+
   it('should expose helpers: getColumnForFilter, getColumn, resolveFieldData, row mapping helpers', () => {
     const cols = [makeColumn({ id: 'c1' }), makeColumn({ id: 'c2' })]
 
@@ -378,7 +448,7 @@ describe('FilterViewComponent (class logic)', () => {
     })
   })
 
-  it('should compute templates in columns setter (tableTemplates$)', (done) => {
+  it('should compute templates in columns setter (tableTemplates$)', async () => {
     fixture.componentRef.setInput('columns', [makeColumn({ id: 'c1', columnType: ColumnType.STRING })])
     fixture.componentRef.setInput('templates', undefined)
 
@@ -387,20 +457,15 @@ describe('FilterViewComponent (class logic)', () => {
     const table$ = component.tableTemplates$
 
     if (!table$) {
-      done(new Error('Expected tableTemplates$ to be defined after setting columns'))
-      return
+      throw new Error('Expected tableTemplates$ to be defined after setting columns')
     }
 
-    table$.pipe(take(1)).subscribe({
-      next: (value) => {
-        expect(Object.keys(value).sort()).toEqual(['actions', 'c1', 'column', 'value'].sort())
-        expect(value['c1']).toBeDefined()
-        done()
-      },
-    })
+    const value = await firstValueFrom(table$)
+    expect(Object.keys(value).sort()).toEqual(['actions', 'c1', 'column', 'value'].sort())
+    expect(value['c1']).toBeDefined()
   })
 
-  it('should compute templates in columns setter (chipTemplates$)', (done) => {
+  it('should compute templates in columns setter (chipTemplates$)', async () => {
     fixture.componentRef.setInput('columns', [makeColumn({ id: 'c1', columnType: ColumnType.STRING })])
     fixture.componentRef.setInput('templates', undefined)
 
@@ -409,16 +474,11 @@ describe('FilterViewComponent (class logic)', () => {
     const chip$ = component.chipTemplates$
 
     if (!chip$) {
-      done(new Error('Expected chipTemplates$ to be defined after setting columns'))
-      return
+      throw new Error('Expected chipTemplates$ to be defined after setting columns')
     }
 
-    chip$.pipe(take(1)).subscribe({
-      next: (value) => {
-        expect(value['c1']).toBeDefined()
-        done()
-      },
-    })
+    const value = await firstValueFrom(chip$)
+    expect(value['c1']).toBeDefined()
   })
 
   describe('[a11y] - filter', () => {

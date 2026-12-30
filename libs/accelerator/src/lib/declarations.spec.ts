@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { ensureProperty } from './utils/ensure-property.utils'
@@ -12,14 +12,14 @@ describe('declarations', () => {
   let originalAcceleratorState: unknown
 
   beforeEach(() => {
-    jest.resetModules()
+    vi.resetModules()
 
     originalAcceleratorState = Reflect.get(globalThis, ACC_KEY)
     Reflect.deleteProperty(globalThis, ACC_KEY)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
 
     if (originalAcceleratorState === undefined) {
       Reflect.deleteProperty(globalThis, ACC_KEY)
@@ -27,28 +27,24 @@ describe('declarations', () => {
       Reflect.set(globalThis, ACC_KEY, originalAcceleratorState)
     }
 
-    jest.resetModules()
+    vi.resetModules()
   })
 
-  it('defaults topic.tabId to 0 when performance.now returns undefined', () => {
-    jest.spyOn(globalThis.performance, 'now').mockImplementation(() => undefined as unknown as number)
+  it('defaults topic.tabId to 0 when performance.now returns undefined', async () => {
+    vi.spyOn(globalThis.performance, 'now').mockImplementation(() => undefined as unknown as number)
 
-    let acceleratorState!: AcceleratorState
-    jest.isolateModules(() => {
-      acceleratorState = (require('./declarations') as { acceleratorState: AcceleratorState }).acceleratorState
-    })
+    vi.resetModules()
+    const acceleratorState: AcceleratorState = (await import('./declarations')).acceleratorState
 
     const g = ensureProperty(acceleratorState, [ACC_KEY, 'topic', 'tabId'], 0)
     expect(g[ACC_KEY].topic.tabId).toBe(0)
   })
 
-  it('keeps topic.tabId at 0 when performance.now returns 0', () => {
-    jest.spyOn(globalThis.performance, 'now').mockReturnValue(0)
+  it('keeps topic.tabId at 0 when performance.now returns 0', async () => {
+    vi.spyOn(globalThis.performance, 'now').mockReturnValue(0)
 
-    let acceleratorState!: AcceleratorState
-    jest.isolateModules(() => {
-      acceleratorState = (require('./declarations') as { acceleratorState: AcceleratorState }).acceleratorState
-    })
+    vi.resetModules()
+    const acceleratorState: AcceleratorState = (await import('./declarations')).acceleratorState
 
     const g = ensureProperty(acceleratorState, [ACC_KEY, 'topic', 'tabId'], 0)
     expect(g[ACC_KEY].topic.tabId).toBe(0)

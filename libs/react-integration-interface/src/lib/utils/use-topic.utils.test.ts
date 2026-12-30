@@ -1,9 +1,10 @@
+import type { Mock } from 'vitest'
 import { createElement, StrictMode, type FC, type PropsWithChildren } from 'react'
 import { renderHook } from '@testing-library/react'
 import { useTopic } from './use-topic.utils'
 
 interface MockTopic {
-  destroy: jest.Mock
+  destroy: Mock
   id: number
 }
 
@@ -11,11 +12,11 @@ let topicCounter = 0
 
 class MockTopicClass {
   id: number
-  destroy: jest.Mock
+  destroy: Mock
 
   constructor() {
     this.id = ++topicCounter
-    this.destroy = jest.fn()
+    this.destroy = vi.fn()
   }
 }
 
