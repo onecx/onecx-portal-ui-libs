@@ -341,7 +341,7 @@ Add these entries to `targetDefaults.test.inputs`, and add a `targetDefaults["te
 | `angular-standalone-shell`      | `jsdom`       | yes       | yes               | `sonar: false`, `include: ['src/**/*.spec.ts']`                                                                                   |
 | `angular-testing`               | `happy-dom`   | yes       | yes               |                                                                                                                                   |
 | `angular-utils`                 | `jsdom`       | yes       | yes               | `include`, see below                                                                                                              |
-| `angular-webcomponents`         | `jsdom`       | yes       | yes               |                                                                                                                                   |
+| `angular-webcomponents`         | `jsdom`       | yes       | yes               | own setup file                                                                                                                    |
 | `build-utils`                   | `node`        | no        | no                |                                                                                                                                   |
 | `integration-interface`         | `node`        | no        | no                |                                                                                                                                   |
 | `ngrx-accelerator`              | `jsdom`       | yes       | yes               |                                                                                                                                   |
@@ -411,7 +411,7 @@ export default defineConfig(
 
 ### Own setup file `libs/<lib>/src/vitest.setup.ts`
 
-Only for the three libs marked "own setup file". Keep `src/test-setup.ts` unchanged while Jest still runs in the lib.
+Only for the libs marked "own setup file". Keep `src/test-setup.ts` unchanged while Jest still runs in the lib.
 
 For `angular-integration-interface` and `angular-remote-components`:
 
@@ -431,6 +431,12 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: vi.fn(),
   })),
 })
+```
+
+For `angular-webcomponents` (Jest's `jsdom` environment has no `BroadcastChannel`, Vitest keeps the one of Node; with it the run ends with `InvalidStateError: BroadcastChannel is closed`):
+
+```ts
+Reflect.deleteProperty(globalThis, 'BroadcastChannel')
 ```
 
 For `angular-accelerator`, generate the file with:
@@ -804,6 +810,8 @@ const { mockLogger } = vi.hoisted(() => ({ mockLogger: { debug: vi.fn() } }))
 vi.mock('./logger', () => ({ createLogger: () => mockLogger }))
 ```
 
+A variable declared with `let` and assigned inside the factory (`let spy: jest.Mock`, then `spy = jest.fn()` in the factory) is the same case. Replace the `let` with `const { spy } = vi.hoisted(() => ({ spy: vi.fn() }))` and delete the assignment in the factory.
+
 ### `done` callbacks
 
 Vitest stops with `done() callback is deprecated`. onecx/onecx-portal-ui-libs#2071 removes the existing callbacks while the libs still run on Jest. This command prints the specs of a lib that still have one:
@@ -855,6 +863,7 @@ it('does not load axe-core until the helper is called', async () => {
 
 Further rules:
 
+- Vitest fails a run with `Unhandled Errors` even when all tests pass; Jest did not. For `TypeError: ... is not iterable` thrown by the code under test, add the missing property (for example `children: []`) to the mock object in the spec. Do not set `dangerouslyIgnoreUnhandledErrors` and do not change source code.
 - `toEqual` is stricter for arrays. Jest treats `[undefined]` as equal to `[]`; Vitest does not. One test is affected: in `libs/accelerator/src/lib/topic/topic.spec.ts`, test `should have no value if message is undefined`, change `expect(values3).toEqual([])` to `expect(values3).toEqual([undefined])`. Do not change the other `values3` assertions in that file. This changes the text of an assertion, not what the code does.
 - `vi.spyOn` on a module of this repository works. On an external ESM package it throws; use `vi.mock` there **(not verified)**.
 
