@@ -4,12 +4,12 @@ import { createQueryParamsEffect } from './create-query-params-effect'
 
 /** Shared harness: one action per test, plus the navigation the effect is expected to perform. */
 function setup(queryParams: Record<string, any>, reducerImpl: (state: any, action: any) => any = (state) => state) {
-  const router = { navigate: jest.fn() } as any
+  const router = { navigate: vi.fn() } as any
   const actionsSubject = new Subject<any>()
   const actions$ = new Actions(actionsSubject.asObservable())
   const actionType = 'TEST'
   const activatedRoute = { queryParams: of(queryParams) } as any
-  const reducer = jest.fn().mockImplementation(reducerImpl)
+  const reducer = vi.fn().mockImplementation(reducerImpl)
 
   const effect$ = createQueryParamsEffect(actions$, actionType as any, router, activatedRoute, reducer)
   const navigated = firstValueFrom(effect$)
@@ -34,7 +34,7 @@ function navigationOptions(harness: ReturnType<typeof setup>): Record<string, an
 }
 
 describe('createQueryParamsEffect', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('given the current query params, when the action arrives, then the params from the reducer are written', async () => {
     const harness = setup({ page: 1, filter: 'active' }, (state, _action) => ({ ...state, page: 2 }))

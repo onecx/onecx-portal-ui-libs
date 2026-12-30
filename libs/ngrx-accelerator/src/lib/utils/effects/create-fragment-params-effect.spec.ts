@@ -4,12 +4,12 @@ import { createFragmentParamsEffect } from './create-fragment-params-effect'
 
 /** Shared harness: one action per test, plus the navigation the effect is expected to perform. */
 function setup(fragment: string | undefined, reducerImpl: (state: any, action: any) => any = (state) => state) {
-  const router = { navigate: jest.fn() } as any
+  const router = { navigate: vi.fn() } as any
   const actionsSubject = new Subject<any>()
   const actions$ = new Actions(actionsSubject.asObservable())
   const actionType = 'TEST'
   const activatedRoute = { fragment: of(fragment) } as any
-  const reducer = jest.fn().mockImplementation(reducerImpl)
+  const reducer = vi.fn().mockImplementation(reducerImpl)
 
   const effect$ = createFragmentParamsEffect(actions$, actionType as any, router, activatedRoute, reducer)
   const navigated = firstValueFrom(effect$)
@@ -34,7 +34,7 @@ function writtenFragment(harness: ReturnType<typeof setup>): string {
 }
 
 describe('createFragmentParamsEffect without a fragment', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('does not navigate and does not call the reducer', async () => {
     const harness = setup(undefined)
@@ -47,7 +47,7 @@ describe('createFragmentParamsEffect without a fragment', () => {
 })
 
 describe('createFragmentParamsEffect with search criteria', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('writes the params returned by the reducer into the fragment', async () => {
     const harness = setup('hash?param=1&test=key', (_state, _action) => ({
@@ -108,7 +108,7 @@ describe('createFragmentParamsEffect with search criteria', () => {
 })
 
 describe('createFragmentParamsEffect with several values', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('collects repeated keys of the fragment into an array', async () => {
     const harness = setup('list?ids=1&ids=2&x=1')
@@ -154,7 +154,7 @@ describe('createFragmentParamsEffect with several values', () => {
 })
 
 describe('createFragmentParamsEffect navigation options', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   it('replaces the URL and reloads on the same URL', async () => {
     const harness = setup('search?param=1', () => ({ page: 2 }))
