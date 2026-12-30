@@ -466,12 +466,12 @@ Do these steps before the first command of a migration:
 
 Then look at the title of your issue and follow the one row that matches it. In `batch <n> of <m>`, `<n>` and `<m>` are numbers.
 
-| Title of the issue                                                                            | Do these sections, in this order                                                                                                                                                                                                                                                                                        |
-| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| contains `batch 1 of <m>`                                                                     | 1. [Before you change anything](#before-you-change-anything-in-a-lib). 2. [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib).                                                                                                                                                                 |
-| contains `batch <n> of <m>`, `<n>` is greater than 1 and smaller than `<m>`                   | 1. [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch). 2. [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib).                                                                                                                                               |
-| contains `batch <n> of <m>`, `<n>` equals `<m>` (the issue text has `Final step of this lib`) | 1. [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch). 2. [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib), for the specs the issue lists and for every other spec of the lib that is not converted yet. 3. [The switch](#the-switch-last-step-of-a-lib). |
-| does not contain `batch`                                                                      | 1. [Before you change anything](#before-you-change-anything-in-a-lib). 2. [The switch](#the-switch-last-step-of-a-lib). Never create a `test-vitest` target.                                                                                                                                                            |
+| Title of the issue                                                                      | Do these sections, in this order                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| contains `batch 1 of <m>`                                                               | 1. [Before you change anything](#before-you-change-anything-in-a-lib). 2. [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib).                                                                                                                                                                                                                                                                                                                                           |
+| contains `batch <n> of <m>`, `<n>` is greater than 1 and smaller than `<m>`             | 1. [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch). 2. [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib).                                                                                                                                                                                                                                                                                                                         |
+| contains `batch <n> of <m>`, `<n>` equals `<m>` (the title decides, not the issue text) | 1. [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch). 2. [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib), for the specs the issue lists and for every file that this command prints (the specs still on Jest; for `build-utils` use `jest.config.cts`), plus the helper files of step 5: `npx jest -c libs/<lib>/jest.config.ts --listTests \| grep -E '\.(spec\|test)\.tsx?$'`. 3. [The switch](#the-switch-last-step-of-a-lib). |
+| does not contain `batch`                                                                | 1. [Before you change anything](#before-you-change-anything-in-a-lib). 2. [The switch](#the-switch-last-step-of-a-lib). Never create a `test-vitest` target.                                                                                                                                                                                                                                                                                                                                      |
 
 If the issue names several libs, do all sections of the row for one lib, then for the next lib.
 
@@ -516,7 +516,7 @@ Replace `<lib>` in every command. The results go into `libs/<lib>/jest-baseline.
 
 ### Check the baseline before a later batch and before the switch
 
-Do this in every batch after the first, and in the switch of a lib migrated in batches, **before you change any file**. `main` may have gained or lost tests since the baseline was written.
+Do this once at the start of every batch after the first, **before you change any file**. `main` may have gained or lost tests since the baseline was written.
 
 0. This must print the two lines `JEST_FILES <number>` and `JEST_TESTS <number>`. If it prints `No such file`, stop and report it. Do not create the file:
 
@@ -561,7 +561,7 @@ Do not change coverage settings and do not delete files to reach `0`.
 
 ### While Jest and Vitest both run in the lib
 
-If `libs/<lib>/vitest.config.mts` does not exist, first do steps 1, 2 and 4 of the list at the start of [The switch](#the-switch-last-step-of-a-lib). Do not do The switch itself.
+If `libs/<lib>/vitest.config.mts` does not exist, first do steps 1, 2 and 4 of the "do these things first" list at the start of [The switch](#the-switch-last-step-of-a-lib). Do not do The switch itself.
 
 1. In `vitest.config.mts`, set `include` to the list of converted spec files (one path per file, relative to the lib folder, no `*`). Add each batch's files to it. Without this, Vitest runs unconverted specs and fails.
 2. If `project.json` has no target `test-vitest`, add it and make `test` depend on it. CI runs only `test`, so without `dependsOn` no CI job runs the converted specs.
@@ -612,7 +612,7 @@ While both run, `test` runs Vitest first and Jest second. Both write `reports/<l
 
 ### The switch (last step of a lib)
 
-In a lib migrated in one issue, do these things first:
+If the title of your issue does not contain `batch`, do these things first; otherwise skip to the steps that follow this list:
 
 1. Create `libs/<lib>/vitest.config.mts` as shown in [`libs/<lib>/vitest.config.mts`](#libslibvitestconfigmts).
 2. Only if the table says "own setup file": create `libs/<lib>/src/vitest.setup.ts` as shown in [Own setup file](#own-setup-file-liblibsrcvitestsetupts), then do the numbered steps 1, 2 and 3 of that section (`setupFiles` in `vitest.config.mts`, `files` in `tsconfig.spec.json`, `exclude` in `tsconfig.lib.json`).
@@ -1178,7 +1178,7 @@ Not run: `angular-auth`, `angular-integration-interface`, `angular-remote-compon
 
 - **The spec file lists in the issues are incomplete.** Specs added after the issues were written are not listed. List the specs of a lib with `git ls-files libs/<lib> | grep -E '\.(spec|test)\.tsx?$'`. Before the switch of a lib, convert every file the command prints.
 - **Issues titled `switch spec-less libs to Vitest`:** the libs they name do have specs. Convert them as in any issue whose title has no `batch`. Do not add `passWithNoTests`.
-- "Same outputs as `test`": use `{workspaceRoot}/reports/<lib>` as shown above. The current `coverage/{projectRoot}` output does not match where the reports are written.
+- "Same outputs as `test`": use `{workspaceRoot}/reports/<lib>` as shown above (`coverage/libs/<lib>` for a lib with `sonar: false`). The current `coverage/{projectRoot}` output does not match where the reports are written.
 - "Add a `test-vitest` target": Only in an issue whose title contains `batch`. There, also add the `dependsOn`, the batch `include` and the Jest exclusion. In an issue without `batch` in the title, do not add `test-vitest`; go to [The switch](#the-switch-last-step-of-a-lib).
 - "Remove Jest types": keep the existing `target` value.
 - "Add the `vitest/globals` types to the spec tsconfig" together with the config: do not do this while Jest still runs in the lib. `@types/jest` and `vitest/globals` declare the same globals with different types (`TS6200` with `skipLibCheck: false`; the repository's `skipLibCheck: true` hides it). Change the types only in the switch.
