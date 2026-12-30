@@ -12,16 +12,13 @@
   "exclude": [
     "**/*.spec.ts",
     "src/test-setup.ts",
+    "src/vitest.setup.ts",
     "jest.config.ts",
     "**/*.test.ts",
     "**/*.stories.ts",
     "jest.config.ts"
   ],
-  "include": [
-    "**/*.ts",
-    "mocks/**/*",
-    "src/**/*"
-  ],
+  "include": ["**/*.ts", "mocks/**/*", "src/**/*"],
   "angularCompilerOptions": {
     "extendedDiagnostics": {
       "checks": {

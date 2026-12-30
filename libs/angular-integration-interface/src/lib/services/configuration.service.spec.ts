@@ -10,13 +10,13 @@ import * as loggerUtils from '../utils/logger.utils'
 describe('ConfigurationService', () => {
   let configuration: ConfigurationService
 
-  const loggerErrorFn = jest.fn()
+  const loggerErrorFn = vi.fn()
 
   beforeEach(async () => {
-    jest.spyOn(loggerUtils, 'createLogger').mockReturnValue({
-      debug: jest.fn() as any,
-      info: jest.fn() as any,
-      warn: jest.fn() as any,
+    vi.spyOn(loggerUtils, 'createLogger').mockReturnValue({
+      debug: vi.fn() as any,
+      info: vi.fn() as any,
+      warn: vi.fn() as any,
       error: loggerErrorFn as any,
     })
 
@@ -31,7 +31,7 @@ describe('ConfigurationService', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     loggerErrorFn.mockClear()
   })
 
