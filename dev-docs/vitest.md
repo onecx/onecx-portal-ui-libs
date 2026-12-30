@@ -657,7 +657,7 @@ In every batch, next convert the spec files your issue lists, as described in [C
 
    If a number differs, do not commit: find the spec that is missing or runs twice. Never change `JEST_TESTS` here; the only place it may change is step 4 of [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch), before you change any file. Never delete or skip a test to make the numbers match.
 
-8. Only in `accelerator`, `integration-interface`, `build-utils`, `angular-linter-rules` and `ngrx-linter-rules`: Jest type-checks the specs there (`ts-jest`), Vitest does not. This command must print nothing:
+8. Only in `accelerator`, `angular-linter-rules`, `build-utils`, `integration-interface`, `ngrx-linter-rules`, `react-auth`, `react-integration-interface`, `react-remote-components`, `react-utils` and `shell-auth`: Jest type-checks the specs there, Vitest does not. This command must print nothing:
 
    ```bash
    npx tsc -p libs/<lib>/tsconfig.spec.json --noEmit --types vitest/globals,jest,node
@@ -733,7 +733,7 @@ Then do these steps:
    ```
 
 8. Do not change `sonar-project.properties` in a lib migration (see [CI and Sonar](#ci-and-sonar)).
-9. Only in `accelerator`, `integration-interface`, `build-utils`, `angular-linter-rules` and `ngrx-linter-rules`: Jest type-checks the specs there (`ts-jest`), Vitest does not. This command must print nothing:
+9. Only in `accelerator`, `angular-linter-rules`, `build-utils`, `integration-interface`, `ngrx-linter-rules`, `react-auth`, `react-integration-interface`, `react-remote-components`, `react-utils` and `shell-auth`: Jest type-checks the specs there, Vitest does not. This command must print nothing:
 
    ```bash
    npx tsc -p libs/<lib>/tsconfig.spec.json --noEmit
@@ -757,7 +757,9 @@ Then do these steps:
     git grep -l "from 'vitest'" -- 'libs/<lib>/src' ':!*.spec.ts' ':!*.test.ts' ':!*.spec.tsx' ':!*.test.tsx' ':!*/vitest.setup.ts'
     ```
 
-    Put all printed paths into the one `ignoredFiles` array of `@nx/dependency-checks` in the lib's `eslint.config.mjs`, and keep the entries that are there. If the rule there is only `'error'`, replace `'error'` with `['error', { ignoredFiles: ['<printed path 1>', '<printed path 2>'] }]`, with one entry per printed path. Run the lint command again. If the command prints nothing, stop and report the error.
+    If this `git grep` command prints nothing, stop and report the lint error.
+
+    Put all printed paths into the one `ignoredFiles` array of `@nx/dependency-checks` in the lib's `eslint.config.mjs`, and keep the entries that are there. If the rule there is only `'error'`, replace `'error'` with `['error', { ignoredFiles: ['<printed path 1>', '<printed path 2>'] }]`, with one entry per printed path. Run the lint command again.
 
     Then build the lib. This must pass; for a lib without a `build` target it runs nothing:
 
@@ -823,7 +825,7 @@ Do not change test names, test logic or the number of tests, except where this s
 | `jest.requireActual(x)` in a `describe` block, outside every test and hook, in every lib except `build-utils`, `angular-linter-rules`, `ngrx-linter-rules` and `react-utils`                                                    | write `const xActual = await vi.importActual<typeof import(x)>(x)` after the imports, outside every `describe`; use `xActual` in the `describe` block                                                                                                      |
 | `jest.requireActual(x)` in a `describe` block, outside every test and hook, in `build-utils`, `angular-linter-rules`, `ngrx-linter-rules` or `react-utils` (`tsc` reports `TS1378` for an `await` outside every function there) | make that `describe` callback `async` and write `const xActual = await vi.importActual<typeof import(x)>(x)` as its first line; use `xActual` in the `describe` block                                                                                      |
 | a factory that returns a function or class as the module                                                                                                                                                                        | return `{ default: value }` **(not verified)**                                                                                                                                                                                                             |
-| `jest.requireMock(x)`, or `require(x)` of a path that the spec passes to `jest.mock`                                                                                                                                            | `import * as xMock from x` at the top, then use `xMock`; wrap a mocked export in `vi.mocked(...)` before calling mock methods on it                                                                                                                        |
+| `jest.requireMock(x)`, or `require(x)` of a path that the spec passes to `jest.mock`                                                                                                                                            | `import * as xMock from x` at the top, then use `xMock`; wrap a mocked export in `vi.mocked(...)` before calling mock methods on it, for example `vi.mocked(xMock.f).mockReturnValue(v)`                                                                   |
 | `jest.isolateModules(() => require('./a'))`                                                                                                                                                                                     | make the test `async`: `vi.resetModules()`, then `await import('./a')`                                                                                                                                                                                     |
 | `let x!: T` that only `jest.isolateModules` assigns                                                                                                                                                                             | `const x: T = (await import('./a')).x` (`let` fails lint with `prefer-const`)                                                                                                                                                                              |
 | `require('./a')` of a TypeScript file that the spec does not pass to `jest.mock`                                                                                                                                                | make the test `async` and use `await import('./a')` (`require` fails with `Cannot find module`)                                                                                                                                                            |
