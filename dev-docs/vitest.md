@@ -795,7 +795,15 @@ It may print only these lines:
 
 - In `libs/angular-linter-rules/src/lib/rules/no-focused-or-skipped-tests.rule.spec.ts`, the line with `from "@jest/globals"`. It is test input for the lint rule. Do not change it.
 
-For every other printed line that is a comment, replace the word `jest` in the comment with `vitest`. Change only the comment text. Every other printed line is code that is not converted yet.
+For every other printed line that is a comment, first replace each `jest.` in the comment with `vi.`, then replace each remaining word `jest` with `vitest`. Change only the comment text. Every other printed line is code that is not converted yet.
+
+Then run this command on the same files:
+
+```bash
+grep -nwE "Jest" <converted files>
+```
+
+In every printed line that is a comment, replace `Jest` with `Vitest`. Do not change a printed line that is not a comment.
 
 ### Factories that use outside variables
 
@@ -870,7 +878,7 @@ Further rules:
 
 ### `require()` inside a `.cjs` file (`build-utils`)
 
-`vi.mock` does not intercept `require()` calls made by `libs/build-utils/src/lib/plugins/tailwind-postcss.cjs`. In `tailwind-postcss.spec.ts`, replace everything from the first `jest.mock(` call up to (not including) `function makeRoot` with:
+`vi.mock` does not intercept `require()` calls made by `libs/build-utils/src/lib/plugins/tailwind-postcss.cjs`. In `tailwind-postcss.spec.ts`, replace everything from the line that starts with `// Registered (hoisted) before the plugin is required` up to (not including) `function makeRoot` with:
 
 ```ts
 // `vi.mock` cannot intercept `require()` inside a `.cjs` file: Node resolves it, not Vite.

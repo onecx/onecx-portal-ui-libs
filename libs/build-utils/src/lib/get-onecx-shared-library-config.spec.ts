@@ -1,18 +1,18 @@
 /**
  * The test environment that will be used for testing.
- * The default environment in Jest is a Node.js environment.
+ * The default environment in Vitest is a Node.js environment.
  *
- * @jest-environment node
+ * @vitest-environment node
  */
 
 // Make the real node:fs module spy-able. The default CJS-namespace that
-// `import * as fs` re-exports has read-only props, so `jest.spyOn(fs, 'existsSync')`
+// `import * as fs` re-exports has read-only props, so `vi.spyOn(fs, 'existsSync')`
 // throws "Cannot redefine property". Re-spread the real module with
 // `__esModule: true` so it is treated as an ESM default whose props are writable,
 // while the real fs functions are preserved (the other tests rely on actual reads
 // of the real @angular/* package.json files).
-jest.mock('node:fs', () => {
-  const actual = jest.requireActual('node:fs')
+vi.mock('node:fs', async () => {
+  const actual = await vi.importActual<typeof import('node:fs')>('node:fs')
   return { ...actual, __esModule: true }
 })
 import * as fs from 'node:fs'
@@ -24,7 +24,7 @@ import {
 
 describe('get-onecx-shared-library-config', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('onecxPackageFilter', () => {
@@ -175,7 +175,7 @@ describe('get-onecx-shared-library-config', () => {
     })
 
     it('should not generate subpackages when the package.json file does not exist on disk', () => {
-      jest.spyOn(fs, 'existsSync').mockReturnValue(false)
+      vi.spyOn(fs, 'existsSync').mockReturnValue(false)
 
       const result = getOneCXSharedLibraryConfig({ '@angular/core': '^21.0.0' }, true)
 
