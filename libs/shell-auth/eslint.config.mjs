@@ -42,7 +42,7 @@ export default [
       '@nx/dependency-checks': [
         'error',
         {
-          ignoredFiles: ['libs/shell-auth/src/lib/auth_services/keycloak-auth.test-helpers.ts'],
+          ignoredFiles: ['libs/shell-auth/src/lib/auth_services/keycloak-auth.spec-setup.ts'],
         },
       ],
     },

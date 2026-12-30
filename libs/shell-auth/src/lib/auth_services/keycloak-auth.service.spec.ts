@@ -8,7 +8,7 @@ import {
   KC_TOKEN_LS,
   mockKeycloakState,
   resetKeycloakMocks,
-} from './keycloak-auth.test-helpers'
+} from './keycloak-auth.spec-setup'
 import * as loggerUtils from '../utils/logger.utils'
 
 type ComponentLogger = ReturnType<typeof loggerUtils.createLogger>

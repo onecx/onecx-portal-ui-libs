@@ -1,6 +1,6 @@
 import type { Mock } from 'vitest'
 import { CONFIG_KEY } from '@onecx/angular-integration-interface'
-import { buildKeycloakService, kc, resetKeycloakMocks } from './keycloak-auth.test-helpers'
+import { buildKeycloakService, kc, resetKeycloakMocks } from './keycloak-auth.spec-setup'
 import * as loggerUtils from '../utils/logger.utils'
 
 type ComponentLogger = ReturnType<typeof loggerUtils.createLogger>

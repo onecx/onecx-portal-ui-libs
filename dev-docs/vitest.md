@@ -611,7 +611,7 @@ In every batch, next convert the spec files your issue lists, as described in [C
    - `libs/angular-accelerator/src/lib/directives/loading-indicator.a11y.setup.ts`
    - `libs/angular-accelerator/src/lib/services/export-data.spec-setup.ts`
    - `libs/react-utils/src/lib/guards/hooks/guard-deactivation.spec-helpers.ts`
-   - `libs/shell-auth/src/lib/auth_services/keycloak-auth.test-helpers.ts`
+   - `libs/shell-auth/src/lib/auth_services/keycloak-auth.spec-setup.ts`
 6. Format all files you changed or created. The commit hook rejects unformatted files, also for lines you did not change, so reformatted lines in the diff are expected:
 
    ```bash
