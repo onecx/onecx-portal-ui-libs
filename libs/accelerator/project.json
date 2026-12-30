@@ -53,7 +53,7 @@
         "lintFilePatterns": ["libs/accelerator/**/*.ts", "libs/accelerator/package.json"]
       }
     },
-    "test-vitest": {
+    "test": {
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/reports/accelerator"],
       "options": {
@@ -61,22 +61,6 @@
         "forwardAllArgs": false
       },
       "configurations": { "ci": {} }
-    },
-    "test": {
-      "dependsOn": ["test-vitest"],
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "options": {
-        "jestConfig": "libs/accelerator/jest.config.ts",
-        "codeCoverage": true,
-        "passWithNoTests": true
-      },
-      "configurations": {
-        "ci": {
-          "ci": true,
-          "codeCoverage": true
-        }
-      }
     },
     "release": {
       "executor": "@onecx/release:update-build-publish",

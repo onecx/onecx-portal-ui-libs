@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { createElement, StrictMode } from 'react'
@@ -17,11 +17,11 @@ const Consumer = () => {
 describe('ImageRepositoryProvider lifecycle', () => {
   afterEach(async () => {
     await wait()
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('does not destroy the internal imageRepositoryService under a StrictMode mount', async () => {
-    const destroySpy = jest.spyOn(ImageRepositoryService.prototype, 'destroy')
+    const destroySpy = vi.spyOn(ImageRepositoryService.prototype, 'destroy')
 
     const { unmount } = render(
       createElement(StrictMode, null, createElement(ImageRepositoryProvider, null, createElement(Consumer)))
@@ -34,7 +34,7 @@ describe('ImageRepositoryProvider lifecycle', () => {
   })
 
   it('destroys the internal imageRepositoryService on a real unmount', async () => {
-    const destroySpy = jest.spyOn(ImageRepositoryService.prototype, 'destroy')
+    const destroySpy = vi.spyOn(ImageRepositoryService.prototype, 'destroy')
 
     const { unmount } = render(createElement(ImageRepositoryProvider, null, createElement(Consumer)))
     await wait()
@@ -48,7 +48,7 @@ describe('ImageRepositoryProvider lifecycle', () => {
 
   it('never destroys a supplied imageRepositoryService', async () => {
     const supplied = new ImageRepositoryService()
-    const suppliedDestroy = jest.spyOn(supplied, 'destroy')
+    const suppliedDestroy = vi.spyOn(supplied, 'destroy')
 
     const { unmount } = render(
       createElement(ImageRepositoryProvider, {
