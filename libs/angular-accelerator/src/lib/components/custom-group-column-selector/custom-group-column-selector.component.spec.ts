@@ -68,7 +68,7 @@ describe('CustomGroupColumnSelectorComponent', () => {
       fixture.componentRef.setInput('actionColumnPosition', 'left')
       component.displayedColumns.set([makeColumn('c1')])
 
-      const emitSpy = jest.spyOn(component.componentStateChanged, 'emit')
+      const emitSpy = vi.spyOn(component.componentStateChanged, 'emit')
 
       component.ngOnInit()
 
@@ -111,8 +111,8 @@ describe('CustomGroupColumnSelectorComponent', () => {
       component.displayedColumns.set([c1])
       component.displayedColumnsModel.set([c1, c2])
 
-      const columnChangedSpy = jest.spyOn(component.columnSelectionChanged, 'emit')
-      const stateSpy = jest.spyOn(component.componentStateChanged, 'emit')
+      const columnChangedSpy = vi.spyOn(component.columnSelectionChanged, 'emit')
+      const stateSpy = vi.spyOn(component.componentStateChanged, 'emit')
 
       component.onSaveClick()
 
@@ -132,9 +132,9 @@ describe('CustomGroupColumnSelectorComponent', () => {
       component.frozenActionColumnModel.set(true)
       component.actionColumnPositionModel.set('left')
 
-      const columnChangedSpy = jest.spyOn(component.columnSelectionChanged, 'emit')
-      const actionCfgSpy = jest.spyOn(component.actionColumnConfigChanged, 'emit')
-      const stateSpy = jest.spyOn(component.componentStateChanged, 'emit')
+      const columnChangedSpy = vi.spyOn(component.columnSelectionChanged, 'emit')
+      const actionCfgSpy = vi.spyOn(component.actionColumnConfigChanged, 'emit')
+      const stateSpy = vi.spyOn(component.componentStateChanged, 'emit')
 
       component.onSaveClick()
 
@@ -159,7 +159,7 @@ describe('CustomGroupColumnSelectorComponent', () => {
       component.displayedColumns.set([c1])
       component.displayedColumnsModel.set([c1])
 
-      const columnChangedSpy = jest.spyOn(component.columnSelectionChanged, 'emit')
+      const columnChangedSpy = vi.spyOn(component.columnSelectionChanged, 'emit')
 
       component.onSaveClick()
 
@@ -238,8 +238,8 @@ describe('CustomGroupColumnSelectorComponent', () => {
       // Then clear the displayedColumnsModel
       component.displayedColumnsModel.set([])
 
-      const columnChangedSpy = jest.spyOn(component.columnSelectionChanged, 'emit')
-      const stateSpy = jest.spyOn(component.componentStateChanged, 'emit')
+      const columnChangedSpy = vi.spyOn(component.columnSelectionChanged, 'emit')
+      const stateSpy = vi.spyOn(component.componentStateChanged, 'emit')
 
       component.onSaveClick()
 
@@ -259,7 +259,7 @@ describe('CustomGroupColumnSelectorComponent', () => {
       // Then clear the displayedColumnsModel
       component.displayedColumnsModel.set([])
 
-      const columnChangedSpy = jest.spyOn(component.columnSelectionChanged, 'emit')
+      const columnChangedSpy = vi.spyOn(component.columnSelectionChanged, 'emit')
 
       component.onSaveClick()
 
@@ -272,7 +272,7 @@ describe('CustomGroupColumnSelectorComponent', () => {
       fixture.componentRef.setInput('frozenActionColumn', true)
       fixture.componentRef.setInput('actionColumnPosition', 'left')
 
-      const emitSpy = jest.spyOn(component.componentStateChanged, 'emit')
+      const emitSpy = vi.spyOn(component.componentStateChanged, 'emit')
 
       // first detectChanges triggers the constructor effect
       fixture.detectChanges()
@@ -293,8 +293,8 @@ describe('CustomGroupColumnSelectorComponent', () => {
 
   describe('actionColumnPosition and frozenActionColumn setter', () => {
     it('should call setActionColumnConfig with new position value and current frozenActionColumn', () => {
-      const frozenSpy = jest.spyOn(component.stateService.actionColumnConfigFrozen, 'set')
-      const positionSpy = jest.spyOn(component.stateService.actionColumnConfigPosition, 'set')
+      const frozenSpy = vi.spyOn(component.stateService.actionColumnConfigFrozen, 'set')
+      const positionSpy = vi.spyOn(component.stateService.actionColumnConfigPosition, 'set')
 
       component.frozenActionColumn = true
       component.actionColumnPosition = 'left'
@@ -448,8 +448,8 @@ describe('CustomGroupColumnSelectorComponent', () => {
       const pickListMock = {
         SOURCE_LIST: -1,
         TARGET_LIST: 1,
-        setSelectionList: jest.fn(),
-        cd: { markForCheck: jest.fn() },
+        setSelectionList: vi.fn(),
+        cd: { markForCheck: vi.fn() },
       }
       // viewChild() produces a read-only signal, so substitute a writable one for this test.
       Object.defineProperty(component, 'pickList', { value: signal(pickListMock), configurable: true })
@@ -471,8 +471,8 @@ describe('CustomGroupColumnSelectorComponent', () => {
       component.actionColumnPositionModel.set('right')
       component.visible.set(true)
 
-      const columnChangedSpy = jest.spyOn(component.columnSelectionChanged, 'emit')
-      const actionChangedSpy = jest.spyOn(component.actionColumnConfigChanged, 'emit')
+      const columnChangedSpy = vi.spyOn(component.columnSelectionChanged, 'emit')
+      const actionChangedSpy = vi.spyOn(component.actionColumnConfigChanged, 'emit')
 
       component.onSaveClick()
 
@@ -491,8 +491,8 @@ describe('CustomGroupColumnSelectorComponent', () => {
       component.frozenActionColumnModel.set(true)
       component.visible.set(true)
 
-      const columnChangedSpy = jest.spyOn(component.columnSelectionChanged, 'emit')
-      const actionChangedSpy = jest.spyOn(component.actionColumnConfigChanged, 'emit')
+      const columnChangedSpy = vi.spyOn(component.columnSelectionChanged, 'emit')
+      const actionChangedSpy = vi.spyOn(component.actionColumnConfigChanged, 'emit')
 
       // A synchronous parent update from the first emitted event commits the columns
       columnChangedSpy.mockImplementation((event) => {
@@ -618,8 +618,8 @@ describe('CustomGroupColumnSelectorComponent', () => {
     })
 
     it('should clear both source and target selection and mark the change detector for check', () => {
-      const setSelectionList = jest.fn()
-      const markForCheck = jest.fn()
+      const setSelectionList = vi.fn()
+      const markForCheck = vi.fn()
       const pickListMock = {
         SOURCE_LIST: -1,
         TARGET_LIST: 1,
@@ -638,7 +638,7 @@ describe('CustomGroupColumnSelectorComponent', () => {
 
     it('should call the reset before the dialog becomes visible', () => {
       let visibleAtReset: boolean | undefined
-      jest.spyOn(component, 'resetColumnSelection').mockImplementation(() => {
+      vi.spyOn(component, 'resetColumnSelection').mockImplementation(() => {
         visibleAtReset = component.visible()
       })
 
@@ -740,7 +740,7 @@ describe('CustomGroupColumnSelectorComponent', () => {
       openDialog()
       const items: HTMLElement[] = Array.from(document.querySelectorAll('.p-picklist .p-listbox-option .wrap-anywhere'))
 
-      expect(items.length).toBe(2)
+      expect(items).toHaveLength(2)
       expect(items.map((item) => item.textContent?.trim())).toContain(
         'A_very_long_column_name_without_any_spaces_that_must_wrap'
       )
@@ -781,7 +781,7 @@ describe('CustomGroupColumnSelectorComponent', () => {
       expect(pickList.selectedItemsSource).toEqual([a])
       expect(pickList.selectedItemsTarget).toEqual([b])
 
-      const setSelectionListSpy = jest.spyOn(pickList, 'setSelectionList')
+      const setSelectionListSpy = vi.spyOn(pickList, 'setSelectionList')
 
       component.onOpenCustomGroupColumnSelectionDialogClick()
 
@@ -797,7 +797,7 @@ describe('CustomGroupColumnSelectorComponent', () => {
       expect(component.pickList()).toBe(pickList)
       expect(pickList.selectedItemsSource).toEqual([])
       expect(pickList.selectedItemsTarget).toEqual([])
-      expect(document.querySelectorAll('.p-listbox-option[aria-selected="true"]').length).toBe(0)
+      expect(document.querySelectorAll('.p-listbox-option[aria-selected="true"]')).toHaveLength(0)
     })
   })
 

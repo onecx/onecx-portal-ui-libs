@@ -1,0 +1,21 @@
+import { defineConfig } from 'vitest/config'
+import { createVitestConfig } from '../../vitest-config-factory'
+
+export default defineConfig(
+  createVitestConfig({
+    projectName: 'angular-accelerator',
+    projectRoot: import.meta.dirname,
+    environment: 'happy-dom',
+    angular: true,
+    setupFiles: [`${import.meta.dirname}/src/vitest.setup.ts`],
+    include: [
+      'src/lib/components/column-group-selection/column-group-selection.component.spec.ts',
+      'src/lib/components/consent/consent.component.spec.ts',
+      'src/lib/components/content-container/content-container.component.spec.ts',
+      'src/lib/components/content/content.component.spec.ts',
+      'src/lib/components/custom-group-column-selector/custom-group-column-selector.component.spec.ts',
+      'src/lib/components/data-layout-selection/data-layout-selection.component.spec.ts',
+      'src/lib/components/data-list-grid-sorting/data-list-grid-sorting.component.spec.ts',
+    ],
+  })
+)

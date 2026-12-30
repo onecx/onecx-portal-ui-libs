@@ -73,7 +73,7 @@ describe('DataListGridSortingComponent', () => {
   describe('selectSorting', () => {
     it('should call stateService.setSortColumn with selected column id', () => {
       fixture.detectChanges()
-      const setSortColumnSpy = jest.spyOn(stateService.sortColumn, 'set')
+      const setSortColumnSpy = vi.spyOn(stateService.sortColumn, 'set')
 
       component.selectSorting({ value: { columnId: 'c', columnName: 'C' } } as any)
       TestBed.tick()
@@ -120,7 +120,7 @@ describe('DataListGridSortingComponent', () => {
       ])
       component.sortDirection = DataSortDirection.ASCENDING
       fixture.detectChanges()
-      const changeSpy = jest.spyOn(component.sortDirectionChange, 'emit')
+      const changeSpy = vi.spyOn(component.sortDirectionChange, 'emit')
       const button = fixture.nativeElement.querySelector('#dataListGridSortingButton button') as HTMLElement
 
       button.focus()
@@ -169,7 +169,7 @@ describe('DataListGridSortingComponent', () => {
 
   describe('sortField input setter', () => {
     it('should delegate sortField input setter to stateService.sortColumn', () => {
-      const setSortColumnSpy = jest.spyOn(stateService.sortColumn, 'set')
+      const setSortColumnSpy = vi.spyOn(stateService.sortColumn, 'set')
 
       fixture.componentRef.setInput('sortField', 'name')
       fixture.detectChanges()
