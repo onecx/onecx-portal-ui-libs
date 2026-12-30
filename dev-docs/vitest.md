@@ -1176,7 +1176,7 @@ bash normalize-lcov.sh
 | `react-webcomponents`                                                                | 5 tests passed                                                                          |
 | `react-remote-components`                                                            | partly: tests failed on arrow constructor mocks                                         |
 
-The failures in `angular-accelerator` were arrow functions used with `new` (`dialog-content.component.spec.ts`), and timeouts on a heavily loaded machine; the files with timeouts passed when run again without coverage (570 of 570). The run also reported unhandled errors from `done` callbacks. The default `testTimeout` of 5000 ms is kept.
+The failures in `angular-accelerator` were arrow functions used with `new` (`dialog-content.component.spec.ts`), and timeouts on a heavily loaded machine; the files with timeouts passed when run again without coverage (570 of 570). The run also reported unhandled errors from `done` callbacks. The default `testTimeout` of 5000 ms is kept in every lib except `angular-linter-rules` and `ngrx-linter-rules`. The `vitest.config.mts` of these two libs sets `testTimeout: 30000` with `mergeConfig(config, { test: { testTimeout: 30000 } })`, because the first type-aware case builds the TypeScript project service and can exceed 5000 ms with coverage.
 
 Not run: `angular-auth`, `angular-integration-interface`, `angular-remote-components`, `angular-standalone-shell`, `angular-webcomponents`, `integration-interface`, `ngrx-integration-interface`, `react-auth`, `react-integration-interface`, `react-utils`, `shell-auth`.
 
