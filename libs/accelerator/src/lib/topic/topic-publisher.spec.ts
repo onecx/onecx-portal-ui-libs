@@ -3,7 +3,7 @@
  * The default environment in Jest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { TopicPublisher } from './topic-publisher'
@@ -21,18 +21,18 @@ describe('TopicPublisher', () => {
     Reflect.set(globalThis, 'BroadcastChannel', originalBroadcastChannel)
     Reflect.set(globalThis, 'postMessage', originalPostMessage)
     BroadcastChannelMock.listeners = {}
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('disables BroadcastChannel when not supported (createBroadcastChannel branch)', () => {
-    const infoFn = jest.fn()
+    const infoFn = vi.fn()
     const mockLogger: ComponentLogger = {
-      debug: jest.fn() as unknown as ComponentLogger['debug'],
+      debug: vi.fn() as unknown as ComponentLogger['debug'],
       info: infoFn as unknown as ComponentLogger['info'],
-      warn: jest.fn() as unknown as ComponentLogger['warn'],
-      error: jest.fn() as unknown as ComponentLogger['error'],
+      warn: vi.fn() as unknown as ComponentLogger['warn'],
+      error: vi.fn() as unknown as ComponentLogger['error'],
     }
-    jest.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockLogger)
+    vi.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockLogger)
 
     const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'useBroadcastChannel'], true as const)
     g['@onecx/accelerator'].topic.useBroadcastChannel = true
@@ -53,15 +53,15 @@ describe('TopicPublisher', () => {
     Reflect.set(globalThis, 'postMessage', undefined)
 
     const p = new TopicPublisher<string>('pub-no-postmessage', 1)
-    expect(() => (p as unknown as { sendMessage: (message: { type: string }) => void }).sendMessage({ type: 'x' })).toThrow(
-      'postMessage is not available in this environment'
-    )
+    expect(() =>
+      (p as unknown as { sendMessage: (message: { type: string }) => void }).sendMessage({ type: 'x' })
+    ).toThrow('postMessage is not available in this environment')
   })
 
   it('uses V2 broadcast channel when configured', () => {
     Reflect.set(globalThis, 'BroadcastChannel', BroadcastChannelMock)
 
-    const postSpy = jest.spyOn(BroadcastChannelMock.prototype, 'postMessage')
+    const postSpy = vi.spyOn(BroadcastChannelMock.prototype, 'postMessage')
 
     const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'tabId'], 7)
     g['@onecx/accelerator'].topic.useBroadcastChannel = 'V2'

@@ -13,4 +13,14 @@ export default {
   },
   moduleFileExtensions: ['ts', 'js', 'html'],
   ...createReportsConfig('accelerator'),
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '<rootDir>/src/lib/declarations.spec.ts',
+    '<rootDir>/src/lib/topic/message.spec.ts',
+    '<rootDir>/src/lib/topic/mocks/fake-topic.spec.ts',
+    '<rootDir>/src/lib/topic/syncable-topic.spec.ts',
+    '<rootDir>/src/lib/topic/topic-publisher.spec.ts',
+    '<rootDir>/src/lib/topic/topic.spec.ts',
+    '<rootDir>/src/lib/utils/create-logger.utils.spec.ts',
+  ],
 }
