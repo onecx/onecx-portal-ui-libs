@@ -1,5 +1,5 @@
-JEST_FILES 106
-JEST_TESTS 1674
+JEST_FILES 110
+JEST_TESTS 1712
 libs/angular-accelerator/src/lib/components/column-group-selection/column-group-selection.component.ts 0
 libs/angular-accelerator/src/lib/components/consent/consent.component.ts 2
 libs/angular-accelerator/src/lib/components/content-container/content-container.component.ts 0
