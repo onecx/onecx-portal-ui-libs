@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { TestBed } from '@angular/core/testing'
 import { HttpClient, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
@@ -11,21 +12,24 @@ describe('TokenInterceptor', () => {
   let http: HttpClient
   let httpMock: HttpTestingController
   let isAuthenticatedTopic: IsAuthenticatedTopic
-  let updateTokenSpy: jest.Mock
+  let updateTokenSpy: Mock
 
   beforeEach(async () => {
     isAuthenticatedTopic = new IsAuthenticatedTopic()
-    updateTokenSpy = jest.fn().mockResolvedValue(true)
+    updateTokenSpy = vi.fn().mockResolvedValue(true)
 
     await TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptorsFromDi()),
         provideHttpClientTesting(),
         provideTokenInterceptor(),
-        { provide: AuthProxyService, useValue: {
-          getHeaderValues: () => ({ Authorization: 'Bearer test-token', 'apm-principal-token': 'id-token' }),
-          updateTokenIfNeeded: updateTokenSpy,
-        } },
+        {
+          provide: AuthProxyService,
+          useValue: {
+            getHeaderValues: () => ({ Authorization: 'Bearer test-token', 'apm-principal-token': 'id-token' }),
+            updateTokenIfNeeded: updateTokenSpy,
+          },
+        },
         provideAppStateServiceMock(),
       ],
     }).compileComponents()
