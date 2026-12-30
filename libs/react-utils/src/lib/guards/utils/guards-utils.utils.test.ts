@@ -1,8 +1,8 @@
 import { combineToBoolean, executeRouterSyncGuard, logGuardsDebug, resolveToPromise } from './guards-utils.utils'
 
-jest.mock('./logger.utils', () => ({
+vi.mock('./logger.utils', () => ({
   createLogger: () => ({
-    debug: jest.fn(),
+    debug: vi.fn(),
   }),
 }))
 
