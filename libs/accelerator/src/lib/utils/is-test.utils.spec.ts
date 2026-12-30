@@ -9,49 +9,51 @@
 import { isTest } from './is-test.utils'
 
 describe('isTest', () => {
-  const originalJasmine = Reflect.get(globalThis, 'jasmine')
-  const proc = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process
-  const originalWorkerId = proc?.env?.['JEST_WORKER_ID']
+  interface Markers {
+    env?: Record<string, string>
+    globals?: Record<string, unknown>
+  }
 
-  afterEach(() => {
-    Reflect.set(globalThis, 'jasmine', originalJasmine)
-
-    if (!proc?.env) {
-      return
+  // Calls isTest() with only the given test runner markers, hiding those of the Vitest run executing this spec.
+  // Environment variables are stubbed first and restored last, as `vi` needs the Vitest worker global for them.
+  function isTestWith({ env = {}, globals = {} }: Markers): boolean {
+    const allEnv = { JEST_WORKER_ID: undefined, VITEST: undefined, ...env }
+    const allGlobals = { jasmine: undefined, __vitest_worker__: undefined, ...globals }
+    Object.entries(allEnv).forEach(([name, value]) => vi.stubEnv(name, value))
+    try {
+      Object.entries(allGlobals).forEach(([name, value]) => vi.stubGlobal(name, value))
+      return isTest()
+    } finally {
+      vi.unstubAllGlobals()
+      vi.unstubAllEnvs()
     }
+  }
 
-    if (originalWorkerId === undefined) {
-      delete proc.env['JEST_WORKER_ID']
-    } else {
-      proc.env['JEST_WORKER_ID'] = originalWorkerId
-    }
+  it('returns true under Vitest', () => {
+    expect(isTest()).toBe(true)
+  })
+
+  it('returns true when the VITEST environment variable is set', () => {
+    expect(isTestWith({ env: { VITEST: 'true' } })).toBe(true)
+  })
+
+  it('returns true in Vitest browser mode, where process is absent', () => {
+    expect(isTestWith({ globals: { __vitest_worker__: {}, process: undefined } })).toBe(true)
   })
 
   it('returns true when jasmine is present', () => {
-    if (proc?.env) {
-      delete proc.env['JEST_WORKER_ID']
-    }
-    Reflect.set(globalThis, 'jasmine', {})
-
-    expect(isTest()).toBe(true)
+    expect(isTestWith({ globals: { jasmine: {} } })).toBe(true)
   })
 
   it('returns true when JEST_WORKER_ID is set', () => {
-    if (!proc?.env) {
-      return
-    }
-    Reflect.set(globalThis, 'jasmine', undefined)
-    proc.env['JEST_WORKER_ID'] = '1'
-
-    expect(isTest()).toBe(true)
+    expect(isTestWith({ env: { JEST_WORKER_ID: '1' } })).toBe(true)
   })
 
-  it('returns false when neither jasmine nor JEST_WORKER_ID is set', () => {
-    if (proc?.env) {
-      delete proc.env['JEST_WORKER_ID']
-    }
-    Reflect.set(globalThis, 'jasmine', undefined)
+  it('returns false outside a test runner', () => {
+    expect(isTestWith({})).toBe(false)
+  })
 
-    expect(isTest()).toBe(false)
+  it('returns false outside a test runner without process', () => {
+    expect(isTestWith({ globals: { process: undefined } })).toBe(false)
   })
 })

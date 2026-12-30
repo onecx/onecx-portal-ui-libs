@@ -13,6 +13,7 @@ export default {
     '<rootDir>/guards/src/services/guards-gatherer.service.spec.ts',
     '<rootDir>/guards/src/services/guards-navigation-controller.service.spec.ts',
     '<rootDir>/guards/src/utils/activate-guards-wrapper.utils.spec.ts',
+    '<rootDir>/src/lib/providers/translation-path-from-meta.provider.spec.ts',
   ],
   displayName: 'angular-utils',
   preset: '../../jest.preset.js',

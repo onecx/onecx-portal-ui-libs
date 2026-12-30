@@ -14,6 +14,7 @@ export default defineConfig(
       'guards/src/services/guards-gatherer.service.spec.ts',
       'guards/src/services/guards-navigation-controller.service.spec.ts',
       'guards/src/utils/activate-guards-wrapper.utils.spec.ts',
+      'src/lib/providers/translation-path-from-meta.provider.spec.ts',
     ],
   })
 )
