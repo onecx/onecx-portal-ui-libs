@@ -6,6 +6,14 @@ import { createReportsConfig } from '../../jest-config-factory'
 
 export default {
   ...createReportsConfig('angular-utils'),
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '<rootDir>/cdk/src/lib/onecx-fullscreen-overlay-container.spec.ts',
+    '<rootDir>/cdk/src/lib/onecx-overlay-container.spec.ts',
+    '<rootDir>/guards/src/services/guards-gatherer.service.spec.ts',
+    '<rootDir>/guards/src/services/guards-navigation-controller.service.spec.ts',
+    '<rootDir>/guards/src/utils/activate-guards-wrapper.utils.spec.ts',
+  ],
   displayName: 'angular-utils',
   preset: '../../jest.preset.js',
   testMatch: [

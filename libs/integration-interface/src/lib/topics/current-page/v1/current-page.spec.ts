@@ -1,13 +1,16 @@
 /**
  * The test environment that will be used for testing.
- * The default environment in Jest is a Node.js environment.
+ * The default environment in Vitest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { ensureProperty } from '@onecx/accelerator'
 import { CurrentPageTopic } from './current-page.topic'
+
+// Vitest keeps Node's BroadcastChannel (Jest had none): with it, topics skip the replaced window.postMessage.
+Reflect.deleteProperty(globalThis, 'BroadcastChannel')
 
 describe('CurrentPageTopic', () => {
   const origAddEventListener = window.addEventListener
@@ -27,9 +30,9 @@ describe('CurrentPageTopic', () => {
     listeners.forEach((l) => l({ data: m, stopImmediatePropagation: () => {}, stopPropagation: () => {} }))
   }
 
-  const mutationObserverMock = jest.fn(function MutationObserver(callback) {
-    this.observe = jest.fn()
-    this.disconnect = jest.fn()
+  const mutationObserverMock = vi.fn(function MutationObserver(this: any, callback: any) {
+    this.observe = vi.fn()
+    this.disconnect = vi.fn()
     this.trigger = (mockedMutationsList: any) => {
       callback(mockedMutationsList, this)
     }
@@ -48,13 +51,13 @@ describe('CurrentPageTopic', () => {
 
   const changeLocation = (pathName: string) => {
     window.history.pushState({}, '', pathName)
-    mutationObserverMock.mock.instances.forEach((m) => m.trigger())
+    mutationObserverMock.mock.instances.forEach((m: any) => m.trigger())
   }
 
   beforeEach(() => {
     ensureProperty(globalThis as object, ['@onecx/accelerator', 'topic', 'initDate'], Date.now() - 1000000)
 
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     listeners = []
 
     values1 = []
@@ -65,7 +68,7 @@ describe('CurrentPageTopic', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should have `/` if location is not changed initially', () => {
@@ -138,7 +141,7 @@ describe('CurrentPageTopic', () => {
   })
 
   it('should throw error if document.body is null  ', () => {
-    const mock = jest.spyOn(document, 'querySelector')
+    const mock = vi.spyOn(document, 'querySelector')
     mock.mockReturnValue(null)
 
     expect(() => new CurrentPageTopic()).toThrow('could not listen to location changes')

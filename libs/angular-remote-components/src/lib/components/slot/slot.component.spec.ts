@@ -1,11 +1,12 @@
 /**
  * The test environment that will be used for testing.
- * The default environment in Jest is a Node.js environment.
+ * The default environment in Vitest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
+import type { Mock } from 'vitest'
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { provideHttpClient } from '@angular/common/http'
@@ -24,9 +25,9 @@ import { interval } from 'rxjs'
 
 import { dataStyleIdAttribute, RemoteComponentConfig, dataStyleIsolationAttribute } from '@onecx/angular-utils'
 
-jest.mock('@onecx/integration-interface', () => {
-  const actual = jest.requireActual('@onecx/integration-interface')
-  const fakeTopic = jest.requireActual('@onecx/accelerator').FakeTopic
+vi.mock('@onecx/integration-interface', async () => {
+  const actual = await vi.importActual<typeof import('@onecx/integration-interface')>('@onecx/integration-interface')
+  const fakeTopic = (await vi.importActual<typeof import('@onecx/accelerator')>('@onecx/accelerator')).FakeTopic
   return {
     ...actual,
     ResizedEventsTopic: fakeTopic,
@@ -37,21 +38,21 @@ import { ResizedEventType, Technologies, TopicResizedEventType } from '@onecx/in
 import { FakeTopic } from '@onecx/accelerator'
 import { removeAllRcUsagesFromStyles, updateStylesForRcCreation } from '@onecx/angular-utils/style'
 
-jest.mock('@onecx/angular-utils/style', () => {
-  const actual = jest.requireActual('@onecx/angular-utils/style')
+vi.mock('@onecx/angular-utils/style', async () => {
+  const actual = await vi.importActual<typeof import('@onecx/angular-utils/style')>('@onecx/angular-utils/style')
   return {
     ...actual,
-    removeAllRcUsagesFromStyles: jest.fn(),
-    updateStylesForRcCreation: jest.fn(),
+    removeAllRcUsagesFromStyles: vi.fn(),
+    updateStylesForRcCreation: vi.fn(),
   }
 })
 
 // Mock ResizeObserver
 class ResizeObserverMock {
   constructor(private readonly callback: ResizeObserverCallback) {}
-  observe = jest.fn()
-  unobserve = jest.fn()
-  disconnect = jest.fn()
+  observe = vi.fn()
+  unobserve = vi.fn()
+  disconnect = vi.fn()
   trigger(width: number, height: number) {
     const entry = {
       contentRect: { width, height } as DOMRectReadOnly,
@@ -98,19 +99,19 @@ describe('SlotComponent', () => {
   let resizeObserverMock: ResizeObserverMock
   let resizedEventsTopic: FakeTopic<TopicResizedEventType>
 
-  const loggerErrorFn = jest.fn()
+  const loggerErrorFn = vi.fn()
 
   beforeEach(async () => {
-    jest.spyOn(loggerUtils, 'createLogger').mockReturnValue({
-      debug: jest.fn() as any,
-      info: jest.fn() as any,
-      warn: jest.fn() as any,
+    vi.spyOn(loggerUtils, 'createLogger').mockReturnValue({
+      debug: vi.fn() as any,
+      info: vi.fn() as any,
+      warn: vi.fn() as any,
       error: loggerErrorFn as any,
     })
     // Without this debounceTime is not working in tests with fakeAsync/tick
-    jest
-      .spyOn(rxjsOperators, 'debounceTime')
-      .mockImplementation((timeout) => rxjsOperators.debounce(() => interval(timeout)))
+    vi.spyOn(rxjsOperators, 'debounceTime').mockImplementation((timeout) =>
+      rxjsOperators.debounce(() => interval(timeout))
+    )
     await TestBed.configureTestingModule({
       declarations: [SlotComponent, MockAngularComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideSlotServiceMock()],
@@ -128,7 +129,7 @@ describe('SlotComponent', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     loggerErrorFn.mockClear()
   })
 
@@ -146,22 +147,22 @@ describe('SlotComponent', () => {
 
   describe('on destroy', () => {
     it('should destroy resizedEventsTopic', () => {
-      const spy = jest.spyOn(component['resizedEventsTopic'], 'destroy')
+      const spy = vi.spyOn(component['resizedEventsTopic'], 'destroy')
       component.ngOnDestroy()
       expect(spy).toHaveBeenCalled()
     })
 
     it('should clear all subscriptions', () => {
-      component['subscriptions'].push({ unsubscribe: jest.fn() } as any)
+      component['subscriptions'].push({ unsubscribe: vi.fn() } as any)
       fixture.detectChanges()
 
-      const spy = jest.spyOn(component['subscriptions'][0], 'unsubscribe')
+      const spy = vi.spyOn(component['subscriptions'][0], 'unsubscribe')
       component.ngOnDestroy()
       expect(spy).toHaveBeenCalled()
     })
 
     it('should disconnect resizeObserver', () => {
-      const spy = jest.spyOn(component['resizeObserver']!, 'disconnect')
+      const spy = vi.spyOn(component['resizeObserver']!, 'disconnect')
       component.ngOnDestroy()
       expect(spy).toHaveBeenCalled()
     })
@@ -173,7 +174,7 @@ describe('SlotComponent', () => {
     })
 
     it('should cleanup all components', fakeAsync(() => {
-      const spy = removeAllRcUsagesFromStyles as jest.Mock
+      const spy = removeAllRcUsagesFromStyles as Mock
       slotServiceMock.assignComponents({
         'test-slot': [
           {
@@ -194,7 +195,7 @@ describe('SlotComponent', () => {
     }))
 
     it('should clear view container', () => {
-      const spy = jest.spyOn(component['viewContainerRef'], 'clear')
+      const spy = vi.spyOn(component['viewContainerRef'], 'clear')
       component.ngOnDestroy()
       expect(spy).toHaveBeenCalled()
     })
@@ -203,7 +204,7 @@ describe('SlotComponent', () => {
   describe('component creation', () => {
     describe('angular component', () => {
       it('should create', async () => {
-        const consoleSpy = jest.spyOn(console, 'log').mockImplementation()
+        const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined)
         slotServiceMock.assignComponents({
           'test-slot': [
             {
@@ -235,7 +236,7 @@ describe('SlotComponent', () => {
       })
 
       it('should create if span was not found', async () => {
-        jest.spyOn(component['viewContainerRef'].element.nativeElement, 'querySelector').mockReturnValue(null)
+        vi.spyOn(component['viewContainerRef'].element.nativeElement, 'querySelector').mockReturnValue(null)
         slotServiceMock.assignComponents({
           'test-slot': [
             {
@@ -336,7 +337,7 @@ describe('SlotComponent', () => {
       })
 
       it('should create webcomponent if span was not found', async () => {
-        jest.spyOn(component['viewContainerRef'].element.nativeElement, 'querySelector').mockReturnValue(null)
+        vi.spyOn(component['viewContainerRef'].element.nativeElement, 'querySelector').mockReturnValue(null)
         slotServiceMock.assignComponents({
           'test-slot': [
             {
@@ -409,7 +410,7 @@ describe('SlotComponent', () => {
     })
 
     it('should not create component if type is undefined', async () => {
-      const spy = jest.spyOn(component['viewContainerRef'], 'createComponent')
+      const spy = vi.spyOn(component['viewContainerRef'], 'createComponent')
       slotServiceMock.assignComponents({
         'test-slot': [
           {
@@ -432,7 +433,7 @@ describe('SlotComponent', () => {
 
   describe('component update', () => {
     it('should update components after creation', async () => {
-      const spy = jest.spyOn(console, 'log').mockImplementation()
+      const spy = vi.spyOn(console, 'log').mockImplementation(() => undefined)
       fixture.componentRef.setInput('inputs', { initialInput: 'initialValue' })
       const eventEmitter = new EventEmitter()
       fixture.componentRef.setInput('outputs', {
@@ -483,7 +484,7 @@ describe('SlotComponent', () => {
 
   describe('size changes', () => {
     it('should publish initial size', fakeAsync(() => {
-      jest.spyOn(resizedEventsTopic, 'publish')
+      vi.spyOn(resizedEventsTopic, 'publish')
       resizeObserverMock.trigger(200, 100)
 
       tick(200) // debounceTime
@@ -497,7 +498,7 @@ describe('SlotComponent', () => {
       })
     }))
     it('should debounce size changes', fakeAsync(() => {
-      jest.spyOn(resizedEventsTopic, 'publish')
+      vi.spyOn(resizedEventsTopic, 'publish')
       resizeObserverMock.trigger(200, 100)
       resizeObserverMock.trigger(300, 400)
 
@@ -525,7 +526,7 @@ describe('SlotComponent', () => {
     }))
 
     it('should publish when requestedEventsChanged emits for this slot', fakeAsync(() => {
-      jest.spyOn(resizedEventsTopic, 'publish')
+      vi.spyOn(resizedEventsTopic, 'publish')
       resizeObserverMock.trigger(200, 100)
 
       tick(200) // debounceTime
