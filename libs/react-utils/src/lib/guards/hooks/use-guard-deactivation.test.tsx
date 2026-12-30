@@ -1,23 +1,24 @@
+import type { Mock } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 import type { WrappedGuards } from '../utils/wrap-guards.utils'
 import * as GuardsHooks from './use-guard-deactivation'
 import { useWrappedGuards } from './use-wrapped-guards'
 
-jest.mock('react-router', () => ({
-  useLocation: jest.fn(() => ({ key: 'loc', pathname: '/', search: '', hash: '', state: null })),
-  useMatches: jest.fn(() => []),
-  useNavigate: jest.fn(() => jest.fn()),
+vi.mock('react-router', () => ({
+  useLocation: vi.fn(() => ({ key: 'loc', pathname: '/', search: '', hash: '', state: null })),
+  useMatches: vi.fn(() => []),
+  useNavigate: vi.fn(() => vi.fn()),
 }))
 
-jest.mock('./use-wrapped-guards', () => ({
-  useWrappedGuards: jest.fn(),
+vi.mock('./use-wrapped-guards', () => ({
+  useWrappedGuards: vi.fn(),
 }))
 
-function makeWrappedGuards(canDeactivate: jest.Mock): WrappedGuards {
+function makeWrappedGuards(canDeactivate: Mock): WrappedGuards {
   return {
-    canMatch: jest.fn(async () => true),
-    canActivateChild: jest.fn(async () => true),
-    canActivate: jest.fn(async () => true),
+    canMatch: vi.fn(async () => true),
+    canActivateChild: vi.fn(async () => true),
+    canActivate: vi.fn(async () => true),
     canDeactivate,
     guards: { canMatch: [], canActivateChild: [], canActivate: [], canDeactivate: [] },
   }
@@ -27,7 +28,7 @@ function TestComponent({
   onGuardCheck,
   enabled,
 }: {
-  onGuardCheck?: jest.Mock
+  onGuardCheck?: Mock
   enabled?: boolean
 } = {}) {
   GuardsHooks.useGuardDeactivation({ pathname: '/next' } as any, { onGuardCheck, enabled })
@@ -36,8 +37,8 @@ function TestComponent({
 
 describe('useGuardDeactivation', () => {
   it('runs canDeactivate for next location', async () => {
-    const canDeactivate = jest.fn(async () => true)
-    ;(useWrappedGuards as jest.Mock).mockReturnValue(makeWrappedGuards(canDeactivate))
+    const canDeactivate = vi.fn(async () => true)
+    ;(useWrappedGuards as Mock).mockReturnValue(makeWrappedGuards(canDeactivate))
 
     render(<TestComponent />)
 
@@ -45,13 +46,13 @@ describe('useGuardDeactivation', () => {
       expect(canDeactivate).toHaveBeenCalled()
     })
 
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('calls onGuardCheck with deactivation result', async () => {
-    const canDeactivate = jest.fn(async () => false)
-    ;(useWrappedGuards as jest.Mock).mockReturnValue(makeWrappedGuards(canDeactivate))
-    const onGuardCheck = jest.fn()
+    const canDeactivate = vi.fn(async () => false)
+    ;(useWrappedGuards as Mock).mockReturnValue(makeWrappedGuards(canDeactivate))
+    const onGuardCheck = vi.fn()
 
     render(<TestComponent onGuardCheck={onGuardCheck} />)
 
@@ -61,8 +62,8 @@ describe('useGuardDeactivation', () => {
   })
 
   it('does not run canDeactivate when disabled', async () => {
-    const canDeactivate = jest.fn(async () => true)
-    ;(useWrappedGuards as jest.Mock).mockReturnValue(makeWrappedGuards(canDeactivate))
+    const canDeactivate = vi.fn(async () => true)
+    ;(useWrappedGuards as Mock).mockReturnValue(makeWrappedGuards(canDeactivate))
 
     render(<TestComponent enabled={false} />)
 
