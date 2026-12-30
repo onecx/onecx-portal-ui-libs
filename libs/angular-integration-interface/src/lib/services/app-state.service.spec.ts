@@ -1,27 +1,27 @@
 import { AppStateService } from './app-state.service'
 
-const createTopic = () => ({ destroy: jest.fn() })
+const createTopic = () => ({ destroy: vi.fn() })
 
-jest.mock('@onecx/integration-interface', () => ({
-  GlobalErrorTopic: jest.fn(function () {
+vi.mock('@onecx/integration-interface', () => ({
+  GlobalErrorTopic: vi.fn(function () {
     return createTopic()
   }),
-  GlobalLoadingTopic: jest.fn(function () {
+  GlobalLoadingTopic: vi.fn(function () {
     return createTopic()
   }),
-  CurrentMfeTopic: jest.fn(function () {
+  CurrentMfeTopic: vi.fn(function () {
     return createTopic()
   }),
-  CurrentPageTopic: jest.fn(function () {
+  CurrentPageTopic: vi.fn(function () {
     return createTopic()
   }),
-  CurrentWorkspaceTopic: jest.fn(function () {
+  CurrentWorkspaceTopic: vi.fn(function () {
     return createTopic()
   }),
-  IsAuthenticatedTopic: jest.fn(function () {
+  IsAuthenticatedTopic: vi.fn(function () {
     return createTopic()
   }),
-  CurrentLocationTopic: jest.fn(function () {
+  CurrentLocationTopic: vi.fn(function () {
     return createTopic()
   }),
 }))
