@@ -14,6 +14,7 @@ import { DiagramData } from '../../model/diagram-data'
 import { DiagramType } from '../../model/diagram-type'
 import { ObjectUtils } from '../../utils/objectutils'
 import { toObservable } from '@angular/core/rxjs-interop'
+import { ChartDataSelectEvent } from '../diagram/diagram.component'
 
 export interface GroupByCountDiagramComponentState {
   activeDiagramType?: DiagramType
@@ -57,7 +58,8 @@ export class GroupByCountDiagramComponent {
   
   colors = model<Record<string, string>>({})
 
-  dataSelected = output<any>()
+  /** What was clicked, forwarded from the embedded diagram. */
+  dataSelected = output<ChartDataSelectEvent>()
   diagramTypeChanged = output<DiagramType>()
   componentStateChanged = output<GroupByCountDiagramComponentState>()
 
@@ -120,7 +122,7 @@ export class GroupByCountDiagramComponent {
     })
   }
 
-  dataClicked(event: any) {
+  dataClicked(event: ChartDataSelectEvent) {
     this.dataSelected.emit(event)
   }
 

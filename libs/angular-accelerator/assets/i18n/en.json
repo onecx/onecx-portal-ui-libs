@@ -100,7 +100,12 @@
       "DESCENDING_TOOLTIP": "Sort Descending",
       "DEFAULT_TOOLTIP": "Default Sort"
     },
-    "SORTING_BUTTON_ARIA_LABEL": "Current Sorting direction: {{currentDirection}}. Toggle sorting direction to {{nextDirection}}"
+    "DIRECTION": {
+      "ASCENDING": "Ascending",
+      "DESCENDING": "Descending",
+      "NONE": "None"
+    },
+    "SORTING_BUTTON_ARIA_LABEL": "Current sorting direction: {{currentDirection}}. Toggle sorting direction to {{nextDirection}}"
   },
   "OCX_DATA_TABLE": {
     "SEARCH_RESULTS_FOUND": "{{results}} Results Found",
@@ -218,6 +223,9 @@
     "CONTROLS": {
       "ARIA_LABEL": "Search controls"
     },
+    "CRITERIA": {
+      "ARIA_LABEL": "Search criteria"
+    },
     "ANNOUNCEMENTS": {
       "SEARCHING": "Searching...",
       "NO_RESULTS": "No results found",
@@ -229,8 +237,7 @@
     "SUBHEADER": "Page Content",
     "MORE_ACTIONS": "More actions",
     "HOME_DEFAULT_ARIA_LABEL": "Go to home page",
-    "HOME_ARIA_LABEL": "Go to {{page}} page",
-    "BREADCRUMB_ARIA_LABEL": "Go to {{breadcrumb}} page"
+    "HOME_ARIA_LABEL": "Go to {{page}} page"
   },
   "OCX_DIAGRAM": {
     "ARIA_LABEL": "Chart Summary: Total amount: {{total}}. {{valueString}}.",
@@ -271,5 +278,9 @@
   "OCX_DATA_EXPORT": {
     "EXCEL_TABLE_NAME": "{{fileName}}_table",
     "EXCEL_SHEET_NAME": "{{fileName}}_sheet"
+  },
+  "OCX_LOADING_INDICATOR": {
+    "LOADING_STARTED": "Loading",
+    "LOADING_FINISHED": "Loading finished"
   }
 }

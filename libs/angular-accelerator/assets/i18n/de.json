@@ -100,6 +100,11 @@
       "DESCENDING_TOOLTIP": "Absteigend sortieren",
       "DEFAULT_TOOLTIP": "Standardsortierung"
     },
+    "DIRECTION": {
+      "ASCENDING": "Aufsteigend",
+      "DESCENDING": "Absteigend",
+      "NONE": "Keine"
+    },
     "SORTING_BUTTON_ARIA_LABEL": "Aktuelle Sortierrichtung: {{currentDirection}}. Sortierrichtung auf {{nextDirection}} ändern"
   },
   "OCX_DATA_TABLE": {
@@ -219,6 +224,9 @@
     "CONTROLS": {
       "ARIA_LABEL": "Suchsteuerungen"
     },
+    "CRITERIA": {
+      "ARIA_LABEL": "Suchkriterien"
+    },
     "ANNOUNCEMENTS": {
       "SEARCHING": "Suche läuft...",
       "NO_RESULTS": "Keine Ergebnisse gefunden",
@@ -230,8 +238,7 @@
     "SUBHEADER": "Seiteninhalt",
     "MORE_ACTIONS": "Weitere Aktionen",
     "HOME_DEFAULT_ARIA_LABEL": "Zur Startseite navigieren",
-    "HOME_ARIA_LABEL": "Zu {{page}} navigieren",
-    "BREADCRUMB_ARIA_LABEL": "Zu {{breadcrumb}} navigieren" 
+    "HOME_ARIA_LABEL": "Zu {{page}} navigieren"
   },
   "OCX_DIAGRAM": {
     "ARIA_LABEL": "Diagramm Zusammenfassung: Gesamtanzahl: {{total}}. {{valueString}}.",
@@ -272,5 +279,9 @@
   "OCX_DATA_EXPORT": {
     "EXCEL_TABLE_NAME": "{{fileName}}_table",
     "EXCEL_SHEET_NAME": "{{fileName}}_sheet"
+  },
+  "OCX_LOADING_INDICATOR": {
+    "LOADING_STARTED": "Wird geladen",
+    "LOADING_FINISHED": "Laden abgeschlossen"
   }
 }

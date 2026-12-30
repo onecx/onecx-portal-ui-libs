@@ -16,7 +16,8 @@
     "**/*.test.ts",
     "**/*.stories.ts",
     "jest.config.ts",
-    "storybook-config.ts"
+    "storybook-config.ts",
+    "**/*.setup.ts"
   ],
   "include": ["**/*.ts"]
 }
