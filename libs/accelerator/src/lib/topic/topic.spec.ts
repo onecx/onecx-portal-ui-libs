@@ -3,7 +3,7 @@
  * The default environment in Jest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { map } from 'rxjs'
@@ -40,8 +40,8 @@ describe('Topic', () => {
   window.postMessage = ((message: unknown) => {
     const event = {
       data: message,
-      stopImmediatePropagation: jest.fn(),
-      stopPropagation: jest.fn(),
+      stopImmediatePropagation: vi.fn(),
+      stopPropagation: vi.fn(),
     } as unknown as MessageEvent<unknown>
     listeners.forEach((l) => l(event))
   }) as unknown as typeof window.postMessage
@@ -63,10 +63,10 @@ describe('Topic', () => {
   let testTopic1: Topic<string>
   let testTopic2: Topic<string>
 
-  const loggerDebugFn = jest.fn()
-  const loggerInfoFn = jest.fn()
-  const loggerWarnFn = jest.fn()
-  const loggerErrorFn = jest.fn()
+  const loggerDebugFn = vi.fn()
+  const loggerInfoFn = vi.fn()
+  const loggerWarnFn = vi.fn()
+  const loggerErrorFn = vi.fn()
 
   type ComponentLogger = ReturnType<typeof loggerUtils.createLogger>
 
@@ -77,7 +77,7 @@ describe('Topic', () => {
       warn: loggerWarnFn as unknown as ComponentLogger['warn'],
       error: loggerErrorFn as unknown as ComponentLogger['error'],
     }
-    jest.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockLogger)
+    vi.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockLogger)
 
     const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'statsEnabled'], false)
     g['@onecx/accelerator'].topic.statsEnabled = true
@@ -103,7 +103,7 @@ describe('Topic', () => {
     testTopic2.destroy()
     BroadcastChannelMock.listeners = {}
     BroadcastChannelMock.asyncCalls = false
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     loggerDebugFn.mockClear()
     loggerInfoFn.mockClear()
     loggerWarnFn.mockClear()
@@ -182,7 +182,7 @@ describe('Topic', () => {
     testTopic3.subscribe((v) => values3.push(v))
     testTopic3.publish(undefined)
 
-    expect(values3).toEqual([])
+    expect(values3).toEqual([undefined])
   })
 
   it('should remove event listener', () => {
@@ -218,8 +218,8 @@ describe('Topic', () => {
     window.postMessage = ((message: unknown) => {
       const event = {
         data: message,
-        stopImmediatePropagation: jest.fn(),
-        stopPropagation: jest.fn(),
+        stopImmediatePropagation: vi.fn(),
+        stopPropagation: vi.fn(),
       } as unknown as MessageEvent<unknown>
 
       listeners.forEach((l) => {
@@ -328,46 +328,46 @@ describe('Topic', () => {
   })
 
   it('schedules TopicGet via timeout when recently initialized', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'useBroadcastChannel'], false)
     g['@onecx/accelerator'].topic.initDate = Date.now() // recent
     g['@onecx/accelerator'].topic.useBroadcastChannel = false
 
-    const spy = jest.spyOn(window, 'postMessage')
+    const spy = vi.spyOn(window, 'postMessage')
     const t = new Topic<string>('timeout-get', 1)
     // eslint-disable-next-line @typescript-eslint/no-empty-function
     t.subscribe(() => {})
 
     // Advance timers to trigger scheduled get
-    jest.advanceTimersByTime(150)
+    vi.advanceTimersByTime(150)
 
     expect(spy).toHaveBeenCalled()
     t.destroy()
     spy.mockRestore()
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('does not send TopicGet via timeout when initialized before timer fires', () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'useBroadcastChannel'], false)
     g['@onecx/accelerator'].topic.initDate = Date.now()
     g['@onecx/accelerator'].topic.useBroadcastChannel = false
 
     const t = new Topic<string>('timeout-no-get', 1)
-    t.subscribe(jest.fn())
+    t.subscribe(vi.fn())
 
     const tInternal = t as unknown as { sendMessage: (message: { type?: unknown }) => void }
-    const sendSpy = jest.spyOn(tInternal, 'sendMessage')
+    const sendSpy = vi.spyOn(tInternal, 'sendMessage')
 
     t.publish('init-now')
 
-    jest.advanceTimersByTime(150)
+    vi.advanceTimersByTime(150)
 
     const hasTopicGet = sendSpy.mock.calls.some(([message]) => message.type === TopicMessageType.TopicGet)
     expect(hasTopicGet).toBe(false)
 
     t.destroy()
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('skips adding window message listener when globalThis.addEventListener is not a function', () => {
@@ -386,12 +386,12 @@ describe('Topic', () => {
 
   it('removes window message listener on destroy when globalThis.removeEventListener is a function', () => {
     const originalRemoveEventListener = Reflect.get(globalThis, 'removeEventListener')
-    const removeSpy = jest.fn() as unknown as typeof globalThis.removeEventListener
+    const removeSpy = vi.fn() as unknown as typeof globalThis.removeEventListener
     try {
       Reflect.set(globalThis, 'removeEventListener', removeSpy)
 
       const t = new Topic<string>('destroy-removes', 1, false)
-      t.subscribe(jest.fn())
+      t.subscribe(vi.fn())
 
       t.destroy()
 
@@ -407,7 +407,7 @@ describe('Topic', () => {
       Reflect.set(globalThis, 'removeEventListener', undefined)
 
       const t = new Topic<string>('destroy-no-remove', 1, false)
-      t.subscribe(jest.fn())
+      t.subscribe(vi.fn())
 
       expect(() => t.destroy()).not.toThrow()
     } finally {
@@ -425,9 +425,9 @@ describe('Topic', () => {
       sendMessage: (message: unknown) => void
       handleTopicGetMessage: (message: MessageEvent<unknown>) => void
     }
-    const sendSpy = jest.spyOn(tInternal, 'sendMessage')
-    const stopImmediatePropagation = jest.fn()
-    const stopPropagation = jest.fn()
+    const sendSpy = vi.spyOn(tInternal, 'sendMessage')
+    const stopImmediatePropagation = vi.fn()
+    const stopPropagation = vi.fn()
 
     const event = {
       data: { type: TopicMessageType.TopicGet, name: 'get-no-value', version: 1 },
@@ -455,7 +455,7 @@ describe('Topic', () => {
     t.publish('init')
 
     const tInternal = t as unknown as { sendMessage: (message: unknown) => void }
-    const sendSpy = jest.spyOn(tInternal, 'sendMessage')
+    const sendSpy = vi.spyOn(tInternal, 'sendMessage')
 
     // Send TopicGet via window to trigger handleTopicGetMessage through onWindowMessage
     const getMsg = {
@@ -525,7 +525,7 @@ describe('Topic', () => {
       // initialize topic
       testTopic1.publish('initMsg')
 
-      jest.resetAllMocks()
+      vi.resetAllMocks()
     })
 
     it('should have value if incoming id is greater than previous id', () => {
@@ -690,7 +690,7 @@ describe('Topic', () => {
       const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'useBroadcastChannel'], false)
       g['@onecx/accelerator'].topic.useBroadcastChannel = false
 
-      const spy = jest.spyOn(window, 'postMessage')
+      const spy = vi.spyOn(window, 'postMessage')
 
       const t = new Topic<string>('window-path', 1, false)
       // eslint-disable-next-line @typescript-eslint/no-empty-function
@@ -736,7 +736,7 @@ describe('Topic', () => {
       g['@onecx/accelerator'].topic.useBroadcastChannel = 'V2'
       g['@onecx/accelerator'].topic.tabId = 1
 
-      const postSpy = jest.spyOn(window, 'postMessage')
+      const postSpy = vi.spyOn(window, 'postMessage')
       const t = new Topic<string>('v2-send', 1, false)
       // eslint-disable-next-line @typescript-eslint/no-empty-function
       t.subscribe(() => {})

@@ -569,6 +569,8 @@ Do not change coverage settings and do not delete files to reach `0`.
 
 If `libs/<lib>/vitest.config.mts` does not exist, first do steps 1, 2 and 4 of the "do these things first" list at the start of [The switch](#the-switch-last-step-of-a-lib). Do not do The switch itself.
 
+Then convert the spec files your issue lists, as described in [Converting specs](#converting-specs). In the last batch (`<n>` equals `<m>`), convert the files that the table in [Migrating a lib](#migrating-a-lib) names for it. In the steps below, "converted specs" means these files.
+
 1. In `vitest.config.mts`, set `include` to the list of converted spec files (one path per file, relative to the lib folder, no `*`). Add each batch's files to it. Without this, Vitest runs unconverted specs and fails.
 2. If `project.json` has no target `test-vitest`, add it and make `test` depend on it. CI runs only `test`, so without `dependsOn` no CI job runs the converted specs.
 
@@ -592,7 +594,7 @@ If `libs/<lib>/vitest.config.mts` does not exist, first do steps 1, 2 and 4 of t
    testPathIgnorePatterns: ['/node_modules/', '<rootDir>/src/lib/declarations.spec.ts'],
    ```
 
-4. Do not change the `types` in `tsconfig.spec.json` yet.
+4. Do not change the `types` in `tsconfig.spec.json` yet. `tsc` or an editor reports `Cannot find name 'vi'` in a converted spec until the switch. This is expected: do not add an import for `vi` and do not run `tsc` on the specs.
 5. A helper file that uses `jest.` must be converted in the same batch as all specs that import it. These helpers are:
    - `libs/angular-accelerator/src/lib/components/filter-view/filter-view.spec-setup.ts`
    - `libs/angular-accelerator/src/lib/components/filter-view/filter-view-spec-support/filter-view-test-module.ts`
@@ -600,7 +602,14 @@ If `libs/<lib>/vitest.config.mts` does not exist, first do steps 1, 2 and 4 of t
    - `libs/angular-accelerator/src/lib/services/export-data.spec-setup.ts`
    - `libs/react-utils/src/lib/guards/hooks/guard-deactivation.spec-helpers.ts`
    - `libs/shell-auth/src/lib/auth_services/keycloak-auth.test-helpers.ts`
-6. Run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it.
+6. Format all files you changed or created. The commit hook rejects unformatted files, also for lines you did not change, so reformatted lines in the diff are expected:
+
+   ```bash
+   { git diff --name-only --diff-filter=d HEAD; git ls-files --others --exclude-standard; } | xargs npx prettier --write --ignore-unknown
+   ```
+
+   Then run `npx nx lint <lib>`. It must pass. Fix every reported error in the files you changed; do not disable a rule or add `eslint-disable`. If an error is in a file you did not change, stop and report it.
+
 7. Test count gate. All of it is mandatory:
    - This command must print the number of entries in `include`:
 
@@ -760,6 +769,7 @@ Do not change test names, test logic or the number of tests, except where this s
 | a factory that returns a function or class as the module                                                                                                                                                | return `{ default: value }` **(not verified)**                                                  |
 | `jest.requireMock(x)`                                                                                                                                                                                   | `import * as xMock from x` at the top, then use `xMock`                                         |
 | `jest.isolateModules(() => require('./a'))`                                                                                                                                                             | make the test `async`: `vi.resetModules()`, then `await import('./a')`                          |
+| `let x!: T` that only `jest.isolateModules` assigns                                                                                                                                                     | `const x: T = (await import('./a')).x` (`let` fails lint with `prefer-const`)                   |
 | `require('./a')` of a TypeScript file                                                                                                                                                                   | make the test `async` and use `await import('./a')` (`require` fails with `Cannot find module`) |
 | `it('...', (done) => ...)`                                                                                                                                                                              | see [`done` callbacks](#done-callbacks)                                                         |
 | `jest.fn(() => x)` or `mockImplementation(() => x)` that is called with `new`                                                                                                                           | use `function () { return x }` (an arrow fails with `is not a constructor`)                     |
