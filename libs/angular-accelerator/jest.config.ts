@@ -38,8 +38,7 @@ export default {
   },
   transformIgnorePatterns: ['node_modules/(?!.*\\.mjs$|d3-(.*))'],
   moduleNameMapper: {
-    '@openng/optimus-ui-themes':
-      '<rootDir>/../../node_modules/@openng/optimus-ui-themes/dist/index.mjs',
+    '@openng/optimus-ui-themes': '<rootDir>/../../node_modules/@openng/optimus-ui-themes/dist/index.mjs',
   },
   snapshotSerializers: [
     'jest-preset-angular/build/serializers/no-ng-attributes',
@@ -48,4 +47,14 @@ export default {
   ],
   testEnvironment: '@happy-dom/jest-environment',
   ...createReportsConfig('angular-accelerator'),
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '<rootDir>/src/lib/components/column-group-selection/column-group-selection.component.spec.ts',
+    '<rootDir>/src/lib/components/consent/consent.component.spec.ts',
+    '<rootDir>/src/lib/components/content-container/content-container.component.spec.ts',
+    '<rootDir>/src/lib/components/content/content.component.spec.ts',
+    '<rootDir>/src/lib/components/custom-group-column-selector/custom-group-column-selector.component.spec.ts',
+    '<rootDir>/src/lib/components/data-layout-selection/data-layout-selection.component.spec.ts',
+    '<rootDir>/src/lib/components/data-list-grid-sorting/data-list-grid-sorting.component.spec.ts',
+  ],
 }

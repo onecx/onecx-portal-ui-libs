@@ -388,7 +388,7 @@ describe('OcxConsentComponent', () => {
 
     it.each(['{Enter}', ' '])('should emit consent withdrawal once when pressing %s', async (key) => {
       const user = userEvent.setup()
-      const onConsentChanged = jest.spyOn(fixture.componentInstance, 'onConsentChanged')
+      const onConsentChanged = vi.spyOn(fixture.componentInstance, 'onConsentChanged')
       getWithdrawButton().focus()
 
       await user.keyboard(key)

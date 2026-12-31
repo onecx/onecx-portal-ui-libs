@@ -63,7 +63,7 @@ describe('ColumnGroupSelectionComponent', () => {
     it('should emit custom-group state when selectedGroupKey equals customGroupKey', () => {
       fixture.componentRef.setInput('customGroupKey', 'custom')
       component.selectedGroupKey = 'custom'
-      const emitSpy = jest.spyOn(component.componentStateChanged, 'emit')
+      const emitSpy = vi.spyOn(component.componentStateChanged, 'emit')
 
       component.ngOnInit()
 
@@ -109,8 +109,8 @@ describe('ColumnGroupSelectionComponent', () => {
     })
 
     it('should filter displayedColumns by input selectedGroupKey when specified', () => {
-      const componentStateChangedSpy = jest.spyOn(component.componentStateChanged, 'emit')
-      
+      const componentStateChangedSpy = vi.spyOn(component.componentStateChanged, 'emit')
+
       fixture.componentRef.setInput('defaultGroupKey', 'def')
       fixture.componentRef.setInput('customGroupKey', 'custom')
 
@@ -122,7 +122,7 @@ describe('ColumnGroupSelectionComponent', () => {
       ]
       fixture.componentRef.setInput('columns', testColumns)
       fixture.componentRef.setInput('selectedGroupKey', 'g1')
-      
+
       fixture.detectChanges()
 
       expect(componentStateChangedSpy).toHaveBeenCalledWith({
@@ -136,9 +136,9 @@ describe('ColumnGroupSelectionComponent', () => {
     it('should return early and not emit when selecting customGroupKey', () => {
       fixture.componentRef.setInput('customGroupKey', 'custom')
       fixture.componentRef.setInput('columns', [makeColumn({ predefinedGroupKeys: ['g1'] })])
-      
-      const groupChangedSpy = jest.spyOn(component.groupSelectionChanged, 'emit')
-      const stateSpy = jest.spyOn(component.componentStateChanged, 'emit')
+
+      const groupChangedSpy = vi.spyOn(component.groupSelectionChanged, 'emit')
+      const stateSpy = vi.spyOn(component.componentStateChanged, 'emit')
       component.changeGroupSelection({ value: 'custom' })
 
       component.changeGroupSelection({ value: 'custom' })
@@ -155,8 +155,8 @@ describe('ColumnGroupSelectionComponent', () => {
         makeColumn({ id: 'c3', predefinedGroupKeys: ['g1', 'g2'] }),
       ])
 
-      const groupChangedSpy = jest.spyOn(component.groupSelectionChanged, 'emit')
-      const stateSpy = jest.spyOn(component.componentStateChanged, 'emit')
+      const groupChangedSpy = vi.spyOn(component.groupSelectionChanged, 'emit')
+      const stateSpy = vi.spyOn(component.componentStateChanged, 'emit')
 
       component.changeGroupSelection({ value: 'g1' })
 
@@ -179,8 +179,8 @@ describe('ColumnGroupSelectionComponent', () => {
         makeColumn({ id: 'c3', predefinedGroupKeys: ['g1', 'g2'] }),
       ])
 
-      const groupChangedSpy = jest.spyOn(component.groupSelectionChanged, 'emit')
-      const stateSpy = jest.spyOn(component.componentStateChanged, 'emit')
+      const groupChangedSpy = vi.spyOn(component.groupSelectionChanged, 'emit')
+      const stateSpy = vi.spyOn(component.componentStateChanged, 'emit')
 
       component.changeGroupSelection({ value: 'g1' })
 
@@ -210,7 +210,7 @@ describe('ColumnGroupSelectionComponent', () => {
 
   describe('constructor effect', () => {
     it('should emit componentStateChanged when selectedGroupKey becomes customGroupKey', () => {
-      const emitSpy = jest.spyOn(component.componentStateChanged, 'emit')
+      const emitSpy = vi.spyOn(component.componentStateChanged, 'emit')
 
       fixture.componentRef.setInput('customGroupKey', 'custom')
       fixture.detectChanges()
@@ -222,7 +222,7 @@ describe('ColumnGroupSelectionComponent', () => {
     })
 
     it('should not emit componentStateChanged when selectedGroupKey is not customGroupKey', () => {
-      const emitSpy = jest.spyOn(component.componentStateChanged, 'emit')
+      const emitSpy = vi.spyOn(component.componentStateChanged, 'emit')
 
       fixture.componentRef.setInput('customGroupKey', 'custom')
       fixture.detectChanges()
