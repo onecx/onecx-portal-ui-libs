@@ -7,12 +7,12 @@ import { Injector } from '@angular/core'
 describe('hasPermissionCheckerFactory', () => {
   let injector: Injector
   const userServiceMock = {
-    hasPermission: jest.fn(),
+    hasPermission: vi.fn(),
   }
 
   const customPermissionChecker = {
-    hasPermission: jest.fn(),
-    someCustomMethod: jest.fn(),
+    hasPermission: vi.fn(),
+    someCustomMethod: vi.fn(),
   }
 
   describe('withProviders', () => {

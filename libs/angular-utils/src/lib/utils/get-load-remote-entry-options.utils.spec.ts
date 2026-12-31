@@ -7,20 +7,16 @@ import {
 } from './get-load-remote-entry-options.utils'
 import { RemoteComponent, Technologies as IntegrationTechnologies } from '@onecx/integration-interface'
 import { getInstance } from '@module-federation/enhanced/runtime'
+import type { Mock } from 'vitest'
 
-jest.mock('@module-federation/enhanced/runtime', () => ({
-  getInstance: jest.fn(),
+vi.mock('@module-federation/enhanced/runtime', () => ({
+  getInstance: vi.fn(),
 }))
 
 describe('get-load-remote-entry-options', () => {
   describe('createRemoteConfig', () => {
     it('should create Remote config with all parameters', () => {
-      const result = createRemoteConfig(
-        'http://example.com/remoteEntry.js',
-        'my-remote',
-        'module',
-        'custom'
-      )
+      const result = createRemoteConfig('http://example.com/remoteEntry.js', 'my-remote', 'module', 'custom')
 
       expect(result).toEqual({
         type: 'module',
@@ -49,12 +45,7 @@ describe('get-load-remote-entry-options', () => {
     })
 
     it('should support custom shareScope with default type', () => {
-      const result = createRemoteConfig(
-        'http://example.com/remoteEntry.js',
-        'my-remote',
-        'module',
-        'customScope'
-      )
+      const result = createRemoteConfig('http://example.com/remoteEntry.js', 'my-remote', 'module', 'customScope')
 
       expect(result.shareScope).toBe('customScope')
     })
@@ -171,11 +162,11 @@ describe('get-load-remote-entry-options', () => {
   })
 
   describe('getShellMfInstance', () => {
-    const mockGetInstance = getInstance as jest.Mock
+    const mockGetInstance = getInstance as Mock
     let originalGlobalThis: any
 
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
       originalGlobalThis = (globalThis as any).onecxFederationInstance
     })
 
@@ -188,7 +179,7 @@ describe('get-load-remote-entry-options', () => {
     })
 
     it('should return the onecxFederationInstance when it exists', () => {
-      const mockInstance = { name: 'onecx-shell-ui', registerRemotes: jest.fn(), loadRemote: jest.fn() }
+      const mockInstance = { name: 'onecx-shell-ui', registerRemotes: vi.fn(), loadRemote: vi.fn() }
       ;(globalThis as any).onecxFederationInstance = mockInstance
 
       const result = getShellMfInstance()
@@ -199,7 +190,7 @@ describe('get-load-remote-entry-options', () => {
 
     it('should use getInstance to find the shell instance when onecxFederationInstance does not exist', () => {
       delete (globalThis as any).onecxFederationInstance
-      const mockShellInstance = { name: 'onecx-shell-ui', registerRemotes: jest.fn(), loadRemote: jest.fn() }
+      const mockShellInstance = { name: 'onecx-shell-ui', registerRemotes: vi.fn(), loadRemote: vi.fn() }
       mockGetInstance.mockReturnValue(mockShellInstance)
 
       const result = getShellMfInstance()
@@ -235,10 +226,10 @@ describe('get-load-remote-entry-options', () => {
     let mockInstance: any
 
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
       mockInstance = {
-        registerRemotes: jest.fn(),
-        loadRemote: jest.fn(),
+        registerRemotes: vi.fn(),
+        loadRemote: vi.fn(),
       }
     })
 
@@ -256,7 +247,7 @@ describe('get-load-remote-entry-options', () => {
 
     it('should sanitize exposed module path by removing leading ./', async () => {
       const remoteConfig = createRemoteConfig('http://example.com/remoteEntry.js', 'product1|app1')
-      const mockModule = { default: jest.fn() }
+      const mockModule = { default: vi.fn() }
       mockInstance.loadRemote.mockResolvedValue(mockModule)
 
       await registerAndLoadRemote(mockInstance, remoteConfig, './MyModule')
