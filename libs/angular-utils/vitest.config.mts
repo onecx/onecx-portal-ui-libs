@@ -1,34 +1,37 @@
-import { defineConfig } from 'vitest/config'
+import type { Plugin } from 'vite'
+import { defineConfig, mergeConfig } from 'vitest/config'
 import { createVitestConfig } from '../../vitest-config-factory'
 
+// ThemeConfigService awaits `import()`. Jest compiled it to a resolved promise, which `tick()` flushes inside
+// `fakeAsync`. Vite loads the module on the real event loop, which `tick()` cannot flush: import it statically.
+function importEagerly(file: string): Plugin {
+  return {
+    name: 'onecx-eager-dynamic-imports',
+    enforce: 'post',
+    transform(code, id) {
+      if (!id.endsWith(file)) return
+      const imports: string[] = []
+      const rewritten = code.replaceAll(/\bimport\((['"])(\.[^'"]+)\1\)/g, (_match, _quote, path: string) => {
+        const name = `__onecxEager${imports.length}`
+        imports.push(`import * as ${name} from '${path}'`)
+        return `Promise.resolve(${name})`
+      })
+      return { code: [rewritten, ...imports].join('\n'), map: null }
+    },
+  }
+}
+
 export default defineConfig(
-  createVitestConfig({
-    projectName: 'angular-utils',
-    projectRoot: import.meta.dirname,
-    environment: 'jsdom',
-    angular: true,
-    strictTemplates: true,
-    setupFiles: [`${import.meta.dirname}/src/vitest.setup.ts`],
-    include: [
-      'cdk/src/lib/onecx-fullscreen-overlay-container.spec.ts',
-      'cdk/src/lib/onecx-overlay-container.spec.ts',
-      'guards/src/services/guards-gatherer.service.spec.ts',
-      'guards/src/services/guards-navigation-controller.service.spec.ts',
-      'guards/src/utils/activate-guards-wrapper.utils.spec.ts',
-      'guards/src/utils/deactivate-guards-wrapper.utils.spec.ts',
-      'guards/src/utils/guards-utils.utils.spec.ts',
-      'guards/src/utils/wrap-guards.utils.spec.ts',
-      'src/lib/components/portal-page/portal-page.component.spec.ts',
-      'src/lib/providers/multi-language-identifier.provider.spec.ts',
-      'src/lib/providers/translation-path-from-meta.provider.spec.ts',
-      'src/lib/services/permission.service.spec.ts',
-      'src/lib/services/translation-cache.service.spec.ts',
-      'src/lib/services/translation-connection.service.spec.ts',
-      'src/lib/utils/caching-translate-loader.utils.spec.ts',
-      'src/lib/utils/dynamic-locale-id.utils.spec.ts',
-      'src/lib/utils/get-load-remote-entry-options.utils.spec.ts',
-      'src/lib/utils/has-permission-checker-factory.spec.ts',
-      'src/lib/utils/multi-language-missing-translation-handler.utils.spec.ts',
-    ],
-  })
+  mergeConfig(
+    createVitestConfig({
+      projectName: 'angular-utils',
+      projectRoot: import.meta.dirname,
+      environment: 'jsdom',
+      angular: true,
+      strictTemplates: true,
+      setupFiles: [`${import.meta.dirname}/src/vitest.setup.ts`],
+      include: ['src/lib/**/*.spec.ts', 'guards/**/*.spec.ts', 'cdk/**/*.spec.ts', 'theme/**/*.spec.ts'],
+    }),
+    { plugins: [importEagerly('/theme/optimus/src/services/theme-config.service.ts')] }
+  )
 )

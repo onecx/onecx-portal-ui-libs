@@ -122,7 +122,7 @@ describe('CustomUseStyleService without options', () => {
       service.use(css)
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(expectedCss))
     }))
   })
@@ -147,7 +147,7 @@ describe('CustomUseStyleService without options', () => {
       service.use(css)
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(expectedCss))
     }))
   })
