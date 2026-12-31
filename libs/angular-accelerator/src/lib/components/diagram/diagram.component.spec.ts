@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { FormsModule } from '@angular/forms'
 import { NoopAnimationsModule } from '@angular/platform-browser/animations'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
-import 'jest-canvas-mock'
+import 'vitest-canvas-mock'
 import { OpenngIcons } from '@openng/optimus-ui/api'
 import { DiagramHarness, provideTranslateTestingService, TestbedHarnessEnvironment } from '../../../../testing'
 import { AngularAcceleratorOptimusModule } from '../../angular-accelerator-optimus.module'
@@ -128,7 +128,7 @@ describe('DiagramComponent', () => {
     const diagram = await TestbedHarnessEnvironment.harnessForFixture(fixture, DiagramHarness)
     const diagramTypeSelectButton = await diagram.getDiagramTypeSelectButton()
 
-    expect(diagramTypeSelectButton).toBe(null)
+    expect(diagramTypeSelectButton).toBeNull()
   })
 
   it('should render a diagramType select button if supportedDiagramTypes is specified', async () => {
@@ -156,7 +156,7 @@ describe('DiagramComponent', () => {
 
     expect(component.shownDiagramTypes()).toEqual(expectedDiagramLayouts)
     expect(diagramTypeSelectButton).toBeTruthy()
-    expect(diagramTypeSelectButtonOptions.length).toBe(2)
+    expect(diagramTypeSelectButtonOptions).toHaveLength(2)
   })
 
   it('should change the rendered diagram whenever the select button is used to change the diagramType', async () => {
@@ -224,7 +224,7 @@ describe('DiagramComponent', () => {
     expect(diagramTypeSelectButton).toBeTruthy()
     expect(component.shownDiagramTypes()).toEqual(allDiagramLayouts.slice(0, 2))
     const diagramTypeSelectButtonOptions = await diagram.getAllSelectionButtons()
-    expect(diagramTypeSelectButtonOptions.length).toBe(2)
+    expect(diagramTypeSelectButtonOptions).toHaveLength(2)
 
     fixture.componentRef.setInput('supportedDiagramTypes', [
       DiagramType.PIE,
@@ -235,7 +235,7 @@ describe('DiagramComponent', () => {
     const diagramTypeSelectButtonOptionsAfterUpdate = await diagram.getAllSelectionButtons()
     expect(diagramTypeSelectButtonAfterUpdate).toBeTruthy()
     expect(component.shownDiagramTypes()).toEqual(allDiagramLayouts)
-    expect(diagramTypeSelectButtonOptionsAfterUpdate.length).toBe(3)
+    expect(diagramTypeSelectButtonOptionsAfterUpdate).toHaveLength(3)
   })
 
   it('should automatically select the button for the currently displayed diagram', async () => {
@@ -251,7 +251,7 @@ describe('DiagramComponent', () => {
 
   it('should interpolate colors by default', () => {
     const mockResult = diagramData.map((v, i) => i.toString())
-    jest.spyOn(ColorUtils, 'interpolateColors').mockReturnValue(mockResult)
+    vi.spyOn(ColorUtils, 'interpolateColors').mockReturnValue(mockResult)
 
     fixture.detectChanges()
 
@@ -283,7 +283,7 @@ describe('DiagramComponent', () => {
       { label: 'test1', value: 2 },
     ]
     const mockResult = mockData.map((v, i) => i.toString())
-    jest.spyOn(ColorUtils, 'interpolateColors').mockReturnValue(mockResult)
+    vi.spyOn(ColorUtils, 'interpolateColors').mockReturnValue(mockResult)
     fixture.componentRef.setInput('fillMissingColors', false)
 
     fixture.componentRef.setInput('data', mockData)
@@ -302,7 +302,7 @@ describe('DiagramComponent', () => {
       { label: 'test1', value: 2 },
     ]
     const mockResult = mockData.map((v, i) => i.toString())
-    jest.spyOn(ColorUtils, 'interpolateColors').mockReturnValue(mockResult)
+    vi.spyOn(ColorUtils, 'interpolateColors').mockReturnValue(mockResult)
 
     fixture.componentRef.setInput('data', mockData)
     fixture.detectChanges()
@@ -395,7 +395,7 @@ describe('DiagramComponent', () => {
   })
 
   it('should not emit when the chart event names no element', () => {
-    const emitSpy = jest.spyOn(component.dataSelected, 'emit')
+    const emitSpy = vi.spyOn(component.dataSelected, 'emit')
 
     component.dataClicked({})
 
@@ -403,7 +403,7 @@ describe('DiagramComponent', () => {
   })
 
   it('should not emit when the selected index has no data entry', () => {
-    const emitSpy = jest.spyOn(component.dataSelected, 'emit')
+    const emitSpy = vi.spyOn(component.dataSelected, 'emit')
 
     component.selectData(diagramData.length)
     fixture.componentRef.setInput('data', undefined)
@@ -468,10 +468,10 @@ describe('DiagramComponent', () => {
         get matches() {
           return reducedMotionActive
         },
-        addEventListener: jest.fn((_type: string, listener: () => void) => reducedMotionListeners.add(listener)),
-        removeEventListener: jest.fn((_type: string, listener: () => void) => reducedMotionListeners.delete(listener)),
+        addEventListener: vi.fn((_type: string, listener: () => void) => reducedMotionListeners.add(listener)),
+        removeEventListener: vi.fn((_type: string, listener: () => void) => reducedMotionListeners.delete(listener)),
       } as unknown as MediaQueryList
-      globalThis.matchMedia = jest.fn((query: string) =>
+      globalThis.matchMedia = vi.fn((query: string) =>
         query === reducedMotionQuery ? reducedMotionMediaQuery : originalMatchMedia(query)
       )
     })
@@ -525,7 +525,7 @@ describe('DiagramComponent', () => {
       const diagram = await TestbedHarnessEnvironment.harnessForFixture(fixture, DiagramHarness)
       const legendItems = await diagram.getLegendItems()
 
-      expect(legendItems.length).toBe(diagramData.length)
+      expect(legendItems).toHaveLength(diagramData.length)
       expect(await legendItems[1].getAttribute('type')).toBe('button')
       // the count label itself is covered in diagram-legend-a11y.spec.ts
       expect((await legendItems[1].text()).trimEnd()).toBe('test1: Count 2')
@@ -614,7 +614,7 @@ describe('DiagramComponent', () => {
 
       const table = fixture.nativeElement.querySelector('table') as HTMLTableElement
       expect(table.querySelector('caption')).toBeNull()
-      expect(table.querySelectorAll('thead th').length).toBe(2)
+      expect(table.querySelectorAll('thead th')).toHaveLength(2)
       const cells = Array.from(table.querySelectorAll('tbody tr:first-child > *'))
       expect(cells.map((cell) => [cell.tagName, cell.textContent?.trim()])).toEqual([
         ['TH', 'test0'],
@@ -644,7 +644,7 @@ describe('DiagramComponent', () => {
         { name: 'dark', background: '#1e1e1e', text: '#f8f9fa' },
       ]
 
-      beforeEach(() => jest.restoreAllMocks())
+      beforeEach(() => vi.restoreAllMocks())
 
       afterEach(() => {
         document.documentElement.style.removeProperty('--content-bg-color')
@@ -664,7 +664,7 @@ describe('DiagramComponent', () => {
 
           const dataset = component.chartData()?.datasets[0] as { backgroundColor: string[]; borderColor?: string }
           const bg = parseColor(background) as Rgb
-          expect(dataset.backgroundColor.length).toBe(12)
+          expect(dataset.backgroundColor).toHaveLength(12)
           dataset.backgroundColor.forEach((color) => {
             expect(contrastRatio(parseColor(color) as Rgb, bg)).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST)
           })

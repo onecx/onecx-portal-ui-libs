@@ -555,7 +555,31 @@ Do this once at the start of every batch after the first, **before you change an
    head -n 2 libs/<lib>/jest-baseline.txt
    ```
 
-1. Run `npx nx test <lib> --skip-nx-cache`. It must pass. If it does not, stop and report it. Add the number in parentheses in Vitest's `Tests` line and the number before `total` in Jest's `Tests:` line (if Jest prints `No tests found`, Jest's number is 0). This is `NOW_TESTS`.
+1. Run the tests:
+
+   ```bash
+   npx nx test <lib> --skip-nx-cache > /tmp/now-<lib>.log 2>&1; echo "exit $?"
+   ```
+
+   Follow the first of these three cases that matches what this command printed:
+   1. It printed `exit 0`. Add the number in parentheses in Vitest's `Tests` line in `/tmp/now-<lib>.log` and the number before `total` in Jest's `Tests:` line (if Jest prints `No tests found`, Jest's number is 0). This is `NOW_TESTS`.
+   2. It did not print `exit 0`, and this command prints at least one line:
+
+      ```bash
+      grep -E 'Exceeded timeout of|Test timed out in|Hook timed out in' /tmp/now-<lib>.log
+      ```
+
+      Run both runners again with longer timeouts. Do not pass these options to `nx test`: it does not forward them to Vitest. For `build-utils` the Jest config is `jest.config.cts`:
+
+      ```bash
+      npx jest -c libs/<lib>/jest.config.ts --passWithNoTests --testTimeout=90000 > /tmp/now-jest-<lib>.log 2>&1; echo "jest exit $?"
+      npx vitest run -c libs/<lib>/vitest.config.mts --testTimeout=90000 --hookTimeout=90000 > /tmp/now-vitest-<lib>.log 2>&1; echo "vitest exit $?"
+      ```
+
+      If they print `jest exit 0` and `vitest exit 0`, add the two test numbers in these two logs as in case 1. This is `NOW_TESTS`. If not, run `tail -n 30 /tmp/now-jest-<lib>.log /tmp/now-vitest-<lib>.log`, then stop and report the printed lines.
+
+   3. Every other result: run `tail -n 30 /tmp/now-<lib>.log`, then stop and report the printed lines.
+
 2. Count the spec files both runners run now, and add the two numbers. This is `NOW_FILES`. For `build-utils` the Jest config is `jest.config.cts`:
 
    ```bash
@@ -568,13 +592,15 @@ Do this once at the start of every batch after the first, **before you change an
 
    ```bash
    git log --oneline "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib>
+   rm -f /tmp/base-<lib>.log
    git worktree add --detach /tmp/base-<lib> "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)" && (cd /tmp/base-<lib> && npx --yes npm@11.21.3 ci > /tmp/base-ci-<lib>.log 2>&1 && npx nx test <lib> --skip-nx-cache > /tmp/base-<lib>.log 2>&1); echo "exit $?"
    ```
 
-   Follow the first of these four cases that matches what the last command printed:
+   Follow the first of these five cases that matches what the last command printed:
    1. It printed `fatal:`. The worktree was not created. Stop and report that line. Do not run `git worktree remove`.
    2. It printed `exit 0`. Add the two test numbers in `/tmp/base-<lib>.log` as in step 1. This is `BASE_TESTS`. Then go to "Compare" below.
-   3. It did not print `exit 0`, and this command prints at least one line:
+   3. `ls /tmp/base-<lib>.log` prints `No such file`: `npm ci` failed. Run `tail -n 30 /tmp/base-ci-<lib>.log`, then `git worktree remove --force /tmp/base-<lib>`, then stop and report the printed lines.
+   4. It did not print `exit 0`, and this command prints at least one line:
 
       ```bash
       grep -E 'Exceeded timeout of|Test timed out in|Hook timed out in' /tmp/base-<lib>.log
@@ -589,7 +615,7 @@ Do this once at the start of every batch after the first, **before you change an
 
       If they print `jest exit 0` and `vitest exit 0`, add the two test numbers in these two logs as in step 1. This is `BASE_TESTS`. Then go to "Compare" below. If not, run `tail -n 30 /tmp/base-jest-<lib>.log /tmp/base-vitest-<lib>.log`, then `git worktree remove --force /tmp/base-<lib>`, then stop and report the printed lines.
 
-   4. Every other result: run `tail -n 30 /tmp/base-ci-<lib>.log /tmp/base-<lib>.log`, then `git worktree remove --force /tmp/base-<lib>`, then stop and report the printed lines. `No such file` for the second log means that `npm ci` failed.
+   5. Every other result: run `tail -n 30 /tmp/base-ci-<lib>.log /tmp/base-<lib>.log`, then `git worktree remove --force /tmp/base-<lib>`, then stop and report the printed lines.
 
    **Compare.** Run `git worktree remove --force /tmp/base-<lib>`. If `BASE_TESTS` does not equal `JEST_TESTS`, stop and report `JEST_TESTS`, `BASE_TESTS` and `NOW_TESTS`. If `NOW_TESTS` is lower than `BASE_TESTS`, tests were lost on `main`: stop and report `NOW_TESTS` and `BASE_TESTS`. Otherwise do step 5.
 
@@ -680,6 +706,7 @@ In every batch, next convert the spec files your issue lists, as described in [C
      ```
 
    - Run `npx nx test <lib> --skip-nx-cache`. The number in parentheses in Vitest's `Tests` line plus the number before `total` in Jest's `Tests:` line (0 if Jest prints `No tests found`) must equal `JEST_TESTS` (second line of `libs/<lib>/jest-baseline.txt`).
+   - If the output of `nx test` contains `Exceeded timeout of`, `Test timed out in` or `Hook timed out in` and it failed, run the two commands of case 2 in step 1 of [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch). They must print `jest exit 0` and `vitest exit 0`. Take the two test numbers from their two logs. If they do not, do not commit.
 
    - In a lib with `angular: yes`, the [parse gate](#parse-gate-libs-with-angular-yes) must pass.
 

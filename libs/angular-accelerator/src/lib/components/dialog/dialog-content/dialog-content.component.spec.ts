@@ -124,7 +124,7 @@ describe('DialogContentComponent', () => {
       providers: [DynamicDialogConfig, DynamicDialogRef, provideTranslateTestingService({})],
     }).compileComponents()
 
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('dialog accessibility', () => {
@@ -235,7 +235,7 @@ describe('DialogContentComponent', () => {
       },
     }
     const dynamicDialogRef = TestBed.inject(DynamicDialogRef)
-    const dynamicDialogRefSpy = jest.spyOn(dynamicDialogRef, 'close')
+    const dynamicDialogRefSpy = vi.spyOn(dynamicDialogRef, 'close')
 
     fixture = TestBed.createComponent(DialogContentComponent)
     fixture.detectChanges()
@@ -260,7 +260,7 @@ describe('DialogContentComponent', () => {
       },
     }
     const dynamicDialogRef = TestBed.inject(DynamicDialogRef)
-    const dynamicDialogRefSpy = jest.spyOn(dynamicDialogRef, 'close')
+    const dynamicDialogRefSpy = vi.spyOn(dynamicDialogRef, 'close')
 
     fixture = TestBed.createComponent(DialogContentComponent)
     fixture.detectChanges()
@@ -289,7 +289,7 @@ describe('DialogContentComponent', () => {
       },
     }
     const dynamicDialogRef = TestBed.inject(DynamicDialogRef)
-    const dynamicDialogRefSpy = jest.spyOn(dynamicDialogRef, 'close')
+    const dynamicDialogRefSpy = vi.spyOn(dynamicDialogRef, 'close')
 
     fixture = TestBed.createComponent(DialogContentComponent)
     fixture.detectChanges()
@@ -318,7 +318,7 @@ describe('DialogContentComponent', () => {
       },
     }
     const dynamicDialogRef = TestBed.inject(DynamicDialogRef)
-    const dynamicDialogRefSpy = jest.spyOn(dynamicDialogRef, 'close')
+    const dynamicDialogRefSpy = vi.spyOn(dynamicDialogRef, 'close')
 
     fixture = TestBed.createComponent(DialogContentComponent)
     fixture.detectChanges()
@@ -348,7 +348,7 @@ describe('DialogContentComponent', () => {
       },
     }
     const dynamicDialogRef = TestBed.inject(DynamicDialogRef)
-    const dynamicDialogRefSpy = jest.spyOn(dynamicDialogRef, 'close')
+    const dynamicDialogRefSpy = vi.spyOn(dynamicDialogRef, 'close')
 
     fixture = TestBed.createComponent(DialogContentComponent)
     fixture.detectChanges()
@@ -380,7 +380,7 @@ describe('DialogContentComponent', () => {
       },
     }
     const dynamicDialogRef = TestBed.inject(DynamicDialogRef)
-    const dynamicDialogRefSpy = jest.spyOn(dynamicDialogRef, 'close')
+    const dynamicDialogRefSpy = vi.spyOn(dynamicDialogRef, 'close')
 
     fixture = TestBed.createComponent(DialogContentComponent)
     fixture.detectChanges()
@@ -414,7 +414,7 @@ describe('DialogContentComponent', () => {
       },
     }
     const dynamicDialogRef = TestBed.inject(DynamicDialogRef)
-    const dynamicDialogRefSpy = jest.spyOn(dynamicDialogRef, 'close')
+    const dynamicDialogRefSpy = vi.spyOn(dynamicDialogRef, 'close')
 
     fixture = TestBed.createComponent(DialogContentComponent)
     fixture.detectChanges()
@@ -449,7 +449,7 @@ describe('DialogContentComponent', () => {
       fixture.detectChanges()
       component = fixture.componentInstance
 
-      const emitterSpy = jest.spyOn(primaryButtonEnabledEmitter, 'next')
+      const emitterSpy = vi.spyOn(primaryButtonEnabledEmitter, 'next')
       component.componentRef.instance.togglePrimaryButtonEnable()
 
       expect(emitterSpy).toHaveBeenCalledWith(true)
@@ -469,7 +469,7 @@ describe('DialogContentComponent', () => {
       fixture.detectChanges()
       component = fixture.componentInstance
 
-      const emitterSpy = jest.spyOn(secondaryButtonEnabledEmitter, 'next')
+      const emitterSpy = vi.spyOn(secondaryButtonEnabledEmitter, 'next')
       component.componentRef.instance.toggleSecondaryButtonEnable()
 
       expect(emitterSpy).toHaveBeenCalledWith(true)
@@ -489,7 +489,7 @@ describe('DialogContentComponent', () => {
       fixture.detectChanges()
       component = fixture.componentInstance
 
-      const emitterSpy = jest.spyOn(customButtonEnabledEmitter, 'next')
+      const emitterSpy = vi.spyOn(customButtonEnabledEmitter, 'next')
       component.componentRef.instance.toggleCustomButtonEnable()
 
       expect(emitterSpy).toHaveBeenCalledWith({
@@ -500,8 +500,8 @@ describe('DialogContentComponent', () => {
   })
   describe('scroll region', () => {
     let resizeCallback: (() => void) | undefined
-    const observe = jest.fn()
-    const disconnect = jest.fn()
+    const observe = vi.fn()
+    const disconnect = vi.fn()
 
     function setOverflow(region: HTMLElement, overflow: { vertical?: boolean; horizontal?: boolean }) {
       Object.defineProperty(region, 'clientHeight', { configurable: true, value: 100 })
@@ -530,9 +530,9 @@ describe('DialogContentComponent', () => {
       resizeCallback = undefined
       observe.mockClear()
       disconnect.mockClear()
-      globalWithResizeObserver.ResizeObserver = jest.fn(function (callback: () => void) {
+      globalWithResizeObserver.ResizeObserver = vi.fn(function (callback: () => void) {
         resizeCallback = callback
-        return { observe, disconnect, unobserve: jest.fn() }
+        return { observe, disconnect, unobserve: vi.fn() }
       }) as unknown as typeof ResizeObserver
     })
 
