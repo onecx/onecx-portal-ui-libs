@@ -23,8 +23,8 @@ export type DownloadCapture = {
 export function captureDownloadBlob(): DownloadCapture {
   let capturedBlob: Blob | undefined
   const downloadLink = new ElementMock()
-  jest.spyOn(document, 'createElement').mockReturnValue(downloadLink as unknown as HTMLAnchorElement)
-  jest.spyOn(URL, 'createObjectURL').mockImplementation((obj: MediaSource | Blob) => {
+  vi.spyOn(document, 'createElement').mockReturnValue(downloadLink as unknown as HTMLAnchorElement)
+  vi.spyOn(URL, 'createObjectURL').mockImplementation((obj: MediaSource | Blob) => {
     capturedBlob = obj as Blob
     return 'blob:mock-url'
   })

@@ -51,22 +51,34 @@ async function exportCsvAndRead(
 describe('ExportDataService', () => {
   describe('exportCsv quote escaping (RFC 4180)', () => {
     afterEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
-    it('given a value with a double quote and no delimiter or line break, when exported as csv, then the field is enclosed in quotes with doubled inner quotes', async () => {
-      const csv = await exportCsvAndRead('en', [{ name: 'He said "hi"', description: '' }])
-      expect(csv).toContain('"He said ""hi"""')
-    })
-
-    it('given a value with delimiter and double quote, when exported as csv with locale en, then the field is enclosed in quotes with doubled inner quotes', async () => {
-      const csv = await exportCsvAndRead('en', [{ name: 'a,b"c', description: '' }])
-      expect(csv).toContain('"a,b""c"')
-    })
-
-    it('given a value with a double quote, when exported as csv with locale de, then the semicolon delimiter and the quoted field are used', async () => {
-      const csv = await exportCsvAndRead('de', [{ name: 'Name A"Name B', description: 'text' }])
-      expect(csv).toContain('"Name A""Name B";text')
+    it.each([
+      [
+        'given a value with a double quote and no delimiter or line break, when exported as csv, then the field is enclosed in quotes with doubled inner quotes',
+        'en',
+        'He said "hi"',
+        '',
+        '"He said ""hi"""',
+      ],
+      [
+        'given a value with delimiter and double quote, when exported as csv with locale en, then the field is enclosed in quotes with doubled inner quotes',
+        'en',
+        'a,b"c',
+        '',
+        '"a,b""c"',
+      ],
+      [
+        'given a value with a double quote, when exported as csv with locale de, then the semicolon delimiter and the quoted field are used',
+        'de',
+        'Name A"Name B',
+        'text',
+        '"Name A""Name B";text',
+      ],
+    ])('%s', async (_title, locale, name, description, expected) => {
+      const csv = await exportCsvAndRead(locale, [{ name, description }])
+      expect(csv).toContain(expected)
     })
 
     it('given a header containing a double quote, when exported as csv, then the header cell is enclosed in quotes with doubled inner quotes', async () => {

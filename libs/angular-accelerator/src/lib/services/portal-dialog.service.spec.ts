@@ -40,7 +40,8 @@ import {
 } from './portal-dialog.service'
 
 import * as loggerUtils from '../utils/logger.utils'
-import { withDocumentUndefined } from '../../test-setup'
+import { withDocumentUndefined } from '../../vitest.setup'
+import type { Mock } from 'vitest'
 
 // This component is in charge of dialog display
 @Component({
@@ -286,8 +287,8 @@ describe('PortalDialogService', () => {
   let pDialogService: DialogService
   let rootLoader: HarnessLoader
   let fixture: ComponentFixture<BaseTestComponent>
-  let loggerWarnSpy: jest.Mock
-  let loggerErrorSpy: jest.Mock
+  let loggerWarnSpy: Mock
+  let loggerErrorSpy: Mock
 
   const translations = {
     TITLE_TRANSLATE: 'simpleTitle',
@@ -308,15 +309,15 @@ describe('PortalDialogService', () => {
     }
   }
 
-  const removeChildSpy = jest.fn()
+  const removeChildSpy = vi.fn()
 
   beforeEach(async () => {
     Object.defineProperty(global.document.body, 'removeChild', { value: removeChildSpy })
-    loggerWarnSpy = jest.fn()
-    loggerErrorSpy = jest.fn()
-    jest.spyOn(loggerUtils, 'createLogger').mockReturnValue({
-      debug: jest.fn() as any,
-      info: jest.fn() as any,
+    loggerWarnSpy = vi.fn()
+    loggerErrorSpy = vi.fn()
+    vi.spyOn(loggerUtils, 'createLogger').mockReturnValue({
+      debug: vi.fn() as any,
+      info: vi.fn() as any,
       warn: loggerWarnSpy as any,
       error: loggerErrorSpy as any,
     })
@@ -351,8 +352,8 @@ describe('PortalDialogService', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
-    jest.clearAllMocks()
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
   })
 
   // Clean up the DOM after each test
@@ -362,7 +363,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should lay out the dialog content as a flex column so the content scroll region can shrink', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show('TITLE_TRANSLATE', 'message', 'button1', 'button2')
 
@@ -375,7 +376,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog with translated title', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show('TITLE_TRANSLATE', 'message', 'button1', 'button2')
 
@@ -388,7 +389,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should log error and return null if dialog could not be opened', async () => {
-    jest.spyOn(pDialogService, 'open').mockReturnValue(null)
+    vi.spyOn(pDialogService, 'open').mockReturnValue(null)
 
     fixture.componentInstance.show('TITLE_TRANSLATE', 'message', 'button1', 'button2')
 
@@ -398,8 +399,8 @@ describe('PortalDialogService', () => {
   })
 
   it('should warn if dialog component instance could not be found after creation', async () => {
-    jest.spyOn(pDialogService, 'open')
-    jest.spyOn(pDialogService, 'getInstance').mockReturnValue(undefined)
+    vi.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'getInstance').mockReturnValue(undefined)
 
     fixture.componentInstance.show('TITLE_TRANSLATE', 'message', 'button1', 'button2')
 
@@ -409,7 +410,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog with translated title with parameters', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       { key: 'TITLE_TRANSLATE_PARAM', parameters: { val: 'myParam' } },
@@ -427,7 +428,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog with translated message', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show('title', 'MESSAGE', 'button1', 'button2')
 
@@ -437,7 +438,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog with translated message with parameters', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
@@ -448,20 +449,20 @@ describe('PortalDialogService', () => {
 
     const contentHarness = await rootLoader.getHarness(DialogContentHarness)
     const test = await rootLoader.getAllHarnesses(DialogContentHarness)
-    expect(test.length).toBe(1)
+    expect(test).toHaveLength(1)
     const dialogMessageContentHarness = await contentHarness.getDialogMessageContent()
     const message = await dialogMessageContentHarness?.getMessageContent()
     expect(message).toEqual('myMessage myMsgParam')
   })
 
   it('should display dialog with translated buttons', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show('title', 'message', 'BUTTON', 'BUTTON')
 
     const footerHarness = await rootLoader.getHarness(DialogFooterHarness)
     const test = await rootLoader.getAllHarnesses(DialogFooterHarness)
-    expect(test.length).toBe(1)
+    expect(test).toHaveLength(1)
     const primaryButtonLabel = await footerHarness.getPrimaryButtonLabel()
     expect(primaryButtonLabel).toBe(translations['BUTTON'])
     const secondaryButtonLabel = await footerHarness.getSecondaryButtonLabel()
@@ -470,7 +471,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog with translated buttons with parameters', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
@@ -487,7 +488,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog with translated buttons with icons', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
@@ -509,7 +510,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog with message and icon if DialogMessage provided as string and icon', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show('title', { message: 'MESSAGE', icon: OpenngIcons.TIMES }, 'button1', 'button2')
 
@@ -522,7 +523,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog with message and icon if DialogMessage provided as TranslationKey and icon', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
@@ -540,7 +541,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog with custom component if provided', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show('title', TestWithInputsComponent, 'button1', 'button2')
 
@@ -551,7 +552,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog with custom component and inputs if provided', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
@@ -572,7 +573,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog with single button if secondary not provided', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show('title', 'message', 'button1')
 
@@ -584,7 +585,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog without top close button when one button defined', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show('title', 'message', 'button1', undefined, true)
 
@@ -597,7 +598,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog without top close button when both buttons defined but specified to remove the button', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show('title', 'message', 'button1', 'button2', false)
 
@@ -610,7 +611,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should display dialog with top close button when both buttons defined and enabled', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show('title', 'message', 'button1', 'button2', true)
 
@@ -623,7 +624,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should return dialogState with primary on primaryButton click', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show('title', 'message', 'button1', 'button2')
 
@@ -636,7 +637,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should return dialogState with secondary on primaryButton click', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show('title', 'message', 'button1', 'button2')
 
@@ -649,7 +650,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should return dialogState with primary and dialogResult on primaryButton click when component implements DialogResult<T>', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
@@ -666,15 +667,19 @@ describe('PortalDialogService', () => {
     expect(result?.result).toBe('resultAssignedLater')
   })
 
-  it('should not close dialog when ocxDialogButtonClicked returns false', async () => {
-    jest.spyOn(pDialogService, 'open')
+  it.each([
+    ['should not close dialog when ocxDialogButtonClicked returns false', 'boolean'],
+    ['should not close dialog when ocxDialogButtonClicked returns Observable of false', 'observable'],
+    ['should not close dialog when ocxDialogButtonClicked returns Promise of false', 'promise'],
+  ])('%s', async (_title, returnType) => {
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
       {
         type: DialogButtonClickedWithResultComponent,
         inputs: {
-          returnType: 'boolean',
+          returnType,
           dialogResult: 1,
           expectedDialogResult: 2,
         },
@@ -695,7 +700,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should close dialog when ocxDialogButtonClicked returns true', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
@@ -719,36 +724,8 @@ describe('PortalDialogService', () => {
     expect(result?.result).toBe(1)
   })
 
-  it('should not close dialog when ocxDialogButtonClicked returns Observable of false', async () => {
-    jest.spyOn(pDialogService, 'open')
-
-    fixture.componentInstance.show(
-      'title',
-      {
-        type: DialogButtonClickedWithResultComponent,
-        inputs: {
-          returnType: 'observable',
-          dialogResult: 1,
-          expectedDialogResult: 2,
-        },
-      },
-      'button1',
-      'button2'
-    )
-
-    const footerHarness = await rootLoader.getHarness(DialogFooterHarness)
-    await footerHarness.clickPrimaryButton()
-    const result = fixture.componentInstance.resultFromShow
-    expect(result).toBeNull()
-
-    // Close dialog
-    await footerHarness.clickPrimaryButton()
-    const finalResult = fixture.componentInstance.resultFromShow
-    expect(finalResult).toBeDefined()
-  })
-
   it('should close dialog when ocxDialogButtonClicked returns Observable of true', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
@@ -772,36 +749,8 @@ describe('PortalDialogService', () => {
     expect(result?.result).toBe(4)
   })
 
-  it('should not close dialog when ocxDialogButtonClicked returns Promise of false', async () => {
-    jest.spyOn(pDialogService, 'open')
-
-    fixture.componentInstance.show(
-      'title',
-      {
-        type: DialogButtonClickedWithResultComponent,
-        inputs: {
-          returnType: 'promise',
-          dialogResult: 1,
-          expectedDialogResult: 2,
-        },
-      },
-      'button1',
-      'button2'
-    )
-
-    const footerHarness = await rootLoader.getHarness(DialogFooterHarness)
-    await footerHarness.clickPrimaryButton()
-    const result = fixture.componentInstance.resultFromShow
-    expect(result).toBeNull()
-
-    // Close dialog
-    await footerHarness.clickPrimaryButton()
-    const finalResult = fixture.componentInstance.resultFromShow
-    expect(finalResult).toBeDefined()
-  })
-
   it('should close dialog when ocxDialogButtonClicked returns Promise of true', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
@@ -826,7 +775,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should close dialog when ocxDialogButtonClicked returns undefined', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
@@ -851,7 +800,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should disable primary button when component implements DialogPrimaryButtonDisabled interface', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
@@ -870,7 +819,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should disable secondary button when component implements DialogSecondaryButtonDisabled interface', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.show(
       'title',
@@ -887,7 +836,7 @@ describe('PortalDialogService', () => {
   })
 
   it('should react to complex component behavior and return when it decides', async () => {
-    jest.spyOn(pDialogService, 'open')
+    vi.spyOn(pDialogService, 'open')
 
     fixture.componentInstance.showWithType()
 
@@ -971,7 +920,7 @@ describe('PortalDialogService', () => {
 
   describe('cleanup', () => {
     it('should close dialog and remove it from html on destroy', async () => {
-      jest.spyOn(pDialogService, 'open')
+      vi.spyOn(pDialogService, 'open')
 
       fixture.componentInstance.show(
         'title',
@@ -984,7 +933,7 @@ describe('PortalDialogService', () => {
       expect(dialogService.dialogComponentRefMap.size).toBe(1)
       const dialogRef = dialogService.dialogComponentRefMap.keys().next().value as DynamicDialogRef
       expect(dialogRef).toBeDefined()
-      const dialogRefSpy = jest.spyOn(dialogRef, 'close')
+      const dialogRefSpy = vi.spyOn(dialogRef, 'close')
 
       const dialogElement = dialogService.getInstance(dialogRef)?.el.nativeElement
 
@@ -996,7 +945,7 @@ describe('PortalDialogService', () => {
     })
 
     it('should warn of incorrect cleanup if component reference is not found during removal', async () => {
-      jest.spyOn(pDialogService, 'open')
+      vi.spyOn(pDialogService, 'open')
 
       fixture.componentInstance.show(
         'title',
@@ -1006,7 +955,7 @@ describe('PortalDialogService', () => {
       )
 
       fixture.detectChanges()
-      jest.spyOn(pDialogService, 'getInstance').mockReturnValue(undefined)
+      vi.spyOn(pDialogService, 'getInstance').mockReturnValue(undefined)
 
       fixture.componentInstance.portalDialogService.ngOnDestroy()
       expect(loggerWarnSpy).toHaveBeenCalledWith(
@@ -1015,7 +964,7 @@ describe('PortalDialogService', () => {
     })
 
     it('should show close button when closable is true and skip showXButton check', async () => {
-      jest.spyOn(pDialogService, 'open')
+      vi.spyOn(pDialogService, 'open')
 
       fixture.componentInstance.show(
         'title',
@@ -1036,7 +985,7 @@ describe('PortalDialogService', () => {
     })
 
     it('should show close button when closable is not set and showXButton is set to true', async () => {
-      jest.spyOn(pDialogService, 'open')
+      vi.spyOn(pDialogService, 'open')
 
       fixture.componentInstance.show(
         'title',
@@ -1057,7 +1006,7 @@ describe('PortalDialogService', () => {
     })
 
     it('should not show close button when configuration is empty', async () => {
-      jest.spyOn(pDialogService, 'open')
+      vi.spyOn(pDialogService, 'open')
 
       fixture.componentInstance.show(
         'title',
@@ -1136,7 +1085,7 @@ describe('PortalDialogService', () => {
     })
 
     it('should pass a translated closeAriaLabel by default and keep a custom one', async () => {
-      jest.spyOn(pDialogService, 'open')
+      vi.spyOn(pDialogService, 'open')
       const service = TestBed.inject(PortalDialogService)
 
       service.openDialog('TITLE_TRANSLATE', 'MESSAGE', 'button1').subscribe()
@@ -1227,7 +1176,7 @@ describe('PortalDialogService', () => {
 
   describe('[a11y] - focus management', () => {
     it('should return focus to the initiator button when dialog is closed', async () => {
-      jest.spyOn(pDialogService, 'open')
+      vi.spyOn(pDialogService, 'open')
       const initiatorButton = fixture.debugElement.nativeElement.querySelector('#showDialogButton') as HTMLElement
 
       fixture.componentInstance.show(
@@ -1246,7 +1195,7 @@ describe('PortalDialogService', () => {
     })
 
     it('should not move focus when dialog is closed and onCloseFocus is set to none', async () => {
-      jest.spyOn(pDialogService, 'open')
+      vi.spyOn(pDialogService, 'open')
       const initiatorButton = fixture.debugElement.nativeElement.querySelector('#showDialogButton') as HTMLElement
 
       fixture.componentInstance.show(
@@ -1265,7 +1214,7 @@ describe('PortalDialogService', () => {
     })
 
     it('should not perform any action when initiator reference is not provided or document is undefined', async () => {
-      jest.spyOn(pDialogService, 'open')
+      vi.spyOn(pDialogService, 'open')
       const initiatorButton = fixture.debugElement.nativeElement.querySelector('#showDialogButton') as HTMLElement
 
       fixture.componentInstance.show(
@@ -1324,7 +1273,7 @@ describe('PortalDialogService', () => {
       })
 
       it('should hand initial focus to a footer button for message-only dialogs', async () => {
-        jest.spyOn(pDialogService, 'open')
+        vi.spyOn(pDialogService, 'open')
         fixture.componentInstance.show('title', 'MESSAGE', 'button1', 'button2')
         await rootLoader.getHarness(DialogFooterHarness)
         expect(pDialogService.open).toHaveBeenCalledWith(
@@ -1334,7 +1283,7 @@ describe('PortalDialogService', () => {
       })
 
       it('should leave initial focus to the dialog for component dialogs (focusOnShow true)', async () => {
-        jest.spyOn(pDialogService, 'open')
+        vi.spyOn(pDialogService, 'open')
         fixture.componentInstance.show('title', CompleteDialogComponent, 'button1', 'button2')
         await rootLoader.getHarness(DialogFooterHarness)
         expect(pDialogService.open).toHaveBeenCalledWith(
@@ -1345,20 +1294,20 @@ describe('PortalDialogService', () => {
 
       it('should focus the first form field within 300 ms of opening', async () => {
         const restoreOffsetParent = mockVisibleOffsetParent()
-        jest.useFakeTimers()
+        vi.useFakeTimers()
         try {
           fixture.componentInstance.show('title', CompleteDialogComponent, 'button1', 'button2')
-          await jest.advanceTimersByTimeAsync(300)
+          await vi.advanceTimersByTimeAsync(300)
 
           expect(document.activeElement?.id).toBe('name')
         } finally {
-          jest.useRealTimers()
+          vi.useRealTimers()
           restoreOffsetParent()
         }
       })
 
       it('should respect an explicit focusOnShow false (spread order)', async () => {
-        jest.spyOn(pDialogService, 'open')
+        vi.spyOn(pDialogService, 'open')
         fixture.componentInstance.show('title', CompleteDialogComponent, 'button1', 'button2', { focusOnShow: false })
         await rootLoader.getHarness(DialogFooterHarness)
         expect(pDialogService.open).toHaveBeenCalledWith(
@@ -1368,7 +1317,7 @@ describe('PortalDialogService', () => {
       })
 
       it('should still hand focus to the footer button when focusOnShow true is passed with a message dialog', async () => {
-        jest.spyOn(pDialogService, 'open')
+        vi.spyOn(pDialogService, 'open')
         fixture.componentInstance.show('title', 'MESSAGE', 'button1', 'button2', { focusOnShow: true })
         await rootLoader.getHarness(DialogFooterHarness)
         expect(pDialogService.open).toHaveBeenCalledWith(
@@ -1378,7 +1327,7 @@ describe('PortalDialogService', () => {
       })
 
       it('should disable the delayed dialog focus for a component dialog with explicit autoFocusButton', async () => {
-        jest.spyOn(pDialogService, 'open')
+        vi.spyOn(pDialogService, 'open')
         fixture.componentInstance.show('title', CompleteDialogComponent, 'button1', 'button2', {
           autoFocusButton: 'secondary',
         })

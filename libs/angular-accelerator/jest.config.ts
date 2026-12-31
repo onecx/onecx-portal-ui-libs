@@ -81,5 +81,13 @@ export default {
     '<rootDir>/src/lib/directives/loading-indicator.mode-switching.spec.ts',
     '<rootDir>/src/lib/directives/loading-indicator.page.spec.ts',
     '<rootDir>/src/lib/directives/src.directive.spec.ts',
+    '<rootDir>/src/lib/directives/template.directive.spec.ts',
+    '<rootDir>/src/lib/directives/tooltip.directive.spec.ts',
+    '<rootDir>/src/lib/functions/at-least-one-field-filled-validator.spec.ts',
+    '<rootDir>/src/lib/functions/flatten-object.spec.ts',
+    '<rootDir>/src/lib/services/export-data-service.spec.ts',
+    '<rootDir>/src/lib/services/export-data.service.csv-quotes.spec.ts',
+    '<rootDir>/src/lib/services/portal-dialog.service.spec.ts',
+    '<rootDir>/src/lib/services/results-announcement.service.spec.ts',
   ],
 }

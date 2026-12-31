@@ -24,6 +24,7 @@ import { DataTableColumn } from '../model/data-table-column.model'
 import { Filter, FilterType } from '../model/filter.model'
 import { DataViewStateService } from './data-view-state.service'
 import { ResultsAnnouncementService } from './results-announcement.service'
+import type { MockInstance } from 'vitest'
 
 const ALL_ROWS: Row[] = [
   { id: '1', name: 'alpha' },
@@ -154,7 +155,7 @@ describe('Results announcement with two data views and one search header', () =>
       imports: TEST_IMPORTS,
       providers: testProviders(),
     }).compileComponents()
-    const announceSpy = jest.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
+    const announceSpy = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
     const fixture = TestBed.createComponent(TwoDataViewsPageComponent)
     fixture.detectChanges()
     await fixture.whenStable()
@@ -171,7 +172,7 @@ describe('Results announcement with two data views and one search header', () =>
 
 describe('Results announcement of an interactive data view', () => {
   let fixture: ComponentFixture<DataViewPageComponent>
-  let announceSpy: jest.SpyInstance
+  let announceSpy: MockInstance
 
   async function render() {
     fixture.detectChanges()
@@ -184,7 +185,7 @@ describe('Results announcement of an interactive data view', () => {
       imports: TEST_IMPORTS,
       providers: testProviders(),
     }).compileComponents()
-    announceSpy = jest.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
+    announceSpy = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
     fixture = TestBed.createComponent(DataViewPageComponent)
     await render()
   })
@@ -210,7 +211,7 @@ describe('Results announcement of an interactive data view', () => {
 describe('Results announcement on a search page', () => {
   let fixture: ComponentFixture<SearchPageComponent>
   let page: SearchPageComponent
-  let announceSpy: jest.SpyInstance
+  let announceSpy: MockInstance
 
   async function render() {
     fixture.detectChanges()
@@ -238,7 +239,7 @@ describe('Results announcement on a search page', () => {
       ],
     }).compileComponents()
 
-    announceSpy = jest.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
+    announceSpy = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
     fixture = TestBed.createComponent(SearchPageComponent)
     page = fixture.componentInstance
     await render()

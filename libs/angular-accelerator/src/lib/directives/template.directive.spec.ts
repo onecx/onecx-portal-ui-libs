@@ -6,7 +6,7 @@ import {
   ViewChildren,
   ViewContainerRef,
   inject,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { TemplateDirective } from './template.directive'
@@ -47,7 +47,7 @@ describe('TemplateDirective', () => {
   })
 
   it('should have 2 ocx templates', async () => {
-    expect(component.templates.length).toBe(2)
+    expect(component.templates).toHaveLength(2)
   })
 
   it('should take the correct data and type', () => {

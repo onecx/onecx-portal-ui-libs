@@ -41,6 +41,14 @@ export default defineConfig(
       'src/lib/directives/loading-indicator.mode-switching.spec.ts',
       'src/lib/directives/loading-indicator.page.spec.ts',
       'src/lib/directives/src.directive.spec.ts',
+      'src/lib/directives/template.directive.spec.ts',
+      'src/lib/directives/tooltip.directive.spec.ts',
+      'src/lib/functions/at-least-one-field-filled-validator.spec.ts',
+      'src/lib/functions/flatten-object.spec.ts',
+      'src/lib/services/export-data-service.spec.ts',
+      'src/lib/services/export-data.service.csv-quotes.spec.ts',
+      'src/lib/services/portal-dialog.service.spec.ts',
+      'src/lib/services/results-announcement.service.spec.ts',
     ],
   })
 )

@@ -3622,53 +3622,56 @@ describe('DataTableComponent', () => {
       expect(child.getGroupContext(rows[0])).toMatchObject({ groupKey: 'A', memberCount: 2 })
     })
 
-    it.each([GroupingHostComponent, GroupingGroupCellHostComponent])(
-      'should repeat continuation headers across pages with %p',
-      async (hostType) => {
-        const rows: Row[] = Array.from({ length: 12 }, (_, index) => ({
-          id: `r${index + 1}`,
-          name: `Row ${index + 1}`,
-          status: index < 7 ? 'one' : index < 11 ? 'two' : 'three',
-        }))
-        const { fixture, child, harness } = await createGroupingHost(hostType, rows, groupColumns)
-        child.pageSizes.set([3, 5])
-        child.pageSize = 5
-        fixture.detectChanges()
+    it.each([
+      ['should repeat continuation headers across pages with [Function GroupingHostComponent]', GroupingHostComponent],
+      [
+        'should repeat continuation headers across pages with [Function GroupingGroupCellHostComponent]',
+        GroupingGroupCellHostComponent,
+      ],
+    ])('%s', async (_title, hostType) => {
+      const rows: Row[] = Array.from({ length: 12 }, (_, index) => ({
+        id: `r${index + 1}`,
+        name: `Row ${index + 1}`,
+        status: index < 7 ? 'one' : index < 11 ? 'two' : 'three',
+      }))
+      const { fixture, child, harness } = await createGroupingHost(hostType, rows, groupColumns)
+      child.pageSizes.set([3, 5])
+      child.pageSize = 5
+      fixture.detectChanges()
 
-        const keys = async () =>
-          Promise.all((await harness.getGroupCells()).map((cell) => cell.getAttribute('data-group-key')))
-        expect(await keys()).toEqual(['one'])
+      const keys = async () =>
+        Promise.all((await harness.getGroupCells()).map((cell) => cell.getAttribute('data-group-key')))
+      expect(await keys()).toEqual(['one'])
 
-        child.onPageChange({ first: 5, rows: 5 })
-        fixture.detectChanges()
-        expect(await keys()).toEqual(['one', 'two'])
-        expect(child.getGroupContext(rows[5])).toMatchObject({
-          groupKey: 'one',
-          memberCount: 7,
-          rowObject: { id: 'r1' },
-        })
-        expect(child.isRowGroupStart(rows[6])).toBe(false)
-        expect(child.getGroupContext(rows[6])).toBeUndefined()
-        expect(
-          (await harness.getGroupCellLabels()).every((label) => label?.includes('one') || label?.includes('two'))
-        ).toBe(true)
+      child.onPageChange({ first: 5, rows: 5 })
+      fixture.detectChanges()
+      expect(await keys()).toEqual(['one', 'two'])
+      expect(child.getGroupContext(rows[5])).toMatchObject({
+        groupKey: 'one',
+        memberCount: 7,
+        rowObject: { id: 'r1' },
+      })
+      expect(child.isRowGroupStart(rows[6])).toBe(false)
+      expect(child.getGroupContext(rows[6])).toBeUndefined()
+      expect(
+        (await harness.getGroupCellLabels()).every((label) => label?.includes('one') || label?.includes('two'))
+      ).toBe(true)
 
-        child.onPageChange({ first: 10, rows: 5 })
-        fixture.detectChanges()
-        expect(await keys()).toEqual(['two', 'three'])
-        expect(child.getGroupContext(rows[10])).toMatchObject({ groupKey: 'two', memberCount: 4 })
+      child.onPageChange({ first: 10, rows: 5 })
+      fixture.detectChanges()
+      expect(await keys()).toEqual(['two', 'three'])
+      expect(child.getGroupContext(rows[10])).toMatchObject({ groupKey: 'two', memberCount: 4 })
 
-        child.onPageChange({ first: 3, rows: 3 })
-        fixture.detectChanges()
-        expect(await keys()).toEqual(['one'])
-        expect(child.isRowGroupStart(rows[3])).toBe(true)
-        expect(child.isRowGroupStart(rows[5])).toBe(false)
+      child.onPageChange({ first: 3, rows: 3 })
+      fixture.detectChanges()
+      expect(await keys()).toEqual(['one'])
+      expect(child.isRowGroupStart(rows[3])).toBe(true)
+      expect(child.isRowGroupStart(rows[5])).toBe(false)
 
-        child.onPageChange({ first: 0, rows: 5 })
-        fixture.detectChanges()
-        expect(await keys()).toEqual(['one'])
-      }
-    )
+      child.onPageChange({ first: 0, rows: 5 })
+      fixture.detectChanges()
+      expect(await keys()).toEqual(['one'])
+    })
     it('should repeat page headers using groupKeyPath and strict key identity, excluding invalid keys', async () => {
       const rows: Row[] = [
         { id: 'r1', status: 'number', 'group.key': 1 },
