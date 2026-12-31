@@ -42,6 +42,13 @@ export default {
     '<rootDir>/src/lib/styling/primeReact/scopingFunctionality/index.test.ts',
     '<rootDir>/src/lib/styling/primeReact/theme/StyleRegistry.test.tsx',
     '<rootDir>/src/lib/styling/primeReact/theme/applyThemeVariables.test.ts',
+    '<rootDir>/src/lib/styling/primeReact/theme/scopedStyleContainer.test.ts',
+    '<rootDir>/src/lib/utils/composeProviders.test.ts',
+    '<rootDir>/src/lib/utils/portalPage.test.tsx',
+    '<rootDir>/src/lib/utils/styleAttributes.test.ts',
+    '<rootDir>/src/lib/utils/translationBridge.test.tsx',
+    '<rootDir>/src/lib/utils/translationResources.test.ts',
+    '<rootDir>/src/lib/utils/withAppGlobals.test.tsx',
   ],
   testMatch: [
     '<rootDir>/src/lib/**/*.spec.ts',

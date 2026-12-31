@@ -1,44 +1,48 @@
 import { render } from '@testing-library/react'
 import { PortalPage } from './portalPage'
+import * as loggerMock from './logger.utils'
+import * as integrationMock from '@onecx/react-integration-interface'
+import type { Mock } from 'vitest'
 
-jest.mock('./logger.utils', () => {
+vi.mock('./logger.utils', () => {
   const mockLogger = {
-    debug: jest.fn(),
-    info: jest.fn(),
-    warn: jest.fn(),
-    error: jest.fn(),
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
   }
   return {
-    createLogger: jest.fn(() => mockLogger),
+    createLogger: vi.fn(() => mockLogger),
     __mockLogger: mockLogger,
   }
 })
 
-const { __mockLogger: mockLogger } = require('./logger.utils')
+const { __mockLogger: mockLogger } = loggerMock as typeof loggerMock & {
+  __mockLogger: { debug: Mock; info: Mock; warn: Mock; error: Mock }
+}
 
-jest.mock('@onecx/react-integration-interface', () => ({
-  useAppState: jest.fn(() => ({
-    currentPage$: { publish: jest.fn() },
+vi.mock('@onecx/react-integration-interface', () => ({
+  useAppState: vi.fn(() => ({
+    currentPage$: { publish: vi.fn() },
   })),
-  useUserService: jest.fn(() => ({
-    hasPermission: jest.fn(() => Promise.resolve(true)),
+  useUserService: vi.fn(() => ({
+    hasPermission: vi.fn(() => Promise.resolve(true)),
   })),
 }))
 
-jest.mock('react-i18next', () => ({
-  useTranslation: jest.fn(() => ({
-    t: jest.fn((key: string) => key),
+vi.mock('react-i18next', () => ({
+  useTranslation: vi.fn(() => ({
+    t: vi.fn((key: string) => key),
   })),
 }))
 
 describe('PortalPage', () => {
-  let mockPublish: jest.Mock
+  let mockPublish: Mock
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    const { useAppState } = require('@onecx/react-integration-interface')
-    mockPublish = jest.fn()
-    useAppState.mockReturnValue({ currentPage$: { publish: mockPublish } })
+    vi.clearAllMocks()
+    mockPublish = vi.fn()
+    ;(integrationMock.useAppState as Mock).mockReturnValue({ currentPage$: { publish: mockPublish } })
   })
 
   it('should render children when no permission is required', () => {
@@ -47,8 +51,7 @@ describe('PortalPage', () => {
   })
 
   it('should render unauthorized message when permission is denied', async () => {
-    const { useUserService } = require('@onecx/react-integration-interface')
-    useUserService.mockReturnValue({ hasPermission: jest.fn(() => Promise.resolve(false)) })
+    ;(integrationMock.useUserService as Mock).mockReturnValue({ hasPermission: vi.fn(() => Promise.resolve(false)) })
 
     const { container, findByText } = render(<PortalPage permission="admin">Secret Content</PortalPage>)
     const unauthorized = await findByText('OCX_PORTAL_PAGE.UNAUTHORIZED_TITLE')
@@ -58,8 +61,9 @@ describe('PortalPage', () => {
   })
 
   it('should deny access when permission check throws', async () => {
-    const { useUserService } = require('@onecx/react-integration-interface')
-    useUserService.mockReturnValue({ hasPermission: jest.fn(() => Promise.reject(new Error('fail'))) })
+    ;(integrationMock.useUserService as Mock).mockReturnValue({
+      hasPermission: vi.fn(() => Promise.reject(new Error('fail'))),
+    })
 
     const { findByText } = render(
       <PortalPage permission="admin" helpArticleId="help-123">

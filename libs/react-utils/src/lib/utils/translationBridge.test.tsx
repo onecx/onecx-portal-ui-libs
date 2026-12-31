@@ -1,33 +1,36 @@
 import { render } from '@testing-library/react'
 import { TranslationBridge } from './translationBridge'
+import * as i18nMock from 'react-i18next'
+import * as integrationMock from '@onecx/react-integration-interface'
+import type { Mock } from 'vitest'
 
-const mockChangeLanguage = jest.fn()
+const mockChangeLanguage = vi.fn()
 
-jest.mock('react-i18next', () => ({
-  useTranslation: jest.fn(() => ({
+vi.mock('react-i18next', () => ({
+  useTranslation: vi.fn(() => ({
     i18n: { changeLanguage: mockChangeLanguage, isInitialized: true },
   })),
 }))
 
-jest.mock('@onecx/react-integration-interface', () => ({
-  useUserService: jest.fn(() => ({
+vi.mock('@onecx/react-integration-interface', () => ({
+  useUserService: vi.fn(() => ({
     lang$: {
-      subscribe: jest.fn(() => ({ unsubscribe: jest.fn() })),
+      subscribe: vi.fn(() => ({ unsubscribe: vi.fn() })),
     },
   })),
 }))
 
 describe('TranslationBridge', () => {
-  const { useTranslation } = require('react-i18next') as { useTranslation: jest.Mock }
-  const { useUserService } = require('@onecx/react-integration-interface') as { useUserService: jest.Mock }
+  const { useTranslation } = i18nMock as unknown as { useTranslation: Mock }
+  const { useUserService } = integrationMock as unknown as { useUserService: Mock }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     useTranslation.mockReturnValue({
       i18n: { changeLanguage: mockChangeLanguage, isInitialized: true },
     })
     useUserService.mockReturnValue({
-      lang$: { subscribe: jest.fn(() => ({ unsubscribe: jest.fn() })) },
+      lang$: { subscribe: vi.fn(() => ({ unsubscribe: vi.fn() })) },
     })
   })
 
@@ -37,7 +40,7 @@ describe('TranslationBridge', () => {
   })
 
   it('should subscribe to lang$ on mount', () => {
-    const mockSubscribe = jest.fn(() => ({ unsubscribe: jest.fn() }))
+    const mockSubscribe = vi.fn(() => ({ unsubscribe: vi.fn() }))
     useUserService.mockReturnValue({ lang$: { subscribe: mockSubscribe } })
 
     render(<TranslationBridge />)
@@ -45,9 +48,9 @@ describe('TranslationBridge', () => {
   })
 
   it('should unsubscribe from lang$ on unmount', () => {
-    const mockUnsubscribe = jest.fn()
+    const mockUnsubscribe = vi.fn()
     useUserService.mockReturnValue({
-      lang$: { subscribe: jest.fn(() => ({ unsubscribe: mockUnsubscribe })) },
+      lang$: { subscribe: vi.fn(() => ({ unsubscribe: mockUnsubscribe })) },
     })
 
     const { unmount } = render(<TranslationBridge />)
@@ -60,9 +63,9 @@ describe('TranslationBridge', () => {
 
     useUserService.mockReturnValue({
       lang$: {
-        subscribe: jest.fn((cb: (lang: string) => void) => {
+        subscribe: vi.fn((cb: (lang: string) => void) => {
           capturedCallback = cb
-          return { unsubscribe: jest.fn() }
+          return { unsubscribe: vi.fn() }
         }),
       },
     })
@@ -80,9 +83,9 @@ describe('TranslationBridge', () => {
     })
     useUserService.mockReturnValue({
       lang$: {
-        subscribe: jest.fn((cb: (lang: string) => void) => {
+        subscribe: vi.fn((cb: (lang: string) => void) => {
           capturedCallback = cb
-          return { unsubscribe: jest.fn() }
+          return { unsubscribe: vi.fn() }
         }),
       },
     })
@@ -93,8 +96,8 @@ describe('TranslationBridge', () => {
   })
 
   it('should re-subscribe when lang$ reference changes', () => {
-    const mockSubscribe1 = jest.fn(() => ({ unsubscribe: jest.fn() }))
-    const mockSubscribe2 = jest.fn(() => ({ unsubscribe: jest.fn() }))
+    const mockSubscribe1 = vi.fn(() => ({ unsubscribe: vi.fn() }))
+    const mockSubscribe2 = vi.fn(() => ({ unsubscribe: vi.fn() }))
 
     useUserService.mockReturnValue({ lang$: { subscribe: mockSubscribe1 } })
 
