@@ -1,32 +1,33 @@
 /**
  * The test environment that will be used for testing.
- * The default environment in Jest is a Node.js environment.
+ * The default environment in Vitest is a Node.js environment.
  * If you are building a web app, you can use a browser-like environment through jsdom instead.
  *
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { TestBed } from '@angular/core/testing'
+import type { Mock } from 'vitest'
 import { UserService } from './user.service'
 import { UserProfile } from '@onecx/integration-interface'
 import { FakeTopic } from '@onecx/accelerator'
 import { DEFAULT_LANG } from '../api/constants'
 
-jest.mock('@onecx/accelerator', () => {
-  const actual = jest.requireActual('@onecx/accelerator')
+vi.mock('@onecx/accelerator', async () => {
+  const actual = await vi.importActual<typeof import('@onecx/accelerator')>('@onecx/accelerator')
   return {
     ...actual,
-    getNormalizedBrowserLocales: jest.fn(),
+    getNormalizedBrowserLocales: vi.fn(),
   }
 })
 
 import { getNormalizedBrowserLocales } from '@onecx/accelerator'
 
-jest.mock('@onecx/integration-interface', () => {
-  const actual = jest.requireActual('@onecx/integration-interface')
+vi.mock('@onecx/integration-interface', async () => {
+  const actual = await vi.importActual<typeof import('@onecx/integration-interface')>('@onecx/integration-interface')
   return {
     ...actual,
-    UserProfileTopic: jest.fn().mockImplementation(function () {
+    UserProfileTopic: vi.fn().mockImplementation(function () {
       return new FakeTopic<UserProfile>()
     }),
   }
@@ -37,7 +38,7 @@ describe('UserService', () => {
 
   let userService: UserService
   let mockProfile$: FakeTopic<UserProfile>
-  let mockedGetNormalizedBrowserLocales: jest.Mock
+  let mockedGetNormalizedBrowserLocales: Mock
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -46,7 +47,7 @@ describe('UserService', () => {
 
     userService = TestBed.inject(UserService)
     mockProfile$ = userService.profile$ as any as FakeTopic<UserProfile>
-    mockedGetNormalizedBrowserLocales = getNormalizedBrowserLocales as jest.Mock
+    mockedGetNormalizedBrowserLocales = getNormalizedBrowserLocales as Mock
   })
 
   afterEach(() => {
@@ -58,7 +59,7 @@ describe('UserService', () => {
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should create', () => {

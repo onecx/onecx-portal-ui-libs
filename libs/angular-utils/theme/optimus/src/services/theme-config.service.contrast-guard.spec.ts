@@ -8,11 +8,11 @@ import { Theme } from '@onecx/integration-interface'
 import { warnOnLowThemeContrast } from '../utils/theme-contrast'
 
 // pass-through mock: keeps the real guard behaviour, lets a single test make the guard throw
-jest.mock('../utils/theme-contrast', () => {
-  const actual = jest.requireActual('../utils/theme-contrast')
-  return { ...actual, warnOnLowThemeContrast: jest.fn(actual.warnOnLowThemeContrast) }
+vi.mock('../utils/theme-contrast', async () => {
+  const actual = await vi.importActual<typeof import('../utils/theme-contrast')>('../utils/theme-contrast')
+  return { ...actual, warnOnLowThemeContrast: vi.fn(actual.warnOnLowThemeContrast) }
 })
-const warnOnLowThemeContrastMock = jest.mocked(warnOnLowThemeContrast)
+const warnOnLowThemeContrastMock = vi.mocked(warnOnLowThemeContrast)
 
 // #cccccc on the default content background is ~1.6:1, far below the 4.5:1 text threshold
 const lowContrastTheme: Theme = {
@@ -31,8 +31,8 @@ const otherLowContrastTheme: Theme = {
 }
 
 // the guard warns through console.warn (the debug logger would need an enabled namespace);
-// isDevMode() is true under jest
-const warnSpy = () => jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+// isDevMode() is true under vitest
+const warnSpy = () => vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 
 beforeEach(() => {
   TestBed.configureTestingModule({
@@ -52,7 +52,7 @@ describe('ThemeConfigService contrast guard failure', () => {
     })
     TestBed.inject(ThemeConfigService)
     const spy = warnSpy()
-    const setThemeConfigSpy = jest.spyOn(TestBed.inject(Optimus), 'setThemeConfig')
+    const setThemeConfigSpy = vi.spyOn(TestBed.inject(Optimus), 'setThemeConfig')
 
     TestBed.inject(ThemeService).currentTheme$.publish(lowContrastTheme)
     tick(500)

@@ -33,9 +33,6 @@ vi.mock('@onecx/accelerator', async () => {
   }
 })
 
-const gathererActual =
-  await vi.importActual<typeof import('../services/guards-gatherer')>('../services/guards-gatherer')
-
 function TestComponent({
   activate,
   onResult,
@@ -115,7 +112,9 @@ describe('useGuardsGatherer', () => {
  * settles the pending check with false - and a new one is activated. These
  * tests pin that behavior down.
  */
-describe('useGuardsGatherer with a real router', () => {
+describe('useGuardsGatherer with a real router', async () => {
+  const gathererActual =
+    await vi.importActual<typeof import('../services/guards-gatherer')>('../services/guards-gatherer')
   const realGuardsGatherer = gathererActual.GuardsGatherer
 
   // The file-level mock replaces GuardsGatherer with a plain object. For

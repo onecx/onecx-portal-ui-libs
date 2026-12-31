@@ -31,7 +31,7 @@ describe('DynamicLocaleId', () => {
 
   it('should return the correct length of the current language', () => {
     userServiceMock.lang$.next('es')
-    expect(dynamicLocaleId.length).toBe(2)
+    expect(dynamicLocaleId).toHaveLength(2)
   })
 
   it('should proxy string methods to the current language', () => {

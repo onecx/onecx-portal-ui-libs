@@ -671,14 +671,7 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
   }
 
   findTemplate(templates: PrimeTemplate[], names: string[]): PrimeTemplate | undefined {
-    for (let index = 0; index < names.length; index++) {
-      const name = names[index]
-      const template = templates.find((template) => template.name === name)
-      if (template) {
-        return template
-      }
-    }
-    return undefined
+    return names.map((name) => templates.find((template) => template.name === name)).find((template) => !!template)
   }
 
   getTemplate(column: DataTableColumn): Observable<TemplateRef<any> | null> {
@@ -694,42 +687,43 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
           if (columnTemplate) {
             return columnTemplate
           }
-          switch (column.columnType) {
-            case ColumnType.DATE:
-              return (
-                this.dateListValue ??
-                this.findTemplate(templates, ['dateListValue', 'defaultDateListValue'])?.template ??
-                null
-              )
-            case ColumnType.NUMBER:
-              return (
-                this.numberListValue ??
-                this.findTemplate(templates, ['numberListValue', 'defaultNumberListValue'])?.template ??
-                null
-              )
-            case ColumnType.RELATIVE_DATE:
-              return (
-                this.relativeDateListValue ??
-                this.findTemplate(templates, ['relativeDateListValue', 'defaultRelativeDateListValue'])?.template ??
-                null
-              )
-            case ColumnType.TRANSLATION_KEY:
-              return (
-                this.translationKeyListValue ??
-                this.findTemplate(templates, ['translationKeyListValue', 'defaultTranslationKeyListValue'])?.template ??
-                null
-              )
-            default:
-              return (
-                this.stringListValue ??
-                this.findTemplate(templates, ['stringListValue', 'defaultStringListValue'])?.template ??
-                null
-              )
-          }
+          return this.getListValueTemplate(templates, column.columnType)
         })
       )
     }
     return this.templatesObservables[column.id]
+  }
+
+  private readonly listValueTemplates: Record<
+    ColumnType,
+    { override: () => TemplateRef<any> | undefined; names: string[] }
+  > = {
+    [ColumnType.DATE]: {
+      override: () => this.dateListValue,
+      names: ['dateListValue', 'defaultDateListValue'],
+    },
+    [ColumnType.NUMBER]: {
+      override: () => this.numberListValue,
+      names: ['numberListValue', 'defaultNumberListValue'],
+    },
+    [ColumnType.RELATIVE_DATE]: {
+      override: () => this.relativeDateListValue,
+      names: ['relativeDateListValue', 'defaultRelativeDateListValue'],
+    },
+    [ColumnType.TRANSLATION_KEY]: {
+      override: () => this.translationKeyListValue,
+      names: ['translationKeyListValue', 'defaultTranslationKeyListValue'],
+    },
+    [ColumnType.STRING]: {
+      override: () => this.stringListValue,
+      names: ['stringListValue', 'defaultStringListValue'],
+    },
+  }
+
+  private getListValueTemplate(templates: PrimeTemplate[], columnType: ColumnType): TemplateRef<any> | null {
+    const isKnownType = Object.hasOwn(this.listValueTemplates, columnType)
+    const entry = this.listValueTemplates[isKnownType ? columnType : ColumnType.STRING]
+    return entry.override() ?? this.findTemplate(templates, entry.names)?.template ?? null
   }
 
   private rowActionState(selectedItem: ListGridData | undefined, actionFields: DataListGridActionFields) {
@@ -857,7 +851,12 @@ export class DataListGridComponent extends DataSortBase implements OnInit {
     emitter: ObservableOutputEmitterRef<any>,
     userPermissions: string[]
   ): boolean {
-    const permissions = Array.isArray(permission) ? permission : permission ? [permission] : []
+    let permissions: string[] = []
+    if (Array.isArray(permission)) {
+      permissions = permission
+    } else if (permission) {
+      permissions = [permission]
+    }
     return emitter.observed() && permissions.every((p) => userPermissions.includes(p))
   }
 

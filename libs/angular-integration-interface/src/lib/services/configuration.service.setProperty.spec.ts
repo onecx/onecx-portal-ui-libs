@@ -10,11 +10,11 @@ describe('ConfigurationService setProperty', () => {
   let configuration: ConfigurationService
 
   beforeEach(async () => {
-    jest.spyOn(loggerUtils, 'createLogger').mockReturnValue({
-      debug: jest.fn() as any,
-      info: jest.fn() as any,
-      warn: jest.fn() as any,
-      error: jest.fn() as any,
+    vi.spyOn(loggerUtils, 'createLogger').mockReturnValue({
+      debug: vi.fn() as any,
+      info: vi.fn() as any,
+      warn: vi.fn() as any,
+      error: vi.fn() as any,
     })
 
     await TestBed.configureTestingModule({
@@ -28,7 +28,7 @@ describe('ConfigurationService setProperty', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('given a consumer holding the published config, when setProperty adds a new key, then the held object is unchanged and the new config contains the new key', async () => {

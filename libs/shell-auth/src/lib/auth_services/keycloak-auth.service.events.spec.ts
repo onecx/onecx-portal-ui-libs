@@ -1,50 +1,52 @@
+import type { Mock } from 'vitest'
 import { Injector } from '@angular/core'
 import { CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
 import Keycloak from 'keycloak-js'
 import { KeycloakAuthService } from './keycloak-auth.service'
+import * as keycloakMock from 'keycloak-js'
 
-jest.mock('keycloak-js', () => ({ __esModule: true, default: jest.fn() }))
+vi.mock('keycloak-js', () => ({ __esModule: true, default: vi.fn() }))
 
-const keycloakCtor = jest.requireMock('keycloak-js').default as jest.Mock
+const keycloakCtor = keycloakMock.default as unknown as Mock
 
 const encodeRefreshToken = (exp: number) => `.${Buffer.from(JSON.stringify({ exp })).toString('base64')}`
 
 interface KeycloakStub {
-  init: jest.Mock
-  login: jest.Mock
-  updateToken: jest.Mock
+  init: Mock
+  login: Mock
+  updateToken: Mock
   token?: string
   idToken?: string
   refreshToken?: string
   authenticated: boolean
   tokenParsed?: { exp: number }
-  onAuthError: jest.Mock
-  onAuthLogout: jest.Mock
-  onAuthRefreshSuccess: jest.Mock
-  onAuthRefreshError: jest.Mock
-  onAuthSuccess: jest.Mock
-  onTokenExpired: jest.Mock
-  onActionUpdate: jest.Mock
-  onReady: jest.Mock
+  onAuthError: Mock
+  onAuthLogout: Mock
+  onAuthRefreshSuccess: Mock
+  onAuthRefreshError: Mock
+  onAuthSuccess: Mock
+  onTokenExpired: Mock
+  onActionUpdate: Mock
+  onReady: Mock
 }
 
 const createKeycloakStub = (): KeycloakStub => ({
-  init: jest.fn().mockResolvedValue(true),
-  login: jest.fn().mockResolvedValue(undefined),
-  updateToken: jest.fn().mockResolvedValue(true),
+  init: vi.fn().mockResolvedValue(true),
+  login: vi.fn().mockResolvedValue(undefined),
+  updateToken: vi.fn().mockResolvedValue(true),
   token: 'new-token',
   idToken: 'new-id-token',
   refreshToken: 'new-refresh-token',
   authenticated: true,
   tokenParsed: { exp: 2000000000 },
-  onAuthError: jest.fn(),
-  onAuthLogout: jest.fn(),
-  onAuthRefreshSuccess: jest.fn(),
-  onAuthRefreshError: jest.fn(),
-  onAuthSuccess: jest.fn(),
-  onTokenExpired: jest.fn(),
-  onActionUpdate: jest.fn(),
-  onReady: jest.fn(),
+  onAuthError: vi.fn(),
+  onAuthLogout: vi.fn(),
+  onAuthRefreshSuccess: vi.fn(),
+  onAuthRefreshError: vi.fn(),
+  onAuthSuccess: vi.fn(),
+  onTokenExpired: vi.fn(),
+  onActionUpdate: vi.fn(),
+  onReady: vi.fn(),
 })
 
 const createFixture = (properties: Record<string, string> = {}) => {
@@ -53,7 +55,7 @@ const createFixture = (properties: Record<string, string> = {}) => {
     return keycloak as unknown as Keycloak
   })
   const configServiceStub = {
-    getProperty: jest.fn(async (key: CONFIG_KEY) => {
+    getProperty: vi.fn(async (key: CONFIG_KEY) => {
       if (key === CONFIG_KEY.KEYCLOAK_CLIENT_ID) return 'client-id'
       if (key === CONFIG_KEY.KEYCLOAK_REALM) return 'realm'
       if (key === CONFIG_KEY.KEYCLOAK_URL) return 'https://keycloak.example.com'
@@ -67,7 +69,7 @@ const createFixture = (properties: Record<string, string> = {}) => {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   localStorage.clear()
 })
 

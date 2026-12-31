@@ -25,14 +25,14 @@ describe('CachingTranslateLoader', () => {
   it('should get translations', async () => {
     const translateLoader = new CachingTranslateLoader(translationCache, injector, `./assets/i18n/`, '.json')
     const translation = { testKey: 'my translation' }
-    http.get = jest.fn().mockReturnValue(of(translation))
+    http.get = vi.fn().mockReturnValue(of(translation))
     expect(await firstValueFrom(translateLoader.getTranslation('en'))).toEqual(translation)
   })
 
   it('should load translations only once', async () => {
     let httpCalls = 0
     const translation = { testKey: 'my translation' }
-    http.get = jest.fn().mockImplementation(() => {
+    http.get = vi.fn().mockImplementation(() => {
       httpCalls++
       return of(translation)
     })

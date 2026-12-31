@@ -96,7 +96,7 @@ describe('theme contrast guard', () => {
 
   describe('warnOnLowThemeContrast', () => {
     it('should warn once, listing the failing pairs, for a failing theme override', () => {
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       const findings = warnOnLowThemeContrast(
         { general: { 'text-color': '#cccccc', 'content-bg-color': '#ffffff' } },
         defaults
@@ -109,7 +109,7 @@ describe('theme contrast guard', () => {
     })
 
     it('should not warn for the default theme', () => {
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       expect(warnOnLowThemeContrast({}, defaults)).toEqual([])
       expect(warnSpy).not.toHaveBeenCalled()
       warnSpy.mockRestore()

@@ -2,8 +2,8 @@ import { GuardsNavigationStateController } from '../services/guards-navigation-c
 import type { GuardExecutionContext } from './guard-types.utils'
 import { ActivateGuardsWrapper } from './activate-guards-wrapper.utils'
 
-jest.mock('./logger.utils', () => ({
-  createLogger: () => ({ warn: jest.fn(), debug: jest.fn() }),
+vi.mock('./logger.utils', () => ({
+  createLogger: () => ({ warn: vi.fn(), debug: vi.fn() }),
 }))
 
 describe('ActivateGuardsWrapper', () => {
@@ -27,9 +27,9 @@ describe('ActivateGuardsWrapper', () => {
   })
 
   it('resolves false and reports during guard check', async () => {
-    const resolveRoute = jest.fn()
+    const resolveRoute = vi.fn()
     const wrapper = new ActivateGuardsWrapper({ resolveRoute } as any)
-    const guards = [jest.fn(async () => false)]
+    const guards = [vi.fn(async () => false)]
 
     const result = await wrapper.canActivate(context, guards, controller.createGuardCheckState())
 
@@ -38,7 +38,7 @@ describe('ActivateGuardsWrapper', () => {
   })
 
   it('blocks when navigation requested guard promise resolves false', async () => {
-    const guards = [jest.fn(async () => true)]
+    const guards = [vi.fn(async () => true)]
     const result = await new ActivateGuardsWrapper().canActivate(
       context,
       guards,
@@ -49,7 +49,7 @@ describe('ActivateGuardsWrapper', () => {
   })
 
   it('passes through guard checks when navigation request resolves true', async () => {
-    const guards = [jest.fn(async () => true)]
+    const guards = [vi.fn(async () => true)]
     const result = await new ActivateGuardsWrapper().canActivate(
       context,
       guards,
@@ -60,7 +60,7 @@ describe('ActivateGuardsWrapper', () => {
   })
 
   it('returns true in INITIAL_ROUTER_SYNC mode', async () => {
-    const guards = [jest.fn(async () => true)]
+    const guards = [vi.fn(async () => true)]
     const result = await new ActivateGuardsWrapper().canActivate(
       context,
       guards,
@@ -70,7 +70,7 @@ describe('ActivateGuardsWrapper', () => {
   })
 
   it('returns true in ROUTER_SYNC mode (always allow through)', async () => {
-    const guards = [jest.fn(async () => false)]
+    const guards = [vi.fn(async () => false)]
     const state = controller.createInitialRouterSyncState()
     state['isInitialRouterSync'] = false
     const result = await new ActivateGuardsWrapper().canActivate(context, guards, state)
@@ -78,13 +78,13 @@ describe('ActivateGuardsWrapper', () => {
   })
 
   it('returns true when NAVIGATION_REQUESTED has no guard check promise', async () => {
-    const guards = [jest.fn(async () => true)]
+    const guards = [vi.fn(async () => true)]
     const result = await new ActivateGuardsWrapper().canActivate(context, guards, {})
     expect(result).toBe(true)
   })
 
   it('returns true when a guard throws during execution', async () => {
-    const throwingGuard = jest.fn(() => {
+    const throwingGuard = vi.fn(() => {
       throw new Error('guard error')
     })
     const result = await new ActivateGuardsWrapper().canActivate(
@@ -96,9 +96,9 @@ describe('ActivateGuardsWrapper', () => {
   })
 
   it('does not call resolveRoute when GUARD_CHECK result is true', async () => {
-    const resolveRoute = jest.fn()
+    const resolveRoute = vi.fn()
     const wrapper = new ActivateGuardsWrapper({ resolveRoute } as any)
-    const guards = [jest.fn(async () => true)]
+    const guards = [vi.fn(async () => true)]
 
     await wrapper.canActivate(context, guards, controller.createGuardCheckState())
     expect(resolveRoute).not.toHaveBeenCalled()

@@ -1,15 +1,17 @@
+import type { MockInstance } from 'vitest'
 import { Injector } from '@angular/core'
 import { CONFIG_KEY, ConfigurationService } from '@onecx/angular-integration-interface'
 import { KeycloakAuthService } from './keycloak-auth.service'
+import * as keycloakMock from 'keycloak-js'
 
 type KeycloakInitArgs = { silentCheckSsoRedirectUri?: string }
 type KeycloakPrototype = { init: (options?: KeycloakInitArgs) => Promise<boolean> }
 
 // keycloak-js is ESM and init() loads it both statically and via a dynamic import.
-// A manual mock factory keeps jest from loading the real module and gives both the
+// A manual mock factory keeps vitest from loading the real module and gives both the
 // static and the dynamic import the same class, so the service's keycloak.init is
 // observable through the prototype.
-jest.mock('keycloak-js', () => {
+vi.mock('keycloak-js', () => {
   class MockKeycloak {
     readonly config: unknown
     constructor(config: unknown) {
@@ -42,22 +44,22 @@ function removeBaseElement(): void {
 
 function buildService(config: Record<string, string>): KeycloakAuthService {
   const injector = Injector.create({
-    providers: [{ provide: ConfigurationService, useValue: { getProperty: jest.fn() } }, KeycloakAuthService],
+    providers: [{ provide: ConfigurationService, useValue: { getProperty: vi.fn() } }, KeycloakAuthService],
   })
   const configService = injector.get(ConfigurationService)
   // Only getProperty is read by the code under test; resolve the keys it needs.
-  jest.spyOn(configService, 'getProperty').mockImplementation(async (key) => config[key])
+  vi.spyOn(configService, 'getProperty').mockImplementation(async (key) => config[key])
   return injector.get(KeycloakAuthService)
 }
 
 describe('KeycloakAuthService silent SSO redirect URI', () => {
-  let mockInit: jest.SpyInstance
+  let mockInit: MockInstance
   let origin: string
 
   beforeEach(() => {
     localStorage.clear()
-    const { default: Keycloak } = jest.requireMock<{ default: { prototype: KeycloakPrototype } }>('keycloak-js')
-    mockInit = jest.spyOn(Keycloak.prototype, 'init').mockResolvedValue(true)
+    const { default: Keycloak } = keycloakMock as unknown as { default: { prototype: KeycloakPrototype } }
+    mockInit = vi.spyOn(Keycloak.prototype, 'init').mockResolvedValue(true)
     origin = window.location.origin
   })
 

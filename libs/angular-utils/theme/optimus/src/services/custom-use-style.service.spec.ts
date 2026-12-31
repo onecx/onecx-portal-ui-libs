@@ -168,7 +168,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(expectedCss))
     }))
 
@@ -185,7 +185,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(expectedCss))
     }))
 
@@ -203,7 +203,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(expectedCss))
     }))
 
@@ -219,7 +219,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(2)
+      expect(styleList).toHaveLength(2)
       expect(removeSpacesAndNewlines(styleList.at(1)?.textContent)).toEqual(
         removeSpacesAndNewlines(expectedOverrideCss)
       )
@@ -243,7 +243,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(expectedCss))
     }))
 
@@ -259,7 +259,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(expectedCss))
     }))
 
@@ -276,7 +276,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(expectedCss))
     }))
 
@@ -292,7 +292,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(2)
+      expect(styleList).toHaveLength(2)
       expect(removeSpacesAndNewlines(styleList.at(1)?.textContent)).toEqual(
         removeSpacesAndNewlines(expectedOverrideCss)
       )
@@ -316,7 +316,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(expectedCss))
     }))
 
@@ -332,7 +332,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(expectedCss))
     }))
 
@@ -349,7 +349,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(expectedCss))
     }))
 
@@ -365,7 +365,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(2)
+      expect(styleList).toHaveLength(2)
       expect(removeSpacesAndNewlines(styleList.at(1)?.textContent)).toEqual(
         removeSpacesAndNewlines(expectedOverrideCss)
       )
@@ -386,7 +386,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(2)
+      expect(styleList).toHaveLength(2)
       expect(removeSpacesAndNewlines(styleList.at(1)?.textContent)).toEqual(
         removeSpacesAndNewlines(expectedOverrideCss)
       )
@@ -408,7 +408,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(2)
+      expect(styleList).toHaveLength(2)
       expect(removeSpacesAndNewlines(styleList.at(1)?.textContent)).toEqual(
         removeSpacesAndNewlines(expectedOverrideCss)
       )
@@ -432,7 +432,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(2)
+      expect(styleList).toHaveLength(2)
       expect(removeSpacesAndNewlines(styleList.at(1)?.textContent)).toEqual(
         removeSpacesAndNewlines(expectedOverrideCss)
       )
@@ -455,14 +455,14 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(2)
+      expect(styleList).toHaveLength(2)
       expect(removeSpacesAndNewlines(styleList.at(1)?.textContent)).toEqual(
         removeSpacesAndNewlines(expectedOverrideCss)
       )
     }))
 
     it('should execute factory overrides lazily when styles are used', fakeAsync(() => {
-      const overrides = jest.fn(() => ({
+      const overrides = vi.fn(() => ({
         semantic: {
           primaryColor: 'red',
         },
@@ -478,7 +478,7 @@ describe('CustomUseStyleService', () => {
       tick(100)
 
       expect(overrides).toHaveBeenCalledTimes(1)
-      expect(styleList.length).toBe(2)
+      expect(styleList).toHaveLength(2)
     }))
 
     it('should execute factory overrides in an injection context', fakeAsync(() => {
@@ -502,7 +502,7 @@ describe('CustomUseStyleService', () => {
 
       tick(100)
 
-      expect(styleList.length).toBe(2)
+      expect(styleList).toHaveLength(2)
       expect(removeSpacesAndNewlines(styleList.at(1)?.textContent)).toEqual(
         removeSpacesAndNewlines(expectedOverrideCss)
       )
@@ -520,7 +520,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(expectedCss))
 
       const newCss = ":root{--p-primary-color: '#aabbcc'}"
@@ -531,7 +531,7 @@ describe('CustomUseStyleService', () => {
       })
 
       tick(100)
-      expect(styleList.length).toBe(1)
+      expect(styleList).toHaveLength(1)
       expect(removeSpacesAndNewlines(styleList.at(0)?.textContent)).toEqual(removeSpacesAndNewlines(newExpectedCss))
     }))
   })
