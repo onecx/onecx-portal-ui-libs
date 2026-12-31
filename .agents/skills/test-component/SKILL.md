@@ -10,7 +10,7 @@ worktree, including uncommitted edits, and copy its build output into the
 temporary app's `node_modules` before building that app. No commit, release,
 or publication of the library is needed. Keep the generated app,
 downloaded tools, mocks, and evidence outside this repository. Browser checks
-complement the repository's Jest tests and harnesses.
+complement the repository's Vitest tests and harnesses.
 
 ## 1. Define the checks
 
@@ -244,7 +244,7 @@ fresh release lookup and fresh local builds for each verification run. Report:
 - component, scenarios, assertion results, and desktop/mobile visual findings;
 - upstream tag, generator version, and local package provenance;
 - app, evidence, and screenshot paths, plus a rerun command;
-- Jest coverage results when run, or an explicit reason they were not run;
+- Vitest coverage results when run, or an explicit reason they were not run;
 - blockers and server shutdown status.
 
 Finish with `git status`: only intended changes and pre-existing user edits
