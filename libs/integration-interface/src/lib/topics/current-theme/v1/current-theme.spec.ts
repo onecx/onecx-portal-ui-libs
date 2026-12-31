@@ -7,6 +7,13 @@ import { CurrentThemeTopic } from './current-theme.topic'
 import { Theme } from './theme.model'
 
 describe('CurrentThemeTopic', () => {
+  const { topic: topicState } = ensureProperty(
+    globalThis as object,
+    ['@onecx/accelerator', 'topic', 'initDate'],
+    Date.now()
+  )['@onecx/accelerator']
+  const originalInitDate = topicState.initDate
+
   beforeEach(() => {
     // Seed the accelerator namespace expected at import time
     ensureProperty(
@@ -15,7 +22,11 @@ describe('CurrentThemeTopic', () => {
       {} as Record<number, Array<Promise<any>>>
     )
     ensureProperty(globalThis as object, ['@onecx/accelerator', 'gatherer', 'debug'], [] as string[])
-    ensureProperty(globalThis as object, ['@onecx/accelerator', 'topic', 'initDate'], Date.now() - 1000000)
+    topicState.initDate = Date.now() - 1000000
+  })
+
+  afterEach(() => {
+    topicState.initDate = originalInitDate
   })
 
   it('publishes to subscribers', async () => {

@@ -391,7 +391,7 @@ describe('Topic', () => {
 
       t.destroy()
 
-      expect(removeSpy).toHaveBeenCalledWith('message', expect.any(Function), true)
+      expect(removeSpy).toHaveBeenCalledWith('message', expect.any(Function))
     } finally {
       Reflect.set(globalThis, 'removeEventListener', originalRemoveEventListener)
     }

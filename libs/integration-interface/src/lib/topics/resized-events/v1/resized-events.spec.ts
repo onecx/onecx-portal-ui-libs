@@ -54,8 +54,15 @@ describe('ResizedEventsTopic', () => {
 
   let resizedEventsTopic: ResizedEventsTopic
 
+  const { topic: topicState } = ensureProperty(
+    globalThis as object,
+    ['@onecx/accelerator', 'topic', 'initDate'],
+    Date.now()
+  )['@onecx/accelerator']
+  const originalInitDate = topicState.initDate
+
   beforeEach(() => {
-    ensureProperty(globalThis as object, ['@onecx/accelerator', 'topic', 'initDate'], Date.now() - 1000000)
+    topicState.initDate = Date.now() - 1000000
 
     vi.restoreAllMocks()
     listeners = []
@@ -68,6 +75,7 @@ describe('ResizedEventsTopic', () => {
   })
 
   afterEach(() => {
+    topicState.initDate = originalInitDate
     vi.restoreAllMocks()
   })
 
