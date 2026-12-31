@@ -11,7 +11,7 @@ npm install @onecx/angular-testing
 
 ## Accessibility testing
 
-`expectNoAxeViolations` uses [axe-core](https://github.com/dequelabs/axe-core), which is an **optional** peer dependency. Install it if you use the helper: `npm install --save-dev axe-core`. On the `@happy-dom/jest-environment` the jest `setupFiles` must also set `__Zone_disable_MutationObserver` before zone.js is loaded (see `vitest-setup-env-flags.ts`).
+`expectNoAxeViolations` uses [axe-core](https://github.com/dequelabs/axe-core), which is an **optional** peer dependency. Install it if you use the helper: `npm install --save-dev axe-core`. With Vitest on `happy-dom`, add a setup file with the line `;(globalThis as Record<string, unknown>)['__Zone_disable_MutationObserver'] = true` to `test.setupFiles` of your Vitest config, before the setup file that loads zone.js. Without it axe-core fails on load with `observer.observe is not a function`.
 
 ## Additional Commands
 

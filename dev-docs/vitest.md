@@ -696,15 +696,9 @@ In every batch, next convert the spec files your issue lists, as described in [C
    git grep -lwE 'jest' -- 'libs/<lib>/*.spec-setup.ts' 'libs/<lib>/*.spec-helpers.ts' 'libs/<lib>/*.test-helpers.ts' 'libs/<lib>/*spec-support/*.ts'
    ```
 
-   Run this command once for every printed helper. Replace `<helper>` with the file name of the helper without `.ts`, for example `keycloak-auth.spec-setup`:
-
-   ```bash
-   git grep -l '<helper>' -- 'libs/<lib>/*.spec.ts' 'libs/<lib>/*.test.ts' 'libs/<lib>/*.test.tsx'
-   ```
+   For every printed helper, run the command in [Find the specs that import a helper](#find-the-specs-that-import-a-helper). It prints the specs that import the helper, directly or through other files. If it prints `NO SPEC`, stop and report the helper.
 
    The command prints paths that start with `libs/<lib>/`, the same form as the spec list of your issue: compare with that list as printed. `include` in `vitest.config.mts` lists paths without `libs/<lib>/` (they start with `src/`): to compare with `include`, first remove `libs/<lib>/` from the start of the printed path. If no printed line is one of your converted specs, do nothing for this helper. If at least one printed line is one of your converted specs, convert the helper and every printed spec that is not in `include` of `vitest.config.mts` in this batch, also specs that your issue does not list. Now add each of these specs to `include` (step 1) and to `testPathIgnorePatterns` (step 3), but do not add the helper to either; from here on, these specs and the helper are converted specs too. Name the specs that your issue does not list in the PR description. If this step added a spec, run the commands of [S8754: two tests with the same title](#s8754-two-tests-with-the-same-title) again with all converted specs of your batch as `<converted files>`.
-
-   If a run of that `git grep -l` command prints nothing, the helper is imported only by another helper: run the command again with the name of the helper that imports it as `<helper>`.
 
    When you convert a helper file in a folder whose name ends in `-spec-support` and the file name does not end in `.spec-setup.ts`, also rename it with `git mv` from `<name>.ts` to `<name>.spec-setup.ts`, and rename the other `.ts` files of that folder in the same way. CI's `sonar.coverage.exclusions` lists `spec-setup` files, not these folders: without the rename, the changed lines count as uncovered new code. Then change the imports of the renamed files. This command must print nothing:
 
@@ -771,6 +765,30 @@ In every batch, next convert the spec files your issue lists, as described in [C
    If it prints an error, fix it in the spec without changing what the test does (for an error code (`TS…`) that a row or rule in [Converting specs](#converting-specs) names, do what that row or rule says), then do steps 6 and 7 again and run this command again. Do not commit while it prints anything. In every other lib, skip this step.
 
 While both run, `test` runs Vitest first and Jest second. Both write `reports/<lib>/`, so Jest's files win and Sonar sees only the specs that are still on Jest. The Sonar coverage of the lib drops until the switch. Vitest does not type-check specs (see step 8 above and step 9 of [The switch](#the-switch-last-step-of-a-lib)).
+
+### Find the specs that import a helper
+
+Run this command in the repository root. Replace `<lib>`, and replace `<helper>` with the file name of the helper without `.ts`, for example `keycloak-auth.spec-setup`:
+
+```bash
+python3 -I - <lib> <helper> <<'EOF'
+import re, subprocess, sys
+lib, queue = sys.argv[1], [sys.argv[2]]
+seen, specs = set(), set()
+while queue:
+    name = queue.pop()
+    if name in seen:
+        continue
+    seen.add(name)
+    command = ['git', 'grep', '-lE', '/%s[\'"]' % re.escape(name), '--', 'libs/%s/*.ts' % lib, 'libs/%s/*.tsx' % lib]
+    for path in subprocess.run(command, capture_output=True, text=True).stdout.split():
+        if re.search(r'\.(spec|test)\.tsx?$', path):
+            specs.add(path)
+        else:
+            queue.append(re.sub(r'\.tsx?$', '', path.rsplit('/', 1)[1]))
+print('\n'.join(sorted(specs)) or 'NO SPEC')
+EOF
+```
 
 ### The switch (last step of a lib)
 
@@ -840,10 +858,10 @@ Then do these steps:
    Files outside the lib can name a deleted file. This command must print nothing:
 
    ```bash
-   git grep -nE 'libs/<lib>/(jest\.config|src/test-setup|src/test-env-flags)' -- . ':!dev-docs'
+   git grep -nE 'libs/<lib>/(jest\.config|src/test-setup|src/test-env-flags)' -- . ':!dev-docs/vitest.md'
    ```
 
-   In each printed line, replace `libs/<lib>/src/test-env-flags.ts` with `vitest-setup-env-flags.ts`. If a printed line names another of these files, stop and report it.
+   In each printed line, replace `libs/<lib>/src/test-env-flags.ts` with `vitest-setup-env-flags.ts`. If a printed line names another of these files, stop and report it. After you changed a line, run the command again.
 
 8. Do not change `sonar-project.properties` in a lib migration (see [CI and Sonar](#ci-and-sonar)).
 9. Only in `accelerator`, `angular-linter-rules`, `build-utils`, `integration-interface`, `ngrx-linter-rules`, `react-auth`, `react-integration-interface`, `react-remote-components`, `react-utils` and `shell-auth`: Jest type-checks the specs there, Vitest does not. This command must print nothing:
@@ -1063,38 +1081,61 @@ npx vitest list -c libs/<lib>/vitest.config.mts <converted files> > /tmp/titles-
 grep ' > ' /tmp/titles-<lib>.log | sort | uniq -d
 ```
 
-It must print `exit 0` and then nothing. Then run `grep ' > ' /tmp/titles-<lib>.log | sed 's/ > .*//' | sort -u | wc -l`. It must print the number of files in `<converted files>` whose names end in `.spec.ts`, `.test.ts`, `.spec.tsx` or `.test.tsx`; if it prints a smaller number, add the missing specs to `include` and run all commands again. If it does not print `exit 0`, run the first command again without `2>/dev/null`, fix the printed error and repeat. Each line that the `grep ... | uniq -d` command prints is `file > describe > title` of two or more tests with the same title. Do steps A to D for each printed line. Do not delete any of these tests.
+It must print `exit 0` and then nothing. Then run `grep ' > ' /tmp/titles-<lib>.log | sed 's/ > .*//' | sort -u | wc -l`. It must print the number of files in `<converted files>` whose names end in `.spec.ts`, `.test.ts`, `.spec.tsx` or `.test.tsx`; if it prints a smaller number, add the missing specs to `include` and run all commands again. If it does not print `exit 0`, run the first command again without `2>/dev/null`, fix the printed error and repeat. Each line that the `grep ... | uniq -d` command prints is `file > describe > title` of two or more tests with the same title. If it printed at least one line, do steps A to C. Do not delete any of these tests.
 
-Step A. Run `grep -nF -e '<title>' <file>`. Note the line numbers of the printed lines that start an `it(` or `test(` call with exactly this title, inside `describe` blocks with exactly the names of the printed line. Two `describe` blocks can have the same name: note the lines of both.
-
-Step B. Run this command with the file and all noted line numbers, lowest first (two, three or more numbers):
+Step A. Run this command in the repository root. Replace only `<lib>`:
 
 ```bash
-python3 -I - <file> <line 1> <line 2> <<'EOF'
-import re, sys
-lines = open(sys.argv[1]).read().split('\n')
-first = {}
-for number in sys.argv[2:]:
-    start = int(number) - 1
-    indent = len(lines[start]) - len(lines[start].lstrip())
-    end = next(i for i in range(start + 1, len(lines)) if re.match(' {%d}\\S' % indent, lines[i]))
-    if not lines[start].rstrip().endswith('{') or not lines[end].lstrip().startswith('}'):
-        print(number, 'CANNOT-COMPARE')
+python3 -I - <lib> <<'EOF'
+import collections, re, sys
+lib = sys.argv[1]
+listed = [l.split('] ', 1)[-1] for l in open('/tmp/titles-%s.log' % lib).read().splitlines() if ' > ' in l]
+CALL = re.compile(r"""^([ \t]*)(describe|it|test)(?:\.only|\.skip)?\(\s*(['"`])((?:\\.|(?!\3).)*)\3""", re.M | re.S)
+
+def body(source, match):
+    indent = len(match.group(1))
+    lines = source[match.end():].split('\n')
+    for i, line in enumerate(lines[1:], 1):
+        if line.strip() and len(line) - len(line.lstrip()) <= indent:
+            if len(line) - len(line.lstrip()) == indent and line.lstrip()[0] in '})':
+                return '\n'.join(x.strip() for x in lines[: i + 1])
+            return None
+    return None
+
+for key, count in collections.Counter(listed).items():
+    if count < 2:
         continue
-    body = '\n'.join(line.strip() for line in lines[start + 1 : end])
-    print(number, 'SAME-AS ' + first[body] if body in first else 'NEW')
-    first.setdefault(body, number)
+    print('DUPLICATE', key)
+    path = key.split(' > ')[0]
+    source = open('libs/%s/%s' % (lib, path)).read()
+    describes, found = [], []
+    for match in CALL.finditer(source):
+        indent, kind, title = len(match.group(1)), match.group(2), re.sub(r'\\(.)', r'\1', match.group(4))
+        describes = [d for d in describes if d[0] < indent]
+        if kind == 'describe':
+            describes.append((indent, title))
+        elif ' > '.join([path] + [d[1] for d in describes] + [title]) == key:
+            found.append((source.count('\n', 0, match.start()) + 1, body(source, match)))
+    if len(found) != count or any(b is None for _, b in found):
+        print('  CANNOT-COMPARE')
+        continue
+    seen = []
+    for k, (line, text) in enumerate(found, 1):
+        action = 'KEEP' if k == 1 else 'ADD (copy %d)' % k if text in seen else 'RENAME'
+        print('  %s:%d %s' % (path, line, action))
+        seen.append(text)
 EOF
 ```
 
-It prints one line per number: the number and then `NEW`, `SAME-AS <number>` or `CANNOT-COMPARE`. If it prints `CANNOT-COMPARE`, or step A finds fewer than two lines (the tests come from `it.each`), stop and report it.
+For each `DUPLICATE` line it prints either `CANNOT-COMPARE`, or one line per test: the file, the line number and then `KEEP`, `ADD (copy <k>)` or `RENAME`.
 
-Step C. The test of the first number keeps its title. Change the title of every other test:
+Step B. If it prints `CANNOT-COMPARE` anywhere, stop and report that `DUPLICATE` line. Otherwise do what each line says:
 
-- Its line says `SAME-AS`: add ` (copy <k>)` to the end of the old title. `<k>` is the position of its number in the command of step B (`2` for the second number, `3` for the third).
-- Its line says `NEW`: change the title so that it says what that test checks.
+- `KEEP`: do not change the test.
+- `ADD (copy <k>)`: add ` (copy <k>)` to the end of the title of the test that starts in that line.
+- `RENAME`: change the title of the test that starts in that line so that it says what that test checks.
 
-Step D. Run the two commands at the start of this section again. They must print nothing. Write each old and new title in the PR description.
+Step C. Run the two commands at the start of this section again. They must print `exit 0` and then nothing. Write each old and new title in the PR description.
 
 ### Specs that replace `window.postMessage`
 
