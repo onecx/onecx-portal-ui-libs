@@ -1,21 +1,21 @@
-import { scopeIdFromProductNameAndAppId } from "@onecx/angular-utils";
-import { HttpClient } from "@angular/common/http";
+import { scopeIdFromProductNameAndAppId } from '@onecx/angular-utils'
+import { HttpClient } from '@angular/common/http'
 import {
-  getAppStyleByScope, 
-  getStyleUsageCount, 
+  getAppStyleByScope,
+  getStyleUsageCount,
   fetchAppCss,
   dataAppStylesKey,
-  useStyleForMfe, 
-  useStyleForRc, 
-  replaceStyleContent, 
+  useStyleForMfe,
+  useStyleForRc,
+  replaceStyleContent,
   removeMfeUsageFromStyle,
   removeRcUsageFromStyle,
   createStyleUsedByMfeRc,
   createApplicationScopedCss,
   getAllStylesUsedByKey,
   dataMfeStylesAttribute,
-  dataRcStylesAttribute
-} from "../index";
+  dataRcStylesAttribute,
+} from '../index'
 
 /**
  * Update page styles.
@@ -28,22 +28,23 @@ import {
  * @param appId - id of the application MFE belongs to
  * @param httpClient - http client to make requests
  * @param mfeUrl - url of the MFE application to make requests
+ * @returns {Promise<void>} promise that resolves once the styles are applied or the application turned out to have none
  */
 export function updateStylesForMfeChange(
   productName: string,
   appId: string,
   httpClient: HttpClient,
   mfeUrl: string
-) {
-  updateStyles(
+): Promise<void> {
+  return updateStyles(
     productName,
     appId,
     httpClient,
     mfeUrl,
-    {type:'mfe'},
+    { type: 'mfe' },
     (document) => useStyleForMfe(document),
-    (document) => removeMfeUsageFromStyle(document) 
-  );
+    (document) => removeMfeUsageFromStyle(document)
+  )
 }
 
 /**
@@ -56,6 +57,7 @@ export function updateStylesForMfeChange(
  * @param httpClient - http client to make requests
  * @param rcUrl - url of the RC application to make requests
  * @param slotName - name of the slot hosting the RC
+ * @returns {Promise<void>} promise that resolves once the styles are applied or the application turned out to have none
  */
 export function updateStylesForRcCreation(
   productName: string,
@@ -63,16 +65,16 @@ export function updateStylesForRcCreation(
   httpClient: HttpClient,
   rcUrl: string,
   slotName: string
-) {
-  updateStyles(
+): Promise<void> {
+  return updateStyles(
     productName,
     appId,
     httpClient,
     rcUrl,
-    {type:'rc',slotName:slotName},
+    { type: 'rc', slotName: slotName },
     (document) => useStyleForRc(document, slotName),
-    (document) => removeRcUsageFromStyle(document,slotName) 
-  );
+    (document) => removeRcUsageFromStyle(document, slotName)
+  )
 }
 
 /**
@@ -94,14 +96,14 @@ async function updateStyles(
   appId: string,
   httpClient: HttpClient,
   url: string,
-  options: {type:'rc',slotName:string} | {type:'mfe'},
+  options: { type: 'rc'; slotName: string } | { type: 'mfe' },
   useStyleCallback: (document: HTMLStyleElement) => void,
   removeUsageFromStyleCallback: (document: HTMLStyleElement) => void
-){
+) {
   const scopeId = scopeIdFromProductNameAndAppId(productName, appId)
 
-  if(options.type === 'mfe') removeAllMfeUsagesFromStyles(scopeId)
-  
+  if (options.type === 'mfe') removeAllMfeUsagesFromStyles(scopeId)
+
   const existingStyleElement = getAppStyleByScope(scopeId)
 
   if (existingStyleElement) {
@@ -110,8 +112,8 @@ async function updateStyles(
   }
 
   const styleElement = createStyleUsedByMfeRc(scopeId, options)
-  const css = await fetchAppCss(httpClient, url);
-  (styleElement as any).onecxOriginalCss = css
+  const css = await fetchAppCss(httpClient, url)
+  ;(styleElement as any).onecxOriginalCss = css
 
   if (!css) {
     removeUsageFromStyleCallback(styleElement)
@@ -132,11 +134,9 @@ async function updateStyles(
  * @param scopeId - id of the scope to not deactivate
  */
 export function removeAllMfeUsagesFromStyles(scopeId: string) {
-  removeInactiveStyles(
-    scopeId,
-    getAllStylesUsedByKey(dataMfeStylesAttribute),
-    (style) => removeMfeUsageFromStyle(style)
-  );
+  removeInactiveStyles(scopeId, getAllStylesUsedByKey(dataMfeStylesAttribute), (style) =>
+    removeMfeUsageFromStyle(style)
+  )
 }
 
 /**
@@ -148,13 +148,10 @@ export function removeAllMfeUsagesFromStyles(scopeId: string) {
  * @param slotName - name of the slot hosting the RC
  */
 export function removeAllRcUsagesFromStyles(scopeId: string, slotName: string) {
-  removeInactiveStyles(
-    scopeId,
-    getAllStylesUsedByKey(dataRcStylesAttribute(slotName)),
-    (style) => removeRcUsageFromStyle(style,slotName)
-  );
+  removeInactiveStyles(scopeId, getAllStylesUsedByKey(dataRcStylesAttribute(slotName)), (style) =>
+    removeRcUsageFromStyle(style, slotName)
+  )
 }
-
 
 /**
  * Remove usage of the  RC or MFE style from elements it is registered for.
@@ -164,16 +161,16 @@ export function removeAllRcUsagesFromStyles(scopeId: string, slotName: string) {
  * @param removeUsageCallback - function used for style removal depending on style type
  */
 function removeInactiveStyles(
-    scopeId: string,
-    styles: HTMLStyleElement[],
-    removeUsageCallback: (style: HTMLStyleElement) => void
-): void{  
+  scopeId: string,
+  styles: HTMLStyleElement[],
+  removeUsageCallback: (style: HTMLStyleElement) => void
+): void {
   styles
     .filter((styleElement) => !(styleElement.dataset[dataAppStylesKey] === scopeId))
     .forEach((style) => {
-      removeUsageCallback(style);
+      removeUsageCallback(style)
       if (getStyleUsageCount(style) === 0) {
-        style.remove();
+        style.remove()
       }
-    });
+    })
 }

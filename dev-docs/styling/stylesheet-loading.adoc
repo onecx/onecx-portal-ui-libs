@@ -58,6 +58,8 @@ link:{libs}/angular-utils/style/src/utils/app-styles-lifecycle.utils.ts[`app-sty
 * `updateStylesForMfeChange(productName, appId, http, mfeUrl)`: for a Microfrontend.
 * `updateStylesForRcCreation(productName, appId, http, rcUrl, slotName)`: for a Remote Component.
 
+Both return a promise that resolves once the styles are applied, or once the application turned out to have none. The Shell awaits it before it activates a Microfrontend.
+
 `updateStyles` does the following:
 
 . Computes the scope id from `productName` and `appId`.

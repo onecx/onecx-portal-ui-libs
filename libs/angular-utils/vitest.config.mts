@@ -30,7 +30,13 @@ export default defineConfig(
       angular: true,
       strictTemplates: true,
       setupFiles: [`${import.meta.dirname}/src/vitest.setup.ts`],
-      include: ['src/lib/**/*.spec.ts', 'guards/**/*.spec.ts', 'cdk/**/*.spec.ts', 'theme/**/*.spec.ts'],
+      include: [
+        'src/lib/**/*.spec.ts',
+        'guards/**/*.spec.ts',
+        'cdk/**/*.spec.ts',
+        'style/**/*.spec.ts',
+        'theme/**/*.spec.ts',
+      ],
     }),
     { plugins: [importEagerly('/theme/optimus/src/services/theme-config.service.ts')] }
   )
