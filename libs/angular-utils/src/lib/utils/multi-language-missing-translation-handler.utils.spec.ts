@@ -8,21 +8,21 @@ import { firstValueFrom, of, throwError } from 'rxjs'
 import { UserProfile } from '@onecx/integration-interface'
 import { MULTI_LANGUAGE_IDENTIFIER } from '../injection-tokens/multi-language-identifier'
 
-jest.mock('@onecx/accelerator', () => {
-  const actual = jest.requireActual('@onecx/accelerator')
+vi.mock('@onecx/accelerator', async () => {
+  const actual = await vi.importActual<typeof import('@onecx/accelerator')>('@onecx/accelerator')
   return {
     ...actual,
-    getNormalizedBrowserLocales: jest.fn(),
+    getNormalizedBrowserLocales: vi.fn(),
   }
 })
 
 import { getNormalizedBrowserLocales } from '@onecx/accelerator'
 
-jest.mock('@ngx-translate/core', () => {
-  const actual = jest.requireActual('@ngx-translate/core')
+vi.mock('@ngx-translate/core', async () => {
+  const actual = await vi.importActual<typeof import('@ngx-translate/core')>('@ngx-translate/core')
   return {
     ...actual,
-    getValue: jest.fn((obj: Record<string, unknown>, key: string) => {
+    getValue: vi.fn((obj: Record<string, unknown>, key: string) => {
       if (key in obj) {
         return obj[key]
       }
@@ -38,34 +38,35 @@ jest.mock('@ngx-translate/core', () => {
   }
 })
 
-jest.mock('./logger.utils', () => ({
-  createLogger: jest.fn(),
+vi.mock('./logger.utils', () => ({
+  createLogger: vi.fn(),
 }))
 
 import { createLogger } from './logger.utils'
+import type { Mock } from 'vitest'
 
 describe('MultiLanguageMissingTranslationHandler', () => {
   let handler: MultiLanguageMissingTranslationHandler
   let userServiceMock: UserServiceMock
-  let dynamicTranslationServiceMock: { getTranslations: jest.Mock }
-  let loggerMock: { debug: jest.Mock; info: jest.Mock; warn: jest.Mock; error: jest.Mock }
-  let mockedGetNormalizedBrowserLocales: jest.Mock
+  let dynamicTranslationServiceMock: { getTranslations: Mock }
+  let loggerMock: { debug: Mock; info: Mock; warn: Mock; error: Mock }
+  let mockedGetNormalizedBrowserLocales: Mock
 
   const parserMock = {
-    interpolate: jest.fn((value) => value),
+    interpolate: vi.fn((value) => value),
   }
 
   const defaultIdentifiers = [{ name: 'test-context', version: '1.0.0', type: 'app' as const }]
 
   beforeEach(() => {
-    loggerMock = { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() }
-    jest.mocked(createLogger).mockReturnValue(loggerMock)
+    loggerMock = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+    vi.mocked(createLogger).mockReturnValue(loggerMock)
 
-    dynamicTranslationServiceMock = { getTranslations: jest.fn() }
+    dynamicTranslationServiceMock = { getTranslations: vi.fn() }
 
     parserMock.interpolate.mockReset()
     parserMock.interpolate.mockImplementation((value) => value)
-    ;(getValue as jest.Mock).mockClear()
+    ;(getValue as Mock).mockClear()
 
     TestBed.configureTestingModule({
       providers: [
@@ -79,19 +80,19 @@ describe('MultiLanguageMissingTranslationHandler', () => {
 
     userServiceMock = TestBed.inject(UserServiceMock)
     handler = TestBed.inject(MultiLanguageMissingTranslationHandler)
-    mockedGetNormalizedBrowserLocales = getNormalizedBrowserLocales as jest.Mock
+    mockedGetNormalizedBrowserLocales = getNormalizedBrowserLocales as Mock
     mockedGetNormalizedBrowserLocales.mockReset()
     dynamicTranslationServiceMock.getTranslations.mockReset()
   })
 
   function createTranslateServiceMock(translationsByLang: Record<string, Record<string, unknown>> = {}) {
-    const getTranslation = jest.fn((lang: string) => of(translationsByLang[lang] ?? {}))
+    const getTranslation = vi.fn((lang: string) => of(translationsByLang[lang] ?? {}))
     const translateService = {
       currentLoader: { getTranslation },
       parser: parserMock,
-      setTranslation: jest.fn(),
-      reloadLang: jest.fn(),
-      use: jest.fn(),
+      setTranslation: vi.fn(),
+      reloadLang: vi.fn(),
+      use: vi.fn(),
       currentLang: 'en',
     } as unknown as MissingTranslationHandlerParams['translateService']
 
@@ -209,10 +210,10 @@ describe('MultiLanguageMissingTranslationHandler', () => {
       const params: MissingTranslationHandlerParams = {
         key: 'broken.key',
         translateService: {
-          currentLoader: { getTranslation: jest.fn(() => throwError(() => new Error('Loader failed'))) },
+          currentLoader: { getTranslation: vi.fn(() => throwError(() => new Error('Loader failed'))) },
           parser: parserMock,
-          setTranslation: jest.fn(),
-          reloadLang: jest.fn(),
+          setTranslation: vi.fn(),
+          reloadLang: vi.fn(),
         } as unknown as MissingTranslationHandlerParams['translateService'],
       }
       dynamicTranslationServiceMock.getTranslations.mockReturnValue(of({}))
@@ -251,10 +252,10 @@ describe('MultiLanguageMissingTranslationHandler', () => {
       userServiceMock.profile$.publish({ settings: { locales: ['en'] } } as UserProfile)
 
       const translateService = {
-        currentLoader: { getTranslation: jest.fn(() => of({ nested: { key: 'Value from service parser' } })) },
-        parser: { interpolate: jest.fn() },
-        setTranslation: jest.fn(),
-        reloadLang: jest.fn(),
+        currentLoader: { getTranslation: vi.fn(() => of({ nested: { key: 'Value from service parser' } })) },
+        parser: { interpolate: vi.fn() },
+        setTranslation: vi.fn(),
+        reloadLang: vi.fn(),
       } as unknown as MissingTranslationHandlerParams['translateService']
 
       const params: MissingTranslationHandlerParams = { key: 'nested.key', translateService }
@@ -598,8 +599,8 @@ describe('MultiLanguageMissingTranslationHandler', () => {
       const translateService = {
         currentLoader: new TranslateNoOpLoader(),
         parser: parserMock,
-        setTranslation: jest.fn(),
-        reloadLang: jest.fn(),
+        setTranslation: vi.fn(),
+        reloadLang: vi.fn(),
       } as unknown as MissingTranslationHandlerParams['translateService']
       dynamicTranslationServiceMock.getTranslations.mockReturnValue(of({}))
 

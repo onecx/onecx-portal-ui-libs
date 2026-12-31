@@ -105,11 +105,11 @@ describe('OcxContentComponent', () => {
       fixture.detectChanges()
 
       const ocxContents = fixture.debugElement.queryAll(By.directive(OcxContentDirective))
-      expect(ocxContents.length).toEqual(3)
+      expect(ocxContents).toHaveLength(3)
 
       ocxContents.forEach((_content, index) => {
         const idSuffix = index > 0 ? `${index - 1}` : ''
-        expect(fixture.debugElement.queryAll(By.css(`#${titleBaseId + idSuffix}`)).length).toBe(1)
+        expect(fixture.debugElement.queryAll(By.css(`#${titleBaseId + idSuffix}`))).toHaveLength(1)
       })
     })
   })
