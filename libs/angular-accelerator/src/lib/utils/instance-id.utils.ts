@@ -29,12 +29,15 @@ export function injectInstanceIdSuffix(scope: string): string {
     slots = new Set<number>()
     occupiedSlots.set(scope, slots)
   }
+  // Resolve the DestroyRef before reserving a slot: if there is no injection context this throws, and a throw
+  // after `slots.add(slot)` would leave the slot reserved forever with no callback able to release it.
+  const destroyRef = inject(DestroyRef)
   let slot = 0
   while (slots.has(slot)) {
     slot++
   }
   slots.add(slot)
   const scopeSlots = slots
-  inject(DestroyRef).onDestroy(() => scopeSlots.delete(slot))
+  destroyRef.onDestroy(() => scopeSlots.delete(slot))
   return slot === 0 ? '' : `-${slot}`
 }

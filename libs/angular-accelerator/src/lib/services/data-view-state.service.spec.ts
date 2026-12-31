@@ -2,6 +2,16 @@ import { Injectable, inject } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { DataViewStateService } from './data-view-state.service'
 import { resetWarnedActionIds } from '../utils/row-action-label.utils'
+import type { DataAction } from '../model/data-action'
+
+/**
+ * Builds an action without a `labelKey`.
+ *
+ * v9 made `DataAction.labelKey` required, so an action that has none is no longer something an application can
+ * write — but the warning it triggers has to keep working for v7/v8 consumers and for untyped arrays, which is what
+ * these fixtures stand in for. The cast sits here so the reason is stated once instead of at every call site.
+ */
+const actionWithoutLabelKey = (action: Omit<DataAction, 'labelKey'>): DataAction => action as DataAction
 
 /**
  * Wraps the shared state the same way the data views do, so that several wrappers can be
@@ -50,7 +60,7 @@ describe('DataViewStateService', () => {
   it('should warn about an action without labelKey as soon as it is set', () => {
     const harness = TestBed.inject(DataViewHarness)
 
-    harness.state.additionalActions.set([{ id: 'a', permission: 'P' }])
+    harness.state.additionalActions.set([actionWithoutLabelKey({ id: 'a', permission: 'P' })])
     TestBed.flushEffects()
 
     expect(warnSpy).toHaveBeenCalledTimes(1)
@@ -70,9 +80,9 @@ describe('DataViewStateService', () => {
     const first = TestBed.inject(DataViewHarness)
     const second = TestBed.inject(DataViewHarness)
 
-    first.state.additionalActions.set([{ id: 'a', permission: 'P' }])
+    first.state.additionalActions.set([actionWithoutLabelKey({ id: 'a', permission: 'P' })])
     TestBed.flushEffects()
-    second.state.additionalActions.set([{ id: 'a', permission: 'P' }])
+    second.state.additionalActions.set([actionWithoutLabelKey({ id: 'a', permission: 'P' })])
     TestBed.flushEffects()
 
     expect(warnSpy).toHaveBeenCalledTimes(1)

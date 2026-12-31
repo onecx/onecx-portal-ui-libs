@@ -1,8 +1,8 @@
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import { Component, computed, effect, inject, Input, input, model, OnInit, output, signal, viewChild, ChangeDetectionStrategy } from '@angular/core'
 import { normalizeHeadingLevel } from '../../utils/heading-level.utils'
 import { DataTableColumn } from '../../model/data-table-column.model'
 import { DataViewStateService } from '../../services/data-view-state.service'
-import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import { PickList } from '@openng/optimus-ui/picklist'
 
 export type ColumnSelectionChangedEvent = { activeColumns: DataTableColumn[] }

@@ -1,4 +1,11 @@
-import { contrastRatio, getThemeColor, parseColor } from './diagram-contrast-utils'
+import {
+  MIN_GRAPHICS_CONTRAST,
+  Rgb,
+  contrastRatio,
+  ensureGraphicsContrast,
+  getThemeColor,
+  parseColor
+} from './diagram-contrast-utils'
 
 describe('diagram-contrast-utils color parsing', () => {
   describe('parseColor', () => {
@@ -29,6 +36,34 @@ describe('diagram-contrast-utils color parsing', () => {
       expect(contrastRatio([0, 0, 0], [255, 255, 255])).toBeCloseTo(21)
       expect(contrastRatio([255, 255, 255], [0, 0, 0])).toBeCloseTo(21)
       expect(contrastRatio([118, 118, 118], [255, 255, 255])).toBeCloseTo(4.54, 2)
+    })
+  })
+
+  describe('ensureGraphicsContrast', () => {
+    it('should keep colors that already reach 3:1', () => {
+      expect(ensureGraphicsContrast('#0000ff', '#ffffff', '#000000')).toBe('#0000ff')
+    })
+
+    it('should mix too light colors towards the contrast color until they reach 3:1', () => {
+      const result = ensureGraphicsContrast('#6efa96', '#ffffff', '#212529')
+
+      expect(result).toMatch(/^rgb\(/)
+      expect(contrastRatio(parseColor(result) as Rgb, [255, 255, 255])).toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST)
+    })
+
+    it('should stop after fully mixing when the contrast color cannot reach 3:1', () => {
+      expect(ensureGraphicsContrast('#ffffff', '#ffffff', '#eeeeee')).toBe('rgb(238, 238, 238)')
+    })
+
+    it('should return the color unchanged when the color itself cannot be parsed', () => {
+      expect(ensureGraphicsContrast('red', '#ffffff', '#000000')).toBe('red')
+    })
+
+    it('should still guarantee contrast when a theme variable is empty', () => {
+      expect(contrastRatio(parseColor(ensureGraphicsContrast('#6efa96', '', '#212529')) as Rgb, [255, 255, 255]))
+        .toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST)
+      expect(contrastRatio(parseColor(ensureGraphicsContrast('#6efa96', '#ffffff', '')) as Rgb, [255, 255, 255]))
+        .toBeGreaterThanOrEqual(MIN_GRAPHICS_CONTRAST)
     })
   })
 

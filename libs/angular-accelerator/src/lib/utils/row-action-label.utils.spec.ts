@@ -98,6 +98,12 @@ describe('row-action-label utils', () => {
   })
 
   describe('warnOnActionsWithoutLabelKey', () => {
+    // This suite is about actions that have no `labelKey`, which v9 makes a compile error in application code, so
+    // the fixtures cannot be typed as `DataAction` any more. The fallback is still reachable from v7/v8 consumers
+    // and from an application that passes an untyped array, which is what the util has to keep handling.
+    type PartialAction = Omit<DataAction, 'labelKey'> & { labelKey?: string }
+    const actionsWithoutLabelKey = (...items: PartialAction[]): DataAction[] => items as unknown as DataAction[]
+
     let warnSpy: jest.SpyInstance
 
     beforeEach(() => {
@@ -111,11 +117,14 @@ describe('row-action-label utils', () => {
     })
 
     it('should warn for each action without labelKey', () => {
-      const actions: DataAction[] = [
+      const actions = actionsWithoutLabelKey(
         { id: 'a', permission: 'P' },
         { id: 'b', labelKey: 'KEY', permission: 'P' },
-        { labelKey: '', permission: 'P' },
-      ]
+        {
+          labelKey: '',
+          permission: 'P',
+        }
+      )
       warnOnActionsWithoutLabelKey(actions)
       expect(warnSpy).toHaveBeenCalledTimes(2)
       expect(warnSpy.mock.calls[0][0]).toContain('has no labelKey')
@@ -123,7 +132,7 @@ describe('row-action-label utils', () => {
     })
 
     it('should warn without an action name if the action has no id', () => {
-      warnOnActionsWithoutLabelKey([{ permission: 'P' }])
+      warnOnActionsWithoutLabelKey(actionsWithoutLabelKey({ permission: 'P' }))
       expect(warnSpy).toHaveBeenCalledTimes(1)
       expect(warnSpy.mock.calls[0][0]).toContain('Row action has no labelKey')
     })
@@ -133,7 +142,7 @@ describe('row-action-label utils', () => {
       const original = globalWithDevMode.ngDevMode
       globalWithDevMode.ngDevMode = false
       try {
-        warnOnActionsWithoutLabelKey([{ id: 'a', permission: 'P' }])
+        warnOnActionsWithoutLabelKey(actionsWithoutLabelKey({ id: 'a', permission: 'P' }))
       } finally {
         globalWithDevMode.ngDevMode = original
       }
@@ -141,30 +150,33 @@ describe('row-action-label utils', () => {
     })
 
     it('should not warn if all actions have a labelKey', () => {
-      warnOnActionsWithoutLabelKey([{ labelKey: 'KEY', permission: 'P' }])
+      warnOnActionsWithoutLabelKey(actionsWithoutLabelKey({ labelKey: 'KEY', permission: 'P' }))
       expect(warnSpy).not.toHaveBeenCalled()
     })
 
     it('should warn only once per action id across repeated sets', () => {
-      const actions: DataAction[] = [{ id: 'a', permission: 'P' }]
+      const actions = actionsWithoutLabelKey({ id: 'a', permission: 'P' })
       warnOnActionsWithoutLabelKey(actions)
       warnOnActionsWithoutLabelKey(actions)
-      warnOnActionsWithoutLabelKey([...actions, { id: 'b', permission: 'P' }])
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      // The third call mixes an already-warned id with a new one. Without this, a per-call set would pass the
+      // assertion above while still repeating the warning across calls.
+      warnOnActionsWithoutLabelKey(actionsWithoutLabelKey({ id: 'a', permission: 'P' }, { id: 'b', permission: 'P' }))
       expect(warnSpy).toHaveBeenCalledTimes(2)
       expect(warnSpy.mock.calls[0][0]).toContain('"a"')
       expect(warnSpy.mock.calls[1][0]).toContain('"b"')
     })
 
     it('should always warn for an action without id', () => {
-      warnOnActionsWithoutLabelKey([{ permission: 'P' }])
-      warnOnActionsWithoutLabelKey([{ permission: 'P' }])
+      warnOnActionsWithoutLabelKey(actionsWithoutLabelKey({ permission: 'P' }))
+      warnOnActionsWithoutLabelKey(actionsWithoutLabelKey({ permission: 'P' }))
       expect(warnSpy).toHaveBeenCalledTimes(2)
     })
 
     it('should ignore a missing or non-array input', () => {
       expect(() => warnOnActionsWithoutLabelKey(undefined as any)).not.toThrow()
       expect(() => warnOnActionsWithoutLabelKey(null as any)).not.toThrow()
-      warnOnActionsWithoutLabelKey([{ id: 'a', permission: 'P' }])
+      warnOnActionsWithoutLabelKey(actionsWithoutLabelKey({ id: 'a', permission: 'P' }))
       expect(warnSpy).toHaveBeenCalledTimes(1)
     })
   })

@@ -1,0 +1,127 @@
+= Accessibility breaking changes in UI libraries v9
+
+:idprefix:
+:idseparator: -
+
+[#overview]
+== Overview
+
+UI libraries v9.0.0 turns several accessibility improvements that are optional or opt-in on v8 and v7 into requirements and defaults. They fix missing accessible names (WCAG 4.1.2), tooltip behaviour (WCAG 1.4.13) and chart color contrast (WCAG 1.4.11).
+
+[cols="1,2,1"]
+|===
+| Change | What you have to do | Type
+
+| <<data-action-label-key,Data action `labelKey` is required>> | Add a `labelKey` to every `DataAction` | Compile error
+| <<object-detail-action-name,Page-header `actionItemAriaLabelKey` is required with an action>> | Add an `actionItemAriaLabelKey` to every object detail with `actionItemCallback` | Compile error
+| <<diagram-palette,Diagram default palette is categorical>> | Nothing, or opt out with `colorPalette="sequential"` | Visual change
+| <<tooltip-defaults,Tooltips are hoverable and persistent (v9 behaviour, compared with v8/v7)>> | Nothing, or opt out per tooltip | Behaviour difference to v8/v7
+| <<legacy-static-ids,Legacy static element ids>> | Nothing for one instance; match ids by prefix for several | No change
+|===
+
+[#data-action-label-key]
+== Data action `labelKey` is required
+
+`DataAction.labelKey` (used by `additionalActions` of `ocx-data-table`, `ocx-data-list-grid`, `ocx-data-view` and `ocx-interactive-data-view`) changed from optional to required. Icon-only row actions are named by this key (e.g. "Edit: Product A"); without it they were announced only as a generic "Action".
+
+Before:
+
+[source,typescript]
+----
+additionalActions: DataAction[] = [{ id: 'edit', icon: 'pi pi-pencil', permission: 'PRODUCT#EDIT', callback: (row) => this.edit(row) }]
+----
+
+After:
+
+[source,typescript]
+----
+additionalActions: DataAction[] = [
+  { id: 'edit', labelKey: 'PRODUCT.ACTIONS.EDIT', icon: 'pi pi-pencil', permission: 'PRODUCT#EDIT', callback: (row) => this.edit(row) },
+]
+----
+
+Use a non-empty key with a translation. An empty key still renders the generic fallback name and logs a warning in dev mode.
+
+[#object-detail-action-name]
+== Page-header `actionItemAriaLabelKey` is required with an action
+
+`ObjectDetailItem` is now a union of `ObjectDetailItemWithoutAction` and `ObjectDetailItemWithAction`. As soon as an object detail sets `actionItemCallback`, it must set `actionItemAriaLabelKey`, the accessible name of the icon-only action button. Object details without an action are unchanged, except that they can no longer set `actionItemAriaLabelKey` (it has no effect without a button); remove it there.
+
+Before:
+
+[source,typescript]
+----
+{ label: 'Venue', value: 'AIE Munich', actionItemIcon: OpenngIcons.COPY, actionItemCallback: () => this.copy() }
+----
+
+After:
+
+[source,typescript]
+----
+{
+  label: 'Venue',
+  value: 'AIE Munich',
+  actionItemIcon: OpenngIcons.COPY,
+  actionItemCallback: () => this.copy(),
+  actionItemAriaLabelKey: 'EVENT.DETAILS.COPY_VENUE',
+}
+----
+
+`actionItemAriaLabelKey` accepts a `TranslationKey`, so `{ key, parameters }` works as well. `actionItemAriaLabel` and `actionItemTooltipKey` are still used as fallbacks when the key translates to an empty string. If you implemented the old `ObjectDetailItem` interface in a class, implement `ObjectDetailItemWithAction` or `ObjectDetailItemWithoutAction` instead.
+
+[#diagram-palette]
+== Diagram default palette is categorical
+
+`ocx-diagram` and `ocx-group-by-count-diagram` have a new input `colorPalette` (`'categorical' | 'sequential'`). The default is `categorical`: generated colors use distinct hues (d3 Tableau10, repeated after ten entries) instead of the previous cool gradient, so neighbouring segments differ by hue and not only by lightness. With both palettes every generated color is checked at runtime against the theme background `--content-bg-color` and mixed towards `--text-color` until it reaches at least 3:1 (colors that already clear it are left as they are), and segments are separated by a border in the background color.
+
+The adjustment runs against `--content-bg-color`, and the *theme variables* are what need a readable format, not your colors. A generated color that already clears 3:1 against the background is returned unchanged; one that does not is mixed towards `--text-color` in 10% steps until it does.
+
+If `--content-bg-color` or `--text-color` is written in a syntax the parser cannot read (`hsl()`, `oklch()`, `color-mix()`, a named color), the background falls back to **white** and the mixing target to whichever of black and white contrasts more with that fallback. Colors are still mixed and still checked, but against white rather than against your theme, so on a dark theme the check is measuring the wrong pair. Note which colors that passes through untouched: only the **dark** ones. A color already at 3:1 against white is dark, so a light palette — Tableau10 yellow `#edc949` is around 1.6:1 against white, for instance — is always mixed, while a dark color is returned as-is and then judged against a background it was never chosen for. Use hex (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`) or `rgb()`/`rgba()` with integer channels for these two variables to keep the ratio measured against the background you actually render on.
+
+A *generated* color the parser cannot read is passed through unadjusted, since there is nothing to mix.
+
+Colors you pass in `backgroundColor` (or `colors` of `ocx-group-by-count-diagram`) are not changed.
+
+*Opt-out:* keep the pre-v9 gradient, e.g. for data with a natural order:
+
+[source,html]
+----
+<ocx-group-by-count-diagram colorPalette="sequential" ...></ocx-group-by-count-diagram>
+----
+
+[#tooltip-defaults]
+== Tooltips are hoverable and persistent
+
+This is not a new change of this step: `ocxTooltip` already behaves like this on v9 since the keyboard-accessible tooltip rework. It is listed here because v8 and v7 keep the old auto-hiding behaviour, so applications moving from v8 see a difference. On v9, `ocxTooltip` tooltips default to:
+
+* *hoverable*: the pointer can move onto the tooltip without it disappearing (`autoHide: false`);
+* *persistent*: the tooltip stays until the pointer leaves the element and the tooltip, keyboard focus leaves the element, or the user presses Escape. There is no timeout (`life` is not set);
+* *keyboard accessible*: it is shown on keyboard focus and referenced through `aria-describedby` while visible.
+
+*Opt-outs* (use only where the tooltip would cover content that the user needs, and keep Escape dismissal):
+
+* restore the auto-hide behaviour with `[autoHide]="true"` or `[tooltipOptions]="{ autoHide: true }"`; an explicit value always wins over the default;
+* a timed hide with `[life]="<ms>"` is possible but makes the tooltip non-persistent and fails WCAG 1.4.13; avoid it for informative tooltips.
+
+[#legacy-static-ids]
+== Legacy static element ids
+
+v9 GA *keeps the legacy static element ids*. The first live instance of a component keeps its legacy id (`searchButton`, `page-header`); every further instance that exists at the same time gets a numeric suffix (`searchButton-1`, `searchButton-2`, ...). Pages that render each component once need no change.
+
+The legacy ids are *deprecated as selectors*, not removed: ids still depend on the order in which instances are created and destroyed, so address controls by role and name inside an app-owned container, or better, use the component harnesses from `@onecx/angular-accelerator/testing`, which resolve the instance-scoped id for you. Removing the legacy ids entirely is a v10 topic, when the Angular Material migration changes the component templates anyway.
+
+*Current behaviour (unchanged by this guide):* components with fixed element ids (for example `ocx-search-header`, `ocx-page-header`, `ocx-data-table`, `ocx-dialog-footer`) give the *first* live instance on a page its legacy id (e.g. `searchButton`, `page-header`) and every further instance a suffix (`searchButton-1`, `searchButton-2`, ...). Ids are therefore unique on the page, and existing e2e tests and harnesses that select the legacy id of a single instance keep working.
+
+*Row ids are also suffixed*, because a row id is built from the application's own row id (`ocx-data-row-<rowId>`, `<rowId>-viewButton`, `<rowId>-<actionId>ActionButton`). The suffix is the same `-<n>` the component ids use, so on the second table of a page `ocx-data-row-A1` becomes `ocx-data-row-A1-1`, `<rowId>-viewButton` becomes `<rowId>-viewButton-1`, and `<rowId>-<actionId>ActionButton` becomes `<rowId>-<actionId>ActionButton-1`. The dash is part of the suffix, not a separator added on top of it. Row ids are exactly what e2e selectors key on, so this is the part of the change most likely to break a consumer's test suite.
+
+[#release-note]
+== Release note
+
+BREAKING CHANGES (UI libraries v9.0.0, accessibility):
+
+* `DataAction.labelKey` is required.
+* `ObjectDetailItem` with `actionItemCallback` requires `actionItemAriaLabelKey`; `ObjectDetailItem` is now a union type (`ObjectDetailItemWithAction | ObjectDetailItemWithoutAction`).
+* Diagrams use a categorical, contrast-checked palette by default (`colorPalette="sequential"` restores the gradient).
+* The chart summary announced through `OCX_DIAGRAM.ARIA_LABEL` changed from `label:value` to `label: value` (`Red: 12, Blue: 7`). Tests that assert the `aria-label` of `ocx-diagram` or `ocx-group-by-count-diagram` on the exact spacing need updating.
+* `ocxTooltip` is hoverable and persistent by default on v9 (unlike v8/v7; `autoHide` opt-out).
+* Legacy static element ids: v9 keeps them for the first live instance (unchanged behaviour), deprecated as selectors; row ids carry the instance suffix as well (`ocx-data-row-<rowId>-1`, `<rowId>-viewButton-1`).

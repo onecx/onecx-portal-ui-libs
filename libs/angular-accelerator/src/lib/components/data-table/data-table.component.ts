@@ -36,6 +36,7 @@ import { DataAction } from '../../model/data-action'
 import { DataSortDirection } from '../../model/data-sort-direction'
 import { DataTableColumn } from '../../model/data-table-column.model'
 import { Filter, FilterType } from '../../model/filter.model'
+import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import { ObjectUtils } from '../../utils/objectutils'
 import { findTemplate } from '../../utils/template.utils'
 import { PermissionInput } from '../../model/permission.model'
@@ -52,7 +53,6 @@ import {
   isLabelField,
   truncateLabel,
 } from '../../utils/row-action-label.utils'
-import { injectInstanceIdSuffix } from '../../utils/instance-id.utils'
 import { DataViewStateService } from '../../services/data-view-state.service'
 import { DisplayedResultsAnnouncer } from '../../services/results-announcement.service'
 import { InteractiveExpandedRows } from '../../model/view-layout.model'
