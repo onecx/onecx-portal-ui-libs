@@ -16,7 +16,7 @@ import { DataTableComponent } from './data-table.component'
 import { expectInstanceScopedIds, INSTANCE_ID_AXE_RULES } from '../../../../testing'
 
 // Split out of data-table.component.spec.ts to keep that legacy file from growing.
-jest.setTimeout(60000)
+vi.setConfig({ testTimeout: 60000, hookTimeout: 60000 })
 
 @Component({ standalone: false, template: '' })
 class TestRouteComponent {}

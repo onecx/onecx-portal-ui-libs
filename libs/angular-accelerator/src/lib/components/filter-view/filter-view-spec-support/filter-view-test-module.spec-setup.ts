@@ -39,7 +39,7 @@ export function configureFilterViewTestModule(translate?: Record<string, Transla
       provideTranslateTestingService(translate ?? {}),
       DataViewStateService,
       // the filter view opens the add filter dialog through the portal, which no test module can render
-      { provide: PortalDialogService, useValue: { openDialog: jest.fn().mockReturnValue(of(null)) } },
+      { provide: PortalDialogService, useValue: { openDialog: vi.fn().mockReturnValue(of(null)) } },
     ],
   }
 }

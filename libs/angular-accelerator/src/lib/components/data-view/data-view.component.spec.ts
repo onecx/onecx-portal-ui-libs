@@ -704,14 +704,14 @@ describe('DataViewComponent', () => {
     })
 
     describe('Disable table action buttons based on field path', () => {
-      it('should not disable any buttons initially', async () => {
+      it('should not disable any buttons initially (copy 2)', async () => {
         await setUpMockData('table')
         const dataTable = await dataViewHarness.getDataTable()
         expect(await dataTable?.hasAmountOfActionButtons(3)).toBe(true)
         expect(await dataTable?.hasAmountOfDisabledActionButtons(0)).toBe(true)
       })
 
-      it('should disable a button based on a given field path', async () => {
+      it('should disable a table row action button based on a given field path', async () => {
         await setUpMockData('table')
         fixture.componentRef.setInput('viewActionEnabledField', 'ready')
         fixture.detectChanges()

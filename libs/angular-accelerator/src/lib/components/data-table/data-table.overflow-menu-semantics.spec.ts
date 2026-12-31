@@ -14,7 +14,7 @@ import { provideRouter, Router } from '@angular/router'
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import { expectMenuPopupClosed, expectMenuPopupOpen } from './overflow-menu-semantics.assertions'
 
-jest.setTimeout(60000)
+vi.setConfig({ testTimeout: 60000, hookTimeout: 60000 })
 
 const TRANSLATIONS = {
   'OCX_DATA_TABLE.MORE_ACTIONS': 'More actions',
@@ -70,7 +70,7 @@ const triggers = (fixture: ComponentFixture<DataTableComponent>): HTMLButtonElem
 
 function expectExactlyOneExpanded(buttons: HTMLButtonElement[]) {
   const expanded = buttons.filter((b) => b.getAttribute('aria-expanded') === 'true')
-  expect(expanded.length).toBe(1)
+  expect(expanded).toHaveLength(1)
   expect(document.getElementById(expanded[0].getAttribute('aria-controls')!).id).toBe(
     expanded[0].getAttribute('aria-controls')
   )
@@ -116,7 +116,7 @@ describe('data-table overflow menu trigger semantics', () => {
 
   it('keeps exactly one row trigger expanded while another opens', () => {
     const buttons = triggers(fixture)
-    expect(buttons.length).toBe(2)
+    expect(buttons).toHaveLength(2)
     buttons[0].click()
     fixture.detectChanges()
     expect(triggers(fixture)[0].getAttribute('aria-expanded')).toBe('true')

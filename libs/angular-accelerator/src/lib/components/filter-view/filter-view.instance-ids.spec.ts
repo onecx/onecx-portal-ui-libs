@@ -2,7 +2,7 @@ import {
   configureFilterView,
   configureFilterViewTestBed,
   filterColumn,
-} from './filter-view-spec-support/filter-view-test-setup'
+} from './filter-view-spec-support/filter-view-test-setup.spec-setup'
 import { expectInstanceScopedIds } from '../../../../testing'
 
 // Split out of filter-view.focus-trigger.spec.ts to keep that legacy file from growing.
@@ -14,7 +14,7 @@ const filters = ['a', 'b', 'c', 'd', 'e'].map((value) => ({ columnId: 'status', 
 const createChipsView = () => configureFilterView({ displayMode: 'chips', columns, filters })
 
 describe('FilterViewComponent instance scoped ids', () => {
-  // the arrow keeps jest from reading the hook as taking a `done` callback: jest decides on the arity,
+  // the arrow keeps vitest from reading the hook as taking a `done` callback: vitest decides on the arity,
   // and `configureFilterViewTestBed` now has its optional `translate` parameter
   beforeEach(async () => await configureFilterViewTestBed())
 

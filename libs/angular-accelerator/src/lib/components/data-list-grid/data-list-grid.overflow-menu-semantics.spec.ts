@@ -26,9 +26,9 @@ import { expectMenuPopupClosed, expectMenuPopupOpen } from '../data-table/overfl
 ensureOriginMockExists()
 ensureIntersectionObserverMockExists()
 
-globalThis.MutationObserver = jest.fn(function MutationObserver() {
-  this.observe = jest.fn()
-  this.disconnect = jest.fn()
+globalThis.MutationObserver = vi.fn(function MutationObserver() {
+  this.observe = vi.fn()
+  this.disconnect = vi.fn()
   return this
 })
 

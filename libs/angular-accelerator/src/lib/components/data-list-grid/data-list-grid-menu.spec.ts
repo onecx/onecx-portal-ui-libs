@@ -43,7 +43,7 @@ describe('DataListGridComponent grid action menu mapping', () => {
       component.setSelectedItem(MARKER)
       fixture.detectChanges()
 
-      const viewSpy = jest.spyOn(component.viewItem, 'emit')
+      const viewSpy = vi.spyOn(component.viewItem, 'emit')
       const items = await readMenuItems(component)
       items[0].command?.({})
 

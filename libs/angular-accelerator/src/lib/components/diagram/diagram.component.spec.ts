@@ -420,7 +420,7 @@ describe('DiagramComponent', () => {
     expect(component.chartOptions()).toEqual({})
   })
 
-  it('should not set chartOptions and amoutOfData when data is null', () => {
+  it('should use the pie chart type when diagramType is null', () => {
     fixture.componentRef.setInput('diagramType', null)
     fixture.detectChanges()
 

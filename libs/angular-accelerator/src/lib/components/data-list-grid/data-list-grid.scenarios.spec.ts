@@ -25,8 +25,8 @@ describe('DataListGridComponent public scenarios', () => {
   })
 
   it('given a page and page size from the host, when the user advances, then it emits the next page and page size', async () => {
-    const pageChanged = jest.fn()
-    const pageSizeChanged = jest.fn()
+    const pageChanged = vi.fn()
+    const pageSizeChanged = vi.fn()
     grid.pageChanged.subscribe(pageChanged)
     grid.pageSizeChanged.subscribe(pageSizeChanged)
     fixture.componentRef.setInput('data', [...rows, { id: 'three', rank: 3 }])
@@ -49,8 +49,8 @@ describe('DataListGridComponent public scenarios', () => {
   ])(
     'given page sizes $options and no active size, when rendered, then it displays $size rows per page',
     async ({ options, size }) => {
-      const stateChanged = jest.fn()
-      const pageSizeChanged = jest.fn()
+      const stateChanged = vi.fn()
+      const pageSizeChanged = vi.fn()
       grid.componentStateChanged.subscribe(stateChanged)
       grid.pageSizeChanged.subscribe(pageSizeChanged)
       grid.stateService.pageSize.set(undefined)
@@ -160,7 +160,7 @@ describe('DataListGridComponent public scenarios', () => {
   )
 
   it('given a ready list row and a field-gated overflow action, when activated, then the action receives that row', async () => {
-    const callback = jest.fn()
+    const callback = vi.fn()
     const row = { id: 'one', rank: 1, ready: true }
     fixture.componentRef.setInput('additionalActions', [
       {
@@ -189,8 +189,8 @@ describe('DataListGridComponent public scenarios', () => {
   })
 
   function observeParentActions(parent: DataViewComponent) {
-    parent.viewItem.subscribe(jest.fn())
-    parent.editItem.subscribe(jest.fn())
-    parent.deleteItem.subscribe(jest.fn())
+    parent.viewItem.subscribe(vi.fn())
+    parent.editItem.subscribe(vi.fn())
+    parent.deleteItem.subscribe(vi.fn())
   }
 })

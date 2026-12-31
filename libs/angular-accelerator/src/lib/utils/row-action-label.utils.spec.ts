@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { ColumnType } from '../model/column-type.model'
 import { DataAction } from '../model/data-action'
 import { DataTableColumn } from '../model/data-table-column.model'
@@ -66,7 +67,7 @@ describe('row-action-label utils', () => {
 
     it('should shorten long labels to the maximum length with an ellipsis', () => {
       const label = truncateLabel('x'.repeat(MAX_ROW_LABEL_LENGTH + 20))
-      expect(label.length).toBe(MAX_ROW_LABEL_LENGTH)
+      expect(label).toHaveLength(MAX_ROW_LABEL_LENGTH)
       expect(label.endsWith('\u2026')).toBe(true)
       expect(truncateLabel('abcdef', 4)).toBe('abc\u2026')
     })
@@ -98,11 +99,11 @@ describe('row-action-label utils', () => {
   })
 
   describe('warnOnActionsWithoutLabelKey', () => {
-    let warnSpy: jest.SpyInstance
+    let warnSpy: MockInstance
 
     beforeEach(() => {
       resetWarnedActionIds()
-      warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     })
 
     afterEach(() => {

@@ -1,5 +1,5 @@
 import { By } from '@angular/platform-browser'
-import 'jest-canvas-mock'
+import 'vitest-canvas-mock'
 import { ColumnType } from '../../model/column-type.model'
 import { DiagramDataSelectedEvent } from '../diagram/diagram.component'
 import { setupGroupByCountDiagram } from './testing/group-by-count-diagram-test-setup.harness'

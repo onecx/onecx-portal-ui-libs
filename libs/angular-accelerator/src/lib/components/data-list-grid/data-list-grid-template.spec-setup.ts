@@ -156,7 +156,7 @@ export function resolve(
 }
 
 /**
- * Compares template references by identity. Jest's own matchers pretty-print a TemplateRef on failure,
+ * Compares template references by identity. Vitest's own matchers pretty-print a TemplateRef on failure,
  * which can exhaust the worker heap, so the comparison is done here and only a boolean is asserted.
  * An undefined expected value is rejected explicitly so that a missing lookup cannot pass as a match.
  * A null expected value is allowed and means that no template is expected.

@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { Injectable, inject } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { DataViewStateService } from './data-view-state.service'
@@ -13,11 +14,11 @@ class DataViewHarness {
 }
 
 describe('DataViewStateService', () => {
-  let warnSpy: jest.SpyInstance
+  let warnSpy: MockInstance
 
   beforeEach(() => {
     resetWarnedActionIds()
-    warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     TestBed.configureTestingModule({ providers: [DataViewStateService, DataViewHarness] })
   })
 

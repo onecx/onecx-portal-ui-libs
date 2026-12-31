@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { expectNoAxeViolations } from '@onecx/angular-testing'
 import userEvent from '@testing-library/user-event'
 
@@ -8,10 +9,10 @@ import userEvent from '@testing-library/user-event'
  */
 describe('user-event keyboard interaction', () => {
   let button: HTMLButtonElement
-  let onClick: jest.Mock
+  let onClick: Mock
 
   beforeEach(() => {
-    onClick = jest.fn()
+    onClick = vi.fn()
     button = document.createElement('button')
     button.type = 'button'
     button.textContent = 'Save'
@@ -54,7 +55,7 @@ describe('expectNoAxeViolations (happy-dom)', () => {
 
   it('passes for accessible markup', async () => {
     container.innerHTML = '<button type="button">Save</button>'
-    await expectNoAxeViolations(container)
+    await expect(expectNoAxeViolations(container)).resolves.toBeUndefined()
   })
 
   it('fails for a button without an accessible name', async () => {
@@ -64,7 +65,7 @@ describe('expectNoAxeViolations (happy-dom)', () => {
 
   it('accepts a known violation on the allow-list', async () => {
     container.innerHTML = '<button type="button"></button>'
-    await expectNoAxeViolations(container, { allow: ['button-name'] })
+    await expect(expectNoAxeViolations(container, { allow: ['button-name'] })).resolves.toBeUndefined()
   })
 
   it('fails for a stale allow-list entry', async () => {

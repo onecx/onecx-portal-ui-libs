@@ -5,23 +5,20 @@
     "declaration": true,
     "declarationMap": true,
     "inlineSources": true,
-    "types": ["node", "jest"],
+    "types": ["node"],
     "target": "es2022",
     "useDefineForClassFields": false
   },
   "exclude": [
     "**/*.spec.ts",
-    "src/test-setup.ts",
-    "src/test-env-flags.ts",
     "src/vitest.setup.ts",
-    "jest.config.ts",
     "**/*.test.ts",
     "**/*.stories.ts",
-    "jest.config.ts",
     "storybook-config.ts",
     "**/*.setup.ts",
     "**/*.spec-setup.ts",
-    "**/*.assertions.ts"
+    "**/*.assertions.ts",
+    "**/filter-view-spec-support/**"
   ],
   "include": ["**/*.ts"],
   "angularCompilerOptions": {

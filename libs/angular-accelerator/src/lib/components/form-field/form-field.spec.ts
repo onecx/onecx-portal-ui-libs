@@ -1,7 +1,7 @@
 /**
  * Accessibility specs for the form field pattern. axe-core needs a full DOM implementation (jsdom) to run
  * its checks, like the other a11y specs of this library.
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { ChangeDetectionStrategy, Component, Directive, ViewChild, inject } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
@@ -191,7 +191,7 @@ describe('form field accessibility pattern', () => {
     expect(component.submitted).toBe(1)
 
     const errors = await loader.getAllHarnesses(OcxFormFieldErrorHarness)
-    expect(errors.length).toBe(3)
+    expect(errors).toHaveLength(3)
     expect(await errors[0].isLiveRegion()).toBe(true)
   })
 
@@ -354,7 +354,7 @@ describe('form field accessibility pattern', () => {
       component.ocxDialogButtonClicked({ button } as DialogState<unknown>)
 
     it('does not close and does not save while required fields are empty', async () => {
-      const save = jest.fn(() => of({}))
+      const save = vi.fn(() => of({}))
       component.save = save
       expect(click()).toBe(false)
       fixture.detectChanges()

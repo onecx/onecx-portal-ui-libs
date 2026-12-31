@@ -1,6 +1,11 @@
 import { ComponentFixture } from '@angular/core/testing'
-import { createFilterView, filterColumn, render, show } from './filter-view-spec-support/filter-view-test-setup'
-import type { FilterViewUnderTest } from './filter-view-spec-support/filter-view-test-setup'
+import {
+  createFilterView,
+  filterColumn,
+  render,
+  show,
+} from './filter-view-spec-support/filter-view-test-setup.spec-setup'
+import type { FilterViewUnderTest } from './filter-view-spec-support/filter-view-test-setup.spec-setup'
 import { FilterViewComponent } from './filter-view.component'
 import type { DataTableColumn } from '../../model/data-table-column.model'
 import type { Filter } from '../../model/filter.model'

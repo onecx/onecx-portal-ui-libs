@@ -10,8 +10,8 @@ import {
   filterColumn,
   render,
   show,
-} from './filter-view-spec-support/filter-view-test-setup'
-import type { FilterViewUnderTest } from './filter-view-spec-support/filter-view-test-setup'
+} from './filter-view-spec-support/filter-view-test-setup.spec-setup'
+import type { FilterViewUnderTest } from './filter-view-spec-support/filter-view-test-setup.spec-setup'
 import { FilterViewComponent } from './filter-view.component'
 
 /**
@@ -146,7 +146,7 @@ describe('FilterViewComponent focus when the open panel is destroyed', () => {
   /** Opens the panel from a trigger that stays rendered, without appending the panel content. */
   function openPanelFrom(trigger: HTMLElement): void {
     const popover = fixture.debugElement.query(By.directive(Popover)).componentInstance
-    jest.spyOn(popover, 'toggle').mockImplementation(() => undefined)
+    vi.spyOn(popover, 'toggle').mockImplementation(() => undefined)
     fixture.componentInstance.showPanel({ currentTarget: trigger } as unknown as Event)
     popover.onShow.emit({})
     fixture.detectChanges()

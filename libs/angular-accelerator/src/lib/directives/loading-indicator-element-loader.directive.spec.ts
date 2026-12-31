@@ -43,7 +43,7 @@ describe('LoadingIndicatorDirective element loader', () => {
     fixture.detectChanges()
 
     const loaders = nativeElement.querySelectorAll('.loader')
-    expect(loaders.length).toBe(1)
+    expect(loaders).toHaveLength(1)
     expect(loaders[0].classList.contains('loader-small')).toBe(false)
   })
 
@@ -56,7 +56,7 @@ describe('LoadingIndicatorDirective element loader', () => {
     fixture.detectChanges()
 
     const loaders = nativeElement.querySelectorAll('.loader')
-    expect(loaders.length).toBe(1)
+    expect(loaders).toHaveLength(1)
     expect(loaders[0].classList.contains('loader-small')).toBe(true)
   })
 

@@ -40,7 +40,7 @@ class ControlFormComponent {
 function spyOnMarkForCheck(fixture: ComponentFixture<ControlFormComponent>) {
   const directive = fixture.debugElement.query(By.directive(OcxFormFieldDirective)).injector.get(OcxFormFieldDirective)
   const cdr = (directive as unknown as { cdr: ChangeDetectorRef }).cdr
-  return jest.spyOn(cdr, 'markForCheck').mockClear()
+  return vi.spyOn(cdr, 'markForCheck').mockClear()
 }
 
 describe('form field marks itself for check on control state changes', () => {

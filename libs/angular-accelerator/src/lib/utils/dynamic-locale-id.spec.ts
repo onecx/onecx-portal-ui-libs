@@ -2,7 +2,7 @@ import { BehaviorSubject } from 'rxjs'
 import { DynamicLocaleId } from './dynamic-locale-id'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const userService = (lang: string) => ({ lang$: new BehaviorSubject<string>(lang) } as any)
+const userService = (lang: string) => ({ lang$: new BehaviorSubject<string>(lang) }) as any
 
 describe('DynamicLocaleId', () => {
   it('should expose valueOf from the current user language', () => {
@@ -10,7 +10,7 @@ describe('DynamicLocaleId', () => {
   })
 
   it('should expose length of the current user language', () => {
-    expect(new DynamicLocaleId(userService('de')).length).toBe(2)
+    expect(new DynamicLocaleId(userService('de'))).toHaveLength(2)
   })
 
   it('should proxy String.prototype methods onto the current language', () => {
