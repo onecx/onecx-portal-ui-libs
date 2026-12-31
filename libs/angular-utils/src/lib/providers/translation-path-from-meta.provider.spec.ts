@@ -1,21 +1,16 @@
 import { TRANSLATION_PATH } from '../injection-tokens/translation-path'
 import { provideTranslationPathFromMeta } from './translation-path-from-meta.providers'
-import { isTest } from '@onecx/accelerator'
-import type { MockedFunction } from 'vitest'
-
-// Mock the isTest function and Topic class
-vi.mock('@onecx/accelerator', () => ({
-  isTest: vi.fn(),
-  Topic: class MockTopic {},
-}))
-
-const mockIsTest = isTest as MockedFunction<typeof isTest>
 
 describe('provideTranslationPathFromMeta', () => {
-  beforeEach(() => {
-    mockIsTest.mockReset()
-    // Default to non-test environment
-    mockIsTest.mockReturnValue(false)
+  // isTest() is not mocked: these markers are all it looks at under Vitest.
+  function leaveTestRunner() {
+    vi.stubEnv('VITEST', undefined)
+    vi.stubGlobal('__vitest_worker__', undefined)
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
   })
 
   it('should remove file name and append custom path', () => {
@@ -46,8 +41,8 @@ describe('provideTranslationPathFromMeta', () => {
     )
   })
 
-  it('should throw error for local file URLs', () => {
-    mockIsTest.mockReturnValue(false)
+  it('should throw error for local file URLs outside a test runner', () => {
+    leaveTestRunner()
     expect(() => {
       provideTranslationPathFromMeta('file:///some/local/file.js', 'assets/i18n/')
     }).toThrow(
@@ -65,8 +60,7 @@ describe('provideTranslationPathFromMeta', () => {
     })
   })
 
-  it('should return relative path for local file URLs in test environment', () => {
-    mockIsTest.mockReturnValue(true)
+  it('should return relative path for local file URLs under Vitest', () => {
     const provider = provideTranslationPathFromMeta('file:///some/local/file.js', 'assets/i18n/')
 
     expect(provider).toEqual({
@@ -76,8 +70,7 @@ describe('provideTranslationPathFromMeta', () => {
     })
   })
 
-  it('should return relative path for undefined URL in test environment', () => {
-    mockIsTest.mockReturnValue(true)
+  it('should return relative path for undefined URL under Vitest', () => {
     const provider = provideTranslationPathFromMeta(undefined, 'assets/i18n/')
 
     expect(provider).toEqual({

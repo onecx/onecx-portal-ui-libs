@@ -1,18 +1,13 @@
 import type { UIMatch } from 'react-router'
 import { getGuardsFromMatches } from './guard-handles.utils'
-import type {
-  CanActivateChildGuard,
-  CanActivateGuard,
-  CanDeactivateGuard,
-  CanMatchGuard,
-} from './guard-types.utils'
+import type { CanActivateChildGuard, CanActivateGuard, CanDeactivateGuard, CanMatchGuard } from './guard-types.utils'
 
 describe('getGuardsFromMatches', () => {
   it('aggregates guards across matches', () => {
-    const canMatch: CanMatchGuard = jest.fn(async () => true)
-    const canActivate: CanActivateGuard = jest.fn(async () => true)
-    const canActivateChild: CanActivateChildGuard = jest.fn(async () => true)
-    const canDeactivate: CanDeactivateGuard = jest.fn(async () => true)
+    const canMatch: CanMatchGuard = vi.fn(async () => true)
+    const canActivate: CanActivateGuard = vi.fn(async () => true)
+    const canActivateChild: CanActivateChildGuard = vi.fn(async () => true)
+    const canDeactivate: CanDeactivateGuard = vi.fn(async () => true)
 
     const matches: UIMatch[] = [
       { handle: { canMatch: [canMatch] }, params: {} } as UIMatch,
