@@ -293,7 +293,7 @@ describe('PageHeaderComponent', () => {
     expect(await (await inlineButtons[1].getIconSpan())?.checkHasClass('p-button-icon-right')).toBeTruthy()
   })
 
-  it('should render inline actions buttons with icons', async () => {
+  it('should put the icon class of each inline action button on the left or right side', async () => {
     fixture.componentRef.setInput('actions', [
       {
         label: 'Action with left icon',

@@ -511,14 +511,12 @@ describe('SearchHeaderComponent', () => {
       expect(host.searched).toHaveBeenCalledTimes(1)
     })
 
-    it('should not search on Enter in a textarea', async () => {
-      el('#area').focus()
-      await user.keyboard('{Enter}')
-      expect(host.searched).not.toHaveBeenCalled()
-    })
-
-    it('should not search on Enter in a combobox with an open popup', async () => {
-      el('#combo').focus()
+    it.each([
+      ['in a textarea', '#area'],
+      ['in a combobox with an open popup', '#combo'],
+      ['in an input inside a listbox', '#multi'],
+    ])('should not search on Enter %s', async (_where, selector) => {
+      el(selector).focus()
       await user.keyboard('{Enter}')
       expect(host.searched).not.toHaveBeenCalled()
     })
@@ -527,12 +525,6 @@ describe('SearchHeaderComponent', () => {
       const closed = el('#closedCombo')
       closed.addEventListener('keydown', (e) => e.preventDefault())
       closed.focus()
-      await user.keyboard('{Enter}')
-      expect(host.searched).not.toHaveBeenCalled()
-    })
-
-    it('should not search on Enter in an input inside a listbox', async () => {
-      el('#multi').focus()
       await user.keyboard('{Enter}')
       expect(host.searched).not.toHaveBeenCalled()
     })

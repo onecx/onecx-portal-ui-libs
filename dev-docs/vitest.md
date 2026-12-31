@@ -966,7 +966,7 @@ In every printed line that is a comment, replace `Jest` with `Vitest`. Do not ch
 
 ### SonarCloud rules in converted specs
 
-SonarCloud counts old lines of a converted spec as new code **(not verified)**, and one code smell fails the quality gate. Fix these cases in every converted spec now, after the `Jest` commands above and before you go on with the next step of your section. Change only the assertion. Do not add, remove or rename a test.
+SonarCloud counts old lines of a converted spec as new code **(not verified)**, and one code smell fails the quality gate. Fix these cases in every converted spec now, after the `Jest` commands above and before you go on with the next step of your section; only the commands of S8754 run later, at the step that S8754 names. For the rules in the table, change only the assertion. Do not add, remove or rename a test, except as the rules [S5976](#s5976-three-tests-that-differ-only-in-strings) and [S8754](#s8754-two-tests-with-the-same-title) below say.
 
 | Rule  | Code in the spec                                               | Write instead                                                        |
 | ----- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -993,6 +993,58 @@ grep -nE '^\s*await expectNoAxeViolations\(' <converted files>
 ```
 
 For each printed line, read the whole `it(...)` or `test(...)` block that contains it. If the block has no line with `expect(`, apply the S2699 row. If it has one, leave the line.
+
+#### S5976: three tests that differ only in strings
+
+Run this command with the converted spec files in place of `<converted files>`:
+
+```bash
+python3 -I - <converted files> <<'EOF'
+import re,sys,collections
+for path in sys.argv[1:]:
+    src=open(path).read()
+    groups=collections.defaultdict(list)
+    for m in re.finditer(r"^( *)it\([^\n]*\{\n(.*?)^\1\}\)\n",src,re.M|re.S):
+        body=re.sub(r"^\s*//.*\n","",m.group(2),flags=re.M)
+        scope=max([d.start() for d in re.finditer(r"^( *)describe\b",src,re.M) if d.start()<m.start() and len(d.group(1))<len(m.group(1))],default=0)
+        groups[scope,re.sub(r"'[^'\n]*'","X",body)].append(src.count("\n",0,m.start())+1)
+    for lines in groups.values():
+        if len(lines)>=3: print(path,lines)
+EOF
+```
+
+It must print nothing; after you change a spec, run it again until it prints nothing. Each printed line names a file and the first lines of tests that differ only in strings. Replace these tests with one `it.each` at the place of the first one. Write one array entry per old test: first its whole old title, then each string that differs in its body. Write `'%s'` as the whole `it.each` title, so that every test keeps its old title. If a string that differs is an object key, write `[name]:` in its place, where `name` is the parameter of that string. Keep every other statement and assertion.
+
+```ts
+// Before (the first of three tests like this)
+it('should not search on Enter in a textarea', async () => {
+  el('#area').focus()
+  await user.keyboard('{Enter}')
+  expect(host.searched).not.toHaveBeenCalled()
+})
+
+// After (replaces all three)
+it.each([
+  ['should not search on Enter in a textarea', '#area'],
+  ['should not search on Enter in a combobox with an open popup', '#combo'],
+  ['should not search on Enter in an input inside a listbox', '#multi'],
+])('%s', async (_title, selector) => {
+  el(selector).focus()
+  await user.keyboard('{Enter}')
+  expect(host.searched).not.toHaveBeenCalled()
+})
+```
+
+#### S8754: two tests with the same title
+
+Do not run these commands during conversion. In a batch, run them right after step 1 of [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib). In an issue whose title does not contain `batch`, run them right after step 2 of the numbered steps of [The switch](#the-switch-last-step-of-a-lib). In a batch of `angular-utils`, leave the two `custom-use-style` specs out of `<converted files>`. Run:
+
+```bash
+npx vitest list -c libs/<lib>/vitest.config.mts <converted files> > /tmp/titles-<lib>.log 2>/dev/null; echo "exit $?"
+grep ' > ' /tmp/titles-<lib>.log | sort | uniq -d
+```
+
+It must print `exit 0` and then nothing. Then run `grep ' > ' /tmp/titles-<lib>.log | sed 's/ > .*//' | sort -u | wc -l`. It must print the number of files in `<converted files>` whose names end in `.spec.ts`, `.test.ts`, `.spec.tsx` or `.test.tsx`; if it prints a smaller number, add the missing specs to `include` and run all commands again. If it does not print `exit 0`, run the first command again without `2>/dev/null`, fix the printed error and repeat. Each line that the `grep ... | uniq -d` command prints is `file > describe > title` of two or more tests with the same title. Keep the title of the first test. Change the title of the second test so that it says what that test checks, and run both commands again. Do not delete either test. Write the old and the new title in the PR description.
 
 ### Specs that replace `window.postMessage`
 
