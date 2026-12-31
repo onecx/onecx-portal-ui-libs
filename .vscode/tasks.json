@@ -1060,26 +1060,6 @@
           "CI": "true"
         }
       }
-    },
-    {
-      "label": "nx test release",
-      "type": "process",
-      "command": "npx",
-      "args": ["nx", "test", "release", "--no-interactive"],
-      "detail": "Runs the tests for the library \"release\" using Nx.",
-      "group": "test",
-      "isBackground": false,
-      "problemMatcher": [],
-      "presentation": {
-        "showReuseMessage": false,
-        "close": false,
-        "panel": "dedicated"
-      },
-      "options": {
-        "env": {
-          "CI": "true"
-        }
-      }
     }
   ]
 }

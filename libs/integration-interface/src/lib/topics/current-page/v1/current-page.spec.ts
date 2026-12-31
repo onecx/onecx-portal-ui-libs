@@ -9,7 +9,7 @@
 import { ensureProperty } from '@onecx/accelerator'
 import { CurrentPageTopic } from './current-page.topic'
 
-// Vitest keeps Node's BroadcastChannel (Jest had none): with it, topics skip the replaced window.postMessage.
+// Vitest keeps Node's BroadcastChannel: with it, topics skip the replaced window.postMessage.
 Reflect.deleteProperty(globalThis, 'BroadcastChannel')
 
 describe('CurrentPageTopic', () => {

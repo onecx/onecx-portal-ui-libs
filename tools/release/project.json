@@ -36,14 +36,6 @@
           }
         ]
       }
-    },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "options": {
-        "jestConfig": "tools/release/jest.config.ts",
-        "passWithNoTests": true
-      }
     }
   }
 }

@@ -1,5 +1,7 @@
 # Vitest setup for the libs
 
+> **Migration finished.** All libs run their tests under Vitest and Jest is removed from the repository (onecx/internal-tasks#1914). The migration steps and Jest comparisons below are a historical record; do not run them again.
+
 This document records how the libs in this repository run their tests under Vitest. Follow it literally when you migrate a lib. Where an issue text and this document differ, this document applies (see [Where this document overrides the migration issues](#where-this-document-overrides-the-migration-issues)).
 
 Statements marked **(not verified)** were not run. Everything else was run with Node 24, npm 11.21.3, Angular 22.2 and a proof of concept. The factory and the `ngrx-accelerator` migration from it are in the repository.
@@ -97,7 +99,7 @@ function downlevelCdk(): Plugin {
   }
 }
 
-// Same value as the ts-jest-mock-import-meta replacement used by Jest.
+// A fixed, valid URL: the specs do not depend on where the module file lies.
 function replaceImportMetaUrl(): Plugin {
   return {
     name: 'onecx-import-meta-url',
@@ -1406,7 +1408,7 @@ Four libs have source folders outside `src`:
 
 In these four files `sonar.cpd.exclusions` also changes from `src/**/*.ts,src/**/*.html` to `**/*.ts,**/*.html`, so that the new folders are not checked for duplication either.
 
-After the command block, run:
+After the command block, run the following. The expected outputs of these checks, including the duplication check below, hold for the state before the base-ref condition was added to `sonar-pr.yml`. That file now holds expressions, so its lines no longer match.
 
 ```bash
 grep -h 'sonar\.coverage\.exclusions=\|sonar\.test\.inclusions=' libs/*/sonar-project.properties default.sonar-project.properties .github/workflows/sonar*.yml | sed 's/^ *//; s/"//g; s/^-D//' | sort | uniq -c
