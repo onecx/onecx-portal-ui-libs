@@ -1,24 +1,26 @@
 import type { Location } from 'react-router'
 import { useLocation } from 'react-router'
 import { renderHook, waitFor } from '@testing-library/react'
-import { location, makeWrappedGuards } from './guard-deactivation.spec-helpers'
+import type { Mock } from 'vitest'
+import * as loggerMock from '../utils/logger.utils'
+import { location, makeWrappedGuards } from './guard-deactivation.spec-setup'
 import { useGuardDeactivation } from './use-guard-deactivation'
 import { useWrappedGuards } from './use-wrapped-guards'
 
-jest.mock('react-router', () => ({
-  useLocation: jest.fn(() => ({ key: 'a', pathname: '/', search: '', hash: '', state: null })),
+vi.mock('react-router', () => ({
+  useLocation: vi.fn(() => ({ key: 'a', pathname: '/', search: '', hash: '', state: null })),
 }))
 
-jest.mock('./use-wrapped-guards', () => ({
-  useWrappedGuards: jest.fn(),
+vi.mock('./use-wrapped-guards', () => ({
+  useWrappedGuards: vi.fn(),
 }))
 
-jest.mock('../utils/logger.utils', () => {
+vi.mock('../utils/logger.utils', () => {
   const mockLogger = {
-    debug: jest.fn(),
-    info: jest.fn(),
-    warn: jest.fn(),
-    error: jest.fn(),
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
   }
   return {
     createLogger: () => mockLogger,
@@ -26,11 +28,10 @@ jest.mock('../utils/logger.utils', () => {
   }
 })
 
-const mockError = (jest.requireMock('../utils/logger.utils') as { __mockLogger: { error: jest.Mock } }).__mockLogger
-  .error
+const mockError = (loggerMock as unknown as { __mockLogger: { error: Mock } }).__mockLogger.error
 
-const useLocationMock = useLocation as jest.Mock
-const useWrappedGuardsMock = useWrappedGuards as jest.Mock
+const useLocationMock = useLocation as Mock
+const useWrappedGuardsMock = useWrappedGuards as Mock
 
 const nextLocation: Location = location('next')
 
@@ -49,12 +50,12 @@ describe('useGuardDeactivation (stale check)', () => {
     const staleCheck = new Promise<boolean>((resolve) => {
       resolveStale = resolve
     })
-    const canDeactivate = jest
+    const canDeactivate = vi
       .fn()
       .mockImplementationOnce(() => staleCheck)
       .mockResolvedValue(false)
     useWrappedGuardsMock.mockReturnValue(makeWrappedGuards(canDeactivate))
-    const onGuardCheck = jest.fn()
+    const onGuardCheck = vi.fn()
 
     const { result, rerender } = renderHook(() => useGuardDeactivation(nextLocation, { onGuardCheck }))
     useLocationMock.mockReturnValue(location('b'))
@@ -85,12 +86,12 @@ describe('useGuardDeactivation (failing and single checks)', () => {
   it('given a rejecting deactivation check, when the hook runs, then the error is logged and no result is reported', async () => {
     useWrappedGuardsMock.mockReturnValue(
       makeWrappedGuards(
-        jest.fn(async () => {
+        vi.fn(async () => {
           throw new Error('deactivation failed')
         })
       )
     )
-    const onGuardCheck = jest.fn()
+    const onGuardCheck = vi.fn()
 
     const { result } = renderHook(() => useGuardDeactivation(nextLocation, { onGuardCheck }))
 
@@ -103,8 +104,8 @@ describe('useGuardDeactivation (failing and single checks)', () => {
   })
 
   it('given a single deactivation check, when it resolves, then the callback is called once with the result', async () => {
-    useWrappedGuardsMock.mockReturnValue(makeWrappedGuards(jest.fn(async () => true)))
-    const onGuardCheck = jest.fn()
+    useWrappedGuardsMock.mockReturnValue(makeWrappedGuards(vi.fn(async () => true)))
+    const onGuardCheck = vi.fn()
 
     const { result } = renderHook(() => useGuardDeactivation(nextLocation, { onGuardCheck }))
 
@@ -117,7 +118,7 @@ describe('useGuardDeactivation (failing and single checks)', () => {
   })
 
   it('given a deactivation check without options, when it resolves, then the last result is the check result', async () => {
-    useWrappedGuardsMock.mockReturnValue(makeWrappedGuards(jest.fn(async () => true)))
+    useWrappedGuardsMock.mockReturnValue(makeWrappedGuards(vi.fn(async () => true)))
 
     const { result } = renderHook(() => useGuardDeactivation(nextLocation))
 
@@ -133,7 +134,7 @@ describe('useGuardDeactivation (disabled check)', () => {
   })
 
   it('given a disabled deactivation check, when the hook runs, then no check is run and no result is reported', async () => {
-    const canDeactivate = jest.fn(async () => true)
+    const canDeactivate = vi.fn(async () => true)
     useWrappedGuardsMock.mockReturnValue(makeWrappedGuards(canDeactivate))
 
     const { result } = renderHook(() => useGuardDeactivation(nextLocation, { enabled: false }))

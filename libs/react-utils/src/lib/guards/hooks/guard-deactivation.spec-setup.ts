@@ -17,9 +17,9 @@ export function location(key: string): Location {
  */
 export function makeWrappedGuards(canDeactivate: () => Promise<boolean>): WrappedGuards {
   return {
-    canMatch: jest.fn().mockResolvedValue(true),
-    canActivateChild: jest.fn().mockResolvedValue(true),
-    canActivate: jest.fn().mockResolvedValue(true),
+    canMatch: vi.fn().mockResolvedValue(true),
+    canActivateChild: vi.fn().mockResolvedValue(true),
+    canActivate: vi.fn().mockResolvedValue(true),
     canDeactivate,
     guards: { canMatch: [], canActivateChild: [], canActivate: [], canDeactivate: [] },
   }
