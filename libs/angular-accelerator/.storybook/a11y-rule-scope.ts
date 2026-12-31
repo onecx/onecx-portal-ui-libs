@@ -1,7 +1,7 @@
 /**
  * Which axe-core rules the Storybook accessibility gate runs, and which it deliberately leaves to a human.
  *
- * The WCAG gate in test-runner.ts selects rules by tag (`wcag2a`/`wcag2aa`), so every rule axe enables by
+ * The WCAG scan in a11y-browser-gate.ts selects rules by tag (`wcag2a`/`wcag2aa`), so every rule axe enables by
  * default without one of those tags falls outside it: measured over axe 4.13 as shipped with this
  * workspace, 89 of its 105 rules are enabled and 29 of those carry no WCAG tag. Nothing else checked
  * them, so a story could regress on them and CI would stay green. `bestPracticeRules` closes that hole.
@@ -39,7 +39,7 @@ export const PAGE_LEVEL_RULES: readonly string[] = [
 ]
 
 /**
- * The tags the WCAG scan selects. Shared with a11y-gate.ts on purpose: the best-practice selection is the
+ * The tags the WCAG scan selects. Shared with a11y-browser-gate.ts on purpose: the best-practice selection is the
  * complement of this list, so the two scans divide the rule set exactly only while they read one copy.
  */
 export const WCAG_TAGS = ['wcag2a', 'wcag2aa']

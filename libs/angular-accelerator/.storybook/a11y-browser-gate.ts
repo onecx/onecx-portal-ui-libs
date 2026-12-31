@@ -1,19 +1,29 @@
 import axe, { type Result } from 'axe-core'
-import type { A11yGateParameters, GateMode } from './a11y-gate'
 import { bestPracticeRules, WCAG_TAGS } from './a11y-rule-scope'
 
-// The accessibility gate of the Vitest run. It applies the rules of test-runner.ts and a11y-gate.ts,
-// which drive the page from Node through Playwright; this one runs inside the browser, as a Storybook
-// `afterEach` of vitest.setup.ts.
+// The accessibility gate of the stories. It runs in the browser, as a Storybook `afterEach` of
+// vitest.setup.ts. The canvas is rendered by Angular and keeps changing after the story has mounted
+// (translations from an async loader, `p-floatlabel`, async pipes), so the gate waits until it has
+// settled before axe runs.
 
-// The same bounds as in test-runner.ts.
+/** What a finding costs. `'off'` opts a story out of the scan. */
+export type GateMode = 'error' | 'todo' | 'off'
+
+/** The `a11y` story parameter, widened with the `'off'` value the gate treats as an opt-out. */
+export interface A11yGateParameters {
+  test?: GateMode
+  disable?: boolean
+}
+
+// The wait is bounded, because it shares the timeout of the story's test with the axe run.
 const SETTLE_TIMEOUT_MS = 3_000
 const SETTLE_POLL_MS = 250
+// How many consecutive unchanged reads count as settled. One read is too thin a signal: a canvas can be
+// byte-identical for 250 ms and then change again when the translation loader or an async pipe resolves.
 const SETTLE_STABLE_READS = 2
 
 // A canvas does not change while its translations are still under way, so the wait also counts the open
-// requests. This run needs it: the Vite server it loads from answers slower than the built Storybook that
-// the test-runner reads.
+// requests: the Vite server the stories load from can answer slowly.
 const openRequests = new Set<symbol>()
 const browserFetch = globalThis.fetch.bind(globalThis)
 globalThis.fetch = async (...args) => {
@@ -99,7 +109,10 @@ async function waitForSettledCanvas(canvasElement: HTMLElement, label: string): 
   }
 }
 
-/** The WCAG scan and then the best-practice scan, see a11y-gate.ts. */
+/**
+ * The WCAG scan and then the best-practice scan. The rules split by tag and a tag selector can only pick
+ * one side (see a11y-rule-scope.ts).
+ */
 async function scan(canvasElement: HTMLElement): Promise<Result[]> {
   const { violations } = await axe.run(canvasElement, { runOnly: { type: 'tag', values: WCAG_TAGS } })
   // `getRules()` reports `enabled` at run time; the axe typings do not declare it.
