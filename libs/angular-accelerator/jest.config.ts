@@ -60,5 +60,12 @@ export default {
     '<rootDir>/src/lib/components/data-sort-base/data-sort-base.spec.ts',
     '<rootDir>/src/lib/components/data-table/data-table.component.spec.ts',
     '<rootDir>/src/lib/components/data-view/data-view.component.spec.ts',
+    '<rootDir>/src/lib/components/diagram/diagram.component.spec.ts',
+    '<rootDir>/src/lib/components/dialog/dialog-content/dialog-content.component.spec.ts',
+    '<rootDir>/src/lib/components/dialog/dialog-footer/dialog-footer.component.spec.ts',
+    '<rootDir>/src/lib/components/dialog/dialog-inline/dialog-inline.component.spec.ts',
+    '<rootDir>/src/lib/components/dialog/dialog-message-content/dialog-message-content.component.spec.ts',
+    '<rootDir>/src/lib/components/filter-view/add-filter-dialog/add-filter-dialog.component.integration.spec.ts',
+    '<rootDir>/src/lib/components/filter-view/add-filter-dialog/add-filter-dialog.component.spec.ts',
   ],
 }

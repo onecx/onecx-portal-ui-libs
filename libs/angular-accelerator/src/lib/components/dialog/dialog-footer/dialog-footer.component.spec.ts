@@ -53,7 +53,7 @@ describe('DialogFooterComponent', () => {
   })
 
   it('should have no axe violations', async () => {
-    await expectNoAxeViolations(fixture.nativeElement)
+    await expect(expectNoAxeViolations(fixture.nativeElement)).resolves.toBeUndefined()
   })
 
   it('should create dialog-footer component', () => {
@@ -69,7 +69,7 @@ describe('DialogFooterComponent', () => {
     expect(component.dialogData().config.secondaryButtonDetails).toEqual(defaultSecondaryButtonDetails)
 
     // expect default emitted value to be label
-    jest.spyOn(component.buttonClickedEmitter, 'emit')
+    vi.spyOn(component.buttonClickedEmitter, 'emit')
     await dialogFooterHarness.clickPrimaryButton()
 
     expect(component.buttonClickedEmitter.emit).toHaveBeenCalledWith({
@@ -78,7 +78,7 @@ describe('DialogFooterComponent', () => {
       id: undefined,
     })
 
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
     await dialogFooterHarness.clickSecondaryButton()
 
@@ -92,8 +92,8 @@ describe('DialogFooterComponent', () => {
     expect(await dialogFooterHarness.getPrimaryButtonLabel()).toBe('Confirm')
     expect(await dialogFooterHarness.getSecondaryButtonLabel()).toBe('Cancel')
     // expect no icon
-    expect(await dialogFooterHarness.getPrimaryButtonIcon()).toBe(null)
-    expect(await dialogFooterHarness.getSecondaryButtonIcon()).toBe(null)
+    expect(await dialogFooterHarness.getPrimaryButtonIcon()).toBeNull()
+    expect(await dialogFooterHarness.getSecondaryButtonIcon()).toBeNull()
   })
 
   it('should create customized button-dialog with passing config', async () => {
@@ -397,16 +397,9 @@ describe('DialogFooterComponent', () => {
     it('should render all Optimus severity values correctly on primary button', async () => {
       // Test a representative set of severities to verify the feature works
       // Optimus may not remove old severity classes when changing, so we test individually
-      const testSeverities: Array<'primary' | 'secondary' | 'success' | 'info' | 'warn' | 'help' | 'danger' | 'contrast'> = [
-        'primary',
-        'secondary',
-        'success',
-        'info',
-        'warn',
-        'help',
-        'danger',
-        'contrast',
-      ]
+      const testSeverities: Array<
+        'primary' | 'secondary' | 'success' | 'info' | 'warn' | 'help' | 'danger' | 'contrast'
+      > = ['primary', 'secondary', 'success', 'info', 'warn', 'help', 'danger', 'contrast']
 
       for (const severity of testSeverities) {
         // Create a fresh component instance for each severity to avoid Optimus class accumulation
@@ -434,16 +427,9 @@ describe('DialogFooterComponent', () => {
     })
 
     it('should render all Optimus severity values correctly on secondary button', async () => {
-      const testSeverities: Array<'primary' | 'secondary' | 'success' | 'info' | 'warn' | 'help' | 'danger' | 'contrast'> = [
-        'primary',
-        'secondary',
-        'success',
-        'info',
-        'warn',
-        'help',
-        'danger',
-        'contrast',
-      ]
+      const testSeverities: Array<
+        'primary' | 'secondary' | 'success' | 'info' | 'warn' | 'help' | 'danger' | 'contrast'
+      > = ['primary', 'secondary', 'success', 'info', 'warn', 'help', 'danger', 'contrast']
 
       for (const severity of testSeverities) {
         fixture.destroy()
@@ -473,16 +459,9 @@ describe('DialogFooterComponent', () => {
     })
 
     it('should render all Optimus severity values correctly on custom button', async () => {
-      const testSeverities: Array<'primary' | 'secondary' | 'success' | 'info' | 'warn' | 'help' | 'danger' | 'contrast'> = [
-        'primary',
-        'secondary',
-        'success',
-        'info',
-        'warn',
-        'help',
-        'danger',
-        'contrast',
-      ]
+      const testSeverities: Array<
+        'primary' | 'secondary' | 'success' | 'info' | 'warn' | 'help' | 'danger' | 'contrast'
+      > = ['primary', 'secondary', 'success', 'info', 'warn', 'help', 'danger', 'contrast']
 
       for (const severity of testSeverities) {
         fixture.destroy()
@@ -567,7 +546,7 @@ describe('DialogFooterComponent', () => {
         },
       }
       const focused: string[] = []
-      const focusSpy = jest.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement) {
+      const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement) {
         focused.push(this.id)
       })
       const second = TestBed.createComponent(DialogFooterComponent)

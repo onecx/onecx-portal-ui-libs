@@ -55,11 +55,7 @@ describe('AddFilterDialogComponent (class logic)', () => {
       makeColumn({ id: 'c1', nameKey: 'C1' }),
       makeColumn({ id: 'c2', nameKey: 'C2' }),
     ])
-    fixture.componentRef.setInput('data', [
-      { c1: 'a' },
-      { c1: 'b' },
-      { c1: 'a' },
-    ])
+    fixture.componentRef.setInput('data', [{ c1: 'a' }, { c1: 'b' }, { c1: 'a' }])
     fixture.detectChanges()
     await fixture.whenStable()
 
@@ -132,11 +128,7 @@ describe('AddFilterDialogComponent (class logic)', () => {
 
   it('should pre-select values already filtered on the current column', async () => {
     fixture.componentRef.setInput('columns', [makeColumn({ id: 'c1', nameKey: 'C1' })])
-    fixture.componentRef.setInput('data', [
-      { c1: 'a' },
-      { c1: 'b' },
-      { c1: 'c' },
-    ])
+    fixture.componentRef.setInput('data', [{ c1: 'a' }, { c1: 'b' }, { c1: 'c' }])
     fixture.componentRef.setInput('existingFilters', [
       { columnId: 'c1', value: 'b', filterType: FilterType.EQUALS },
       { columnId: 'c1', value: 'c', filterType: FilterType.EQUALS },
@@ -149,9 +141,7 @@ describe('AddFilterDialogComponent (class logic)', () => {
   })
 
   it('should keep existing selections absent from the loaded data selected and offer them as options', async () => {
-    fixture.componentRef.setInput('columns', [
-      makeColumn({ id: 'c1', nameKey: 'C1', filterType: FilterType.EQUALS }),
-    ])
+    fixture.componentRef.setInput('columns', [makeColumn({ id: 'c1', nameKey: 'C1', filterType: FilterType.EQUALS })])
     // 'gone' is filtered but no longer present in the loaded rows (e.g. server-side paging).
     fixture.componentRef.setInput('data', [{ c1: 'a' }, { c1: 'b' }])
     fixture.componentRef.setInput('existingFilters', [
@@ -170,12 +160,7 @@ describe('AddFilterDialogComponent (class logic)', () => {
 
   it('should de-duplicate and keep order for number columns', async () => {
     fixture.componentRef.setInput('columns', [makeColumn({ id: 'n', nameKey: 'N', columnType: ColumnType.NUMBER })])
-    fixture.componentRef.setInput('data', [
-      { n: 1 },
-      { n: 2 },
-      { n: 1 },
-      { n: 3 },
-    ])
+    fixture.componentRef.setInput('data', [{ n: 1 }, { n: 2 }, { n: 1 }, { n: 3 }])
     fixture.detectChanges()
     await fixture.whenStable()
 
@@ -200,10 +185,7 @@ describe('AddFilterDialogComponent (class logic)', () => {
     fixture.componentRef.setInput('columns', [
       makeColumn({ id: 'd', nameKey: 'D', columnType: ColumnType.DATE, dateFormat: 'yyyy-MM-dd' }),
     ])
-    fixture.componentRef.setInput('data', [
-      { d: '2024-05-06T12:00:00.000Z' },
-      { d: '2024-05-07T12:00:00.000Z' },
-    ])
+    fixture.componentRef.setInput('data', [{ d: '2024-05-06T12:00:00.000Z' }, { d: '2024-05-07T12:00:00.000Z' }])
     fixture.detectChanges()
     await fixture.whenStable()
 
@@ -211,7 +193,7 @@ describe('AddFilterDialogComponent (class logic)', () => {
     // Raw values are kept so filters still match the client-side string comparison.
     expect(options.map((o) => o.value)).toEqual(['2024-05-06T12:00:00.000Z', '2024-05-07T12:00:00.000Z'])
     // Labels are the formatted (locale dependent) date and differ from the raw value.
-    expect(options.length).toBe(2)
+    expect(options).toHaveLength(2)
     options.forEach((o) => {
       expect(typeof o.label).toBe('string')
       expect(o.label).not.toEqual(o.value)
@@ -223,10 +205,7 @@ describe('AddFilterDialogComponent (class logic)', () => {
     fixture.componentRef.setInput('columns', [
       makeColumn({ id: 'd', nameKey: 'D', columnType: ColumnType.DATE, dateFormat: 'yyyy-MM-dd' }),
     ])
-    fixture.componentRef.setInput('data', [
-      { d: '2024-05-06T12:00:00.000Z' },
-      { d: '2024-05-06T14:00:00+02:00' },
-    ])
+    fixture.componentRef.setInput('data', [{ d: '2024-05-06T12:00:00.000Z' }, { d: '2024-05-06T14:00:00+02:00' }])
     fixture.componentRef.setInput('existingFilters', [
       { columnId: 'd', value: '2024-05-06T12:00:00.000Z', filterType: FilterType.EQUALS },
     ])
@@ -234,10 +213,7 @@ describe('AddFilterDialogComponent (class logic)', () => {
     await fixture.whenStable()
 
     const options = await valueOptions()
-    expect(options.map((o) => o.value)).toEqual([
-      '2024-05-06T12:00:00.000Z',
-      '2024-05-06T14:00:00+02:00',
-    ])
+    expect(options.map((o) => o.value)).toEqual(['2024-05-06T12:00:00.000Z', '2024-05-06T14:00:00+02:00'])
     expect(component.selectedValues()).toEqual(['2024-05-06T12:00:00.000Z'])
   })
 
@@ -370,11 +346,7 @@ describe('AddFilterDialogComponent (class logic)', () => {
     fixture.componentRef.setInput('columns', [
       makeColumn({ id: 'available', nameKey: 'Available', filterType: FilterType.IS_NOT_EMPTY }),
     ])
-    fixture.componentRef.setInput('data', [
-      { available: true },
-      { available: false },
-      { available: true },
-    ])
+    fixture.componentRef.setInput('data', [{ available: true }, { available: false }, { available: true }])
     fixture.detectChanges()
     await fixture.whenStable()
 

@@ -126,12 +126,12 @@ describe('DialogInlineComponent', () => {
     fixtureWithHost.detectChanges()
     const footerHarness = await TestbedHarnessEnvironment.harnessForFixture(fixtureWithHost, DialogFooterHarness)
 
-    jest.spyOn(console, 'log')
+    vi.spyOn(console, 'log')
 
     await footerHarness.clickPrimaryButton()
     expect(console.log).toHaveBeenCalledWith('primary')
 
-    jest.resetAllMocks()
+    vi.resetAllMocks()
 
     await footerHarness.clickSecondaryButton()
     expect(console.log).toHaveBeenCalledWith('secondary')
