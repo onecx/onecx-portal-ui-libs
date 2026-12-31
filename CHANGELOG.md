@@ -1,3 +1,13 @@
+## [9.7.0](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.6.1...v9.7.0) (2026-12-31)
+
+### Features
+
+* add a configuration key for the styles timeout ([#2122](https://github.com/onecx/onecx-portal-ui-libs/issues/2122)) ([d51eef4](https://github.com/onecx/onecx-portal-ui-libs/commit/d51eef486736eb6729ddb107b3f6add7da387195))
+
+### Chores
+
+* remove Jest configuration and dependencies ([#2121](https://github.com/onecx/onecx-portal-ui-libs/issues/2121)) ([2a8688b](https://github.com/onecx/onecx-portal-ui-libs/commit/2a8688bb2027053d1533c5cdb10ce4a92f83a42c)), closes [onecx/internal-tasks#1914](https://github.com/onecx/internal-tasks/issues/1914)
+
 ## [9.6.1](https://github.com/onecx/onecx-portal-ui-libs/compare/v9.6.0...v9.6.1) (2026-12-31)
 
 ### Bug Fixes

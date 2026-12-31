@@ -1,6 +1,6 @@
 {
   "name": "@onecx/angular-linter-rules",
-  "version": "9.6.1",
+  "version": "9.7.0",
   "type": "commonjs",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
