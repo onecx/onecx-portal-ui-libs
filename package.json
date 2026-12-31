@@ -181,7 +181,8 @@
     "vitest": "4.1.12",
     "vitest-canvas-mock": "1.2.0",
     "vitest-sonar-reporter": "3.0.0",
-    "wait-on": "^9.5.1"
+    "wait-on": "^9.5.1",
+    "webpack": "^5.112.0"
   },
   "overrides": {
     "axios": "^1.20.0",

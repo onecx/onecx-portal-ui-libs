@@ -25,6 +25,7 @@ const preview: Preview = {
   // tag (see a11y-rule-scope.ts). Page-level best-practice rules are out of scope for a single story, which
   // renders one component and not a page.
   // The addon panel keeps working: `manual` only suppresses the automatic per-story run.
+  // The Vitest addon overrides this value; vitest.setup.ts sets it again for that run.
   initialGlobals: { a11y: { manual: true } },
   parameters: {
     // Gate every story by default. This has to be set here and not defaulted in the test-runner:

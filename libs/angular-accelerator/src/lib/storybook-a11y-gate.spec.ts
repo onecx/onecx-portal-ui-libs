@@ -1,4 +1,4 @@
-import { a11yGate } from '../../.storybook/a11y-browser-gate'
+import { a11yGate, forgetOpenRequests } from '../../.storybook/a11y-browser-gate'
 import type { A11yGateParameters } from '../../.storybook/a11y-gate'
 
 // The gate wraps `fetch` when it is loaded, so the stub has to be in place before the import.
@@ -25,7 +25,10 @@ function button(): HTMLButtonElement {
 }
 
 describe('Storybook a11y gate of the Vitest run', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.restoreAllMocks()
+    forgetOpenRequests()
+  })
 
   it('passes a story without violations', async () => {
     await expect(run('<button>Save</button>')).resolves.toBeUndefined()
@@ -77,5 +80,18 @@ describe('Storybook a11y gate of the Vitest run', () => {
     }, 1_000)
 
     await expect(result).resolves.toBeUndefined()
+  })
+
+  it('fails a story whose requests stay unanswered, instead of scanning it', async () => {
+    void fetch('/assets/i18n/en.json')
+
+    await expect(run(VIOLATION)).rejects.toThrow('did not settle, 1 requests open')
+  })
+
+  it('does not count a request an earlier story left open', async () => {
+    void fetch('/assets/i18n/en.json')
+    forgetOpenRequests()
+
+    await expect(run('<button>Save</button>')).resolves.toBeUndefined()
   })
 })

@@ -14,15 +14,21 @@ const SETTLE_STABLE_READS = 2
 // A canvas does not change while its translations are still under way, so the wait also counts the open
 // requests. This run needs it: the Vite server it loads from answers slower than the built Storybook that
 // the test-runner reads.
-let openRequests = 0
+const openRequests = new Set<symbol>()
 const browserFetch = globalThis.fetch.bind(globalThis)
 globalThis.fetch = async (...args) => {
-  openRequests += 1
+  const request = Symbol()
+  openRequests.add(request)
   try {
     return await browserFetch(...args)
   } finally {
-    openRequests -= 1
+    openRequests.delete(request)
   }
+}
+
+/** To be called before each story, so that a request an earlier story left open does not count. */
+export function forgetOpenRequests(): void {
+  openRequests.clear()
 }
 
 /** The parts of the Storybook story context the gate reads. */
@@ -40,7 +46,7 @@ export async function a11yGate({ canvasElement, parameters, title, name }: GateS
   }
   const label = `${title} > ${name}`
   await document.fonts.ready
-  if (!(await waitForSettledCanvas(canvasElement))) {
+  if (!(await waitForSettledCanvas(canvasElement, label))) {
     throw new Error(
       `Story canvas of "${label}" is still empty after ${SETTLE_TIMEOUT_MS} ms, so the a11y check would ` +
         'scan nothing. Make the story render its component.'
@@ -64,15 +70,15 @@ export async function a11yGate({ canvasElement, parameters, title, name }: GateS
 
 /**
  * Waits until the canvas renders, then stops changing with no request open. False when it is still empty
- * at the timeout.
+ * at the timeout. Fails when a request is still open then: the scan would read an unfinished story.
  */
-async function waitForSettledCanvas(canvasElement: HTMLElement): Promise<boolean> {
+async function waitForSettledCanvas(canvasElement: HTMLElement, label: string): Promise<boolean> {
   const deadline = Date.now() + SETTLE_TIMEOUT_MS
   let previous: string | undefined
   let stableReads = 0
   for (;;) {
     const current = canvasElement.innerHTML
-    if (current && current === previous && openRequests === 0) {
+    if (current && current === previous && openRequests.size === 0) {
       stableReads += 1
       if (stableReads >= SETTLE_STABLE_READS) {
         return true
@@ -82,6 +88,11 @@ async function waitForSettledCanvas(canvasElement: HTMLElement): Promise<boolean
     }
     previous = current
     if (Date.now() >= deadline) {
+      if (openRequests.size > 0) {
+        throw new Error(
+          `Story "${label}" did not settle, ${openRequests.size} requests open after ${SETTLE_TIMEOUT_MS} ms`
+        )
+      }
       return Boolean(current)
     }
     await new Promise((resolve) => setTimeout(resolve, SETTLE_POLL_MS))
