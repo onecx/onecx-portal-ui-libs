@@ -10,9 +10,9 @@ const flushMutations = async () => {
 describe('attachPrimeReactScoper', () => {
   beforeEach(() => {
     document.head.innerHTML = ''
-    jest.clearAllMocks()
-    jest.spyOn(console, 'log').mockImplementation()
-    jest.spyOn(console, 'error').mockImplementation((...args) => {
+    vi.clearAllMocks()
+    vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    vi.spyOn(console, 'error').mockImplementation((...args) => {
       const [firstArg] = args
       const message = firstArg instanceof Error ? firstArg.message : String(firstArg ?? '')
 
@@ -25,7 +25,7 @@ describe('attachPrimeReactScoper', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('creates scoped app style tag and processes existing PrimeReact styles', () => {

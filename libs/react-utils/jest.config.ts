@@ -35,6 +35,13 @@ export default {
     '<rootDir>/src/lib/guards/utils/wrap-guards.utils.test.ts',
     '<rootDir>/src/lib/styling/primeReact/contexts/app/index.test.tsx',
     '<rootDir>/src/lib/styling/primeReact/contexts/remotes/index.test.tsx',
+    '<rootDir>/src/lib/styling/primeReact/dynamicScoping/functions/appendIntermediateStyleData.test.ts',
+    '<rootDir>/src/lib/styling/primeReact/dynamicScoping/functions/findElementWithStyleDataOrIntermediateStyleData.test.ts',
+    '<rootDir>/src/lib/styling/primeReact/dynamicScoping/functions/getStyleDataOrIntermediateStyleData.test.ts',
+    '<rootDir>/src/lib/styling/primeReact/dynamicScoping/functions/onecx-trigger-element.test.ts',
+    '<rootDir>/src/lib/styling/primeReact/scopingFunctionality/index.test.ts',
+    '<rootDir>/src/lib/styling/primeReact/theme/StyleRegistry.test.tsx',
+    '<rootDir>/src/lib/styling/primeReact/theme/applyThemeVariables.test.ts',
   ],
   testMatch: [
     '<rootDir>/src/lib/**/*.spec.ts',

@@ -1,29 +1,33 @@
 import applyThemeVariables from './applyThemeVariables'
 import { contrastRatio, parseColor } from './focus-ring'
+import * as loggerMock from '../../../utils/logger.utils'
+import type { Mock } from 'vitest'
 
-jest.mock('../../../utils/logger.utils', () => {
+vi.mock('../../../utils/logger.utils', () => {
   const mockLogger = {
-    debug: jest.fn(),
-    info: jest.fn(),
-    warn: jest.fn(),
-    error: jest.fn(),
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
   }
   return {
-    createLogger: jest.fn(() => mockLogger),
+    createLogger: vi.fn(() => mockLogger),
     __mockLogger: mockLogger,
   }
 })
 
-const { __mockLogger: mockLogger } = require('../../../utils/logger.utils')
+const { __mockLogger: mockLogger } = loggerMock as typeof loggerMock & {
+  __mockLogger: { debug: Mock; info: Mock; warn: Mock; error: Mock }
+}
 
 describe('applyThemeVariables', () => {
   beforeEach(() => {
     document.head.innerHTML = ''
     document.body.innerHTML = ''
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     // JSDOM CSS parser does not fully support modern at-rules used by runtime styles (@scope/@layer).
     // Suppress parser noise so test output reflects assertion failures only.
-    jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
   })
 
   it('applies variables to scope roots and injects runtime layer block into scoped styles', () => {
