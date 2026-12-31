@@ -16,6 +16,7 @@ import { ButtonModule } from '@openng/optimus-ui/button'
 import { PopoverModule } from '@openng/optimus-ui/popover'
 import { TooltipModule } from '@openng/optimus-ui/tooltip'
 import { LiveAnnouncer } from '@angular/cdk/a11y'
+import type { Mock, MockInstance, MockedObject } from 'vitest'
 
 const makeColumn = (overrides: Partial<DataTableColumn> = {}): DataTableColumn =>
   ({
@@ -30,9 +31,9 @@ describe('FilterViewComponent (class logic)', () => {
   let fixture: ComponentFixture<FilterViewComponent>
   let component: FilterViewComponent
   let stateService: DataViewStateService
-  let portalDialogService: jest.Mocked<PortalDialogService>
+  let portalDialogService: MockedObject<PortalDialogService>
   const panelMock = {
-    toggle: jest.fn(),
+    toggle: vi.fn(),
   } as any
 
   beforeEach(async () => {
@@ -44,12 +45,12 @@ describe('FilterViewComponent (class logic)', () => {
         DataViewStateService,
         {
           provide: PortalDialogService,
-          useValue: { openDialog: jest.fn().mockReturnValue(of(null)) },
+          useValue: { openDialog: vi.fn().mockReturnValue(of(null)) },
         },
       ],
     }).compileComponents()
 
-    portalDialogService = TestBed.inject(PortalDialogService) as jest.Mocked<PortalDialogService>
+    portalDialogService = TestBed.inject(PortalDialogService) as MockedObject<PortalDialogService>
 
     fixture = TestBed.createComponent(FilterViewComponent)
     component = fixture.componentInstance
@@ -60,7 +61,7 @@ describe('FilterViewComponent (class logic)', () => {
         el: {
           nativeElement: {
             firstChild: {
-              focus: jest.fn(),
+              focus: vi.fn(),
             },
           },
         },
@@ -74,7 +75,7 @@ describe('FilterViewComponent (class logic)', () => {
 
   it('should have no axe violations', async () => {
     fixture.detectChanges()
-    await expectNoAxeViolations(fixture.nativeElement)
+    await expect(expectNoAxeViolations(fixture.nativeElement)).resolves.toBeUndefined()
   })
 
   it('should default the panel title heading level to 2 and clamp configured levels', () => {
@@ -133,7 +134,7 @@ describe('FilterViewComponent (class logic)', () => {
   })
 
   it('should reset filters by calling service setFilters when onResetFilersClick is called', () => {
-    const setFiltersSpy = jest.spyOn(stateService.filters, 'set')
+    const setFiltersSpy = vi.spyOn(stateService.filters, 'set')
 
     stateService.filters.set([{ columnId: 'c1', value: 'v1' } as Filter])
     fixture.detectChanges()
@@ -146,7 +147,7 @@ describe('FilterViewComponent (class logic)', () => {
   })
 
   it('should remove a chip by value by calling service setFilters when onChipRemove is called', () => {
-    const setFiltersSpy = jest.spyOn(stateService.filters, 'set')
+    const setFiltersSpy = vi.spyOn(stateService.filters, 'set')
 
     fixture.componentRef.setInput('filters', [
       { columnId: 'c1', value: 'keep' } as Filter,
@@ -162,7 +163,7 @@ describe('FilterViewComponent (class logic)', () => {
   })
 
   it('should remove a chip and focus the manage button when there is no chip to focus (button display mode)', () => {
-    const focus = jest.fn()
+    const focus = vi.fn()
     ;(component as any).manageButton = () => ({ el: { nativeElement: { firstChild: { focus } } } })
     fixture.componentRef.setInput('filters', [{ columnId: 'c1', value: 'remove' } as Filter])
     fixture.detectChanges()
@@ -186,7 +187,7 @@ describe('FilterViewComponent (class logic)', () => {
   })
 
   it('should delete filter by row valueColumnId/value by calling service setFilters when onFilterDelete is called', () => {
-    const setFiltersSpy = jest.spyOn(stateService.filters, 'set')
+    const setFiltersSpy = vi.spyOn(stateService.filters, 'set')
 
     fixture.componentRef.setInput('filters', [
       { columnId: 'c1', value: 'keep' } as Filter,
@@ -225,7 +226,7 @@ describe('FilterViewComponent (class logic)', () => {
     // onAddFilter resolves the closeAriaLabel translation before opening, so let the microtask settle.
     await Promise.resolve()
 
-    const openDialogSpy = portalDialogService.openDialog as jest.Mock
+    const openDialogSpy = portalDialogService.openDialog as Mock
     expect(openDialogSpy).toHaveBeenCalledTimes(1)
     const [title, componentOrMessage, primary, secondary, extras] = openDialogSpy.mock.calls[0]
     expect(title).toBe('OCX_FILTER_VIEW.ADD_FILTER.DIALOG.TITLE')
@@ -251,7 +252,7 @@ describe('FilterViewComponent (class logic)', () => {
     component.onAddFilter('c2', { currentTarget: initiatorElement } as unknown as Event)
     await Promise.resolve()
 
-    const [, , , , extras] = (portalDialogService.openDialog as jest.Mock).mock.calls[0]
+    const [, , , , extras] = (portalDialogService.openDialog as Mock).mock.calls[0]
     expect(extras).toEqual(expect.objectContaining({ initiatorRef: initiatorElement, onCloseFocus: 'initiator' }))
   })
 
@@ -263,7 +264,7 @@ describe('FilterViewComponent (class logic)', () => {
     // Simulate the dialog being closed via the secondary (cancel) button or the
     // X/Escape, carrying a non-empty result (the dialog pre-selects existing
     // values). No filter must be applied.
-    ;(portalDialogService.openDialog as jest.Mock).mockReturnValueOnce(
+    ;(portalDialogService.openDialog as Mock).mockReturnValueOnce(
       of({ button: 'secondary', result: [{ columnId: 'c2', value: 'v', filterType: FilterType.EQUALS }] })
     )
     component.onAddFilter('c2')
@@ -277,7 +278,7 @@ describe('FilterViewComponent (class logic)', () => {
     stateService.data.set([{ c2: 'v' }] as any)
     stateService.filters.set([])
 
-    ;(portalDialogService.openDialog as jest.Mock).mockReturnValueOnce(
+    ;(portalDialogService.openDialog as Mock).mockReturnValueOnce(
       of({ button: 'primary', result: [{ columnId: 'c2', value: 'v', filterType: FilterType.EQUALS }] })
     )
     component.onAddFilter('c2')
@@ -291,7 +292,7 @@ describe('FilterViewComponent (class logic)', () => {
     stateService.data.set([{ c2: 'v' }] as any)
     stateService.filters.set([{ columnId: 'c2', value: 'existing', filterType: FilterType.EQUALS }])
 
-    ;(portalDialogService.openDialog as jest.Mock).mockReturnValueOnce(of({ button: 'primary', result: [] }))
+    ;(portalDialogService.openDialog as Mock).mockReturnValueOnce(of({ button: 'primary', result: [] }))
     component.onAddFilter('c2')
     await Promise.resolve()
 
@@ -310,7 +311,7 @@ describe('FilterViewComponent (class logic)', () => {
     component.onAddFilter()
     await Promise.resolve()
 
-    const openDialogSpy = portalDialogService.openDialog as jest.Mock
+    const openDialogSpy = portalDialogService.openDialog as Mock
     expect(openDialogSpy).toHaveBeenCalledTimes(1)
     const [, componentOrMessage] = openDialogSpy.mock.calls[0]
     expect((componentOrMessage as any).inputs.columns.map((column: DataTableColumn) => column.id)).toEqual(['c2'])
@@ -324,13 +325,13 @@ describe('FilterViewComponent (class logic)', () => {
     component.onAddFilter()
     await Promise.resolve()
 
-    const openDialogSpy = portalDialogService.openDialog as jest.Mock
+    const openDialogSpy = portalDialogService.openDialog as Mock
     expect(openDialogSpy).not.toHaveBeenCalled()
   })
 
   it('should not open the add filter dialog when the component is destroyed before the translation resolves', () => {
     const translations = new Subject<string>()
-    jest.spyOn(TestBed.inject(TranslateService), 'get').mockReturnValue(translations)
+    vi.spyOn(TestBed.inject(TranslateService), 'get').mockReturnValue(translations)
     stateService.availableColumns.set([makeColumn({ id: 'c2', nameKey: 'C2' })])
     stateService.data.set([{ c2: 'v' }] as any)
 
@@ -348,7 +349,7 @@ describe('FilterViewComponent (class logic)', () => {
 
     // Simulate an open dialog that emits its state only after the component is destroyed.
     const dialogClose = new Subject<{ button: string; result: Filter[] }>()
-    ;(portalDialogService.openDialog as jest.Mock).mockReturnValueOnce(dialogClose)
+    ;(portalDialogService.openDialog as Mock).mockReturnValueOnce(dialogClose)
 
     component.onAddFilter('c2')
     fixture.destroy()
@@ -396,7 +397,7 @@ describe('FilterViewComponent (class logic)', () => {
   })
 
   it('should focus trigger when trigger id is ocxFilterViewShowMore', () => {
-    const focusSpy = jest.fn()
+    const focusSpy = vi.fn()
     component.trigger.set({ id: 'ocxFilterViewShowMore', focus: focusSpy } as any)
 
     component.focusTrigger()
@@ -483,7 +484,7 @@ describe('FilterViewComponent (class logic)', () => {
 
   describe('[a11y] - filter', () => {
     it('does not announce filter changes inside a data view, where the data component announces the result count', async () => {
-      const announceSpy = jest.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
+      const announceSpy = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
 
       component.filters = []
       fixture.detectChanges()
@@ -500,7 +501,7 @@ describe('FilterViewComponent (standalone announcements)', () => {
   let fixture: ComponentFixture<FilterViewComponent>
   let component: FilterViewComponent
   let translateService: TranslateService
-  let announceSpy: jest.SpyInstance
+  let announceSpy: MockInstance
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -508,12 +509,12 @@ describe('FilterViewComponent (standalone announcements)', () => {
       imports: [CommonModule, FormsModule, TranslateModule.forRoot(), ButtonModule, PopoverModule, TooltipModule],
       providers: [
         provideTranslateTestingService({}),
-        { provide: PortalDialogService, useValue: { openDialog: jest.fn().mockReturnValue(of(null)) } },
+        { provide: PortalDialogService, useValue: { openDialog: vi.fn().mockReturnValue(of(null)) } },
       ],
     }).compileComponents()
 
     translateService = TestBed.inject(TranslateService)
-    announceSpy = jest.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
+    announceSpy = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
     fixture = TestBed.createComponent(FilterViewComponent)
     component = fixture.componentInstance
     component.filters = [{ columnId: 'c1', filterType: FilterType.EQUALS, value: 'v1' } as Filter]
@@ -526,7 +527,7 @@ describe('FilterViewComponent (standalone announcements)', () => {
   })
 
   it('announces NO_FILTERS once when the filters are cleared', async () => {
-    jest.spyOn(translateService, 'get').mockReturnValue(of('no-filters'))
+    vi.spyOn(translateService, 'get').mockReturnValue(of('no-filters'))
 
     component.filters = []
     fixture.detectChanges()
@@ -538,7 +539,7 @@ describe('FilterViewComponent (standalone announcements)', () => {
   })
 
   it('announces SELECTED_FILTERS_COUNT once when a filter is added', async () => {
-    jest.spyOn(translateService, 'get').mockReturnValue(of('two-filters'))
+    vi.spyOn(translateService, 'get').mockReturnValue(of('two-filters'))
 
     component.filters = [
       { columnId: 'c1', filterType: FilterType.EQUALS, value: 'v1' } as Filter,

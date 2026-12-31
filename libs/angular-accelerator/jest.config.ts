@@ -67,5 +67,9 @@ export default {
     '<rootDir>/src/lib/components/dialog/dialog-message-content/dialog-message-content.component.spec.ts',
     '<rootDir>/src/lib/components/filter-view/add-filter-dialog/add-filter-dialog.component.integration.spec.ts',
     '<rootDir>/src/lib/components/filter-view/add-filter-dialog/add-filter-dialog.component.spec.ts',
+    '<rootDir>/src/lib/components/filter-view/filter-view.component.spec.ts',
+    '<rootDir>/src/lib/components/group-by-count-diagram/group-by-count-diagram.component.spec.ts',
+    '<rootDir>/src/lib/components/interactive-data-view/interactive-data-view.component.spec.ts',
+    '<rootDir>/src/lib/components/lifecycle/lifecycle.component.spec.ts',
   ],
 }

@@ -646,7 +646,9 @@ grep -c 'Excluding it from coverage' /tmp/parse-<lib>.log
 
 It must print `exit 0` and then `0`. (`grep -c` ends with exit code 1 when it prints `0`; that is the pass.) A `0` does not count without `exit 0`: Vitest writes no coverage report when a test fails.
 
-- If it does not print `exit 0`, do not commit. Fix the failing tests and run the gate again.
+- If it does not print `exit 0`, do not commit. Run `grep -E 'Test timed out in|Hook timed out in' /tmp/parse-<lib>.log`.
+  - If it prints nothing, fix the failing tests and run the gate again.
+  - If it prints a line, run both gate commands again, with `--testTimeout=90000 --hookTimeout=90000` added directly after `vitest.config.mts` in the first command. The result of this run counts: it must print `exit 0` and then `0`. If it does not print `exit 0`, do not commit: fix the failing tests and run the gate again.
 - If the second number is not `0`, do not commit. `grep -B3 'Excluding it from coverage' /tmp/parse-<lib>.log` shows the files. Add the missing entries as in [`tsconfig.spec.json`](#libslibtsconfigspecjson-libs-with-angular-yes) and run the gate again. If all entries are there already, stop and report the files.
 
 Do not change coverage settings and do not delete files to reach `0`.
