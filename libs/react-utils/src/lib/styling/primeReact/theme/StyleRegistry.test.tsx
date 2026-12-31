@@ -2,12 +2,13 @@ import type { ReactNode } from 'react'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import StyleRegistry from './StyleRegistry'
 import applyThemeVariables from './applyThemeVariables'
+import * as scopedStyleContainerMock from './scopedStyleContainer'
 
 let emitTheme: ((theme: unknown) => void) | undefined
-const unsubscribeSpy = jest.fn()
-const destroySpy = jest.fn()
+const unsubscribeSpy = vi.fn()
+const destroySpy = vi.fn()
 
-jest.mock('primereact/api', () => ({
+vi.mock('primereact/api', () => ({
   PrimeReactProvider: ({ children, value }: { children?: ReactNode; value?: unknown }) => (
     <div data-testid="prime-react-provider" data-value={JSON.stringify(value)}>
       {children}
@@ -15,7 +16,7 @@ jest.mock('primereact/api', () => ({
   ),
 }))
 
-jest.mock('@onecx/integration-interface', () => ({
+vi.mock('@onecx/integration-interface', () => ({
   CurrentThemeTopic: class {
     subscribe(callback: (theme: unknown) => void) {
       emitTheme = callback
@@ -29,33 +30,33 @@ jest.mock('@onecx/integration-interface', () => ({
   },
 }))
 
-jest.mock('./applyThemeVariables', () => ({
-  default: jest.fn(),
+vi.mock('./applyThemeVariables', () => ({
+  default: vi.fn(),
 }))
 
-jest.mock('./scopedStyleContainer', () => ({
-  getOrCreateScopedStyleContainer: jest.fn(() => ({
-    querySelector: jest.fn(),
-    querySelectorAll: jest.fn(() => []),
-    appendChild: jest.fn(),
+vi.mock('./scopedStyleContainer', () => ({
+  getOrCreateScopedStyleContainer: vi.fn(() => ({
+    querySelector: vi.fn(),
+    querySelectorAll: vi.fn(() => []),
+    appendChild: vi.fn(),
   })),
 }))
 
-jest.mock('../../../utils/withAppGlobals', () => ({
+vi.mock('../../../utils/withAppGlobals', () => ({
   useAppGlobals: () => ({
     PRODUCT_NAME: 'demo-app',
   }),
 }))
 
-const { getOrCreateScopedStyleContainer } = jest.requireMock('./scopedStyleContainer')
+const { getOrCreateScopedStyleContainer } = scopedStyleContainerMock
 
 describe('StyleRegistry', () => {
   beforeEach(() => {
     emitTheme = undefined
     unsubscribeSpy.mockReset()
     destroySpy.mockReset()
-    jest.mocked(applyThemeVariables).mockReset()
-    jest.mocked(getOrCreateScopedStyleContainer).mockReset()
+    vi.mocked(applyThemeVariables).mockReset()
+    vi.mocked(getOrCreateScopedStyleContainer).mockReset()
   })
 
   it('creates scoped style container, renders children immediately, and applies theme variables when theme arrives', async () => {
@@ -68,14 +69,14 @@ describe('StyleRegistry', () => {
     )
 
     expect(screen.queryByText('content')).not.toBeNull()
-    expect(jest.mocked(getOrCreateScopedStyleContainer)).toHaveBeenCalledWith('demo-app|demo-app')
+    expect(vi.mocked(getOrCreateScopedStyleContainer)).toHaveBeenCalledWith('demo-app|demo-app')
 
     act(() => {
       emitTheme?.(theme)
     })
 
     await waitFor(() => {
-      expect(jest.mocked(applyThemeVariables)).toHaveBeenCalledWith(theme, 'demo-app|demo-app')
+      expect(vi.mocked(applyThemeVariables)).toHaveBeenCalledWith(theme, 'demo-app|demo-app')
     })
   })
 
