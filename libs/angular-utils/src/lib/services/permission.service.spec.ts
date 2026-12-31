@@ -21,7 +21,8 @@ describe('PermissionService', () => {
   function createServiceWithProviders({ userService, checker }: { userService?: any; checker?: any }) {
     TestBed.configureTestingModule({
       providers: [
-        userService && { provide: UserService, useValue: userService },
+        // Without this, the root UserService is created, whose topic timers outlive the test environment
+        { provide: UserService, useValue: userService ?? null },
         checker && { provide: HAS_PERMISSION_CHECKER, useValue: checker },
         PermissionService,
       ].filter(Boolean),
