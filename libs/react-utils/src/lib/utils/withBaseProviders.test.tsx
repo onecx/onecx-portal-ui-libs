@@ -2,17 +2,17 @@ import { render } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
 import { withBaseProviders } from './withBaseProviders'
 
-jest.mock('@onecx/react-integration-interface', () => ({
+vi.mock('@onecx/react-integration-interface', () => ({
   AppStateProvider: ({ children }: PropsWithChildren) => <div data-testid="app-state">{children}</div>,
   ConfigurationProvider: ({ children }: PropsWithChildren) => <div data-testid="config">{children}</div>,
   UserProvider: ({ children }: PropsWithChildren) => <div data-testid="user">{children}</div>,
 }))
 
-jest.mock('@onecx/react-webcomponents', () => ({
+vi.mock('@onecx/react-webcomponents', () => ({
   SyncedRouterProvider: ({ children }: PropsWithChildren) => <div data-testid="router">{children}</div>,
 }))
 
-jest.mock('./translationBridge', () => ({
+vi.mock('./translationBridge', () => ({
   TranslationBridge: () => null,
 }))
 

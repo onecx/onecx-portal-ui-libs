@@ -15,7 +15,7 @@ describe('applyThemeVariables', () => {
   describe('css variable naming', () => {
     beforeEach(() => {
       document.body.innerHTML = ''
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('given a key that only starts with the letters app, when the variables are applied, then the prefix is not stripped', () => {
