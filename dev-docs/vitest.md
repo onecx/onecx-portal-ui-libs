@@ -564,15 +564,24 @@ Do this once at the start of every batch after the first, **before you change an
    ```
 
 3. If `NOW_TESTS` equals `JEST_TESTS` and `NOW_FILES` equals `JEST_FILES`, continue with your batch or switch.
-4. If one differs, run these three commands. The first lists the commits since the baseline was last changed that changed the lib. The second prints the number of added test lines, the third the number of removed test lines:
+4. If one differs, run the tests at the commit that last changed the baseline, in a second worktree. Do not count test lines with `git diff` or `grep`: one `it.each` line runs several tests. Run these commands in the repository root:
 
    ```bash
-   git log --oneline "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib>
-   git diff "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib> | grep -cE '^\+\s*(it|test)\('
-   git diff "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib> | grep -cE '^-\s*(it|test)\('
+   BASE="$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"
+   git log --oneline "$BASE"..HEAD -- libs/<lib>
+   git worktree add --detach /tmp/base-<lib> "$BASE" && (cd /tmp/base-<lib> && npx --yes npm@11.21.3 ci > /tmp/base-ci-<lib>.log 2>&1 && npx nx test <lib> --skip-nx-cache > /tmp/base-<lib>.log 2>&1); echo "exit $?"
    ```
 
-   The second number minus the third number must equal `NOW_TESTS` minus `JEST_TESTS`. If it does not, stop and report both differences. If it does, replace the two numbers in the first two lines of `jest-baseline.txt` with `NOW_FILES` and `NOW_TESTS`, leave all other lines, and name the commits in the PR description.
+   The last command must print `exit 0`. If it printed `fatal:`, the worktree was not created: stop and report that line, and do not run `git worktree remove`. Add the two test numbers in `/tmp/base-<lib>.log` as in step 1. This is `BASE_TESTS`. Then run `git worktree remove --force /tmp/base-<lib>`, also if a command failed. If the last command did not print `exit 0`, or `BASE_TESTS` does not equal `JEST_TESTS`, stop and report `JEST_TESTS`, `BASE_TESTS` and `NOW_TESTS`.
+
+5. Do this step only after step 4. Run these two commands. The first prints the number of added spec files, the second the number of removed spec files. A printed `0` is not an error:
+
+   ```bash
+   git diff --no-renames --name-only --diff-filter=A "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- 'libs/<lib>/*.spec.ts' 'libs/<lib>/*.test.ts' 'libs/<lib>/*.spec.tsx' 'libs/<lib>/*.test.tsx' | grep -c .
+   git diff --no-renames --name-only --diff-filter=D "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- 'libs/<lib>/*.spec.ts' 'libs/<lib>/*.test.ts' 'libs/<lib>/*.spec.tsx' 'libs/<lib>/*.test.tsx' | grep -c .
+   ```
+
+   The first number minus the second number must equal `NOW_FILES` minus `JEST_FILES`. If it does not, stop and report all four numbers. If it does, replace the two numbers in the first two lines of `jest-baseline.txt` with `NOW_FILES` and `NOW_TESTS`, leave all other lines, and write in the PR description the commits that `git log` printed and the numbers `NOW_TESTS` and `BASE_TESTS`.
 
 ### Parse gate (libs with `angular: yes`)
 
@@ -655,7 +664,7 @@ In every batch, next convert the spec files your issue lists, as described in [C
 
    - In a lib with `angular: yes`, the [parse gate](#parse-gate-libs-with-angular-yes) must pass.
 
-   If a number differs, do not commit: find the spec that is missing or runs twice. Never change `JEST_TESTS` here; the only place it may change is step 4 of [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch), before you change any file. Never delete or skip a test to make the numbers match.
+   If a number differs, do not commit: find the spec that is missing or runs twice. Never change `JEST_TESTS` here; the only place it may change is step 5 of [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch), before you change any file. Never delete or skip a test to make the numbers match.
 
 8. Only in `accelerator`, `angular-linter-rules`, `build-utils`, `integration-interface`, `ngrx-linter-rules`, `react-auth`, `react-integration-interface`, `react-remote-components`, `react-utils` and `shell-auth`: Jest type-checks the specs there, Vitest does not. This command must print nothing:
 
@@ -809,7 +818,7 @@ Do not change test names, test logic or the number of tests, except where this s
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `jest.fn`, `jest.spyOn`, `jest.mocked`, `jest.clearAllMocks`, `jest.resetAllMocks`, `jest.restoreAllMocks`, `jest.resetModules`, `jest.useFakeTimers`, `jest.useRealTimers`, `jest.advanceTimersByTime`                         | the same name on `vi`                                                                                                                                                                                                                                      |
 | `jest.Mock`, `jest.Mocked`, `jest.SpyInstance`                                                                                                                                                                                  | `Mock`, `MockedObject`, `MockInstance`, with `import type { ... } from 'vitest'`                                                                                                                                                                           |
-| `jest.setTimeout(60000)`                                                                                                                                                                                                        | `vi.setConfig({ testTimeout: 60000 })`                                                                                                                                                                                                                     |
+| `jest.setTimeout(60000)`                                                                                                                                                                                                        | `vi.setConfig({ testTimeout: 60000, hookTimeout: 60000 })` (both keys, with the number of the Jest call: `jest.setTimeout` also covers `beforeEach` and the other hooks)                                                                                   |
 | `jest.mock(path, factory)`                                                                                                                                                                                                      | `vi.mock(path, factory)`                                                                                                                                                                                                                                   |
 | `jest.doMock(path, factory)`                                                                                                                                                                                                    | `vi.doMock(path, factory)`, then load the module with `await import(...)`                                                                                                                                                                                  |
 | `jest.dontMock(path)`                                                                                                                                                                                                           | `vi.doUnmock(path)`                                                                                                                                                                                                                                        |

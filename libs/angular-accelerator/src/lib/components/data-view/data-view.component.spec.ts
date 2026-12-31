@@ -312,7 +312,7 @@ describe('DataViewComponent', () => {
     })
 
     it('should delegate filtering to state service', () => {
-      const setFiltersSpy = jest.spyOn(stateService.filters, 'set')
+      const setFiltersSpy = vi.spyOn(stateService.filters, 'set')
       const filters = [{ field: 'name', value: 'abc', matchMode: 'contains' }]
 
       component.filtering({ filters })
@@ -321,8 +321,8 @@ describe('DataViewComponent', () => {
     })
 
     it('should delegate sorting to state service', () => {
-      const setSortDirectionSpy = jest.spyOn(stateService.sortDirection, 'set')
-      const setSortColumnSpy = jest.spyOn(stateService.sortColumn, 'set')
+      const setSortDirectionSpy = vi.spyOn(stateService.sortDirection, 'set')
+      const setSortColumnSpy = vi.spyOn(stateService.sortColumn, 'set')
 
       component.sorting({ sortDirection: DataSortDirection.ASCENDING, sortColumn: 'name' })
 
@@ -331,7 +331,7 @@ describe('DataViewComponent', () => {
     })
 
     it('should delegate page change to state service', () => {
-      const setActivePageSpy = jest.spyOn(stateService.activePage, 'set')
+      const setActivePageSpy = vi.spyOn(stateService.activePage, 'set')
 
       component.onPageChange(2)
 
@@ -339,7 +339,7 @@ describe('DataViewComponent', () => {
     })
 
     it('should delegate expandedRows setter to state service', () => {
-      const setExpandedRowsSpy = jest.spyOn(stateService.expandedRows, 'set')
+      const setExpandedRowsSpy = vi.spyOn(stateService.expandedRows, 'set')
       const expandedRows = ['row-1', 'row-2']
 
       fixture.componentRef.setInput('expandedRows', expandedRows)
@@ -349,7 +349,7 @@ describe('DataViewComponent', () => {
     })
 
     it('should delegate selectedRows setter to state service', () => {
-      const setSelectedRowsSpy = jest.spyOn(stateService.selectedRows, 'set')
+      const setSelectedRowsSpy = vi.spyOn(stateService.selectedRows, 'set')
       const selectedRows = [{ id: 'row-1' } as any, { id: 'row-2' } as any]
 
       fixture.componentRef.setInput('selectedRow', selectedRows)
@@ -366,7 +366,7 @@ describe('DataViewComponent', () => {
     })
 
     it('should delegate page input setter to state service', () => {
-      const setActivePageSpy = jest.spyOn(stateService.activePage, 'set')
+      const setActivePageSpy = vi.spyOn(stateService.activePage, 'set')
 
       fixture.componentRef.setInput('page', 3)
       fixture.detectChanges()
@@ -375,7 +375,7 @@ describe('DataViewComponent', () => {
     })
 
     it('should delegate pageSize input setter to state service', () => {
-      const setPageSizeSpy = jest.spyOn(stateService.pageSize, 'set')
+      const setPageSizeSpy = vi.spyOn(stateService.pageSize, 'set')
 
       fixture.componentRef.setInput('pageSize', 25)
       fixture.detectChanges()
@@ -384,7 +384,7 @@ describe('DataViewComponent', () => {
     })
 
     it('should delegate additionalActions input setter to state service', () => {
-      const setAdditionalActionsSpy = jest.spyOn(stateService.additionalActions, 'set')
+      const setAdditionalActionsSpy = vi.spyOn(stateService.additionalActions, 'set')
 
       const actions = [
         { id: 'a1', label: 'Action 1' },
@@ -398,8 +398,8 @@ describe('DataViewComponent', () => {
     })
 
     it('should delegate paginator input to both paginators via Angular input binding', () => {
-      const listGridSpy = jest.spyOn(stateService.listGridPaginator, 'set')
-      const tableSpy = jest.spyOn(stateService.tablePaginator, 'set')
+      const listGridSpy = vi.spyOn(stateService.listGridPaginator, 'set')
+      const tableSpy = vi.spyOn(stateService.tablePaginator, 'set')
 
       fixture.componentRef.setInput('paginator', true)
       fixture.detectChanges()
@@ -411,7 +411,7 @@ describe('DataViewComponent', () => {
 
   describe('Filters', () => {
     it('should delegate filters setter to DataViewStateService', () => {
-      const setFiltersSpy = jest.spyOn(stateService.filters, 'set')
+      const setFiltersSpy = vi.spyOn(stateService.filters, 'set')
 
       const filters = [{ columnId: 'name', value: 'abc', filterType: 'stringContains' }] as any
 
@@ -432,7 +432,7 @@ describe('DataViewComponent', () => {
 
   describe('TablePaginator', () => {
     it('should delegate tablePaginator setter to DataViewStateService', () => {
-      const setTablePaginatorSpy = jest.spyOn(stateService.tablePaginator, 'set')
+      const setTablePaginatorSpy = vi.spyOn(stateService.tablePaginator, 'set')
 
       component.tablePaginator = true
 
@@ -454,7 +454,7 @@ describe('DataViewComponent', () => {
     })
 
     it('should emit filtered output when filters has items (filters.length > 0)', () => {
-      const emitSpy = jest.spyOn(component.filtered, 'emit')
+      const emitSpy = vi.spyOn(component.filtered, 'emit')
       const testFilters = [{ columnId: 'name', filterType: 'stringContains', value: 'test' }] as any
 
       stateService.filters.set(testFilters)
@@ -464,7 +464,7 @@ describe('DataViewComponent', () => {
     })
 
     it('should emit filtered output when filters is empty array (filters.length === 0)', () => {
-      const emitSpy = jest.spyOn(component.filtered, 'emit')
+      const emitSpy = vi.spyOn(component.filtered, 'emit')
       emitSpy.mockClear()
 
       stateService.filters.set([])
@@ -487,7 +487,7 @@ describe('DataViewComponent', () => {
     })
 
     it('should not emit pageChanged output when page is undefined', () => {
-      const emitSpy = jest.spyOn(component.pageChanged, 'emit')
+      const emitSpy = vi.spyOn(component.pageChanged, 'emit')
 
       stateService.activePage.set(undefined as any)
       fixture.detectChanges()
@@ -496,7 +496,7 @@ describe('DataViewComponent', () => {
     })
 
     it('should not emit pageSizeChanged output when pageSize is undefined', () => {
-      const emitSpy = jest.spyOn(component.pageSizeChanged, 'emit')
+      const emitSpy = vi.spyOn(component.pageSizeChanged, 'emit')
 
       stateService.pageSize.set(undefined as any)
       fixture.detectChanges()
