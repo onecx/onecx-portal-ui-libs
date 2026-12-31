@@ -1271,19 +1271,17 @@ const tailwindMockFactory: any = mocks['@tailwindcss/postcss']
 - `lcov.info` has `SF:workspace/...` lines without the leading slash, like Jest's. `bash normalize-lcov.sh` turns them into absolute paths that exist on disk.
 - `sonarqube_report.xml` is the Sonar generic test execution format with absolute file paths. Test names join `describe` and `it` with `-` (`jest-sonar` uses a space).
 - The SonarCloud analysis of the `ngrx-accelerator` migration passed (onecx/onecx-portal-ui-libs#2076).
-- Until onecx/internal-tasks#1913, Sonar hides files that Vitest measures: folders outside `src`, and the files matched by `sonar.coverage.exclusions`. A lib migration does not change this. The changes are in [CI and Sonar](#ci-and-sonar).
+- Before onecx/internal-tasks#1913, Sonar hid files that Vitest measures: folders outside `src`, and the files matched by `sonar.coverage.exclusions`. See [CI and Sonar](#ci-and-sonar).
 
 ## CI and Sonar
 
 onecx/internal-tasks#1913 applies the changes in this section. It applies them once, after **all** libs finished [The switch](#the-switch-last-step-of-a-lib). A lib migration changes none of the files of steps 1 to 4. The factory issue (onecx/internal-tasks#1872) changes `nx.json` earlier, as described in [`nx.json`](#nxjson).
 
-The commands of steps 1 to 4 were run on the files of this repository and their output compared; the changes were then reverted. Step 5 was not run.
+Steps 1 to 5 were run for onecx/internal-tasks#1913. In step 5, `angular-accelerator` hit test timeouts on a heavily loaded machine; it passed with `--testTimeout=30000 --hookTimeout=60000`.
 
-### Facts while Jest and Vitest libs exist side by side
+### Facts about the test targets
 
-- `test.yml` passes `--watch=false --browsers=ChromeHeadless --coverage`. `vitest run` stops on `--browsers` with `CACError: Unknown option`. `forwardAllArgs: false` keeps these flags away from Vitest; Jest targets still receive them.
 - `ci.yml` and `release.yml` use `--configuration=ci`; the Vitest targets above define an empty `ci` configuration.
-- No project defines `test-migrations`. `npx nx show projects --with-target test-migrations` prints `[]`; Nx skips the target.
 - `tools/release` is a 22nd Jest project, without specs. Do not create a Vitest config for it. When Jest is removed (#1914), delete its `test` target, `jest.config.ts` and `tsconfig.spec.json`, and remove `{ "path": "./tsconfig.spec.json" }` from its `tsconfig.json`.
 - The factory limits Vitest to 2 `forks` workers. With Analog's default pool `vmThreads`, the `angular-accelerator` run did not finish within 30 minutes on a loaded machine; with `forks` it took under 15 minutes.
 
@@ -1324,6 +1322,8 @@ The third command prints nothing. The fourth prints these two lines (the order m
 ### Step 2: `sonar.yml` and `sonar-pr.yml`
 
 The report paths (`reports/<lib>/coverage/lcov.info`, `reports/<lib>/sonarqube_report.xml`), the matrix over `reports/` and the `sed` that normalizes `lcov.info` do not change. Only four `-D` arguments change, the same in both files. They replace the values of `sonar-project.properties` in CI **(not verified)**.
+
+In `sonar-pr.yml`, which runs from `main` for pull requests to every base branch, the new values apply only when the base ref is `main` and every other base ref (`v6`, `v7` and `v8` still use Jest) keeps the old values; the command block below does not add this condition.
 
 The old values hide code that is not generated: `*.ts` and `src/*.ts` (`index.ts`, `version.ts`), `**/*.module.ts`, `**/*.harness.ts`, `**/*.stories.ts` and the logger files. The new `coverage.exclusions` is the `exclude` list of the factory, written without `{}`.
 
@@ -1444,7 +1444,7 @@ It prints:
       5 sonar.cpd.exclusions=src/**/*.ts,src/**/*.tsx,src/**/*.html
 ```
 
-SonarCloud then analyses more files than before. New issues and a lower coverage percentage can appear. Do not add exclusions to hide them. No Sonar scan or upload was run with these values **(not verified)**; in particular that SonarCloud accepts the same folders in `sonar.sources` and `sonar.tests` for these libs.
+SonarCloud then analyses more files than before. New issues and a lower coverage percentage can appear. Do not add exclusions to hide them. The SonarCloud scans of onecx/onecx-portal-ui-libs#2120 passed for all 18 projects with the new `sonar-project.properties`, including the same folders in `sonar.sources` and `sonar.tests`. They used the old `-D` arguments of `sonar-pr.yml` on `main`, so no scan has run with the new `-D` arguments **(not verified)**.
 
 Add these two sentences to the PR description, exactly as written:
 
@@ -1493,7 +1493,7 @@ for f in libs/*/sonar-project.properties; do l=$(basename "$(dirname "$f")"); te
 cat reports/*/coverage/lcov.info | sed -n 's/^SF://p' | while read -r path; do test -f "$path" || echo "BAD PATH $path"; done
 ```
 
-**(not verified, step 5 was not run)** It must print `exit 0`, then `18` for `ls reports | wc -l`, and no `MISSING` or `BAD PATH` line. Run `normalize-lcov.sh` only once per test run: a second run writes `SF://`. Do not run `npm run sonar:all` or `npm run sonar:lib` for this check: they upload to SonarCloud.
+It must print `exit 0`, then `18` for `ls reports | wc -l`, and no `MISSING` or `BAD PATH` line. Run `normalize-lcov.sh` only once per test run: a second run writes `SF://`. Do not run `npm run sonar:all` or `npm run sonar:lib` for this check: they upload to SonarCloud.
 
 ### Files that need no change
 
