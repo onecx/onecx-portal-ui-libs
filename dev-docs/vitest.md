@@ -567,12 +567,31 @@ Do this once at the start of every batch after the first, **before you change an
 4. If one differs, run the tests at the commit that last changed the baseline, in a second worktree. Do not count test lines with `git diff` or `grep`: one `it.each` line runs several tests. Run these commands in the repository root:
 
    ```bash
-   BASE="$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"
-   git log --oneline "$BASE"..HEAD -- libs/<lib>
-   git worktree add --detach /tmp/base-<lib> "$BASE" && (cd /tmp/base-<lib> && npx --yes npm@11.21.3 ci > /tmp/base-ci-<lib>.log 2>&1 && npx nx test <lib> --skip-nx-cache > /tmp/base-<lib>.log 2>&1); echo "exit $?"
+   git log --oneline "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib>
+   git worktree add --detach /tmp/base-<lib> "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)" && (cd /tmp/base-<lib> && npx --yes npm@11.21.3 ci > /tmp/base-ci-<lib>.log 2>&1 && npx nx test <lib> --skip-nx-cache > /tmp/base-<lib>.log 2>&1); echo "exit $?"
    ```
 
-   The last command must print `exit 0`. If it printed `fatal:`, the worktree was not created: stop and report that line, and do not run `git worktree remove`. Add the two test numbers in `/tmp/base-<lib>.log` as in step 1. This is `BASE_TESTS`. Then run `git worktree remove --force /tmp/base-<lib>`, also if a command failed. If the last command did not print `exit 0`, or `BASE_TESTS` does not equal `JEST_TESTS`, stop and report `JEST_TESTS`, `BASE_TESTS` and `NOW_TESTS`.
+   Follow the first of these four cases that matches what the last command printed:
+   1. It printed `fatal:`. The worktree was not created. Stop and report that line. Do not run `git worktree remove`.
+   2. It printed `exit 0`. Add the two test numbers in `/tmp/base-<lib>.log` as in step 1. This is `BASE_TESTS`. Then go to "Compare" below.
+   3. It did not print `exit 0`, and this command prints at least one line:
+
+      ```bash
+      grep -E 'Exceeded timeout of|Test timed out in|Hook timed out in' /tmp/base-<lib>.log
+      ```
+
+      Run both runners again with longer timeouts. Do not pass these options to `nx test`: it does not forward them to Vitest. For `build-utils` the Jest config is `jest.config.cts`:
+
+      ```bash
+      (cd /tmp/base-<lib> && npx jest -c libs/<lib>/jest.config.ts --passWithNoTests --testTimeout=90000 > /tmp/base-jest-<lib>.log 2>&1); echo "jest exit $?"
+      (cd /tmp/base-<lib> && npx vitest run -c libs/<lib>/vitest.config.mts --testTimeout=90000 --hookTimeout=90000 > /tmp/base-vitest-<lib>.log 2>&1); echo "vitest exit $?"
+      ```
+
+      If they print `jest exit 0` and `vitest exit 0`, add the two test numbers in these two logs as in step 1. This is `BASE_TESTS`. Then go to "Compare" below. If not, run `tail -n 30 /tmp/base-jest-<lib>.log /tmp/base-vitest-<lib>.log`, then `git worktree remove --force /tmp/base-<lib>`, then stop and report the printed lines.
+
+   4. Every other result: run `tail -n 30 /tmp/base-ci-<lib>.log /tmp/base-<lib>.log`, then `git worktree remove --force /tmp/base-<lib>`, then stop and report the printed lines. `No such file` for the second log means that `npm ci` failed.
+
+   **Compare.** Run `git worktree remove --force /tmp/base-<lib>`. If `BASE_TESTS` does not equal `JEST_TESTS`, stop and report `JEST_TESTS`, `BASE_TESTS` and `NOW_TESTS`. If `NOW_TESTS` is lower than `BASE_TESTS`, tests were lost on `main`: stop and report `NOW_TESTS` and `BASE_TESTS`. Otherwise do step 5.
 
 5. Do this step only after step 4. Run these two commands. The first prints the number of added spec files, the second the number of removed spec files. A printed `0` is not an error:
 
@@ -874,7 +893,7 @@ In every printed line that is a comment, replace `Jest` with `Vitest`. Do not ch
 
 ### SonarCloud rules in converted specs
 
-SonarCloud counts old lines of a converted spec as new code, and one code smell fails the quality gate. Fix these cases in every converted spec now, after the `Jest` commands above and before you go on with the next step of your section. Change only the assertion. Do not add, remove or rename a test.
+SonarCloud counts old lines of a converted spec as new code **(not verified)**, and one code smell fails the quality gate. Fix these cases in every converted spec now, after the `Jest` commands above and before you go on with the next step of your section. Change only the assertion. Do not add, remove or rename a test.
 
 | Rule  | Code in the spec                                               | Write instead                                                        |
 | ----- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
