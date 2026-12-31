@@ -74,6 +74,7 @@
     "zone.js": "0.16.3"
   },
   "devDependencies": {
+    "@analogjs/storybook-angular": "3.2.1",
     "@analogjs/vite-plugin-angular": "3.2.1",
     "@analogjs/vitest-angular": "3.2.1",
     "@angular-devkit/architect": "0.2202.7",
@@ -111,7 +112,9 @@
     "@semantic-release/release-notes-generator": "^14.1.0",
     "@storybook/addon-a11y": "^10.6.2",
     "@storybook/addon-docs": "^10.6.2",
+    "@storybook/addon-vitest": "^10.6.7",
     "@storybook/angular": "^10.6.2",
+    "@storybook/builder-vite": "^10.6.7",
     "@storybook/test-runner": "^0.26.1",
     "@swc-node/register": "1.12.1",
     "@swc/cli": "0.8.1",
@@ -132,6 +135,7 @@
     "@typescript-eslint/rule-tester": "8.70.1",
     "@typescript-eslint/utils": "8.70.1",
     "@vitejs/plugin-react": "6.1.1",
+    "@vitest/browser-playwright": "4.1.12",
     "@vitest/coverage-v8": "4.1.12",
     "angular-eslint": "^22.0.0",
     "axe-core": "^4.13.0",
@@ -177,8 +181,7 @@
     "vitest": "4.1.12",
     "vitest-canvas-mock": "1.2.0",
     "vitest-sonar-reporter": "3.0.0",
-    "wait-on": "^9.5.1",
-    "webpack": "^5.112.0"
+    "wait-on": "^9.5.1"
   },
   "overrides": {
     "axios": "^1.20.0",
