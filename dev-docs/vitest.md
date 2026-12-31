@@ -836,6 +836,13 @@ Do not change test names, test logic or the number of tests, except where this s
 | `@jest-environment node` / `jsdom` comment                                                                                                                                                                                      | `@vitest-environment node` / `jsdom`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `import 'jest-canvas-mock'`                                                                                                                                                                                                     | `import 'vitest-canvas-mock'`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
+Two rules add to the `require(x)` row of a mocked path (the row that starts with `jest.requireMock(x)`):
+
+- If the spec casts the result, for example `require(x) as { f: jest.Mock }`, write `xMock as unknown as { f: Mock }` in its place and do not use `vi.mocked`.
+- If `tsc` reports `TS2345`, `TS2322` or `TS2740` for a value passed to a mock method of `vi.mocked(xMock.f)` (the mock returns only part of the real type), replace `vi.mocked(xMock.f)` with `(xMock.f as Mock)`. If the new `(` is the first character of its line, write `;(`: without the `;`, the line is joined to the statement above it.
+
+In both rules, import `Mock` with `import type { Mock } from 'vitest'`.
+
 After converting, run this command on the converted files (`jest` can be on its own line before `.spyOn`, so do not search for `jest.` only):
 
 ```bash

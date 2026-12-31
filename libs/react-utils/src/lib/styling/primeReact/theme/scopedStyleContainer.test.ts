@@ -297,7 +297,7 @@ describe('Full PrimeReact useStyle flow', () => {
     const second = primeInject(container, 'button')
 
     expect(first).toBe(second)
-    expect(document.head.querySelectorAll(`[data-primereact-style-id="button-${productId}"]`).length).toBe(1)
+    expect(document.head.querySelectorAll(`[data-primereact-style-id="button-${productId}"]`)).toHaveLength(1)
   })
 
   it('two apps inject the same component independently without colliding', () => {
