@@ -35,7 +35,7 @@ export default [
       '@nx/dependency-checks': [
         'error',
         {
-          ignoredFiles: ['libs/angular-utils/**/test-setup.ts', 'libs/angular-utils/**/jest.config.ts'],
+          ignoredFiles: [],
         },
       ],
     },

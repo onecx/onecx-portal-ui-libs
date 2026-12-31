@@ -4,19 +4,19 @@ import { firstValueFrom, lastValueFrom, Observable, of, toArray } from 'rxjs'
 import { OnecxTranslateLoader } from './onecx-translate-loader.utils'
 import { TRANSLATION_PATH } from '../injection-tokens/translation-path'
 
-jest.mock('./caching-translate-loader.utils', () => {
+vi.mock('./caching-translate-loader.utils', () => {
   class FakeCachingTranslateLoader {
     constructor(public path: string) {}
   }
 
   return {
-    CachingTranslateLoader: jest.fn().mockImplementation(function (_service, _injector, path, _suffix) {
+    CachingTranslateLoader: vi.fn().mockImplementation(function (_service, _injector, path, _suffix) {
       return new FakeCachingTranslateLoader(path)
     }),
   }
 })
 
-jest.mock('./translate.combined.loader', () => {
+vi.mock('./translate.combined.loader', () => {
   class FakeTranslateCombinedLoader implements TranslateLoader {
     public lastLanguage: string | undefined
     public loaders: TranslateLoader[] = []
@@ -34,7 +34,7 @@ jest.mock('./translate.combined.loader', () => {
   }
 
   return {
-    TranslateCombinedLoader: jest.fn().mockImplementation(function (...loaders: TranslateLoader[]) {
+    TranslateCombinedLoader: vi.fn().mockImplementation(function (...loaders: TranslateLoader[]) {
       return new FakeTranslateCombinedLoader({ hello: 'world' }, ...loaders)
     }),
   }
@@ -63,7 +63,7 @@ describe('OnecxTranslateLoader', () => {
       const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
       const loader: any = await firstValueFrom((onecxTranslateLoader as any).translateLoader$)
       expect(loader).toBeTruthy()
-      expect(loader.loaders.length).toBe(2) // Ensure no duplicates
+      expect(loader.loaders).toHaveLength(2) // Ensure no duplicates
       expect(loader.loaders[0].path).toBe('assets/i18n/')
       expect(loader.loaders[1].path).toBe('assets/more-i18n/')
     })

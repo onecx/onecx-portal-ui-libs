@@ -41,7 +41,7 @@ describe('ThemeConfigService', () => {
 
   it('should subscribe to currentThemeTopic$', fakeAsync(() => {
     const themeService = TestBed.inject(ThemeService)
-    const spy = jest.spyOn(TestBed.inject(ThemeConfigService), 'applyThemeVariables')
+    const spy = vi.spyOn(TestBed.inject(ThemeConfigService), 'applyThemeVariables')
 
     themeService.currentTheme$.publish(theme)
     tick(100)
@@ -52,7 +52,7 @@ describe('ThemeConfigService', () => {
     TestBed.inject(ThemeConfigService)
     const themeService = TestBed.inject(ThemeService)
     const optimus = TestBed.inject(Optimus)
-    const spy = jest.spyOn(optimus, 'setThemeConfig')
+    const spy = vi.spyOn(optimus, 'setThemeConfig')
 
     themeService.currentTheme$.publish(theme)
     tick(100)
@@ -75,7 +75,7 @@ describe('ThemeConfigService', () => {
     TestBed.inject(ThemeConfigService)
     const themeService = TestBed.inject(ThemeService)
     const optimus = TestBed.inject(Optimus)
-    const spy = jest.spyOn(optimus, 'setThemeConfig')
+    const spy = vi.spyOn(optimus, 'setThemeConfig')
 
     themeService.currentTheme$.publish({
       ...theme,
@@ -101,7 +101,7 @@ describe('ThemeConfigService', () => {
 
     const themeService = TestBed.inject(ThemeService)
     const optimus = TestBed.inject(Optimus)
-    const spy = jest.spyOn(optimus, 'setThemeConfig')
+    const spy = vi.spyOn(optimus, 'setThemeConfig')
 
     themeService.currentTheme$.publish({
       ...theme,
@@ -131,15 +131,15 @@ describe('ThemeConfigService', () => {
     }
 
     // the guard warns through console.warn (the debug logger would need an enabled namespace);
-    // isDevMode() is true under jest
-    const warnSpy = () => jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    // isDevMode() is true under vitest
+    const warnSpy = () => vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 
     it('should warn about a low contrast theme and still apply it', fakeAsync(() => {
       // instantiating the service registers its subscription to currentTheme$
       TestBed.inject(ThemeConfigService)
       const spy = warnSpy()
       const optimus = TestBed.inject(Optimus)
-      const setThemeConfigSpy = jest.spyOn(optimus, 'setThemeConfig')
+      const setThemeConfigSpy = vi.spyOn(optimus, 'setThemeConfig')
 
       // tick() also flushes the lazy import() that loads the guard module
       TestBed.inject(ThemeService).currentTheme$.publish(lowContrastTheme)
@@ -157,7 +157,7 @@ describe('ThemeConfigService', () => {
       TestBed.inject(ThemeConfigService)
       const spy = warnSpy()
       const optimus = TestBed.inject(Optimus)
-      const setThemeConfigSpy = jest.spyOn(optimus, 'setThemeConfig')
+      const setThemeConfigSpy = vi.spyOn(optimus, 'setThemeConfig')
 
       TestBed.inject(ThemeService).currentTheme$.publish({ ...theme })
       tick(500)
@@ -241,7 +241,7 @@ describe('ThemeConfigService', () => {
     TestBed.inject(ThemeConfigService)
     const themeService = TestBed.inject(ThemeService)
     const optimus = TestBed.inject(Optimus)
-    const spy = jest.spyOn(optimus, 'setThemeConfig')
+    const spy = vi.spyOn(optimus, 'setThemeConfig')
 
     themeService.currentTheme$.publish({
       ...theme,

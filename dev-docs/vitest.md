@@ -704,7 +704,7 @@ Then do these steps:
 4. Only for `angular-utils`, in its sub-folders:
    - Delete `cdk/jest.config.ts`, `style/jest.config.ts` and `theme/optimus/jest.config.ts`.
    - In each of `cdk`, `guards`, `style` and `theme/optimus`: delete `src/test-setup.ts` and `tsconfig.spec.json`, and remove `{ "path": "./tsconfig.spec.json" }` from `references` in that folder's `tsconfig.json`.
-5. In every `tsconfig*.json` and `eslint.config.mjs` of the lib, remove the entries that name `jest.config.ts`, `jest.config.cts`, `src/test-setup.ts` (or `**/test-setup.ts`) or `src/test-env-flags.ts`. This covers `files`, `include`, `exclude` and `ignoredFiles`. If you removed the last entry from `files` in `tsconfig.spec.json`, delete the `files` key there. Do not change a `"files": []` that was already empty before this step (for example in `tsconfig.json`). If `ignoredFiles` in `eslint.config.mjs` becomes empty, keep `ignoredFiles: []`. (`react-utils` keeps its `src/test-setup.ts`.)
+5. In every `tsconfig*.json` and `eslint.config.mjs` of the lib, remove the entries that name `jest.config.ts`, `jest.config.cts`, `src/test-setup.ts` (or `**/test-setup.ts`) or `src/test-env-flags.ts`. This covers `files`, `include`, `exclude` and `ignoredFiles`. If you removed the last entry from `files` in `tsconfig.spec.json`, delete the `files` key there. Do not change a `"files": []` that was already empty before this step (for example in `tsconfig.json`). If `ignoredFiles` in `eslint.config.mjs` becomes empty, keep `ignoredFiles: []`. If `exclude` in a `tsconfig*.json` becomes empty, keep `"exclude": []` and do not delete the key. (`react-utils` keeps its `src/test-setup.ts`.)
 6. Remove the Jest types:
    - In `tsconfig.spec.json`, replace `"jest"` with `"vitest/globals"` in `types`. Keep the existing `target` value (most Angular libs have `es2016`; `angular-auth` and `shell-auth` have `es2022`).
    - `angular-accelerator/tsconfig.lib.json`: remove `"jest"` from `types` and add `"**/filter-view-spec-support/**"` to `exclude` (without the exclude, `tsc` reports `Cannot find name`).
@@ -874,6 +874,10 @@ vi.mock('./logger', () => ({ createLogger: () => mockLogger }))
 ```
 
 Only if a run prints that message, the same applies to a variable declared with `let` and assigned inside the factory (`let spy: jest.Mock`, then `spy = jest.fn()` in the factory). Replace the `let` with `const { spy } = vi.hoisted(() => ({ spy: vi.fn() }))` and delete the assignment in the factory.
+
+### Lazy `import()` under `fakeAsync` (`angular-utils`)
+
+`tick()` cannot flush an `import()` that the code under test runs, so calls after it never happen and tests fail with `to be called` errors. Jest compiled `import()` to a resolved promise. Do not change the specs or the source file. In `libs/angular-utils/vitest.config.mts`, keep the function `importEagerly` and pass it as a plugin with `mergeConfig(createVitestConfig({ ... }), { plugins: [importEagerly('/theme/optimus/src/services/theme-config.service.ts')] })`. If a test of another lib fails for the same reason, stop and report it.
 
 ### `done` callbacks
 
