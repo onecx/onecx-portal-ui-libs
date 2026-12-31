@@ -693,10 +693,18 @@ In every batch, next convert the spec files your issue lists, as described in [C
 5. A helper file that uses `jest.` must be converted in the same batch as all specs that import it. These helpers are:
    - `libs/angular-accelerator/src/lib/components/filter-view/filter-view.spec-setup.ts`
    - `libs/angular-accelerator/src/lib/components/filter-view/filter-view-spec-support/filter-view-test-module.ts`
-   - `libs/angular-accelerator/src/lib/directives/loading-indicator.a11y.setup.ts`
+   - `libs/angular-accelerator/src/lib/directives/loading-indicator.a11y.spec-setup.ts`
    - `libs/angular-accelerator/src/lib/services/export-data.spec-setup.ts`
    - `libs/react-utils/src/lib/guards/hooks/guard-deactivation.spec-setup.ts`
    - `libs/shell-auth/src/lib/auth_services/keycloak-auth.spec-setup.ts`
+
+   For each helper of this list that a spec of your batch imports, directly or through `filter-view-spec-support/filter-view-test-setup.ts`, run this command (for `filter-view-test-module.ts`, use `filter-view-test-setup` as `<helper>`). Replace `<helper>` with the file name of the helper without `.ts`, for example `loading-indicator.a11y.spec-setup`:
+
+   ```bash
+   git grep -l '<helper>' -- 'libs/<lib>/*.spec.ts' 'libs/<lib>/*.test.ts' 'libs/<lib>/*.test.tsx'
+   ```
+
+   Convert the helper and every printed spec that is not in `include` of `vitest.config.mts` in this batch, also specs that your issue does not list. Now add each of these specs to `include` (step 1) and to `testPathIgnorePatterns` (step 3), but do not add the helper to either; from here on, these specs and the helper are converted specs too. Name the specs that your issue does not list in the PR description. If this step added a spec, run the commands of [S8754: two tests with the same title](#s8754-two-tests-with-the-same-title) again with all converted specs of your batch as `<converted files>`.
 
    When you convert a helper file whose name ends in `.spec-helpers.ts`, also rename it with `git mv` to the same name ending in `.spec-setup.ts` (CI's `sonar.coverage.exclusions` lists `spec-setup` files, not `spec-helpers` files). Then replace `.spec-helpers` with `.spec-setup` in every line this command prints (imports, `tsconfig*.json`, `eslint.config.mjs`), and run the command again. It must print nothing:
 
@@ -885,7 +893,7 @@ Then do these steps:
       libs/<lib>/jest-baseline.txt /tmp/vitest-<lib>.txt
     ```
 
-    Write every printed line into the PR description; if the command prints nothing, write that no file has more uncovered lines than under Jest. For each `MISSING <path>` line whose path ends in `.spec-helpers.ts`, run `ls <path>` with `.spec-helpers.ts` replaced by `.spec-setup.ts`. If `ls` prints the file, that line is expected: continue. For every other `MISSING` line, stop and report it. Do not change source files or coverage settings to make lines disappear. If `awk` prints `cannot open`, stop and report it. Never create `jest-baseline.txt` again from the current Jest run: after the first batch Jest no longer runs all specs.
+    Write every printed line into the PR description; if the command prints nothing, write that no file has more uncovered lines than under Jest. For each `MISSING <path>` line whose path ends in `.spec-helpers.ts`, run `ls <path>` with `.spec-helpers.ts` replaced by `.spec-setup.ts`. If `ls` prints the file, that line is expected: continue. A `MISSING <path>` line is also expected if `<path>` ends in `.setup.ts`, `.spec-setup.ts` or `.assertions.ts`, or contains `/filter-view-spec-support/` (the factory leaves these test support files out of coverage): continue. For every other `MISSING` line, stop and report it. Do not change source files or coverage settings to make lines disappear. If `awk` prints `cannot open`, stop and report it. Never create `jest-baseline.txt` again from the current Jest run: after the first batch Jest no longer runs all specs.
 
 13. Delete the baseline. The `find` command must print nothing afterwards:
 
@@ -958,7 +966,7 @@ In every printed line that is a comment, replace `Jest` with `Vitest`. Do not ch
 
 ### SonarCloud rules in converted specs
 
-SonarCloud counts old lines of a converted spec as new code **(not verified)**, and one code smell fails the quality gate. Fix these cases in every converted spec now, after the `Jest` commands above and before you go on with the next step of your section. Change only the assertion. Do not add, remove or rename a test.
+SonarCloud counts old lines of a converted spec as new code **(not verified)**, and one code smell fails the quality gate. Fix these cases in every converted spec now, after the `Jest` commands above and before you go on with the next step of your section; only the commands of S8754 run later, at the step that S8754 names. For the rules in the table, change only the assertion. Do not add, remove or rename a test, except as the rules [S5976](#s5976-three-tests-that-differ-only-in-strings) and [S8754](#s8754-two-tests-with-the-same-title) below say.
 
 | Rule  | Code in the spec                                               | Write instead                                                        |
 | ----- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -985,6 +993,58 @@ grep -nE '^\s*await expectNoAxeViolations\(' <converted files>
 ```
 
 For each printed line, read the whole `it(...)` or `test(...)` block that contains it. If the block has no line with `expect(`, apply the S2699 row. If it has one, leave the line.
+
+#### S5976: three tests that differ only in strings
+
+Run this command with the converted spec files in place of `<converted files>`:
+
+```bash
+python3 -I - <converted files> <<'EOF'
+import re,sys,collections
+for path in sys.argv[1:]:
+    src=open(path).read()
+    groups=collections.defaultdict(list)
+    for m in re.finditer(r"^( *)it\([^\n]*\{\n(.*?)^\1\}\)\n",src,re.M|re.S):
+        body=re.sub(r"^\s*//.*\n","",m.group(2),flags=re.M)
+        scope=max([d.start() for d in re.finditer(r"^( *)describe\b",src,re.M) if d.start()<m.start() and len(d.group(1))<len(m.group(1))],default=0)
+        groups[scope,re.sub(r"'[^'\n]*'","X",body)].append(src.count("\n",0,m.start())+1)
+    for lines in groups.values():
+        if len(lines)>=3: print(path,lines)
+EOF
+```
+
+It must print nothing; after you change a spec, run it again until it prints nothing. Each printed line names a file and the first lines of tests that differ only in strings. Replace these tests with one `it.each` at the place of the first one. Write one array entry per old test: first its whole old title, then each string that differs in its body. Write `'%s'` as the whole `it.each` title, so that every test keeps its old title. If a string that differs is an object key, write `[name]:` in its place, where `name` is the parameter of that string. Keep every other statement and assertion.
+
+```ts
+// Before (the first of three tests like this)
+it('should not search on Enter in a textarea', async () => {
+  el('#area').focus()
+  await user.keyboard('{Enter}')
+  expect(host.searched).not.toHaveBeenCalled()
+})
+
+// After (replaces all three)
+it.each([
+  ['should not search on Enter in a textarea', '#area'],
+  ['should not search on Enter in a combobox with an open popup', '#combo'],
+  ['should not search on Enter in an input inside a listbox', '#multi'],
+])('%s', async (_title, selector) => {
+  el(selector).focus()
+  await user.keyboard('{Enter}')
+  expect(host.searched).not.toHaveBeenCalled()
+})
+```
+
+#### S8754: two tests with the same title
+
+Do not run these commands during conversion. In a batch, run them right after step 1 of [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib). In an issue whose title does not contain `batch`, run them right after step 2 of the numbered steps of [The switch](#the-switch-last-step-of-a-lib). In a batch of `angular-utils`, leave the two `custom-use-style` specs out of `<converted files>`. Run:
+
+```bash
+npx vitest list -c libs/<lib>/vitest.config.mts <converted files> > /tmp/titles-<lib>.log 2>/dev/null; echo "exit $?"
+grep ' > ' /tmp/titles-<lib>.log | sort | uniq -d
+```
+
+It must print `exit 0` and then nothing. Then run `grep ' > ' /tmp/titles-<lib>.log | sed 's/ > .*//' | sort -u | wc -l`. It must print the number of files in `<converted files>` whose names end in `.spec.ts`, `.test.ts`, `.spec.tsx` or `.test.tsx`; if it prints a smaller number, add the missing specs to `include` and run all commands again. If it does not print `exit 0`, run the first command again without `2>/dev/null`, fix the printed error and repeat. Each line that the `grep ... | uniq -d` command prints is `file > describe > title` of two or more tests with the same title. Keep the title of the first test. Change the title of the second test so that it says what that test checks, and run both commands again. Do not delete either test. Write the old and the new title in the PR description.
 
 ### Specs that replace `window.postMessage`
 

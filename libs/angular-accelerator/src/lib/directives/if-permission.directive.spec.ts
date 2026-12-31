@@ -9,6 +9,7 @@ import { DivHarness } from '@onecx/angular-testing'
 import { IfPermissionDirective } from './if-permission.directive'
 
 import * as loggerUtils from '../utils/logger.utils'
+import type { Mock, MockedObject } from 'vitest'
 
 // Simple component to test the directive
 @Component({
@@ -145,10 +146,10 @@ class NegateWithUndefinedPermissionComponent {}
 
 describe('IfPermissionDirective', () => {
   let fixture: ComponentFixture<any>
-  let mockPermissionChecker: jest.Mocked<HasPermissionChecker>
-  let getPermissionsMock: jest.Mock
-  let loggerWarnSpy: jest.Mock
-  let loggerDebugSpy: jest.Mock
+  let mockPermissionChecker: MockedObject<HasPermissionChecker>
+  let getPermissionsMock: Mock
+  let loggerWarnSpy: Mock
+  let loggerDebugSpy: Mock
 
   const getDivOrNull = async () => {
     if (!fixture) return null
@@ -170,8 +171,8 @@ describe('IfPermissionDirective', () => {
 
   beforeEach(() => {
     mockPermissionChecker = {
-      getPermissions: jest.fn(),
-      hasPermission: jest.fn(),
+      getPermissions: vi.fn(),
+      hasPermission: vi.fn(),
     }
 
     TestBed.configureTestingModule({
@@ -194,16 +195,16 @@ describe('IfPermissionDirective', () => {
       providers: [{ provide: HAS_PERMISSION_CHECKER, useValue: mockPermissionChecker }, provideUserServiceMock()],
     })
 
-    loggerWarnSpy = jest.fn()
-    loggerDebugSpy = jest.fn()
-    jest.spyOn(loggerUtils, 'createLogger').mockReturnValue({
+    loggerWarnSpy = vi.fn()
+    loggerDebugSpy = vi.fn()
+    vi.spyOn(loggerUtils, 'createLogger').mockReturnValue({
       debug: loggerDebugSpy as any,
-      info: jest.fn() as any,
+      info: vi.fn() as any,
       warn: loggerWarnSpy as any,
-      error: jest.fn() as any,
+      error: vi.fn() as any,
     })
 
-    getPermissionsMock = mockPermissionChecker.getPermissions as jest.Mock
+    getPermissionsMock = mockPermissionChecker.getPermissions as Mock
   })
 
   it('should throw error if neither UserService nor HasPermissionChecker is provided', () => {

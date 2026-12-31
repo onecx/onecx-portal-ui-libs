@@ -1,6 +1,6 @@
 /**
  * Covers what the directive does to the page **around** the host while a full page overlay is up.
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import {
   LoadingIndicatorA11y,
@@ -13,7 +13,7 @@ import {
   startLoading,
   stopLoading,
   unmount,
-} from './loading-indicator.a11y.setup'
+} from './loading-indicator.a11y.spec-setup'
 
 describe('LoadingIndicatorDirective (page around a full page overlay)', () => {
   let context: LoadingIndicatorA11y

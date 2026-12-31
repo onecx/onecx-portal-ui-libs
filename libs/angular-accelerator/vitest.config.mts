@@ -31,6 +31,16 @@ export default defineConfig(
       'src/lib/components/group-by-count-diagram/group-by-count-diagram.component.spec.ts',
       'src/lib/components/interactive-data-view/interactive-data-view.component.spec.ts',
       'src/lib/components/lifecycle/lifecycle.component.spec.ts',
+      'src/lib/components/page-header/page-header.component.spec.ts',
+      'src/lib/components/search-header/search-header.component.spec.ts',
+      'src/lib/directives/advanced.directive.spec.ts',
+      'src/lib/directives/basic.directive.spec.ts',
+      'src/lib/directives/if-permission.directive.spec.ts',
+      'src/lib/directives/loading-indicator.a11y.spec.ts',
+      'src/lib/directives/loading-indicator.directive.spec.ts',
+      'src/lib/directives/loading-indicator.mode-switching.spec.ts',
+      'src/lib/directives/loading-indicator.page.spec.ts',
+      'src/lib/directives/src.directive.spec.ts',
     ],
   })
 )

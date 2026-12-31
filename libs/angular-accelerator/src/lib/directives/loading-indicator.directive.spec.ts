@@ -7,7 +7,7 @@ import { By } from '@angular/platform-browser'
 import { LoadingIndicatorDirective } from './loading-indicator.directive'
 import { LoadingIndicatorComponent } from '../components/loading-indicator/loading-indicator.component'
 import { TranslateService } from '@ngx-translate/core'
-import { loadingIndicatorTranslateProvider } from './loading-indicator.a11y.setup'
+import { loadingIndicatorTranslateProvider } from './loading-indicator.a11y.spec-setup'
 
 @Component({
   selector: 'ocx-test-full-page',

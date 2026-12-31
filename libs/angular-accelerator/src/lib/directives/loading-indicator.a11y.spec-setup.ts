@@ -8,6 +8,7 @@ import { Subject } from 'rxjs'
 import { LoadingIndicatorComponent } from '../components/loading-indicator/loading-indicator.component'
 import { LoadingIndicatorDirective } from './loading-indicator.directive'
 import * as loggerUtils from '../utils/logger.utils'
+import type { Mock, MockInstance } from 'vitest'
 
 const TRANSLATIONS = {
   en: { OCX_LOADING_INDICATOR: { LOADING_STARTED: 'Loading', LOADING_FINISHED: 'Loading finished' } },
@@ -50,7 +51,7 @@ export type LoadingIndicatorMode = 'element' | 'full-page'
 export interface LoadingIndicatorA11y {
   readonly fixture: ComponentFixture<TestLoadingA11yComponent>
   readonly host: HTMLElement
-  readonly announceSpy: jest.SpyInstance
+  readonly announceSpy: MockInstance
   /**
    * Extra page container around the fixture, so a spec can add siblings of the host next to it.
    * The fixture starts directly inside it, as a nested micro-frontend shell would place it.
@@ -71,7 +72,7 @@ export function mountLoadingIndicatorA11y(): LoadingIndicatorA11y {
     providers: [loadingIndicatorTranslateProvider()],
   })
   TestBed.inject(TranslateService).use('en')
-  const announceSpy = jest.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
+  const announceSpy = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
   const fixture = TestBed.createComponent(TestLoadingA11yComponent)
   const page = appendToPage(document.createElement('div'))
   page.appendChild(fixture.nativeElement)
@@ -148,11 +149,9 @@ export function deferStartTranslation(): { started: Subject<string> } {
   const translate = TestBed.inject(TranslateService)
   const started = new Subject<string>()
   const originalGet = translate.get.bind(translate)
-  jest
-    .spyOn(translate, 'get')
-    .mockImplementation((key: string | string[]) =>
-      key === 'OCX_LOADING_INDICATOR.LOADING_STARTED' ? started : originalGet(key)
-    )
+  vi.spyOn(translate, 'get').mockImplementation((key: string | string[]) =>
+    key === 'OCX_LOADING_INDICATOR.LOADING_STARTED' ? started : originalGet(key)
+  )
   return { started }
 }
 
@@ -160,13 +159,13 @@ export function deferStartTranslation(): { started: Subject<string> } {
  * Replaces the logger the directive is built with, the way the other specs in this library do, so a
  * spec observes a warning without reaching into the directive's private members.
  */
-export function mockLoggerWarning(): jest.Mock {
-  const warn = jest.fn()
-  jest.spyOn(loggerUtils, 'createLogger').mockReturnValue({
-    debug: jest.fn() as never,
-    info: jest.fn() as never,
+export function mockLoggerWarning(): Mock {
+  const warn = vi.fn()
+  vi.spyOn(loggerUtils, 'createLogger').mockReturnValue({
+    debug: vi.fn() as never,
+    info: vi.fn() as never,
     warn: warn as never,
-    error: jest.fn() as never,
+    error: vi.fn() as never,
   })
   return warn
 }
