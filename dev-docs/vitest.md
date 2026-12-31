@@ -704,7 +704,7 @@ In every batch, next convert the spec files your issue lists, as described in [C
    git grep -l '<helper>' -- 'libs/<lib>/*.spec.ts' 'libs/<lib>/*.test.ts' 'libs/<lib>/*.test.tsx'
    ```
 
-   Convert the helper and every printed spec that is not in `include` of `vitest.config.mts` in this batch, also specs that your issue does not list. Now add each of these specs to `include` (step 1) and to `testPathIgnorePatterns` (step 3), but do not add the helper to either; from here on, these specs and the helper are converted specs too. Name the specs that your issue does not list in the PR description.
+   Convert the helper and every printed spec that is not in `include` of `vitest.config.mts` in this batch, also specs that your issue does not list. Now add each of these specs to `include` (step 1) and to `testPathIgnorePatterns` (step 3), but do not add the helper to either; from here on, these specs and the helper are converted specs too. Name the specs that your issue does not list in the PR description. If this step added a spec, run the commands of [S8754: two tests with the same title](#s8754-two-tests-with-the-same-title) again with all converted specs of your batch as `<converted files>`.
 
    When you convert a helper file whose name ends in `.spec-helpers.ts`, also rename it with `git mv` to the same name ending in `.spec-setup.ts` (CI's `sonar.coverage.exclusions` lists `spec-setup` files, not `spec-helpers` files). Then replace `.spec-helpers` with `.spec-setup` in every line this command prints (imports, `tsconfig*.json`, `eslint.config.mjs`), and run the command again. It must print nothing:
 

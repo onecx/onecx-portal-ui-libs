@@ -1,5 +1,5 @@
 /**
- * Accessibility specs for the loading indicator, mounted through the shared `a11y.setup` helpers.
+ * Accessibility specs for the loading indicator, mounted through the shared `a11y.spec-setup` helpers.
  * axe-core needs a full DOM implementation (jsdom) to run its checks.
  * @vitest-environment jsdom
  */
