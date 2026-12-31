@@ -24,6 +24,7 @@ export class Topic<T> extends TopicPublisher<T> implements Subscribable<T> {
 
   protected isInit = false
   private resolveInitPromise!: (value: void | PromiseLike<void>) => void
+  private delayedGetTimeout: ReturnType<typeof setTimeout> | undefined
   private readonly windowEventListener = (m: MessageEvent<TopicMessage>) => this.onWindowMessage(m)
   protected readonly readBroadcastChannel: BroadcastChannel | undefined
   protected readonly readBroadcastChannelV2: BroadcastChannel | undefined
@@ -63,7 +64,7 @@ export class Topic<T> extends TopicPublisher<T> implements Subscribable<T> {
         Date.now() - acceleratorState['@onecx/accelerator'].topic.initDate < 2000
       ) {
         // Delay the get message a bit to give other topics time to initialize
-        setTimeout(() => {
+        this.delayedGetTimeout = setTimeout(() => {
           if (!this.isInit) {
             const message = new TopicMessage(TopicMessageType.TopicGet, this.name, this.version)
             this.sendMessage(message)
@@ -222,9 +223,10 @@ export class Topic<T> extends TopicPublisher<T> implements Subscribable<T> {
   }
 
   destroy() {
+    clearTimeout(this.delayedGetTimeout)
     const removeEventListener = globalThis.removeEventListener
     if (typeof removeEventListener === 'function') {
-      removeEventListener('message', this.windowEventListener, true)
+      removeEventListener('message', this.windowEventListener)
     }
     this.readBroadcastChannel?.close()
     this.publishBroadcastChannel?.close()
