@@ -9,7 +9,7 @@ This is an Nx monorepo containing Angular libraries for the OneCX portal platfor
 - Angular 20 (with standalone components and signals support)
 - NgRx for state management
 - PrimeNG 20 for UI components
-- Jest for testing
+- Vitest for testing
 - Nx for monorepo management
 - ngx-translate for internationalization
 - Module Federation for micro-frontend architecture
@@ -137,7 +137,7 @@ This is an Nx monorepo containing Angular libraries for the OneCX portal platfor
 
 ### General Testing Principles
 
-- **Framework:** Use Jest as the testing framework
+- **Framework:** Use Vitest as the testing framework
 - **Harnesses:** Prefer test harnesses for Angular component/directive/pipe tests
 - **Use-Case Driven:** Create tests based on user scenarios and use cases, not implementation details
 - **Coverage Requirements:**
@@ -155,7 +155,7 @@ These rules apply to every new or changed `*.spec.ts` / `*.test.ts(x)` file. The
 - **Test behavior, not implementation.** Assert only what a user or a collaborator can observe: return values, emitted values, rendered DOM, and calls to injected collaborators that belong to the unit's contract. Do not assert private state, internal call order or call counts of internal steps, or timer arithmetic of an internal debounce.
 - **Derive scenarios from intended behavior, not from the code.** Take them from the documentation (`docs/`, `dev-docs/`), public types and JSDoc contracts, and how callers use the unit. Never write a test only to "cover" a line or branch, and never name a test after a line or branch (no "covers remaining branch-only paths"). If the intended behavior is unclear, ask instead of recording what the code happens to do. A test that exposes a bug must fail until the bug is fixed.
 - **Call only public API of the unit under test.** No `as any`, bracket access (`['member']`) or other access to private or protected members. If a line is only reachable through a private member, it is dead code (remove it) or the design needs a public entry point.
-- **Mock only other classes, never the unit itself.** Use spies and mocks of the test framework (e.g. `jest.spyOn`) on injected collaborators and external modules only. Never spy on, stub or replace methods of the unit under test.
+- **Mock only other classes, never the unit itself.** Use spies and mocks of the test framework (e.g. `vi.spyOn`) on injected collaborators and external modules only. Never spy on, stub or replace methods of the unit under test.
 - **Name tests as scenarios** (`given <state>, when <action>, then <outcome>`), keep one scenario per test, and structure each test as arrange, act, assert without logic (no loops or conditionals) in the test body.
 - **Coverage follows from behavior.** The target is 100% statement, branch, function and line coverage of non-generated code. Reach it by testing the scenarios above; remove unreachable code instead of testing it through private access.
 
@@ -166,7 +166,7 @@ layout, styling, accessibility, or responsive behavior), use the
 [test-component skill](../.agents/skills/test-component/SKILL.md) before committing.
 It verifies uncommitted changes by copying fresh local library builds into a
 temporary app and checking functionality and visuals with Playwright. This
-complements, rather than replaces, Jest tests and harnesses.
+complements, rather than replaces, Vitest tests and harnesses.
 
 1. Run tests for the current file only first: Use task `nx affected test (current work)`
 2. Once tests pass, run the full test suite to ensure nothing else is broken
