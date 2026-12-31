@@ -24,7 +24,7 @@ export class Topic<T> extends TopicPublisher<T> implements Subscribable<T> {
 
   protected isInit = false
   private resolveInitPromise!: (value: void | PromiseLike<void>) => void
-  private delayedGetTimeout: ReturnType<typeof setTimeout> | undefined
+  private readonly delayedGetTimeout: ReturnType<typeof setTimeout> | undefined
   private readonly windowEventListener = (m: MessageEvent<TopicMessage>) => this.onWindowMessage(m)
   protected readonly readBroadcastChannel: BroadcastChannel | undefined
   protected readonly readBroadcastChannelV2: BroadcastChannel | undefined
