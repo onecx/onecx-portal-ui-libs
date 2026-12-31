@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs'
 import { SrcDirective } from './src.directive'
 import { OcxSrcHarness } from '../../../testing/ocx-src.directive.harness'
 import * as loggerUtils from '../utils/logger.utils'
+import type { Mock } from 'vitest'
 
 @Component({
   // eslint-disable-next-line @angular-eslint/prefer-standalone
@@ -27,14 +28,14 @@ class HostComponent {
 describe('SrcDirective', () => {
   let fixture: ComponentFixture<HostComponent>
   let component: HostComponent
-  let httpClientMock: { get: jest.Mock }
+  let httpClientMock: { get: Mock }
   let harness: OcxSrcHarness
 
   const originalWindowLocation = globalThis.location
 
   beforeEach(async () => {
     httpClientMock = {
-      get: jest.fn(),
+      get: vi.fn(),
     }
 
     await TestBed.configureTestingModule({
@@ -58,12 +59,12 @@ describe('SrcDirective', () => {
 
     const loader = TestbedHarnessEnvironment.loader(fixture)
     harness = await loader.getHarness(OcxSrcHarness.with({ id: 'img' }))
-    jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock')
-    jest.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     Object.defineProperty(globalThis, 'location', {
       configurable: true,
       value: originalWindowLocation,
@@ -152,14 +153,14 @@ describe('SrcDirective', () => {
   })
 
   it('should fall back to raw src when URL parsing throws', async () => {
-    const errorSpy = jest.fn()
+    const errorSpy = vi.fn()
     const mockedLogger = {
-      debug: jest.fn() as any,
-      info: jest.fn() as any,
-      warn: jest.fn() as any,
+      debug: vi.fn() as any,
+      info: vi.fn() as any,
+      warn: vi.fn() as any,
       error: errorSpy as any,
     }
-    jest.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockedLogger)
+    vi.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockedLogger)
 
     ;(component.directive as any).logger = mockedLogger
 

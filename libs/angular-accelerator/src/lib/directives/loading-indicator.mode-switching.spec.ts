@@ -1,6 +1,6 @@
 /**
  * Switching `overlayFullPage` while the directive is live must swap the two overlays cleanly.
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import {
   LoadingIndicatorA11y,
@@ -10,7 +10,7 @@ import {
   mountLoadingIndicatorA11y,
   stopInMode,
   unmount,
-} from './loading-indicator.a11y.setup'
+} from './loading-indicator.a11y.spec-setup'
 
 describe('LoadingIndicatorDirective (mode switching)', () => {
   let context: LoadingIndicatorA11y
@@ -44,7 +44,7 @@ describe('LoadingIndicatorDirective (mode switching)', () => {
     loadInMode(context, 'full-page')
     expect(context.host.classList.contains('element-overlay')).toBe(false)
     expect(context.host.querySelector('.loader')).toBeFalsy()
-    expect(fullPageOverlaysOf(context).length).toBe(1)
+    expect(fullPageOverlaysOf(context)).toHaveLength(1)
 
     stopInMode(context, 'full-page')
     expect(fullPageOverlayOf(context)).toBeFalsy()

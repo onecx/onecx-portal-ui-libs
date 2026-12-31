@@ -34,6 +34,7 @@ import {
   PageHeaderHarness,
   SearchHeaderHarness,
 } from '@onecx/angular-accelerator/testing'
+import type { MockInstance } from 'vitest'
 
 @Component({
   standalone: false,
@@ -42,14 +43,16 @@ import {
       <input id="text" type="text" />
       <textarea id="area"></textarea>
       <input id="combo" type="text" role="combobox" aria-expanded="true" aria-controls="comboList" />
-      <ul role="listbox"><li role="option" aria-selected="false"><input id="multi" type="text" /></li></ul>
+      <ul role="listbox">
+        <li role="option" aria-selected="false"><input id="multi" type="text" /></li>
+      </ul>
       <input id="closedCombo" type="text" role="combobox" aria-expanded="false" aria-controls="comboList" />
     </ocx-search-header>
   `,
 })
 class SearchHeaderHostComponent {
-  searched = jest.fn()
-  resetted = jest.fn()
+  searched = vi.fn()
+  resetted = vi.fn()
 }
 
 describe('SearchHeaderComponent', () => {
@@ -159,16 +162,16 @@ describe('SearchHeaderComponent', () => {
       const controls = fixture.nativeElement.querySelector('section[aria-label="Search controls"]') as HTMLElement
       const buttons = Array.from(controls.querySelectorAll('#resetButton, #searchButton'))
 
-      expect(buttons.length).toBe(0)
+      expect(buttons).toHaveLength(0)
     })
   })
 
   describe('live announcements', () => {
-    let spy: jest.SpyInstance
+    let spy: MockInstance
     let resultsAnnouncement: ResultsAnnouncementService
 
     beforeEach(() => {
-      spy = jest.spyOn(liveAnnouncer, 'announce').mockResolvedValue()
+      spy = vi.spyOn(liveAnnouncer, 'announce').mockResolvedValue()
       resultsAnnouncement = TestBed.inject(ResultsAnnouncementService)
     })
 
@@ -303,14 +306,14 @@ describe('SearchHeaderComponent', () => {
 
   describe('view mode toggle', () => {
     it('should update action button when switching view mode', async () => {
-      const componentStateChangedSpy = jest.spyOn(component.componentStateChanged, 'emit')
+      const componentStateChangedSpy = vi.spyOn(component.componentStateChanged, 'emit')
       // There is an advanced field
       component.hasAdvanced.set(true)
       fixture.detectChanges()
 
       const pageHeader = await loader.getHarness(PageHeaderHarness)
       const buttons = await pageHeader.getInlineActionButtons()
-      expect(buttons.length).toBe(1)
+      expect(buttons).toHaveLength(1)
       const advancedButton = buttons[0]
       expect(component.viewMode()).toBe('basic')
       expect(await advancedButton.getLabel()).toBe('Advanced')
@@ -319,7 +322,7 @@ describe('SearchHeaderComponent', () => {
       fixture.detectChanges()
 
       const buttons2 = await pageHeader.getInlineActionButtons()
-      expect(buttons2.length).toBe(1)
+      expect(buttons2).toHaveLength(1)
       const advancedButton2 = buttons2[0]
       expect(component.viewMode()).toBe('advanced')
       expect(await advancedButton2.getLabel()).toBe('Simple')
@@ -332,7 +335,7 @@ describe('SearchHeaderComponent', () => {
       fixture.detectChanges()
 
       const buttons3 = await pageHeader.getInlineActionButtons()
-      expect(buttons3.length).toBe(0)
+      expect(buttons3).toHaveLength(0)
     })
   })
 
@@ -342,7 +345,7 @@ describe('SearchHeaderComponent', () => {
       fixture.detectChanges()
     })
     it('should emit searched event when search button is clicked', async () => {
-      const searchedSpy = jest.spyOn(component.searched, 'emit')
+      const searchedSpy = vi.spyOn(component.searched, 'emit')
       const searchHeader = await TestbedHarnessEnvironment.harnessForFixture(fixture, SearchHeaderHarness)
       await searchHeader.clickSearchButton()
       expect(searchedSpy).toHaveBeenCalled()
@@ -356,7 +359,7 @@ describe('SearchHeaderComponent', () => {
     })
     it('should emit resetted event when reset button is clicked', async () => {
       const sub = component.resetted.subscribe()
-      const resettedSpy = jest.spyOn(component.resetted, 'emit')
+      const resettedSpy = vi.spyOn(component.resetted, 'emit')
       const searchHeader = await TestbedHarnessEnvironment.harnessForFixture(fixture, SearchHeaderHarness)
       await searchHeader.clickResetButton()
       expect(resettedSpy).toHaveBeenCalled()

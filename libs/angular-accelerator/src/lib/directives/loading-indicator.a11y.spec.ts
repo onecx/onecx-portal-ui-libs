@@ -1,7 +1,7 @@
 /**
  * Accessibility specs for the loading indicator, mounted through the shared `a11y.setup` helpers.
  * axe-core needs a full DOM implementation (jsdom) to run its checks.
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { TestBed } from '@angular/core/testing'
 import axe from 'axe-core'
@@ -18,7 +18,7 @@ import {
   startLoading,
   stopLoading,
   unmount,
-} from './loading-indicator.a11y.setup'
+} from './loading-indicator.a11y.spec-setup'
 
 describe('LoadingIndicatorDirective (announcements)', () => {
   let context: LoadingIndicatorA11y
@@ -92,7 +92,7 @@ describe('LoadingIndicatorDirective (announcements that must not be spoken)', ()
   })
 
   it('should handle translation errors and keep announcing afterwards', async () => {
-    jest.spyOn(TestBed.inject(TranslateService), 'get').mockReturnValueOnce(throwError(() => new Error('failed')))
+    vi.spyOn(TestBed.inject(TranslateService), 'get').mockReturnValueOnce(throwError(() => new Error('failed')))
 
     await startLoading(context)
     expect(context.announceSpy).not.toHaveBeenCalled()

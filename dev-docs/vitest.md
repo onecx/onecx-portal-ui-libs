@@ -693,10 +693,18 @@ In every batch, next convert the spec files your issue lists, as described in [C
 5. A helper file that uses `jest.` must be converted in the same batch as all specs that import it. These helpers are:
    - `libs/angular-accelerator/src/lib/components/filter-view/filter-view.spec-setup.ts`
    - `libs/angular-accelerator/src/lib/components/filter-view/filter-view-spec-support/filter-view-test-module.ts`
-   - `libs/angular-accelerator/src/lib/directives/loading-indicator.a11y.setup.ts`
+   - `libs/angular-accelerator/src/lib/directives/loading-indicator.a11y.spec-setup.ts`
    - `libs/angular-accelerator/src/lib/services/export-data.spec-setup.ts`
    - `libs/react-utils/src/lib/guards/hooks/guard-deactivation.spec-setup.ts`
    - `libs/shell-auth/src/lib/auth_services/keycloak-auth.spec-setup.ts`
+
+   For each helper of this list that a spec of your batch imports, directly or through `filter-view-spec-support/filter-view-test-setup.ts`, run this command (for `filter-view-test-module.ts`, use `filter-view-test-setup` as `<helper>`). Replace `<helper>` with the file name of the helper without `.ts`, for example `loading-indicator.a11y.spec-setup`:
+
+   ```bash
+   git grep -l '<helper>' -- 'libs/<lib>/*.spec.ts' 'libs/<lib>/*.test.ts' 'libs/<lib>/*.test.tsx'
+   ```
+
+   Convert the helper and every printed spec that is not in `include` of `vitest.config.mts` in this batch, also specs that your issue does not list. Now add each of these specs to `include` (step 1) and to `testPathIgnorePatterns` (step 3), but do not add the helper to either; from here on, these specs and the helper are converted specs too. Name the specs that your issue does not list in the PR description.
 
    When you convert a helper file whose name ends in `.spec-helpers.ts`, also rename it with `git mv` to the same name ending in `.spec-setup.ts` (CI's `sonar.coverage.exclusions` lists `spec-setup` files, not `spec-helpers` files). Then replace `.spec-helpers` with `.spec-setup` in every line this command prints (imports, `tsconfig*.json`, `eslint.config.mjs`), and run the command again. It must print nothing:
 
@@ -885,7 +893,7 @@ Then do these steps:
       libs/<lib>/jest-baseline.txt /tmp/vitest-<lib>.txt
     ```
 
-    Write every printed line into the PR description; if the command prints nothing, write that no file has more uncovered lines than under Jest. For each `MISSING <path>` line whose path ends in `.spec-helpers.ts`, run `ls <path>` with `.spec-helpers.ts` replaced by `.spec-setup.ts`. If `ls` prints the file, that line is expected: continue. For every other `MISSING` line, stop and report it. Do not change source files or coverage settings to make lines disappear. If `awk` prints `cannot open`, stop and report it. Never create `jest-baseline.txt` again from the current Jest run: after the first batch Jest no longer runs all specs.
+    Write every printed line into the PR description; if the command prints nothing, write that no file has more uncovered lines than under Jest. For each `MISSING <path>` line whose path ends in `.spec-helpers.ts`, run `ls <path>` with `.spec-helpers.ts` replaced by `.spec-setup.ts`. If `ls` prints the file, that line is expected: continue. A `MISSING <path>` line is also expected if `<path>` ends in `.setup.ts`, `.spec-setup.ts` or `.assertions.ts`, or contains `/filter-view-spec-support/` (the factory leaves these test support files out of coverage): continue. For every other `MISSING` line, stop and report it. Do not change source files or coverage settings to make lines disappear. If `awk` prints `cannot open`, stop and report it. Never create `jest-baseline.txt` again from the current Jest run: after the first batch Jest no longer runs all specs.
 
 13. Delete the baseline. The `find` command must print nothing afterwards:
 

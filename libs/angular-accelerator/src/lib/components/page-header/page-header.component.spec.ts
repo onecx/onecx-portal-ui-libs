@@ -26,6 +26,7 @@ import { Component, Injectable, ChangeDetectionStrategy } from '@angular/core'
 import { By } from '@angular/platform-browser'
 import { expectNoAxeViolations } from '@onecx/angular-testing'
 import { expectInstanceScopedIds } from '../../../../testing/instance-scoped-id'
+import type { MockInstance } from 'vitest'
 
 export function provideBreadcrumbServiceMock() {
   return [BreadcrumbServiceMock, { provide: BreadcrumbService, useExisting: BreadcrumbServiceMock }]
@@ -135,11 +136,11 @@ describe('PageHeaderComponent', () => {
     component = fixture.componentInstance
     fixture.detectChanges()
     pageHeaderHarness = await TestbedHarnessEnvironment.harnessForFixture(fixture, PageHeaderHarness)
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should have no axe violations', async () => {
-    await expectNoAxeViolations(fixture.nativeElement)
+    await expect(expectNoAxeViolations(fixture.nativeElement)).resolves.toBeUndefined()
   })
 
   it('should create', async () => {
@@ -322,7 +323,7 @@ describe('PageHeaderComponent', () => {
   })
 
   it('should show a loading spinner when action is loading', async () => {
-    const mockFn = jest.fn()
+    const mockFn = vi.fn()
 
     fixture.componentRef.setInput('actions', [
       {
@@ -342,7 +343,7 @@ describe('PageHeaderComponent', () => {
   })
 
   it('should navigate when inline action has string routerLink', async () => {
-    const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
+    const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
 
     await component.onActionClick({
       label: 'Inline action with routerLink',
@@ -356,7 +357,7 @@ describe('PageHeaderComponent', () => {
   })
 
   it('should render overflow action button with routerLink', async () => {
-    jest.spyOn(console, 'log')
+    vi.spyOn(console, 'log')
 
     fixture.componentRef.setInput('actions', [
       {
@@ -372,7 +373,7 @@ describe('PageHeaderComponent', () => {
     expect(menuOverflowButton).toBeTruthy()
     await menuOverflowButton?.click()
     const menuItems = await pageHeaderHarness.getOverFlowMenuItems()
-    expect(menuItems.length).toBe(1)
+    expect(menuItems).toHaveLength(1)
 
     await menuItems[0]?.selectItem()
     expect(router.url).toBe('/overflow')
@@ -380,8 +381,8 @@ describe('PageHeaderComponent', () => {
   })
 
   it('should handle routerLink as function returning string', async () => {
-    const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
-    const routerLinkFunction = jest.fn(() => '/function-link')
+    const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+    const routerLinkFunction = vi.fn(() => '/function-link')
 
     fixture.componentRef.setInput('actions', [
       {
@@ -400,8 +401,8 @@ describe('PageHeaderComponent', () => {
   })
 
   it('should handle routerLink as function returning Promise<string>', async () => {
-    const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
-    const routerLinkPromiseFunction = jest.fn(() => Promise.resolve('/promise-function-link'))
+    const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+    const routerLinkPromiseFunction = vi.fn(() => Promise.resolve('/promise-function-link'))
 
     fixture.componentRef.setInput('actions', [
       {
@@ -420,7 +421,7 @@ describe('PageHeaderComponent', () => {
   })
 
   it('should handle routerLink as Promise<string>', async () => {
-    const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
+    const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
 
     fixture.componentRef.setInput('actions', [
       {
@@ -438,8 +439,8 @@ describe('PageHeaderComponent', () => {
   })
 
   it('should handle overflow action with function routerLink', async () => {
-    const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
-    const routerLinkFunction = jest.fn(() => '/overflow-function')
+    const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+    const routerLinkFunction = vi.fn(() => '/overflow-function')
 
     fixture.componentRef.setInput('actions', [
       {
@@ -461,8 +462,8 @@ describe('PageHeaderComponent', () => {
   })
 
   it('should prioritize routerLink over actionCallback when both are provided', async () => {
-    const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
-    const callbackSpy = jest.fn()
+    const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+    const callbackSpy = vi.fn()
 
     await component.onActionClick({
       label: 'Action with routerLink and callback',
@@ -477,7 +478,7 @@ describe('PageHeaderComponent', () => {
   })
 
   it('should prioritize routerLink over actionCallback in overflow menu when both are provided', async () => {
-    const callbackSpy = jest.fn()
+    const callbackSpy = vi.fn()
 
     fixture.componentRef.setInput('actions', [
       {
@@ -500,8 +501,8 @@ describe('PageHeaderComponent', () => {
   })
 
   it('should execute actionCallback when no routerLink is provided', async () => {
-    const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
-    const callbackSpy = jest.fn()
+    const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+    const callbackSpy = vi.fn()
 
     fixture.componentRef.setInput('actions', [
       {
@@ -520,7 +521,7 @@ describe('PageHeaderComponent', () => {
   })
 
   it('should navigate via routerLink when no actionCallback is provided', async () => {
-    const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
+    const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
 
     await component.onActionClick({
       label: 'Action with routerLink only',
@@ -562,11 +563,11 @@ describe('PageHeaderComponent', () => {
         value: 'Confirmed',
       },
     ]
-    expect((await pageHeaderHarness.getObjectInfos()).length).toEqual(0)
+    expect(await pageHeaderHarness.getObjectInfos()).toHaveLength(0)
 
     fixture.componentRef.setInput('objectDetails', objectDetailsWithoutIcons)
 
-    expect((await pageHeaderHarness.getObjectInfos()).length).toEqual(2)
+    expect(await pageHeaderHarness.getObjectInfos()).toHaveLength(2)
 
     const firstDetail = await pageHeaderHarness.getObjectInfoByLabel('Venue')
     expect(await firstDetail?.getLabel()).toEqual('Venue')
@@ -597,11 +598,11 @@ describe('PageHeaderComponent', () => {
         label: 'Empty',
       },
     ]
-    expect((await pageHeaderHarness.getObjectInfos()).length).toEqual(0)
+    expect(await pageHeaderHarness.getObjectInfos()).toHaveLength(0)
 
     fixture.componentRef.setInput('objectDetails', objectDetailsWithIcons)
 
-    expect((await pageHeaderHarness.getObjectInfos()).length).toEqual(4)
+    expect(await pageHeaderHarness.getObjectInfos()).toHaveLength(4)
     const firstDetail = await pageHeaderHarness.getObjectInfoByLabel('Venue')
     expect(await firstDetail?.getLabel()).toEqual('Venue')
     expect(await firstDetail?.getValue()).toEqual('AIE Munich')
@@ -628,11 +629,11 @@ describe('PageHeaderComponent', () => {
         valueCssClass: 'bg-green-400 text-white',
       },
     ]
-    expect((await pageHeaderHarness.getObjectInfos()).length).toEqual(0)
+    expect(await pageHeaderHarness.getObjectInfos()).toHaveLength(0)
 
     fixture.componentRef.setInput('objectDetails', objectDetailsWithIcons)
 
-    expect((await pageHeaderHarness.getObjectInfos()).length).toEqual(1)
+    expect(await pageHeaderHarness.getObjectInfos()).toHaveLength(1)
     const firstDetail = await pageHeaderHarness.getObjectInfoByLabel('Venue')
     const firstDetailStyles = await firstDetail?.getValueStyles()
     expect(firstDetailStyles?.includes('bg-green-400')).toBeTruthy()
@@ -663,13 +664,13 @@ describe('PageHeaderComponent', () => {
     await menuOverflowButton?.click()
 
     const menuItems = await pageHeaderHarness.getOverFlowMenuItems()
-    expect(menuItems.length).toBe(2)
+    expect(menuItems).toHaveLength(2)
     expect(await menuItems[0].getText()).toBe('My Test Overflow Action')
     expect(await menuItems[1].getText()).toBe('My Test Overflow Disabled Action')
   })
 
   it('should use provided action callback on overflow button click', async () => {
-    jest.spyOn(console, 'log')
+    vi.spyOn(console, 'log')
 
     fixture.componentRef.setInput('actions', mockActions)
 
@@ -682,7 +683,7 @@ describe('PageHeaderComponent', () => {
     await menuOverflowButton?.click()
 
     const menuItems = await pageHeaderHarness.getOverFlowMenuItems()
-    expect(menuItems.length).toBe(2)
+    expect(menuItems).toHaveLength(2)
     const enabledActionElement = await menuItems[0].host()
     expect(await enabledActionElement.hasClass('p-disabled')).toBe(false)
     await enabledActionElement.click()
@@ -690,7 +691,7 @@ describe('PageHeaderComponent', () => {
   })
 
   it('should disable overflow button when action is disabled', async () => {
-    jest.spyOn(console, 'log')
+    vi.spyOn(console, 'log')
 
     fixture.componentRef.setInput('actions', mockActions)
 
@@ -704,7 +705,7 @@ describe('PageHeaderComponent', () => {
     const overFlowMenuItems = await pageHeaderHarness.getOverFlowMenuItems()
 
     expect(overFlowMenuItems).toBeTruthy()
-    expect(overFlowMenuItems?.length).toBe(2)
+    expect(overFlowMenuItems).toHaveLength(2)
 
     const disabledMenuItem = overFlowMenuItems[1]
     expect(disabledMenuItem).toBeTruthy()
@@ -840,7 +841,7 @@ describe('PageHeaderComponent', () => {
 
   describe('onAction and image error', () => {
     it('should emit save for the save action and do nothing for unknown actions', () => {
-      const saveSpy = jest.fn()
+      const saveSpy = vi.fn()
       component.save.subscribe(saveSpy)
 
       component.onAction('save')
@@ -919,10 +920,10 @@ describe('PageHeaderComponent', () => {
 
   describe('accessible names', () => {
     const cb = () => undefined
-    let warnSpy: jest.SpyInstance
+    let warnSpy: MockInstance
 
     beforeEach(() => {
-      warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     })
     afterEach(() => warnSpy.mockRestore())
 
