@@ -43,7 +43,7 @@ describe('LifecycleComponent rendering steps', () => {
   it('should not render any initial lifecycle steps', async () => {
     const { lifecycle } = await setUpLifecycleComponent()
     const steps = await lifecycle.getSteps()
-    expect(steps.length).toBe(0)
+    expect(steps).toHaveLength(0)
   })
 
   it('should render given lifecycle steps', async () => {
@@ -51,8 +51,8 @@ describe('LifecycleComponent rendering steps', () => {
     fixture.componentRef.setInput('steps', mockSteps)
     const steps = await lifecycle.getSteps()
     const highlightedSteps = await lifecycle.getHighlightedSteps()
-    expect(steps.length).toBe(3)
-    expect(highlightedSteps.length).toBe(0)
+    expect(steps).toHaveLength(3)
+    expect(highlightedSteps).toHaveLength(0)
     for (const [index, step] of mockSteps.entries()) {
       expect(await steps[index].text()).toEqual(step.title + (step.details ?? ''))
     }
@@ -71,8 +71,8 @@ describe('LifecycleComponent highlighting the active step', () => {
         expect(await steps[index].hasClass('bg-primary')).toEqual(true)
       }
     }
-    expect(steps.length).toBe(3)
-    expect(highlightedSteps.length).toBe(1)
+    expect(steps).toHaveLength(3)
+    expect(highlightedSteps).toHaveLength(1)
   })
 })
 
@@ -90,14 +90,14 @@ describe('LifecycleComponent list semantics', () => {
     expect(list).toBeTruthy()
     expect(list.tagName.toLowerCase()).toBe('p-timeline')
     const items = Array.from(list.children).filter((child) => child.getAttribute('role') === 'listitem')
-    expect(items.length).toBe(3)
-    expect(list.children.length).toBe(3)
-    expect(fixture.nativeElement.querySelectorAll('[role="listitem"]').length).toBe(3)
+    expect(items).toHaveLength(3)
+    expect(list.children).toHaveLength(3)
+    expect(fixture.nativeElement.querySelectorAll('[role="listitem"]')).toHaveLength(3)
   })
 
   it('should hide the decorative timeline markers from assistive technology', () => {
     const markers = Array.from(fixture.nativeElement.querySelectorAll('.p-timeline-event-marker')) as HTMLElement[]
-    expect(markers.length).toBe(3)
+    expect(markers).toHaveLength(3)
     markers.forEach((marker) => expect(marker.getAttribute('aria-hidden')).toBe('true'))
   })
 })
@@ -122,7 +122,7 @@ describe('LifecycleComponent current step indication', () => {
     const activeCard = items[1].querySelector('.card') as HTMLElement
     expect(activeCard.classList).toContain('ocx-lifecycle-step-active')
     const icons = fixture.nativeElement.querySelectorAll('.ocx-lifecycle-current-icon')
-    expect(icons.length).toBe(1)
+    expect(icons).toHaveLength(1)
     expect(activeCard.querySelector('h2 .ocx-lifecycle-current-icon')?.getAttribute('aria-hidden')).toBe('true')
     expect(activeCard.querySelector('h2')?.textContent?.trim()).toBe('Test 2')
 
@@ -134,17 +134,17 @@ describe('LifecycleComponent current step indication', () => {
 
   it('should not mark any step as current without an active step', () => {
     fixture.detectChanges()
-    expect(fixture.nativeElement.querySelectorAll('[aria-current]').length).toBe(0)
-    expect(fixture.nativeElement.querySelectorAll('.ocx-lifecycle-current-icon').length).toBe(0)
-    expect(fixture.nativeElement.querySelectorAll('.ocx-lifecycle-step-active').length).toBe(0)
+    expect(fixture.nativeElement.querySelectorAll('[aria-current]')).toHaveLength(0)
+    expect(fixture.nativeElement.querySelectorAll('.ocx-lifecycle-current-icon')).toHaveLength(0)
+    expect(fixture.nativeElement.querySelectorAll('.ocx-lifecycle-step-active')).toHaveLength(0)
   })
 
   it('should not mark any step as current when activeStepId matches no step', () => {
     fixture.componentRef.setInput('activeStepId', 'unknown-step')
     fixture.detectChanges()
-    expect(fixture.nativeElement.querySelectorAll('[aria-current]').length).toBe(0)
-    expect(fixture.nativeElement.querySelectorAll('.ocx-lifecycle-current-icon').length).toBe(0)
-    expect(fixture.nativeElement.querySelectorAll('.ocx-lifecycle-step-active').length).toBe(0)
+    expect(fixture.nativeElement.querySelectorAll('[aria-current]')).toHaveLength(0)
+    expect(fixture.nativeElement.querySelectorAll('.ocx-lifecycle-current-icon')).toHaveLength(0)
+    expect(fixture.nativeElement.querySelectorAll('.ocx-lifecycle-step-active')).toHaveLength(0)
   })
 })
 

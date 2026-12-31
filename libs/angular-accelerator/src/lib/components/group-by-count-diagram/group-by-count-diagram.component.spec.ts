@@ -2,7 +2,7 @@ import { HarnessLoader } from '@angular/cdk/testing'
 import { Component } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { TranslateService } from '@ngx-translate/core'
-import 'jest-canvas-mock'
+import 'vitest-canvas-mock'
 import { firstValueFrom, of } from 'rxjs'
 import { DiagramHarness, provideTranslateTestingService, TestbedHarnessEnvironment } from '../../../../testing'
 import { AngularAcceleratorModule } from '../../angular-accelerator.module'
@@ -197,7 +197,7 @@ describe('GroupByCountDiagramComponent', () => {
 
     const diagramTypeSelectButton = await (await getHarness()).getDiagramTypeSelectButton()
 
-    expect(diagramTypeSelectButton).toBe(null)
+    expect(diagramTypeSelectButton).toBeNull()
   })
 
   it('should display a selectButton on the diagram if supportedDiagramTypes is specified', async () => {
@@ -240,7 +240,7 @@ describe('GroupByCountDiagramComponent', () => {
   // `dataClicked` forwards the `p-chart` payload unchanged. This used to pass a `{ label, value }` object
   // through, which is neither the input nor the output of the real handler, so it asserted nothing.
   it('should emit dataSelected event when dataClicked is called', () => {
-    const emitSpy = jest.spyOn(component.dataSelected, 'emit')
+    const emitSpy = vi.spyOn(component.dataSelected, 'emit')
     const payload = { index: 0, data: { label: 'test0', value: 1 } }
 
     component.dataClicked(payload)
@@ -250,7 +250,7 @@ describe('GroupByCountDiagramComponent', () => {
   })
 
   it('should forward a legend selection of the diagram as dataSelected', async () => {
-    const emitSpy = jest.spyOn(component.dataSelected, 'emit')
+    const emitSpy = vi.spyOn(component.dataSelected, 'emit')
     const legendItems = await (await getHarness()).getLegendItems()
 
     await legendItems[1].click()
@@ -299,8 +299,8 @@ describe('GroupByCountDiagramComponent', () => {
 
   it('should emit diagramTypeChanged event when diagram type is changed', async () => {
     fixture.componentRef.setInput('supportedDiagramTypes', [DiagramType.PIE, DiagramType.HORIZONTAL_BAR])
-    const emitDiagramTypeChangedSpy = jest.spyOn(component.diagramTypeChanged, 'emit')
-    const emitComponentStateChangedSpy = jest.spyOn(component.componentStateChanged, 'emit')
+    const emitDiagramTypeChangedSpy = vi.spyOn(component.diagramTypeChanged, 'emit')
+    const emitComponentStateChangedSpy = vi.spyOn(component.componentStateChanged, 'emit')
     fixture.detectChanges()
 
     const harness = await getHarness()
@@ -322,7 +322,7 @@ describe('GroupByCountDiagramComponent', () => {
       test1: 'test1_en',
       test2: 'test2_en',
     }
-    jest.spyOn(translateService, 'get').mockReturnValue(of(translationsMock))
+    vi.spyOn(translateService, 'get').mockReturnValue(of(translationsMock))
     component.columnType.set(ColumnType.TRANSLATION_KEY)
     component.columnField.set('testNumber')
     fixture.detectChanges()
@@ -330,7 +330,7 @@ describe('GroupByCountDiagramComponent', () => {
     const result = await firstValueFrom(component.diagramData$ ?? of([]))
 
     expect(result).toBeDefined()
-    expect(result.length).toBe(3)
+    expect(result).toHaveLength(3)
     expect(result[0].label).toBe('test0_en')
     expect(result[0].value).toBe(1)
   })
@@ -345,7 +345,7 @@ describe('GroupByCountDiagramComponent', () => {
     const result = await firstValueFrom(component.diagramData$ ?? of([]))
     const extraLabel = result.find((entry) => entry.label === 'test3')
 
-    expect(result.length).toBe(5)
+    expect(result).toHaveLength(5)
     expect(extraLabel?.value).toBe(1)
     expect(extraLabel?.backgroundColor).toBe('blue')
   })

@@ -30,6 +30,7 @@ import { expectInstanceScopedIds, INSTANCE_ID_AXE_RULES } from '../../../../test
 import { InteractiveDataViewHarness } from '../../../../testing/interactive-data-view.harness'
 import { FilterViewHarness } from '../../../../testing/filter-view.harness'
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
+import type { Mock } from 'vitest'
 
 describe('InteractiveDataViewComponent (class logic)', () => {
   /**
@@ -46,20 +47,20 @@ describe('InteractiveDataViewComponent (class logic)', () => {
   }
 
   // Mocks the component logger so warn assertions target it instead of the console directly
-  const mockLoggerWarn = (): jest.Mock => {
-    const loggerWarnSpy = jest.fn()
-    jest.spyOn(loggerUtils, 'createLogger').mockReturnValue({
-      debug: jest.fn() as any,
-      info: jest.fn() as any,
+  const mockLoggerWarn = (): Mock => {
+    const loggerWarnSpy = vi.fn()
+    vi.spyOn(loggerUtils, 'createLogger').mockReturnValue({
+      debug: vi.fn() as any,
+      info: vi.fn() as any,
       warn: loggerWarnSpy as any,
-      error: jest.fn() as any,
+      error: vi.fn() as any,
     })
     return loggerWarnSpy
   }
 
   const createComponent = (slotDefined = true) => {
     const slotService = {
-      isSomeComponentDefinedForSlot: jest.fn(() => new BehaviorSubject<boolean>(slotDefined).asObservable()),
+      isSomeComponentDefinedForSlot: vi.fn(() => new BehaviorSubject<boolean>(slotDefined).asObservable()),
     } as unknown as SlotService
 
     TestBed.configureTestingModule({
@@ -72,7 +73,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
 
   const createComponentWithFixture = (slotDefined = true) => {
     const slotService = {
-      isSomeComponentDefinedForSlot: jest.fn(() => new BehaviorSubject<boolean>(slotDefined).asObservable()),
+      isSomeComponentDefinedForSlot: vi.fn(() => new BehaviorSubject<boolean>(slotDefined).asObservable()),
     } as unknown as SlotService
 
     TestBed.configureTestingModule({
@@ -87,13 +88,13 @@ describe('InteractiveDataViewComponent (class logic)', () => {
 
   it('should have no axe violations', async () => {
     const { fixture } = createComponentWithFixture()
-    await expectNoAxeViolations(fixture.nativeElement)
+    await expect(expectNoAxeViolations(fixture.nativeElement)).resolves.toBeUndefined()
   })
 
   describe('DataViewStateService provider factory', () => {
     const createSlotServiceMock = () =>
       ({
-        isSomeComponentDefinedForSlot: jest.fn(() => new BehaviorSubject<boolean>(true).asObservable()),
+        isSomeComponentDefinedForSlot: vi.fn(() => new BehaviorSubject<boolean>(true).asObservable()),
       }) as unknown as SlotService
 
     it('should reuse parent DataViewStateService when it exists', () => {
@@ -253,7 +254,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
 
     it('should update column group selection state when groupSelectionChangedSlotEmitter emits undefined', () => {
       const { component } = createComponent(true)
-      const emitSpy = jest.spyOn(component.displayedColumnKeysChange, 'emit')
+      const emitSpy = vi.spyOn(component.displayedColumnKeysChange, 'emit')
 
       component.columns = [{ id: 'c1', nameKey: 'G', predefinedGroupKeys: [] } as any]
       component.displayedColumnKeys.set(['c1'])
@@ -538,7 +539,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
 
       // should return limited list (implementation uses limit(..., 3, { reverse: true }))
       const selected = component.selectDisplayedChips()([f1, f2, f3, f4], [])
-      expect(selected.length).toBe(3)
+      expect(selected).toHaveLength(3)
       expect(selected).toEqual([f4, f3, f2])
 
       // templates is now a contentChildren signal
@@ -614,7 +615,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
     // non-fatal "unknown element" warnings and do not affect the assertion.
     const createTableLayoutFixture = (): ComponentFixture<InteractiveDataViewComponent> => {
       const slotService = {
-        isSomeComponentDefinedForSlot: jest.fn(() => new BehaviorSubject<boolean>(true).asObservable()),
+        isSomeComponentDefinedForSlot: vi.fn(() => new BehaviorSubject<boolean>(true).asObservable()),
       } as unknown as SlotService
 
       TestBed.configureTestingModule({
@@ -675,9 +676,9 @@ describe('InteractiveDataViewComponent (class logic)', () => {
     it('should not forward delete/view/edit when not observed', () => {
       const { component } = createComponent(true)
 
-      const deleteEmitSpy = jest.spyOn(component.deleteItem, 'emit')
-      const viewEmitSpy = jest.spyOn(component.viewItem, 'emit')
-      const editEmitSpy = jest.spyOn(component.editItem, 'emit')
+      const deleteEmitSpy = vi.spyOn(component.deleteItem, 'emit')
+      const viewEmitSpy = vi.spyOn(component.viewItem, 'emit')
+      const editEmitSpy = vi.spyOn(component.editItem, 'emit')
 
       const element = { id: 'x' } as any
 
@@ -693,13 +694,13 @@ describe('InteractiveDataViewComponent (class logic)', () => {
     it('should forward row selection only when selectionChanged is observed', () => {
       const { component } = createComponent(true)
 
-      const emitSpy = jest.spyOn(component.selectionChanged, 'emit')
+      const emitSpy = vi.spyOn(component.selectionChanged, 'emit')
       const rows = [{ id: 'r1' } as any]
 
       component.onRowSelectionChange(rows as any)
       expect(emitSpy).not.toHaveBeenCalled()
 
-      component.selectionChanged.subscribe(jest.fn())
+      component.selectionChanged.subscribe(vi.fn())
       component.onRowSelectionChange(rows as any)
       expect(emitSpy).toHaveBeenCalledWith(rows)
     })
@@ -1076,14 +1077,14 @@ describe('InteractiveDataViewComponent (class logic)', () => {
     })
 
     describe('console warning for empty displayed columns', () => {
-      let consoleWarnSpy: jest.Mock
+      let consoleWarnSpy: Mock
 
       beforeEach(() => {
         consoleWarnSpy = mockLoggerWarn()
       })
 
       afterEach(() => {
-        jest.restoreAllMocks()
+        vi.restoreAllMocks()
       })
 
       it('should still render list/grid rows when displayed columns is empty', () => {
@@ -1260,10 +1261,10 @@ describe('InteractiveDataViewComponent (class logic)', () => {
 
       // Given: Mock child DataViewComponent
       const mockDataView = {
-        deleteItem: { observed: () => false, subscribe: jest.fn() },
-        viewItem: { observed: () => false, subscribe: jest.fn() },
-        editItem: { observed: () => false, subscribe: jest.fn() },
-        selectionChanged: { observed: () => false, subscribe: jest.fn() },
+        deleteItem: { observed: () => false, subscribe: vi.fn() },
+        viewItem: { observed: () => false, subscribe: vi.fn() },
+        editItem: { observed: () => false, subscribe: vi.fn() },
+        selectionChanged: { observed: () => false, subscribe: vi.fn() },
       }
 
       setInputSignal(component, 'dataViewComponent', mockDataView)
@@ -1283,16 +1284,16 @@ describe('InteractiveDataViewComponent (class logic)', () => {
 
       // Given: Subscribe to parent InteractiveDataViewComponent's deleteItem output
       // This simulates an external consumer listening to the parent component's events
-      component.deleteItem.subscribe(jest.fn())
+      component.deleteItem.subscribe(vi.fn())
 
       // Given: Mock child DataViewComponent where deleteItem is NOT yet observed
       // observed() returns false = no one has subscribed to the child's output yet
       // This means we need to create a subscription to forward events from child to parent
       const mockDataView = {
-        deleteItem: { observed: () => false, subscribe: jest.fn() },
-        viewItem: { observed: () => false, subscribe: jest.fn() },
-        editItem: { observed: () => false, subscribe: jest.fn() },
-        selectionChanged: { observed: () => false, subscribe: jest.fn() },
+        deleteItem: { observed: () => false, subscribe: vi.fn() },
+        viewItem: { observed: () => false, subscribe: vi.fn() },
+        editItem: { observed: () => false, subscribe: vi.fn() },
+        selectionChanged: { observed: () => false, subscribe: vi.fn() },
       }
 
       setInputSignal(component, 'dataViewComponent', mockDataView)
@@ -1309,16 +1310,16 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       const { component } = createComponent(true)
 
       // Given: Subscribe to parent InteractiveDataViewComponent's outputs
-      component.deleteItem.subscribe(jest.fn())
-      component.viewItem.subscribe(jest.fn())
+      component.deleteItem.subscribe(vi.fn())
+      component.viewItem.subscribe(vi.fn())
 
       // Given: Mock child DataViewComponent where outputs are ALREADY observed
       // observed() returns true = someone already subscribed (previous call established forwarding)
       const mockDataView = {
-        deleteItem: { observed: () => true, subscribe: jest.fn() },
-        viewItem: { observed: () => true, subscribe: jest.fn() },
-        editItem: { observed: () => false, subscribe: jest.fn() },
-        selectionChanged: { observed: () => false, subscribe: jest.fn() },
+        deleteItem: { observed: () => true, subscribe: vi.fn() },
+        viewItem: { observed: () => true, subscribe: vi.fn() },
+        editItem: { observed: () => false, subscribe: vi.fn() },
+        selectionChanged: { observed: () => false, subscribe: vi.fn() },
       }
 
       setInputSignal(component, 'dataViewComponent', mockDataView)
@@ -1334,13 +1335,13 @@ describe('InteractiveDataViewComponent (class logic)', () => {
     it('should register viewItem listener when observed and not already registered', () => {
       const { component } = createComponent(true)
 
-      component.viewItem.subscribe(jest.fn())
+      component.viewItem.subscribe(vi.fn())
 
       const mockDataView = {
-        deleteItem: { observed: () => false, subscribe: jest.fn() },
-        viewItem: { observed: () => false, subscribe: jest.fn() },
-        editItem: { observed: () => false, subscribe: jest.fn() },
-        selectionChanged: { observed: () => false, subscribe: jest.fn() },
+        deleteItem: { observed: () => false, subscribe: vi.fn() },
+        viewItem: { observed: () => false, subscribe: vi.fn() },
+        editItem: { observed: () => false, subscribe: vi.fn() },
+        selectionChanged: { observed: () => false, subscribe: vi.fn() },
       }
 
       setInputSignal(component, 'dataViewComponent', mockDataView)
@@ -1354,13 +1355,13 @@ describe('InteractiveDataViewComponent (class logic)', () => {
     it('should register editItem listener when observed and not already registered', () => {
       const { component } = createComponent(true)
 
-      component.editItem.subscribe(jest.fn())
+      component.editItem.subscribe(vi.fn())
 
       const mockDataView = {
-        deleteItem: { observed: () => false, subscribe: jest.fn() },
-        viewItem: { observed: () => false, subscribe: jest.fn() },
-        editItem: { observed: () => false, subscribe: jest.fn() },
-        selectionChanged: { observed: () => false, subscribe: jest.fn() },
+        deleteItem: { observed: () => false, subscribe: vi.fn() },
+        viewItem: { observed: () => false, subscribe: vi.fn() },
+        editItem: { observed: () => false, subscribe: vi.fn() },
+        selectionChanged: { observed: () => false, subscribe: vi.fn() },
       }
 
       setInputSignal(component, 'dataViewComponent', mockDataView)
@@ -1373,13 +1374,13 @@ describe('InteractiveDataViewComponent (class logic)', () => {
     it('should register selectionChanged listener when observed and not already registered', () => {
       const { component } = createComponent(true)
 
-      component.selectionChanged.subscribe(jest.fn())
+      component.selectionChanged.subscribe(vi.fn())
 
       const mockDataView = {
-        deleteItem: { observed: () => false, subscribe: jest.fn() },
-        viewItem: { observed: () => false, subscribe: jest.fn() },
-        editItem: { observed: () => false, subscribe: jest.fn() },
-        selectionChanged: { observed: () => false, subscribe: jest.fn() },
+        deleteItem: { observed: () => false, subscribe: vi.fn() },
+        viewItem: { observed: () => false, subscribe: vi.fn() },
+        editItem: { observed: () => false, subscribe: vi.fn() },
+        selectionChanged: { observed: () => false, subscribe: vi.fn() },
       }
 
       setInputSignal(component, 'dataViewComponent', mockDataView)
@@ -1392,10 +1393,10 @@ describe('InteractiveDataViewComponent (class logic)', () => {
     it('should handle undefined dataViewComponent gracefully when outputs are observed', () => {
       const { component } = createComponent(true)
 
-      component.deleteItem.subscribe(jest.fn())
-      component.viewItem.subscribe(jest.fn())
-      component.editItem.subscribe(jest.fn())
-      component.selectionChanged.subscribe(jest.fn())
+      component.deleteItem.subscribe(vi.fn())
+      component.viewItem.subscribe(vi.fn())
+      component.editItem.subscribe(vi.fn())
+      component.selectionChanged.subscribe(vi.fn())
 
       setInputSignal(component, 'dataViewComponent', undefined)
 
@@ -1524,7 +1525,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
 
       // No warning on initial resolution even if displayedColumns is empty
       expect(consoleWarnSpy).not.toHaveBeenCalled()
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('should warn when displayed columns transition to empty after initial resolution via displayedColumnKeys', () => {
@@ -1546,7 +1547,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
 
       expect(consoleWarnSpy).toHaveBeenCalledTimes(1)
       expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Displayed columns is empty'))
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('should warn on each subsequent transition to empty displayed columns', () => {
@@ -1578,7 +1579,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       TestBed.tick()
       expect(consoleWarnSpy).toHaveBeenCalledTimes(2)
 
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('should warn when displayedColumnKeys is set to empty array from outside after init', () => {
@@ -1600,7 +1601,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
 
       expect(consoleWarnSpy).toHaveBeenCalledTimes(1)
       expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('Displayed columns is empty'))
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('should not warn when initial displayedColumnKeys is set to empty via input', () => {
@@ -1616,7 +1617,7 @@ describe('InteractiveDataViewComponent (class logic)', () => {
 
       // No warning on initial resolution
       expect(consoleWarnSpy).not.toHaveBeenCalled()
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
   })
 
