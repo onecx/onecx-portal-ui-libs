@@ -9,20 +9,20 @@ import { Optimus } from '@openng/optimus-ui/config'
 
 const mockTranslationChangeEvent: TranslationChangeEvent = {
   translations: {},
-  lang: 'en'
+  lang: 'en',
 }
 
 const mockLangChangeEvent: LangChangeEvent = {
   lang: 'en',
-  translations: {}
+  translations: {},
 }
 
 const mockFallbackLangChangeEvent: FallbackLangChangeEvent = {
   lang: 'en',
-  translations: {}
+  translations: {},
 }
 
-const mockGetTranslation = { accept: 'Accept' };
+const mockGetTranslation = { accept: 'Accept' }
 
 describe('TranslationConnectionService', () => {
   let service: TranslationConnectionService
@@ -32,12 +32,7 @@ describe('TranslationConnectionService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        provideUserServiceMock(),
-        provideTranslateTestingService({}),
-        TranslationConnectionService,
-        Optimus
-      ],
+      providers: [provideUserServiceMock(), provideTranslateTestingService({}), TranslationConnectionService, Optimus],
     })
 
     userService = TestBed.inject(UserService)
@@ -45,15 +40,14 @@ describe('TranslationConnectionService', () => {
     configuration = TestBed.inject(Optimus)
   })
 
-
   it('should create', fakeAsync(() => {
     service = TestBed.inject(TranslationConnectionService)
-    
+
     expect(service).toBeTruthy()
     expect(translateService.getCurrentLang()).toBe('en')
 
     userService.lang$.next('de')
-    tick(100);
+    tick(100)
     expect(translateService.getCurrentLang()).toBe('de')
   }))
 
@@ -62,11 +56,11 @@ describe('TranslationConnectionService', () => {
     const langChangeSubject = new Subject<LangChangeEvent>()
     const fallbackLangChangeSubject = new Subject<FallbackLangChangeEvent>()
 
-    jest.spyOn(translateService, 'onTranslationChange', 'get').mockReturnValue(translationChangeSubject.asObservable())
-    jest.spyOn(translateService, 'onLangChange', 'get').mockReturnValue(langChangeSubject.asObservable())
-    jest.spyOn(translateService, 'onFallbackLangChange', 'get').mockReturnValue(fallbackLangChangeSubject.asObservable())
-    jest.spyOn(translateService, 'get').mockReturnValue(of(mockGetTranslation))
-    const setTranslationSpy = jest.spyOn(configuration, 'setTranslation')
+    vi.spyOn(translateService, 'onTranslationChange', 'get').mockReturnValue(translationChangeSubject.asObservable())
+    vi.spyOn(translateService, 'onLangChange', 'get').mockReturnValue(langChangeSubject.asObservable())
+    vi.spyOn(translateService, 'onFallbackLangChange', 'get').mockReturnValue(fallbackLangChangeSubject.asObservable())
+    vi.spyOn(translateService, 'get').mockReturnValue(of(mockGetTranslation))
+    const setTranslationSpy = vi.spyOn(configuration, 'setTranslation')
 
     service = TestBed.inject(TranslationConnectionService)
 
@@ -81,6 +75,5 @@ describe('TranslationConnectionService', () => {
     tick()
     expect(configuration.setTranslation).toHaveBeenCalledWith(mockGetTranslation)
     expect(setTranslationSpy).toHaveBeenCalledTimes(3)
-  })
-  )
+  }))
 })
