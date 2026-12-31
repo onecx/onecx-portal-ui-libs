@@ -13,24 +13,15 @@ import { patchOptimusAutoFocus } from '../src/lib/utils/optimus-autofocus-patch.
 patchOptimusAutoFocus()
 
 const preview: Preview = {
-  // Keep the addon's in-browser scan out of the automated gate. The addon scans `document.body` inside
-  // its `afterEach`, which Storybook fires *during* story render, and `test-storybook` turns that report
-  // into a rejection in the `TEST_RUNNER_RENDERED_EVENT` listener — so it runs before any hook can wait
-  // for the story to settle, and a story whose labels arrive asynchronously is scanned while the canvas
-  // is still unlabelled. `postVisit` in test-runner.ts is then the only scan, and it runs after
-  // `waitForSettledCanvas`.
-  //
-  // The scopes differ on purpose: the addon covers `document.body` with axe's default rule set, while
-  // `postVisit` covers `#storybook-root` with the WCAG rules plus the best-practice rules that carry no WCAG
-  // tag (see a11y-rule-scope.ts). Page-level best-practice rules are out of scope for a single story, which
-  // renders one component and not a page.
-  // The addon panel keeps working: `manual` only suppresses the automatic per-story run.
-  // The Vitest addon overrides this value; vitest.setup.ts sets it again for that run.
+  // `manual` switches off the automatic per-story scan of @storybook/addon-a11y; the addon panel still
+  // works. That scan runs during the story render, before translated labels have arrived. The gate of
+  // a11y-browser-gate.ts is the only scan of an automated run; vitest.setup.ts sets this value again,
+  // because the Vitest addon overrides it.
   initialGlobals: { a11y: { manual: true } },
   parameters: {
-    // Gate every story by default. This has to be set here and not defaulted in the test-runner:
+    // Gate every story by default. This has to be set here and not only defaulted in the gate:
     // @storybook/addon-a11y publishes its own global `parameters.a11y.test = 'todo'`, which a story
-    // that sets nothing would inherit, so the test-runner can never tell "not set" from "todo".
+    // that sets nothing would inherit.
     // A story overrides this with `a11y: { test: 'off' | 'todo' | 'error' }` when it needs to.
     a11y: { test: 'error' },
     controls: {

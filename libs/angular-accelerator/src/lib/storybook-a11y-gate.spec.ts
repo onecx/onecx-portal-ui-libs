@@ -1,5 +1,4 @@
-import { a11yGate, forgetOpenRequests } from '../../.storybook/a11y-browser-gate'
-import type { A11yGateParameters } from '../../.storybook/a11y-gate'
+import { a11yGate, forgetOpenRequests, type A11yGateParameters } from '../../.storybook/a11y-browser-gate'
 
 // The gate wraps `fetch` when it is loaded, so the stub has to be in place before the import.
 const answers = vi.hoisted(() => {
@@ -24,7 +23,7 @@ function button(): HTMLButtonElement {
   return document.querySelector('button') as HTMLButtonElement
 }
 
-describe('Storybook a11y gate of the Vitest run', () => {
+describe('Storybook a11y gate', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     forgetOpenRequests()

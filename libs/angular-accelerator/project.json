@@ -99,21 +99,11 @@
         }
       }
     },
-    "test-storybook-a11y-vitest": {
+    "test-storybook-a11y": {
       "executor": "nx:run-commands",
       "dependsOn": ["build:styles"],
       "options": {
         "command": "vitest run -c libs/angular-accelerator/.storybook/vitest.config.mts"
-      }
-    },
-    "test-storybook-a11y": {
-      "executor": "nx:run-commands",
-      "dependsOn": ["build-storybook"],
-      "options": {
-        "commands": [
-          "npx concurrently -k -s first -n \"SB,TEST\" \"npx http-server dist/storybook/angular-accelerator -p ${SB_PORT:-6006} --silent -c-1\" \"npx wait-on tcp:127.0.0.1:${SB_PORT:-6006} && npx test-storybook --config-dir libs/angular-accelerator/.storybook --url http://127.0.0.1:${SB_PORT:-6006} --ci --disable-telemetry\""
-        ],
-        "parallel": false
       }
     }
   }

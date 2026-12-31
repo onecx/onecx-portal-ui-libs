@@ -14,7 +14,7 @@ export default defineConfig({
       headless: true,
       provider: playwright(),
       instances: [{ browser: 'chromium' }],
-      // The viewport of the test-runner, so that both gates see the same layout.
+      // Fixed, so that layout-dependent rules see the same layout on every run.
       viewport: { width: 1280, height: 720 },
     },
   },

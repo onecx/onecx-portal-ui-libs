@@ -1,9 +1,7 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {},
-  // test-runner.ts and the a11y gate files it imports run under Node in the test-runner, not in the browser
-  // Storybook project; they are not part of the Storybook TS project.
-  "exclude": ["../**/*.spec.ts", "main.ts", "test-runner.ts", "a11y-gate.ts", "a11y-rule-scope.ts"],
+  "exclude": ["../**/*.spec.ts", "main.ts"],
   "include": [
     "../src/**/*.stories.ts",
     "../src/**/*.stories.js",
