@@ -284,7 +284,7 @@ describe('DataListGridComponent', () => {
   })
 
   it('should have no axe violations', async () => {
-    await expectNoAxeViolations(fixture.nativeElement)
+    await expect(expectNoAxeViolations(fixture.nativeElement)).resolves.toBeUndefined()
   })
 
   it('should create the data list grid component', () => {
@@ -597,7 +597,7 @@ describe('DataListGridComponent', () => {
 
       for (const action of listActions) {
         const icon = await action.getAttribute('icon')
-        expect(icon === 'pi pi-eye').toBe(false)
+        expect(icon).not.toBe('pi pi-eye')
       }
 
       const tempData = [...(component as any).stateService.data()]
@@ -775,7 +775,7 @@ describe('DataListGridComponent', () => {
           expect(text).toBe('OCX_DATA_LIST_GRID.MENU.VIEW')
           expect(isDisabled).toBe(true)
         } else {
-          expect(text === 'OCX_DATA_LIST_GRID.MENU.VIEW').toBe(false)
+          expect(text).not.toBe('OCX_DATA_LIST_GRID.MENU.VIEW')
           expect(isDisabled).toBe(false)
         }
       }
@@ -841,7 +841,7 @@ describe('DataListGridComponent', () => {
 
       for (const action of gridActions) {
         const text = await action.text()
-        expect(text === 'OCX_DATA_LIST_GRID.MENU.VIEW').toBe(false)
+        expect(text).not.toBe('OCX_DATA_LIST_GRID.MENU.VIEW')
       }
 
       const tempData = [...(component as any).stateService.data()]

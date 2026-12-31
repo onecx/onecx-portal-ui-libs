@@ -328,7 +328,7 @@ describe('DataTableComponent', () => {
   })
 
   it('should have no axe violations', async () => {
-    await expectNoAxeViolations(fixture.nativeElement)
+    await expect(expectNoAxeViolations(fixture.nativeElement)).resolves.toBeUndefined()
   })
 
   it('should create the data table component', () => {
@@ -889,8 +889,8 @@ describe('DataTableComponent', () => {
 
       expect(component.stateService.actionColumnConfigFrozen()).toBe(false)
       expect(component.stateService.actionColumnConfigPosition()).toBe('right')
-      expect(await dataTable.getActionColumnHeader('left')).toBe(null)
-      expect(await dataTable.getActionColumn('left')).toBe(null)
+      expect(await dataTable.getActionColumnHeader('left')).toBeNull()
+      expect(await dataTable.getActionColumn('left')).toBeNull()
       const rightActionColumnHeader = await dataTable.getActionColumnHeader('right')
       const rightActionColumn = await dataTable.getActionColumn('right')
       expect(rightActionColumnHeader).toBeTruthy()
@@ -907,8 +907,8 @@ describe('DataTableComponent', () => {
       fixture.detectChanges()
       await fixture.whenStable()
 
-      expect(await dataTable.getActionColumnHeader('right')).toBe(null)
-      expect(await dataTable.getActionColumn('right')).toBe(null)
+      expect(await dataTable.getActionColumnHeader('right')).toBeNull()
+      expect(await dataTable.getActionColumn('right')).toBeNull()
       const leftActionColumnHeader = await dataTable.getActionColumnHeader('left')
       const leftActionColumn = await dataTable.getActionColumn('left')
       expect(leftActionColumnHeader).toBeTruthy()
@@ -1049,7 +1049,7 @@ describe('DataTableComponent', () => {
 
       for (const action of tableActions) {
         const icon = await action.getAttribute('icon')
-        expect(icon === 'pi pi-eye').toBe(false)
+        expect(icon).not.toBe('pi pi-eye')
       }
       const tempRows = [...component.rows()]
 
@@ -1964,7 +1964,9 @@ describe('DataTableComponent', () => {
     it('should have no axe label or aria-input-field-name violations', async () => {
       fixture.detectChanges()
 
-      await expectNoAxeViolations(fixture.nativeElement, { rules: ['label', 'aria-input-field-name'] })
+      await expect(
+        expectNoAxeViolations(fixture.nativeElement, { rules: ['label', 'aria-input-field-name'] })
+      ).resolves.toBeUndefined()
     })
     it('should provide the selection keys in English and German', () => {
       ;['en', 'de'].forEach((lang) => {

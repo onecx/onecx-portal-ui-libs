@@ -238,7 +238,7 @@ describe('DataViewComponent', () => {
   })
 
   it('should have no axe violations', async () => {
-    await expectNoAxeViolations(fixture.nativeElement)
+    await expect(expectNoAxeViolations(fixture.nativeElement)).resolves.toBeUndefined()
   })
 
   it('should create', () => {
@@ -532,8 +532,8 @@ describe('DataViewComponent', () => {
 
       expect((component as any).stateService.actionColumnConfigFrozen()).toBe(false)
       expect((component as any).stateService.actionColumnConfigPosition()).toBe('right')
-      expect(await dataTable?.getActionColumnHeader('left')).toBe(null)
-      expect(await dataTable?.getActionColumn('left')).toBe(null)
+      expect(await dataTable?.getActionColumnHeader('left')).toBeNull()
+      expect(await dataTable?.getActionColumn('left')).toBeNull()
 
       const rightActionColumnHeader = await dataTable?.getActionColumnHeader('right')
       const rightActionColumn = await dataTable?.getActionColumn('right')
@@ -549,8 +549,8 @@ describe('DataViewComponent', () => {
       fixture.componentRef.setInput('frozenActionColumn', true)
       fixture.componentRef.setInput('actionColumnPosition', 'left')
 
-      expect(await dataTable?.getActionColumnHeader('right')).toBe(null)
-      expect(await dataTable?.getActionColumn('right')).toBe(null)
+      expect(await dataTable?.getActionColumnHeader('right')).toBeNull()
+      expect(await dataTable?.getActionColumn('right')).toBeNull()
 
       const leftActionColumnHeader = await dataTable?.getActionColumnHeader('left')
       const leftActionColumn = await dataTable?.getActionColumn('left')

@@ -872,6 +872,36 @@ grep -nwE "Jest" <converted files>
 
 In every printed line that is a comment, replace `Jest` with `Vitest`. Do not change a printed line that is not a comment. Exception: do not change a line in a `vitest.setup.ts` file, and do not change a comment line that already contains `Vitest`.
 
+### SonarCloud rules in converted specs
+
+SonarCloud counts old lines of a converted spec as new code, and one code smell fails the quality gate. Fix these cases in every converted spec now, after the `Jest` commands above and before you go on with the next step of your section. Change only the assertion. Do not add, remove or rename a test.
+
+| Rule  | Code in the spec                                               | Write instead                                                        |
+| ----- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| S5906 | `expect(a === b).toBe(true)`                                   | `expect(a).toBe(b)`                                                  |
+| S5906 | `expect(a === b).toBe(false)`                                  | `expect(a).not.toBe(b)`                                              |
+| S5906 | `expect(a).toBe(null)`                                         | `expect(a).toBeNull()`                                               |
+| S5906 | `expect(a).toBe(undefined)`                                    | `expect(a).toBeUndefined()`                                          |
+| S5906 | `expect(a !== b).toBe(true)`                                   | `expect(a).not.toBe(b)`                                              |
+| S5906 | `expect(a !== b).toBe(false)`                                  | `expect(a).toBe(b)`                                                  |
+| S5906 | `expect(a).not.toBe(null)`                                     | `expect(a).not.toBeNull()`                                           |
+| S5906 | `expect(a).not.toBe(undefined)`                                | `expect(a).toBeDefined()`                                            |
+| S2699 | a test whose only check is `await expectNoAxeViolations(args)` | `await expect(expectNoAxeViolations(args)).resolves.toBeUndefined()` |
+
+This command prints the S5906 lines. It must print nothing:
+
+```bash
+grep -nE 'expect\(([^()]|\(([^()]|\([^()]*\))*\))* (===|!==) ([^()]|\([^()]*\))*\)\.toBe\((true|false)\)|\.toBe\((null|undefined)\)' <converted files>
+```
+
+This command prints every `expectNoAxeViolations` call that is not inside `expect(...)` on the same line:
+
+```bash
+grep -nE '^\s*await expectNoAxeViolations\(' <converted files>
+```
+
+For each printed line, read the whole `it(...)` or `test(...)` block that contains it. If the block has no line with `expect(`, apply the S2699 row. If it has one, leave the line.
+
 ### Specs that replace `window.postMessage`
 
 After converting, follow case 2 of the `BroadcastChannel` rule in [Own setup file](#own-setup-file-libslibsrcvitestsetupts).
