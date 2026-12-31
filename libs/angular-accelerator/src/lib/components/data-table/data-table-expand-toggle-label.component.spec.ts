@@ -11,7 +11,7 @@ import { ColumnType } from '../../model/column-type.model'
 import { DataTableComponent } from './data-table.component'
 import { provideTranslateTestingService } from '../../../../testing'
 
-jest.setTimeout(60000)
+vi.setConfig({ testTimeout: 60000, hookTimeout: 60000 })
 
 @Component({ standalone: false, template: '' })
 class TestRouteComponent {}

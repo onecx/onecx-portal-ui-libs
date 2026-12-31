@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { BehaviorSubject } from 'rxjs'
 import { TestBed } from '@angular/core/testing'
 import { SlotService } from '@onecx/angular-remote-components'
@@ -25,7 +26,7 @@ const setInputSignal = <T>(obj: any, prop: string, value: T) => {
 
 const createComponent = () => {
   const slotService = {
-    isSomeComponentDefinedForSlot: jest.fn(() => new BehaviorSubject<boolean>(true).asObservable()),
+    isSomeComponentDefinedForSlot: vi.fn(() => new BehaviorSubject<boolean>(true).asObservable()),
   } as unknown as SlotService
 
   TestBed.configureTestingModule({
@@ -38,13 +39,13 @@ const createComponent = () => {
 
 /** Unobserved per-output stubs for the child data view. */
 const mockDataView = () => ({
-  deleteItem: { observed: () => false, subscribe: jest.fn() },
-  viewItem: { observed: () => false, subscribe: jest.fn() },
-  editItem: { observed: () => false, subscribe: jest.fn() },
-  selectionChanged: { observed: () => false, subscribe: jest.fn() },
+  deleteItem: { observed: () => false, subscribe: vi.fn() },
+  viewItem: { observed: () => false, subscribe: vi.fn() },
+  editItem: { observed: () => false, subscribe: vi.fn() },
+  selectionChanged: { observed: () => false, subscribe: vi.fn() },
 })
 
-const registeredHandler = (subscribe: jest.Mock) => subscribe.mock.calls[0][0]
+const registeredHandler = (subscribe: Mock) => subscribe.mock.calls[0][0]
 
 /**
  * Registers the child data view on one output and asserts that a payload emitted by the child
@@ -53,7 +54,7 @@ const registeredHandler = (subscribe: jest.Mock) => subscribe.mock.calls[0][0]
  */
 const forwardPayload = (output: keyof ReturnType<typeof mockDataView>, payload: unknown) => {
   const { component } = createComponent()
-  const parentListener = jest.fn()
+  const parentListener = vi.fn()
   component[output].subscribe(parentListener)
 
   const dataView = mockDataView()
@@ -87,7 +88,7 @@ describe('InteractiveDataViewComponent event forwarding', () => {
 
   it('given the parent deleteItem consumer unsubscribes after registration, when the child emits, then the payload is not forwarded to the parent', () => {
     const { component } = createComponent()
-    const parentListener = jest.fn()
+    const parentListener = vi.fn()
     const forwarding = component.deleteItem.subscribe(parentListener)
 
     const dataView = mockDataView()

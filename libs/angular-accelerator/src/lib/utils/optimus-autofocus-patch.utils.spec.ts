@@ -14,7 +14,7 @@ const createAutoFocusInstance = (
   return {
     autofocus,
     focused,
-    autoFocus: jest.fn(),
+    autoFocus: vi.fn(),
     host: { nativeElement: document.createElement(tagName) },
   } as unknown as AutoFocus
 }

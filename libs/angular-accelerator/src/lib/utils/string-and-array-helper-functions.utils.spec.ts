@@ -7,8 +7,8 @@ import {
 describe('findEntryWithKeyword', () => {
   it('should find the entry containing the keyword', () => {
     expect(findEntryWithKeyword(['entry1', 'entry2', 'keywordEntry'], 'keyword')).toBe('keywordEntry')
-    expect(findEntryWithKeyword(['entry1', 'entry2', 'entry3'], 'keyword')).toBe(null)
-    expect(findEntryWithKeyword(undefined, 'keyword')).toBe(null)
+    expect(findEntryWithKeyword(['entry1', 'entry2', 'entry3'], 'keyword')).toBeNull()
+    expect(findEntryWithKeyword(undefined, 'keyword')).toBeNull()
   })
 })
 
@@ -19,20 +19,33 @@ describe('removeKeyword', () => {
     expect(removeKeyword('/onecx-mgmt-page/search/123', 'keyword')).toBe('/onecx-mgmt-page/search/123')
   })
 
-  it('given input and keyword with a dot when the dot is literal then only that exact segment is removed', () => {
-    expect(removeKeyword('/a/x.c/rest', 'x.c')).toBe('/a')
-  })
-
-  it('given input without the literal keyword when the keyword contains a dot then the input is returned unchanged', () => {
-    expect(removeKeyword('/a/xbc/rest', 'x.c')).toBe('/a/xbc/rest')
-  })
-
-  it('given keyword with an opening parenthesis when removing the keyword then no error is thrown', () => {
-    expect(removeKeyword('/a/(b/rest', '(b')).toBe('/a')
-  })
-
-  it('given input with a double slash before the keyword when removing the keyword then the trailing slash is removed', () => {
-    expect(removeKeyword('/a//keyword/rest', 'keyword')).toBe('/a')
+  it.each([
+    [
+      'given input and keyword with a dot when the dot is literal then only that exact segment is removed',
+      '/a/x.c/rest',
+      'x.c',
+      '/a',
+    ],
+    [
+      'given input without the literal keyword when the keyword contains a dot then the input is returned unchanged',
+      '/a/xbc/rest',
+      'x.c',
+      '/a/xbc/rest',
+    ],
+    [
+      'given keyword with an opening parenthesis when removing the keyword then no error is thrown',
+      '/a/(b/rest',
+      '(b',
+      '/a',
+    ],
+    [
+      'given input with a double slash before the keyword when removing the keyword then the trailing slash is removed',
+      '/a//keyword/rest',
+      'keyword',
+      '/a',
+    ],
+  ])('%s', (_title, input, keyword, expected) => {
+    expect(removeKeyword(input, keyword)).toBe(expected)
   })
 
   describe('searchPrefixWithSpecialChars', () => {

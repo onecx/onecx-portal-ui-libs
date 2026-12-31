@@ -32,7 +32,7 @@ function configureFilterViewTestBed() {
     providers: [
       provideTranslateTestingService({}),
       DataViewStateService,
-      { provide: PortalDialogService, useValue: { openDialog: jest.fn().mockReturnValue(of(null)) } },
+      { provide: PortalDialogService, useValue: { openDialog: vi.fn().mockReturnValue(of(null)) } },
     ],
   }).compileComponents()
 }

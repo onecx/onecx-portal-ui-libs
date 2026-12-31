@@ -281,7 +281,7 @@ describe('DataOperationStrategy', () => {
         columns
       )
 
-      expect(result.length).toEqual(items.length - 1)
+      expect(result).toHaveLength(items.length - 1)
     })
     it('should result in unique dates with year precision', () => {
       const result = strategy.filterOptions(

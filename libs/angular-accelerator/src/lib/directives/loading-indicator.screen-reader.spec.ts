@@ -13,7 +13,7 @@
  *
  * axe-core (and a full DOM) is not needed here; jsdom is used for faithful `document.body`/focus
  * semantics.
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { ChangeDetectionStrategy, Component } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
@@ -119,7 +119,7 @@ describe('LoadingIndicatorDirective (screen reader)', () => {
     const translate = TestBed.inject(TranslateService)
     const started = new Subject<string>()
     const finished = new Subject<string>()
-    const getSpy = jest
+    const getSpy = vi
       .spyOn(translate, 'get')
       .mockImplementation((key: string) =>
         key === 'OCX_LOADING_INDICATOR.LOADING_STARTED' ? started.asObservable() : finished.asObservable()

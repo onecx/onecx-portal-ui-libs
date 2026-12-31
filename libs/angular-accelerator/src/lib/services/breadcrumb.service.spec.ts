@@ -201,13 +201,13 @@ describe('BreadcrumbService', () => {
     t.use('en')
     // Simulate a failing translation load (e.g. the language file errors over HTTP). It must be set before
     // the service is created so the initial load is the one that fails.
-    jest.spyOn(t, 'get').mockReturnValue(throwError(() => new Error('load failed')))
+    vi.spyOn(t, 'get').mockReturnValue(throwError(() => new Error('load failed')))
     const svc = TestBed.inject(BreadcrumbService)
 
     expect(svc.generatedItemsSource.value.map((i) => i.label)).toEqual(['PRODUCT', 'PAGE'])
 
     // The stream must still react to later navigations: the next load succeeds and translates again.
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     root = snapshot({ breadcrumb: 'PAGE' }, ['page'])
     navEvents.next(new NavigationEnd(1, '/page', '/page'))
 
@@ -296,7 +296,7 @@ describe('BreadcrumbService', () => {
     const handler = service.itemsHandler
     expect(service.itemsHandler).toBe(handler)
     const topic: any = (service as any).itemsSource$
-    const publishSpy = jest.spyOn(topic, 'publish')
+    const publishSpy = vi.spyOn(topic, 'publish')
 
     // Mixed items exercise every branch: keys present vs. absent, and the nullish-coalescing fallbacks.
     service.setItems([{ labelKey: 'MLBL', titleKey: 'MTTL', id: 'a' }, { id: 'b' }] as any)
@@ -337,7 +337,7 @@ describe('BreadcrumbService', () => {
     const created: any = (service as any).itemsSource$
     expect(created).toBeDefined()
 
-    const stub: any = { publish: jest.fn(), destroy: jest.fn() }
+    const stub: any = { publish: vi.fn(), destroy: vi.fn() }
     ;(service as any).itemsSource$ = stub
     expect((service as any).itemsSource$).toBe(stub)
   })

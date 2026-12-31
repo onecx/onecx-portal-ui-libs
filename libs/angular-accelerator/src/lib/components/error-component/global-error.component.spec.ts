@@ -14,7 +14,7 @@ describe('GlobalErrorComponent', () => {
       declarations: [GlobalErrorComponent],
       imports: [ButtonModule, TranslateModule.forRoot()],
       providers: [
-        { provide: Router, useValue: { navigateByUrl: jest.fn() } },
+        { provide: Router, useValue: { navigateByUrl: vi.fn() } },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: () => null } } } },
       ],
     }).compileComponents()
@@ -37,7 +37,7 @@ describe('GlobalErrorComponent', () => {
     expect(el.querySelector('button')?.textContent?.trim()).toBe('Erneut versuchen')
     expect(el.querySelector('h1')?.textContent).not.toMatch(/error/i)
     expect(el.textContent).not.toContain('Try Again')
-    expect(el.querySelectorAll('h1').length).toBe(1)
+    expect(el.querySelectorAll('h1')).toHaveLength(1)
   })
 
   it('should render English texts', () => {

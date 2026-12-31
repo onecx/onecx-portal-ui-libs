@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
@@ -40,7 +41,7 @@ function accessibleName(el: Element): string {
 describe('FilterViewComponent chip controls', () => {
   let fixture: ComponentFixture<FilterViewComponent>
   let host: HTMLElement
-  let openDialog: jest.Mock
+  let openDialog: Mock
 
   async function render(cols: DataTableColumn[], activeFilters: Filter[]) {
     fixture.componentRef.setInput('columns', cols)
@@ -51,7 +52,7 @@ describe('FilterViewComponent chip controls', () => {
   }
 
   beforeEach(async () => {
-    openDialog = jest.fn().mockReturnValue(of(null))
+    openDialog = vi.fn().mockReturnValue(of(null))
     await TestBed.configureTestingModule({
       declarations: [FilterViewComponent, IfBreakpointDirective],
       imports: [
@@ -220,7 +221,7 @@ describe('FilterViewComponent chip controls', () => {
 
   it('opens the panel from the more chip and returns focus to it when the panel closes (Esc)', () => {
     const popover = fixture.debugElement.query(By.directive(Popover)).componentInstance as Popover
-    const toggle = jest.spyOn(popover, 'toggle').mockImplementation(() => undefined)
+    const toggle = vi.spyOn(popover, 'toggle').mockImplementation(() => undefined)
     expect(showMore().contains(fixture.debugElement.query(By.directive(Popover)).nativeElement)).toBe(false)
 
     // click on the inner text: the trigger is still the button
@@ -234,7 +235,7 @@ describe('FilterViewComponent chip controls', () => {
     expect(showMore().getAttribute('aria-controls')).toBe(fixture.componentInstance.panelId)
 
     // Esc on the document hides the popover; its leave animation then emits onHide
-    const hide = jest.spyOn(popover, 'hide')
+    const hide = vi.spyOn(popover, 'hide')
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     expect(hide).toHaveBeenCalledTimes(1)
     popover.onHide.emit({})

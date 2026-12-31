@@ -14,9 +14,9 @@ import { provideTranslateTestingService } from '@onecx/angular-testing'
 
 // happy-dom does not ship a ResizeObserver implementation; the ocx-slot injects one during init.
 class ResizeObserverMock {
-  observe = jest.fn()
-  unobserve = jest.fn()
-  disconnect = jest.fn()
+  observe = vi.fn()
+  unobserve = vi.fn()
+  disconnect = vi.fn()
 }
 
 ;(global as any).ResizeObserver = ResizeObserverMock

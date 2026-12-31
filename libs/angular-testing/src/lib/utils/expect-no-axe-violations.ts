@@ -78,15 +78,15 @@ function formatViolations(violations: AxeViolation[]): string {
  * use this helper: it is declared as an *optional* peer dependency of `@onecx/angular-testing`:
  * `npm install --save-dev axe-core`.
  *
- * **Test environment:** `axe-core` runs on the `@happy-dom/jest-environment`, no per-spec jsdom environment is
+ * **Test environment:** `axe-core` runs on the `happy-dom` environment, no per-spec jsdom environment is
  * needed. One workaround is required there: zone.js wraps `MutationObserver` and drops the methods of happy-dom's
- * implementation, which makes axe-core fail on load (`observer.observe is not a function`). The jest `setupFiles`
- * of the project therefore has to set `__Zone_disable_MutationObserver` before zone.js is loaded, see
- * `libs/angular-accelerator/src/test-env-flags.ts`. As a consequence, MutationObserver callbacks run outside
- * NgZone in these tests. Other projects that use this helper on happy-dom need the same `setupFiles` entry.
- * With happy-dom and zone.js, disable MutationObserver patching before zone.js loads by setting
- * `globalThis.__Zone_disable_MutationObserver = true` in a Jest `setupFiles` script. Observer
- * callbacks will then run outside NgZone.
+ * implementation, which makes axe-core fail on load (`observer.observe is not a function`). With Vitest, add a
+ * setup file with the following line to `test.setupFiles` of your Vitest config, before the setup file that loads
+ * zone.js:
+ *
+ * `;(globalThis as Record<string, unknown>)['__Zone_disable_MutationObserver'] = true`
+ *
+ * MutationObserver callbacks then run outside NgZone in these tests.
  *
  * @param element element (or fixture native element) to check; it must be attached to the document
  * @param options allow-list of known violations and optional rule override

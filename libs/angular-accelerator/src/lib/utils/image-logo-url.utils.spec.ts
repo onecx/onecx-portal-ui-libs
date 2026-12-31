@@ -5,12 +5,16 @@ const clearTextHttpUrl = 'h' + 'ttp://x/y.png'
 
 describe('ImageLogoUrlUtils', () => {
   describe('createLogoUrl', () => {
-    it('given a relative path starting with "http", when creating a logo url, then returns the prefixed path', () => {
-      expect(ImageLogoUrlUtils.createLogoUrl('/api/', 'httpdocs/logo.png')).toBe('/api/httpdocs/logo.png')
-    })
-
-    it('given a relative path, when creating a logo url, then returns the prefixed path', () => {
-      expect(ImageLogoUrlUtils.createLogoUrl('/api/', 'logo.png')).toBe('/api/logo.png')
+    it.each([
+      [
+        'given a relative path starting with "http", when creating a logo url, then returns the prefixed path',
+        'httpdocs/logo.png',
+        '/api/httpdocs/logo.png',
+      ],
+      ['given a relative path, when creating a logo url, then returns the prefixed path', 'logo.png', '/api/logo.png'],
+      ['given an empty url, when creating a logo url, then returns an empty string', '', ''],
+    ])('%s', (_title, url, expected) => {
+      expect(ImageLogoUrlUtils.createLogoUrl('/api/', url)).toBe(expected)
     })
 
     it('given an https url, when creating a logo url, then returns the url unchanged', () => {
@@ -25,10 +29,6 @@ describe('ImageLogoUrlUtils', () => {
 
     it('given an undefined url, when creating a logo url, then returns undefined', () => {
       expect(ImageLogoUrlUtils.createLogoUrl('/api/', undefined)).toBeUndefined()
-    })
-
-    it('given an empty url, when creating a logo url, then returns an empty string', () => {
-      expect(ImageLogoUrlUtils.createLogoUrl('/api/', '')).toBe('')
     })
   })
 })

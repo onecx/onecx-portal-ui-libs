@@ -690,29 +690,27 @@ In every batch, next convert the spec files your issue lists, as described in [C
    ```
 
 4. Do not change the `types` in `tsconfig.spec.json` yet. Until the switch, an editor, and `tsc` without the `--types` option of step 8, report `Cannot find name 'vi'` in a converted spec. This is expected: do not add an import for `vi`.
-5. A helper file that uses `jest.` must be converted in the same batch as all specs that import it. These helpers are:
-   - `libs/angular-accelerator/src/lib/components/filter-view/filter-view.spec-setup.ts`
-   - `libs/angular-accelerator/src/lib/components/filter-view/filter-view-spec-support/filter-view-test-module.ts`
-   - `libs/angular-accelerator/src/lib/directives/loading-indicator.a11y.spec-setup.ts`
-   - `libs/angular-accelerator/src/lib/services/export-data.spec-setup.ts`
-   - `libs/react-utils/src/lib/guards/hooks/guard-deactivation.spec-setup.ts`
-   - `libs/shell-auth/src/lib/auth_services/keycloak-auth.spec-setup.ts`
-
-   Run this command once for every helper of this list whose path starts with `libs/<lib>/` (for `filter-view-test-module.ts`, use `filter-view-test-setup` as `<helper>`). Replace `<helper>` with the file name of the helper without `.ts`, for example `loading-indicator.a11y.spec-setup`:
+5. A helper file that uses `jest.` must be converted in the same batch as all specs that import it. This command prints these helpers. If it prints nothing, skip the rest of this step:
 
    ```bash
-   git grep -l '<helper>' -- 'libs/<lib>/*.spec.ts' 'libs/<lib>/*.test.ts' 'libs/<lib>/*.test.tsx'
+   git grep -lwE 'jest' -- 'libs/<lib>/*.spec-setup.ts' 'libs/<lib>/*.spec-helpers.ts' 'libs/<lib>/*.test-helpers.ts' 'libs/<lib>/*spec-support/*.ts'
    ```
 
-   A printed line is `libs/<lib>/` followed by the path of the spec in the lib folder: compare only the part after `libs/<lib>/`. If no printed line is one of your converted specs, do nothing for this helper. If at least one printed line is one of your converted specs, convert the helper and every printed spec that is not in `include` of `vitest.config.mts` in this batch, also specs that your issue does not list. Now add each of these specs to `include` (step 1) and to `testPathIgnorePatterns` (step 3), but do not add the helper to either; from here on, these specs and the helper are converted specs too. Name the specs that your issue does not list in the PR description. If this step added a spec, run the commands of [S8754: two tests with the same title](#s8754-two-tests-with-the-same-title) again with all converted specs of your batch as `<converted files>`.
+   For every printed helper, run the command in [Find the specs that import a helper](#find-the-specs-that-import-a-helper). It prints the specs that import the helper, directly or through other files. If it prints `NO SPEC`, stop and report the helper.
+
+   The command prints paths that start with `libs/<lib>/`, the same form as the spec list of your issue: compare with that list as printed. `include` in `vitest.config.mts` lists paths without `libs/<lib>/` (they start with `src/`): to compare with `include`, first remove `libs/<lib>/` from the start of the printed path. If no printed line is one of your converted specs, do nothing for this helper. If at least one printed line is one of your converted specs, convert the helper and every printed spec that is not in `include` of `vitest.config.mts` in this batch, also specs that your issue does not list. Now add each of these specs to `include` (step 1) and to `testPathIgnorePatterns` (step 3), but do not add the helper to either; from here on, these specs and the helper are converted specs too. Name the specs that your issue does not list in the PR description. If this step added a spec, run the commands of [S8754: two tests with the same title](#s8754-two-tests-with-the-same-title) again with all converted specs of your batch as `<converted files>`.
+
+   When you convert a helper file in a folder whose name ends in `-spec-support` and the file name does not end in `.spec-setup.ts`, also rename it with `git mv` from `<name>.ts` to `<name>.spec-setup.ts`, and rename the other `.ts` files of that folder in the same way. CI's `sonar.coverage.exclusions` lists `spec-setup` files, not these folders: without the rename, the changed lines count as uncovered new code. Then change the imports of the renamed files. This command must print nothing:
+
+   ```bash
+   git ls-files 'libs/<lib>/*-spec-support/*.ts' | grep -v '\.spec-setup\.ts$'
+   ```
 
    When you convert a helper file whose name ends in `.spec-helpers.ts`, also rename it with `git mv` to the same name ending in `.spec-setup.ts` (CI's `sonar.coverage.exclusions` lists `spec-setup` files, not `spec-helpers` files). Then replace `.spec-helpers` with `.spec-setup` in every line this command prints (imports, `tsconfig*.json`, `eslint.config.mjs`), and run the command again. It must print nothing:
 
    ```bash
    git grep -n '\.spec-helpers' -- 'libs/<lib>' ':!*jest-baseline.txt'
    ```
-
-   If a `.spec-helpers.ts` file of the list above no longer exists, it was renamed already: its name now ends in `.spec-setup.ts`.
 
 6. Format all files you changed or created. The commit hook rejects unformatted files, also for lines you did not change, so reformatted lines in the diff are expected:
 
@@ -768,13 +766,37 @@ In every batch, next convert the spec files your issue lists, as described in [C
 
 While both run, `test` runs Vitest first and Jest second. Both write `reports/<lib>/`, so Jest's files win and Sonar sees only the specs that are still on Jest. The Sonar coverage of the lib drops until the switch. Vitest does not type-check specs (see step 8 above and step 9 of [The switch](#the-switch-last-step-of-a-lib)).
 
+### Find the specs that import a helper
+
+Run this command in the repository root. Replace `<lib>`, and replace `<helper>` with the file name of the helper without `.ts`, for example `keycloak-auth.spec-setup`:
+
+```bash
+python3 -I - <lib> <helper> <<'EOF'
+import re, subprocess, sys
+lib, queue = sys.argv[1], [sys.argv[2]]
+seen, specs = set(), set()
+while queue:
+    name = queue.pop()
+    if name in seen:
+        continue
+    seen.add(name)
+    command = ['git', 'grep', '-lE', '/%s[\'"]' % re.escape(name), '--', 'libs/%s/*.ts' % lib, 'libs/%s/*.tsx' % lib]
+    for path in subprocess.run(command, capture_output=True, text=True).stdout.split():
+        if re.search(r'\.(spec|test)\.tsx?$', path):
+            specs.add(path)
+        else:
+            queue.append(re.sub(r'\.tsx?$', '', path.rsplit('/', 1)[1]))
+print('\n'.join(sorted(specs)) or 'NO SPEC')
+EOF
+```
+
 ### The switch (last step of a lib)
 
 If the title of your issue does not contain `batch`, do these things first; otherwise skip to the steps that follow this list:
 
 1. Create `libs/<lib>/vitest.config.mts` as shown in [`libs/<lib>/vitest.config.mts`](#libslibvitestconfigmts).
 2. Only if the table says "own setup file": create `libs/<lib>/src/vitest.setup.ts` as shown in [Own setup file](#own-setup-file-libslibsrcvitestsetupts) (for `angular-webcomponents`: the three lines of case 1 of the `BroadcastChannel` rule), then do the numbered steps 1, 2 and 3 of that section (`setupFiles` in `vitest.config.mts`, `files` in `tsconfig.spec.json`, `exclude` in `tsconfig.lib.json`).
-3. Convert, as described in [Converting specs](#converting-specs), every file the command prints, and every file of this lib in the helper list (step 5 of [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib)). In an issue whose title does not contain `batch`, every file that the command prints is a converted spec. Use the command, not the file list of the issue:
+3. Convert, as described in [Converting specs](#converting-specs), every file the command prints, and every helper that the first command in step 5 of [While Jest and Vitest both run](#while-jest-and-vitest-both-run-in-the-lib) prints. In an issue whose title does not contain `batch`, every file that the command prints is a converted spec. Use the command, not the file list of the issue:
 
    ```bash
    git ls-files libs/<lib> | grep -E '\.(spec|test)\.tsx?$'
@@ -832,6 +854,14 @@ Then do these steps:
    git grep -nE 'jest|test-setup\.ts|test-env-flags' -- 'libs/<lib>/*tsconfig*.json' 'libs/<lib>/*.mjs' 'libs/<lib>/*project.json'
    find libs/<lib> \( -name 'jest.config.*' -o -name test-setup.ts -o -name test-env-flags.ts \) -not -path 'libs/react-utils/src/test-setup.ts'
    ```
+
+   Files outside the lib can name a deleted file. This command must print nothing:
+
+   ```bash
+   git grep -nE 'libs/<lib>/(jest\.config|src/test-setup|src/test-env-flags)' -- . ':!dev-docs/vitest.md'
+   ```
+
+   In each printed line, replace `libs/<lib>/src/test-env-flags.ts` with `vitest-setup-env-flags.ts`. If a printed line names another of these files, stop and report it. After you changed a line, run the command again.
 
 8. Do not change `sonar-project.properties` in a lib migration (see [CI and Sonar](#ci-and-sonar)).
 9. Only in `accelerator`, `angular-linter-rules`, `build-utils`, `integration-interface`, `ngrx-linter-rules`, `react-auth`, `react-integration-interface`, `react-remote-components`, `react-utils` and `shell-auth`: Jest type-checks the specs there, Vitest does not. This command must print nothing:
@@ -938,7 +968,11 @@ Do not change test names, test logic or the number of tests, except where this s
 | `%p` in an `it.each`, `test.each` or `describe.each` title (find it with `grep -nF '%p' <converted files>`)                                                                                                                     | see the `%p` rule under this table                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `import 'jest-canvas-mock'`                                                                                                                                                                                                     | `import 'vitest-canvas-mock'`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
-The `%p` rule: Vitest prints `%p` literally, so all tests of that call get the same title. If every value that `%p` prints is a string, a number, a boolean or `null`, replace `%p` with `%j`. If each entry is a single class (not an array), write each entry as `[title, value]`, where `title` is the whole old title with `%p` replaced by `[Function <class name>]`; write `'%s'` as the whole title of the call and add `_title` as the first parameter of the test. For any other value, stop and report it.
+The `%p` rule: Vitest prints `%p` literally, so all tests of that call get the same title. It applies to `it.each`, `test.each` and `describe.each`. Follow the first of these three cases that matches the values that `%p` prints:
+
+1. Every value is a plain string or a finite number (not `NaN`, `Infinity` or `-Infinity`): replace `%p` with `%j`.
+2. Every entry is a single class (not an array): write each entry as `[title, value]`, where `title` is the whole old title with `%p` replaced by `[Function <class name>]`. Write `'%s'` as the whole title of the call and add `_title` as the first parameter of the callback (of the test for `it.each` and `test.each`, of the `describe` callback for `describe.each`).
+3. Anything else (for example a boolean, `null`, `undefined`, an object or an array): stop and report it.
 
 Two rules add to the `require(x)` row of a mocked path (the row that starts with `jest.requireMock(x)`):
 
@@ -1047,7 +1081,61 @@ npx vitest list -c libs/<lib>/vitest.config.mts <converted files> > /tmp/titles-
 grep ' > ' /tmp/titles-<lib>.log | sort | uniq -d
 ```
 
-It must print `exit 0` and then nothing. Then run `grep ' > ' /tmp/titles-<lib>.log | sed 's/ > .*//' | sort -u | wc -l`. It must print the number of files in `<converted files>` whose names end in `.spec.ts`, `.test.ts`, `.spec.tsx` or `.test.tsx`; if it prints a smaller number, add the missing specs to `include` and run all commands again. If it does not print `exit 0`, run the first command again without `2>/dev/null`, fix the printed error and repeat. Each line that the `grep ... | uniq -d` command prints is `file > describe > title` of two or more tests with the same title. Keep the title of the first test. If the lines inside the two tests are exactly the same, add ` (second copy)` to the end of the old title of the second test. If they differ, change the title of the second test so that it says what that test checks. Then run both commands again. Do not delete either test. Write the old and the new title in the PR description.
+It must print `exit 0` and then nothing. Then run `grep ' > ' /tmp/titles-<lib>.log | sed 's/ > .*//' | sort -u | wc -l`. It must print the number of files in `<converted files>` whose names end in `.spec.ts`, `.test.ts`, `.spec.tsx` or `.test.tsx`; if it prints a smaller number, add the missing specs to `include` and run all commands again. If it does not print `exit 0`, run the first command again without `2>/dev/null`, fix the printed error and repeat. Each line that the `grep ... | uniq -d` command prints is `file > describe > title` of two or more tests with the same title. If it printed at least one line, do steps A to C. Do not delete any of these tests.
+
+Step A. Run this command in the repository root. Replace only `<lib>`:
+
+```bash
+python3 -I - <lib> <<'EOF'
+import collections, re, sys
+lib = sys.argv[1]
+listed = [l.split('] ', 1)[-1] for l in open('/tmp/titles-%s.log' % lib).read().splitlines() if ' > ' in l]
+CALL = re.compile(r"""^([ \t]*)(describe|it|test)(?:\.only|\.skip)?\(\s*(['"`])((?:\\.|(?!\3).)*)\3""", re.M | re.S)
+
+def body(source, match):
+    indent = len(match.group(1))
+    lines = source[match.end():].split('\n')
+    for i, line in enumerate(lines[1:], 1):
+        if line.strip() and len(line) - len(line.lstrip()) <= indent:
+            if len(line) - len(line.lstrip()) == indent and line.lstrip()[0] in '})':
+                return '\n'.join(x.strip() for x in lines[: i + 1])
+            return None
+    return None
+
+for key, count in collections.Counter(listed).items():
+    if count < 2:
+        continue
+    print('DUPLICATE', key)
+    path = key.split(' > ')[0]
+    source = open('libs/%s/%s' % (lib, path)).read()
+    describes, found = [], []
+    for match in CALL.finditer(source):
+        indent, kind, title = len(match.group(1)), match.group(2), re.sub(r'\\(.)', r'\1', match.group(4))
+        describes = [d for d in describes if d[0] < indent]
+        if kind == 'describe':
+            describes.append((indent, title))
+        elif ' > '.join([path] + [d[1] for d in describes] + [title]) == key:
+            found.append((source.count('\n', 0, match.start()) + 1, body(source, match)))
+    if len(found) != count or any(b is None for _, b in found):
+        print('  CANNOT-COMPARE')
+        continue
+    seen = []
+    for k, (line, text) in enumerate(found, 1):
+        action = 'KEEP' if k == 1 else 'ADD (copy %d)' % k if text in seen else 'RENAME'
+        print('  %s:%d %s' % (path, line, action))
+        seen.append(text)
+EOF
+```
+
+For each `DUPLICATE` line it prints either `CANNOT-COMPARE`, or one line per test: the file, the line number and then `KEEP`, `ADD (copy <k>)` or `RENAME`.
+
+Step B. If it prints `CANNOT-COMPARE` anywhere, stop and report that `DUPLICATE` line. Otherwise do what each line says:
+
+- `KEEP`: do not change the test.
+- `ADD (copy <k>)`: add ` (copy <k>)` to the end of the title of the test that starts in that line.
+- `RENAME`: change the title of the test that starts in that line so that it says what that test checks.
+
+Step C. Run the two commands at the start of this section again. They must print `exit 0` and then nothing. Write each old and new title in the PR description.
 
 ### Specs that replace `window.postMessage`
 

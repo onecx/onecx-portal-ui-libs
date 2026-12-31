@@ -4,7 +4,7 @@ import { TranslateService, TranslationObject } from '@ngx-translate/core'
 import { firstValueFrom } from 'rxjs'
 import { FilterViewComponent } from '../filter-view.component'
 import { ColumnType } from '../../../model/column-type.model'
-import { configureFilterViewTestModule } from './filter-view-test-module'
+import { configureFilterViewTestModule } from './filter-view-test-module.spec-setup'
 import type { DataTableColumn } from '../../../model/data-table-column.model'
 import type { Filter } from '../../../model/filter.model'
 

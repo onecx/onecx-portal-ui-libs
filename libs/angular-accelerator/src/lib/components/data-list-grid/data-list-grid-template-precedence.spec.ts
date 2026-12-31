@@ -12,8 +12,8 @@ import {
 } from './data-list-grid-template.spec-setup'
 
 // Every test builds the full grid inside a host component. Under parallel-worker CPU contention the
-// render can exceed Jest's 5s default, so the ceiling is raised to keep the assertions deterministic.
-jest.setTimeout(60000)
+// render can exceed Vitest's 5s default, so the ceiling is raised to keep the assertions deterministic.
+vi.setConfig({ testTimeout: 60000, hookTimeout: 60000 })
 
 describe('DataListGridComponent column id precedence and caching', () => {
   it('given a template named after the column id, when the column is resolved, then the column id template wins over the column type template', async () => {
@@ -51,8 +51,8 @@ describe('DataListGridComponent column id precedence and caching', () => {
 
     const first = grid.getTemplate(column)
 
-    expect(grid.getTemplate(column) === first).toBe(true)
-    expect((await firstValueFrom(first)) !== null).toBe(true)
+    expect(grid.getTemplate(column)).toBe(first)
+    expect(await firstValueFrom(first)).not.toBeNull()
   })
 })
 

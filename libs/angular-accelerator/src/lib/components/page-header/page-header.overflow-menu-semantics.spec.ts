@@ -19,7 +19,7 @@ import { DynamicPipe } from '../../pipes/dynamic.pipe'
 import { provideRouter } from '@angular/router'
 import { Component } from '@angular/core'
 
-jest.setTimeout(60000)
+vi.setConfig({ testTimeout: 60000, hookTimeout: 60000 })
 
 const OVERFLOW_ACTIONS = [
   { label: 'Overflow Action', show: 'asOverflow', actionCallback: () => undefined, permission: 'TEST#TEST_PERMISSION' },
@@ -87,7 +87,7 @@ describe('page header overflow menu trigger semantics', () => {
     const popup = document.getElementById(trigger().getAttribute('aria-controls')!)
     expect(popup).toBeTruthy()
     expect(popup!.classList.contains('p-menu-overlay')).toBe(true)
-    expect(popup!.querySelectorAll('[role="menuitem"]').length).toBe(1)
+    expect(popup!.querySelectorAll('[role="menuitem"]')).toHaveLength(1)
   })
 
   it('collapses again when the menu closes and forgets the popup id', () => {

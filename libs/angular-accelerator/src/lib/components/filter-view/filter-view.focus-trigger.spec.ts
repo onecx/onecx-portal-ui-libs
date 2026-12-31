@@ -1,9 +1,10 @@
+import type { Mock } from 'vitest'
 import { FilterViewComponent } from './filter-view.component'
 import {
   configureFilterView,
   configureFilterViewTestBed,
   filterColumn,
-} from './filter-view-spec-support/filter-view-test-setup'
+} from './filter-view-spec-support/filter-view-test-setup.spec-setup'
 
 // Split out of this file to keep that legacy file from growing.
 /** One column and five filters, so more than the three displayed chips remain for the show-more button. */
@@ -14,14 +15,14 @@ describe('FilterViewComponent focusTrigger', () => {
   let component: FilterViewComponent
 
   /** Spy on the manage button's inner focus without touching the private view query. */
-  const stubManageButton = (): jest.Mock => {
-    const manageFocus = jest.fn()
+  const stubManageButton = (): Mock => {
+    const manageFocus = vi.fn()
     ;(component as any).manageButton = () => ({ el: { nativeElement: { firstChild: { focus: manageFocus } } } })
     return manageFocus
   }
 
-  const focusWithTrigger = (id: string): jest.Mock => {
-    const focusSpy = jest.fn()
+  const focusWithTrigger = (id: string): Mock => {
+    const focusSpy = vi.fn()
     component.trigger.set({ id, focus: focusSpy } as any)
     component.focusTrigger()
     return focusSpy

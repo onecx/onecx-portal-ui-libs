@@ -69,7 +69,7 @@ describe('DiagramComponent legend accessibility', () => {
         await TestbedHarnessEnvironment.harnessForFixture(fixture, DiagramHarness)
       ).getLegendItems()
       const countLabel = translateService.instant('OCX_DIAGRAM.LEGEND.COUNT')
-      expect(legendItems.length).toBe(diagramData.length)
+      expect(legendItems).toHaveLength(diagramData.length)
       expect(await legendItems[1].getAttribute('type')).toBe('button')
       expect(await legendItems[1].text()).toBe(`test1: ${countLabel} 2`)
       expect(component.chartOptions().plugins?.legend?.display).toBe(false)

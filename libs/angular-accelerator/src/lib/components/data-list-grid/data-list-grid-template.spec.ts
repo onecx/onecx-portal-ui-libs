@@ -13,8 +13,8 @@ import {
 } from './data-list-grid-template.spec-setup'
 
 // Every test builds the full grid inside a host component. Under parallel-worker CPU contention the
-// render can exceed Jest's 5s default, so the ceiling is raised to keep the assertions deterministic.
-jest.setTimeout(60000)
+// render can exceed Vitest's 5s default, so the ceiling is raised to keep the assertions deterministic.
+vi.setConfig({ testTimeout: 60000, hookTimeout: 60000 })
 
 describe('DataListGridComponent default and projected list value templates', () => {
   it.each(Object.values(ColumnType))(

@@ -23,9 +23,9 @@ function emitNavigationStart(router: Router): void {
 function openDialog() {
   const dialogService = TestBed.inject(DialogService)
   const dialogRef = new DynamicDialogRef()
-  const closeSpy = jest.spyOn(dialogRef, 'close')
+  const closeSpy = vi.spyOn(dialogRef, 'close')
   dialogService.dialogComponentRefMap.set(dialogRef, {} as ComponentRef<DynamicDialog>)
-  jest.spyOn(dialogService, 'getInstance').mockReturnValue({
+  vi.spyOn(dialogService, 'getInstance').mockReturnValue({
     el: new ElementRef(document.createElement('div')),
   } as unknown as DynamicDialog)
   return { dialogService, dialogRef, closeSpy }
@@ -54,7 +54,7 @@ describe('PortalDialogService navigation subscription lifetime', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
     document.getElementsByTagName('html')[0].innerHTML = ''
   })
 

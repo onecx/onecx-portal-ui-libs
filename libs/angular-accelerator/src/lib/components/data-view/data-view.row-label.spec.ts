@@ -18,9 +18,9 @@ import { DataTableComponent } from '../data-table/data-table.component'
 import { DataViewComponent } from './data-view.component'
 import { DataViewStateService } from '../../services/data-view-state.service'
 
-globalThis.MutationObserver = jest.fn(function MutationObserver() {
-  this.observe = jest.fn()
-  this.disconnect = jest.fn()
+globalThis.MutationObserver = vi.fn(function MutationObserver() {
+  this.observe = vi.fn()
+  this.disconnect = vi.fn()
   return this
 })
 

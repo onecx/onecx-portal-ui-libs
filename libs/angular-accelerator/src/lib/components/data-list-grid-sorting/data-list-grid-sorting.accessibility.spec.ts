@@ -55,14 +55,14 @@ describe('DataListGridSortingComponent accessibility', () => {
     })
 
     it('should have no axe violations', async () => {
-      await expectNoAxeViolations(fixture.nativeElement)
+      await expect(expectNoAxeViolations(fixture.nativeElement)).resolves.toBeUndefined()
     })
 
     it('should render the selected sorting option as text without aria-label on the role-less span', () => {
       const combobox = fixture.nativeElement.querySelector('#dataListGridSortingDropdown span[role="combobox"]')
 
       expect(combobox.textContent).toContain('Column A')
-      expect(fixture.nativeElement.querySelectorAll('span[aria-label]:not([role])').length).toBe(0)
+      expect(fixture.nativeElement.querySelectorAll('span[aria-label]:not([role])')).toHaveLength(0)
     })
 
     it('should expose each opened dropdown option by its text as the accessible name', async () => {
