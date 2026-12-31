@@ -564,15 +564,43 @@ Do this once at the start of every batch after the first, **before you change an
    ```
 
 3. If `NOW_TESTS` equals `JEST_TESTS` and `NOW_FILES` equals `JEST_FILES`, continue with your batch or switch.
-4. If one differs, run these three commands. The first lists the commits since the baseline was last changed that changed the lib. The second prints the number of added test lines, the third the number of removed test lines:
+4. If one differs, run the tests at the commit that last changed the baseline, in a second worktree. Do not count test lines with `git diff` or `grep`: one `it.each` line runs several tests. Run these commands in the repository root:
 
    ```bash
    git log --oneline "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib>
-   git diff "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib> | grep -cE '^\+\s*(it|test)\('
-   git diff "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- libs/<lib> | grep -cE '^-\s*(it|test)\('
+   git worktree add --detach /tmp/base-<lib> "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)" && (cd /tmp/base-<lib> && npx --yes npm@11.21.3 ci > /tmp/base-ci-<lib>.log 2>&1 && npx nx test <lib> --skip-nx-cache > /tmp/base-<lib>.log 2>&1); echo "exit $?"
    ```
 
-   The second number minus the third number must equal `NOW_TESTS` minus `JEST_TESTS`. If it does not, stop and report both differences. If it does, replace the two numbers in the first two lines of `jest-baseline.txt` with `NOW_FILES` and `NOW_TESTS`, leave all other lines, and name the commits in the PR description.
+   Follow the first of these four cases that matches what the last command printed:
+   1. It printed `fatal:`. The worktree was not created. Stop and report that line. Do not run `git worktree remove`.
+   2. It printed `exit 0`. Add the two test numbers in `/tmp/base-<lib>.log` as in step 1. This is `BASE_TESTS`. Then go to "Compare" below.
+   3. It did not print `exit 0`, and this command prints at least one line:
+
+      ```bash
+      grep -E 'Exceeded timeout of|Test timed out in|Hook timed out in' /tmp/base-<lib>.log
+      ```
+
+      Run both runners again with longer timeouts. Do not pass these options to `nx test`: it does not forward them to Vitest. For `build-utils` the Jest config is `jest.config.cts`:
+
+      ```bash
+      (cd /tmp/base-<lib> && npx jest -c libs/<lib>/jest.config.ts --passWithNoTests --testTimeout=90000 > /tmp/base-jest-<lib>.log 2>&1); echo "jest exit $?"
+      (cd /tmp/base-<lib> && npx vitest run -c libs/<lib>/vitest.config.mts --testTimeout=90000 --hookTimeout=90000 > /tmp/base-vitest-<lib>.log 2>&1); echo "vitest exit $?"
+      ```
+
+      If they print `jest exit 0` and `vitest exit 0`, add the two test numbers in these two logs as in step 1. This is `BASE_TESTS`. Then go to "Compare" below. If not, run `tail -n 30 /tmp/base-jest-<lib>.log /tmp/base-vitest-<lib>.log`, then `git worktree remove --force /tmp/base-<lib>`, then stop and report the printed lines.
+
+   4. Every other result: run `tail -n 30 /tmp/base-ci-<lib>.log /tmp/base-<lib>.log`, then `git worktree remove --force /tmp/base-<lib>`, then stop and report the printed lines. `No such file` for the second log means that `npm ci` failed.
+
+   **Compare.** Run `git worktree remove --force /tmp/base-<lib>`. If `BASE_TESTS` does not equal `JEST_TESTS`, stop and report `JEST_TESTS`, `BASE_TESTS` and `NOW_TESTS`. If `NOW_TESTS` is lower than `BASE_TESTS`, tests were lost on `main`: stop and report `NOW_TESTS` and `BASE_TESTS`. Otherwise do step 5.
+
+5. Do this step only after step 4. Run these two commands. The first prints the number of added spec files, the second the number of removed spec files. A printed `0` is not an error:
+
+   ```bash
+   git diff --no-renames --name-only --diff-filter=A "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- 'libs/<lib>/*.spec.ts' 'libs/<lib>/*.test.ts' 'libs/<lib>/*.spec.tsx' 'libs/<lib>/*.test.tsx' | grep -c .
+   git diff --no-renames --name-only --diff-filter=D "$(git log -1 --format=%H -- libs/<lib>/jest-baseline.txt)"..HEAD -- 'libs/<lib>/*.spec.ts' 'libs/<lib>/*.test.ts' 'libs/<lib>/*.spec.tsx' 'libs/<lib>/*.test.tsx' | grep -c .
+   ```
+
+   The first number minus the second number must equal `NOW_FILES` minus `JEST_FILES`. If it does not, stop and report all four numbers. If it does, replace the two numbers in the first two lines of `jest-baseline.txt` with `NOW_FILES` and `NOW_TESTS`, leave all other lines, and write in the PR description the commits that `git log` printed and the numbers `NOW_TESTS` and `BASE_TESTS`.
 
 ### Parse gate (libs with `angular: yes`)
 
@@ -655,7 +683,7 @@ In every batch, next convert the spec files your issue lists, as described in [C
 
    - In a lib with `angular: yes`, the [parse gate](#parse-gate-libs-with-angular-yes) must pass.
 
-   If a number differs, do not commit: find the spec that is missing or runs twice. Never change `JEST_TESTS` here; the only place it may change is step 4 of [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch), before you change any file. Never delete or skip a test to make the numbers match.
+   If a number differs, do not commit: find the spec that is missing or runs twice. Never change `JEST_TESTS` here; the only place it may change is step 5 of [Check the baseline](#check-the-baseline-before-a-later-batch-and-before-the-switch), before you change any file. Never delete or skip a test to make the numbers match.
 
 8. Only in `accelerator`, `angular-linter-rules`, `build-utils`, `integration-interface`, `ngrx-linter-rules`, `react-auth`, `react-integration-interface`, `react-remote-components`, `react-utils` and `shell-auth`: Jest type-checks the specs there, Vitest does not. This command must print nothing:
 
@@ -809,7 +837,7 @@ Do not change test names, test logic or the number of tests, except where this s
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `jest.fn`, `jest.spyOn`, `jest.mocked`, `jest.clearAllMocks`, `jest.resetAllMocks`, `jest.restoreAllMocks`, `jest.resetModules`, `jest.useFakeTimers`, `jest.useRealTimers`, `jest.advanceTimersByTime`                         | the same name on `vi`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `jest.Mock`, `jest.Mocked`, `jest.SpyInstance`                                                                                                                                                                                  | `Mock`, `MockedObject`, `MockInstance`, with `import type { ... } from 'vitest'`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `jest.setTimeout(60000)`                                                                                                                                                                                                        | `vi.setConfig({ testTimeout: 60000 })`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `jest.setTimeout(60000)`                                                                                                                                                                                                        | `vi.setConfig({ testTimeout: 60000, hookTimeout: 60000 })` (both keys, with the number of the Jest call: `jest.setTimeout` also covers `beforeEach` and the other hooks)                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `jest.mock(path, factory)`                                                                                                                                                                                                      | `vi.mock(path, factory)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `jest.doMock(path, factory)`                                                                                                                                                                                                    | `vi.doMock(path, factory)`, then load the module with `await import(...)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `jest.dontMock(path)`                                                                                                                                                                                                           | `vi.doUnmock(path)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -862,6 +890,36 @@ grep -nwE "Jest" <converted files>
 ```
 
 In every printed line that is a comment, replace `Jest` with `Vitest`. Do not change a printed line that is not a comment. Exception: do not change a line in a `vitest.setup.ts` file, and do not change a comment line that already contains `Vitest`.
+
+### SonarCloud rules in converted specs
+
+SonarCloud counts old lines of a converted spec as new code **(not verified)**, and one code smell fails the quality gate. Fix these cases in every converted spec now, after the `Jest` commands above and before you go on with the next step of your section. Change only the assertion. Do not add, remove or rename a test.
+
+| Rule  | Code in the spec                                               | Write instead                                                        |
+| ----- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| S5906 | `expect(a === b).toBe(true)`                                   | `expect(a).toBe(b)`                                                  |
+| S5906 | `expect(a === b).toBe(false)`                                  | `expect(a).not.toBe(b)`                                              |
+| S5906 | `expect(a).toBe(null)`                                         | `expect(a).toBeNull()`                                               |
+| S5906 | `expect(a).toBe(undefined)`                                    | `expect(a).toBeUndefined()`                                          |
+| S5906 | `expect(a !== b).toBe(true)`                                   | `expect(a).not.toBe(b)`                                              |
+| S5906 | `expect(a !== b).toBe(false)`                                  | `expect(a).toBe(b)`                                                  |
+| S5906 | `expect(a).not.toBe(null)`                                     | `expect(a).not.toBeNull()`                                           |
+| S5906 | `expect(a).not.toBe(undefined)`                                | `expect(a).toBeDefined()`                                            |
+| S2699 | a test whose only check is `await expectNoAxeViolations(args)` | `await expect(expectNoAxeViolations(args)).resolves.toBeUndefined()` |
+
+This command prints the S5906 lines. It must print nothing:
+
+```bash
+grep -nE 'expect\(([^()]|\(([^()]|\([^()]*\))*\))* (===|!==) ([^()]|\([^()]*\))*\)\.toBe\((true|false)\)|\.toBe\((null|undefined)\)' <converted files>
+```
+
+This command prints every `expectNoAxeViolations` call that is not inside `expect(...)` on the same line:
+
+```bash
+grep -nE '^\s*await expectNoAxeViolations\(' <converted files>
+```
+
+For each printed line, read the whole `it(...)` or `test(...)` block that contains it. If the block has no line with `expect(`, apply the S2699 row. If it has one, leave the line.
 
 ### Specs that replace `window.postMessage`
 

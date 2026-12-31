@@ -1,4 +1,5 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
+import type { MockInstance } from 'vitest'
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing'
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations'
 import { OcxTooltipDirective } from '../../directives/tooltip.directive'
@@ -34,9 +35,9 @@ import { DataTableRowGroupingConfig } from '../../model/data-table-row-grouping.
 import { ResultsAnnouncementService } from '../../services/results-announcement.service'
 
 // This suite instantiates the full DataTable (a large Angular/PrimeNG component) many times.
-// Under parallel-worker CPU contention the per-row render can exceed Jest's 5s default, so
+// Under parallel-worker CPU contention the per-row render can exceed Vitest's 5s default, so
 // raise the test/hook ceiling to keep the assertions deterministic rather than timing-flaky.
-jest.setTimeout(60000)
+vi.setConfig({ testTimeout: 60000, hookTimeout: 60000 })
 
 @Component({ standalone: false, changeDetection: ChangeDetectionStrategy.Eager, template: '' })
 class TestRouteComponent {}
@@ -327,7 +328,7 @@ describe('DataTableComponent', () => {
   })
 
   it('should have no axe violations', async () => {
-    await expectNoAxeViolations(fixture.nativeElement)
+    await expect(expectNoAxeViolations(fixture.nativeElement)).resolves.toBeUndefined()
   })
 
   it('should create the data table component', () => {
@@ -380,7 +381,7 @@ describe('DataTableComponent', () => {
     })
     it('should sort exactly once on Enter and on Space of the focused sort button', async () => {
       const user = userEvent.setup()
-      const sortedSpy = jest.spyOn(component.stateService.sortDirection, 'set')
+      const sortedSpy = vi.spyOn(component.stateService.sortDirection, 'set')
       const th = headers().find((h) => h.querySelector('.sortButton')) as HTMLElement
       const button = th.querySelector('.sortButton') as HTMLElement
       button.focus()
@@ -463,7 +464,7 @@ describe('DataTableComponent', () => {
     it('should give every filter trigger a distinct aria-label with its column name and active filter count', () => {
       const labels = filterTriggers().map((trigger) => trigger.getAttribute('aria-label'))
 
-      expect(labels.length).toBe(mockColumns.length)
+      expect(labels).toHaveLength(mockColumns.length)
       expect(new Set(labels).size).toBe(labels.length)
       expect(labels).toContain('Filter Name, 0 active')
       expect(labels).toContain('Filter Description, 0 active')
@@ -505,7 +506,7 @@ describe('DataTableComponent', () => {
 
     it('should have no axe button-name or label violations in the table header', async () => {
       const header = fixture.nativeElement.querySelector('thead') as HTMLElement
-      expect(header.querySelectorAll('button.sortButton').length).toBe(mockColumns.length)
+      expect(header.querySelectorAll('button.sortButton')).toHaveLength(mockColumns.length)
 
       await expectNoAxeViolations(header, { rules: ['button-name', 'label'] })
     }, 15000)
@@ -660,12 +661,12 @@ describe('DataTableComponent', () => {
   })
   describe('harness-driven UI events (coverage)', () => {
     it('should trigger onViewRow when clicking the view button', async () => {
-      const spy = jest.spyOn(component, 'onViewRow')
+      const spy = vi.spyOn(component, 'onViewRow')
 
       // This component usually runs behind permission checks; make it deterministic.
       ;(component as any).actions = [{ id: 'TABLE#VIEW', icon: 'pi pi-eye', show: true } as any]
       const hasPermissionChecker = TestBed.inject(HAS_PERMISSION_CHECKER) as any
-      jest.spyOn(hasPermissionChecker, 'getPermissions').mockReturnValue(of(['TABLE#VIEW'] as any))
+      vi.spyOn(hasPermissionChecker, 'getPermissions').mockReturnValue(of(['TABLE#VIEW'] as any))
       fixture.detectChanges()
       const actionButtons = await dataTable.getActionButtons()
       const ids = await Promise.all(actionButtons.map((b) => b.getAttribute('id')))
@@ -686,7 +687,7 @@ describe('DataTableComponent', () => {
       const statusIndex = headerTexts.findIndex((t) => t.includes('STATUS'))
       expect(statusIndex).toBeGreaterThanOrEqual(0)
       const multiselect = await headerColumns[statusIndex].getFilterMultiSelect()
-      const spy = jest.spyOn(component, 'onMultiselectFilterChange')
+      const spy = vi.spyOn(component, 'onMultiselectFilterChange')
       const options = await multiselect.getAllOptions()
       expect(options.length).toBeGreaterThan(0)
 
@@ -709,7 +710,7 @@ describe('DataTableComponent', () => {
         return focusInput
       }
       const expectFilterOperableByKeyboard = async (focusInput: HTMLInputElement) => {
-        const onFilterChosenSpy = jest.spyOn(component, 'onFilterChosen')
+        const onFilterChosenSpy = vi.spyOn(component, 'onFilterChosen')
 
         focusInput.focus()
         fixture.detectChanges()
@@ -799,7 +800,7 @@ describe('DataTableComponent', () => {
 
     const dataTable = await TestbedHarnessEnvironment.harnessForFixture(fixture, DataTableHarness)
     const rows = await dataTable.getRows()
-    expect(rows.length).toBe(10)
+    expect(rows).toHaveLength(10)
   })
   describe('Table row selection', () => {
     it('should initially show a table without selection checkboxes', async () => {
@@ -816,15 +817,15 @@ describe('DataTableComponent', () => {
 
       unselectedCheckBoxes = await dataTable.getHarnessesForCheckboxes('unchecked')
       selectedCheckBoxes = await dataTable.getHarnessesForCheckboxes('checked')
-      expect(unselectedCheckBoxes.length).toBe(5)
-      expect(selectedCheckBoxes.length).toBe(0)
+      expect(unselectedCheckBoxes).toHaveLength(5)
+      expect(selectedCheckBoxes).toHaveLength(0)
       component.stateService.selectedRows.set(mockData.slice(0, 2) as any)
       fixture.detectChanges()
 
       unselectedCheckBoxes = await dataTable.getHarnessesForCheckboxes('unchecked')
       selectedCheckBoxes = await dataTable.getHarnessesForCheckboxes('checked')
-      expect(selectedCheckBoxes.length).toBe(2)
-      expect(unselectedCheckBoxes.length).toBe(3)
+      expect(selectedCheckBoxes).toHaveLength(2)
+      expect(unselectedCheckBoxes).toHaveLength(3)
     })
     it('should emit all selected elements when checkbox is clicked', async () => {
       let selectionChangedEvent: Row[] | undefined
@@ -832,15 +833,15 @@ describe('DataTableComponent', () => {
       component.selectionChanged.subscribe((event) => (selectionChangedEvent = event))
       unselectedCheckBoxes = await dataTable.getHarnessesForCheckboxes('unchecked')
       selectedCheckBoxes = await dataTable.getHarnessesForCheckboxes('checked')
-      expect(unselectedCheckBoxes.length).toBe(5)
-      expect(selectedCheckBoxes.length).toBe(0)
+      expect(unselectedCheckBoxes).toHaveLength(5)
+      expect(selectedCheckBoxes).toHaveLength(0)
       expect(selectionChangedEvent).toBeUndefined()
       const firstRowCheckBox = unselectedCheckBoxes[0]
       await firstRowCheckBox.checkBox()
       unselectedCheckBoxes = await dataTable.getHarnessesForCheckboxes('unchecked')
       selectedCheckBoxes = await dataTable.getHarnessesForCheckboxes('checked')
-      expect(unselectedCheckBoxes.length).toBe(4)
-      expect(selectedCheckBoxes.length).toBe(1)
+      expect(unselectedCheckBoxes).toHaveLength(4)
+      expect(selectedCheckBoxes).toHaveLength(1)
       expect(selectionChangedEvent).toEqual([mockData[0]])
     })
     it('should not change selection if selection disabled', async () => {
@@ -860,23 +861,23 @@ describe('DataTableComponent', () => {
       component.selectionChanged.subscribe((event) => (selectionChangedEvent = event))
       unselectedCheckBoxes = await dataTable.getHarnessesForCheckboxes('unchecked')
       selectedCheckBoxes = await dataTable.getHarnessesForCheckboxes('checked')
-      expect(unselectedCheckBoxes.length).toBe(5)
-      expect(selectedCheckBoxes.length).toBe(0)
+      expect(unselectedCheckBoxes).toHaveLength(5)
+      expect(selectedCheckBoxes).toHaveLength(0)
       expect(selectionChangedEvent).toBeUndefined()
       const firstRowCheckBox = unselectedCheckBoxes[0]
       await firstRowCheckBox.checkBox()
       unselectedCheckBoxes = await dataTable.getHarnessesForCheckboxes('unchecked')
       selectedCheckBoxes = await dataTable.getHarnessesForCheckboxes('checked')
-      expect(unselectedCheckBoxes.length).toBe(5)
-      expect(selectedCheckBoxes.length).toBe(0)
+      expect(unselectedCheckBoxes).toHaveLength(5)
+      expect(selectedCheckBoxes).toHaveLength(0)
     })
     it('should not autofocus the selection checkboxes', () => {
       component.selectionChanged.subscribe(() => undefined)
       fixture.detectChanges()
       const element: HTMLElement = fixture.nativeElement
       const checkboxes = element.querySelectorAll('p-tableheadercheckbox, p-tablecheckbox')
-      expect(element.querySelectorAll('p-tableheadercheckbox').length).toBe(1)
-      expect(element.querySelectorAll('p-tablecheckbox').length).toBe(5)
+      expect(element.querySelectorAll('p-tableheadercheckbox')).toHaveLength(1)
+      expect(element.querySelectorAll('p-tablecheckbox')).toHaveLength(5)
       checkboxes.forEach((checkbox) => {
         expect(checkbox.getAttribute('autofocus')).toBe('false')
       })
@@ -888,8 +889,8 @@ describe('DataTableComponent', () => {
 
       expect(component.stateService.actionColumnConfigFrozen()).toBe(false)
       expect(component.stateService.actionColumnConfigPosition()).toBe('right')
-      expect(await dataTable.getActionColumnHeader('left')).toBe(null)
-      expect(await dataTable.getActionColumn('left')).toBe(null)
+      expect(await dataTable.getActionColumnHeader('left')).toBeNull()
+      expect(await dataTable.getActionColumn('left')).toBeNull()
       const rightActionColumnHeader = await dataTable.getActionColumnHeader('right')
       const rightActionColumn = await dataTable.getActionColumn('right')
       expect(rightActionColumnHeader).toBeTruthy()
@@ -906,8 +907,8 @@ describe('DataTableComponent', () => {
       fixture.detectChanges()
       await fixture.whenStable()
 
-      expect(await dataTable.getActionColumnHeader('right')).toBe(null)
-      expect(await dataTable.getActionColumn('right')).toBe(null)
+      expect(await dataTable.getActionColumnHeader('right')).toBeNull()
+      expect(await dataTable.getActionColumn('right')).toBeNull()
       const leftActionColumnHeader = await dataTable.getActionColumnHeader('left')
       const leftActionColumn = await dataTable.getActionColumn('left')
       expect(leftActionColumnHeader).toBeTruthy()
@@ -968,7 +969,7 @@ describe('DataTableComponent', () => {
       expect(component.editTableRowObserved).toBe(true)
       expect(component.deleteTableRowObserved).toBe(true)
       const tableActions = await dataTable.getActionButtons()
-      expect(tableActions.length).toBe(3)
+      expect(tableActions).toHaveLength(3)
       const expectedIcons = ['pi pi-eye', 'pi pi-trash', 'pi pi-pencil']
 
       for (const action of tableActions) {
@@ -981,14 +982,14 @@ describe('DataTableComponent', () => {
         }
       }
 
-      expect(expectedIcons.length).toBe(0)
+      expect(expectedIcons).toHaveLength(0)
     })
     it('should dynamically enable/disable an action button based on the contents of a specified column', async () => {
       await setUpActionButtonMockData()
       fixture.componentRef.setInput('viewActionEnabledField', 'ready')
       fixture.detectChanges()
       let tableActions = await dataTable.getActionButtons()
-      expect(tableActions.length).toBe(3)
+      expect(tableActions).toHaveLength(3)
 
       for (const action of tableActions) {
         const icon = await action.getAttribute('icon')
@@ -1025,7 +1026,7 @@ describe('DataTableComponent', () => {
       expect(component.editTableRowObserved).toBe(true)
       expect(component.deleteTableRowObserved).toBe(true)
       const tableActions = await dataTable.getActionButtons()
-      expect(tableActions.length).toBe(3)
+      expect(tableActions).toHaveLength(3)
       const expectedIcons = ['pi pi-eye', 'pi pi-trash', 'pi pi-pencil']
 
       for (const action of tableActions) {
@@ -1037,18 +1038,18 @@ describe('DataTableComponent', () => {
         }
       }
 
-      expect(expectedIcons.length).toBe(0)
+      expect(expectedIcons).toHaveLength(0)
     })
     it('should dynamically hide/show an action button based on the contents of a specified column', async () => {
       await setUpActionButtonMockData()
       fixture.componentRef.setInput('viewActionVisibleField', 'ready')
       fixture.detectChanges()
       let tableActions = await dataTable.getActionButtons()
-      expect(tableActions.length).toBe(2)
+      expect(tableActions).toHaveLength(2)
 
       for (const action of tableActions) {
         const icon = await action.getAttribute('icon')
-        expect(icon === 'pi pi-eye').toBe(false)
+        expect(icon).not.toBe('pi pi-eye')
       }
       const tempRows = [...component.rows()]
 
@@ -1060,7 +1061,7 @@ describe('DataTableComponent', () => {
       await fixture.whenStable()
 
       tableActions = await dataTable.getActionButtons()
-      expect(tableActions.length).toBe(3)
+      expect(tableActions).toHaveLength(3)
       const expectedIcons = ['pi pi-eye', 'pi pi-trash', 'pi pi-pencil']
 
       for (const action of tableActions) {
@@ -1072,7 +1073,7 @@ describe('DataTableComponent', () => {
         }
       }
 
-      expect(expectedIcons.length).toBe(0)
+      expect(expectedIcons).toHaveLength(0)
     })
   })
   describe('Assign ids to action buttons', () => {
@@ -1106,7 +1107,7 @@ describe('DataTableComponent', () => {
 
       expect(component.viewTableRowObserved).toBe(true)
       const tableActions = await dataTable.getActionButtons()
-      expect(tableActions.length).toBe(1)
+      expect(tableActions).toHaveLength(1)
 
       expect(await tableActions[0].getAttribute('id')).toEqual('rowId-viewButton')
     })
@@ -1118,7 +1119,7 @@ describe('DataTableComponent', () => {
 
       expect(component.editTableRowObserved).toBe(true)
       const tableActions = await dataTable.getActionButtons()
-      expect(tableActions.length).toBe(1)
+      expect(tableActions).toHaveLength(1)
 
       expect(await tableActions[0].getAttribute('id')).toEqual('rowId-editButton')
     })
@@ -1130,7 +1131,7 @@ describe('DataTableComponent', () => {
 
       expect(component.deleteTableRowObserved).toBe(true)
       const tableActions = await dataTable.getActionButtons()
-      expect(tableActions.length).toBe(1)
+      expect(tableActions).toHaveLength(1)
 
       expect(await tableActions[0].getAttribute('id')).toEqual('rowId-deleteButton')
     })
@@ -1147,7 +1148,7 @@ describe('DataTableComponent', () => {
       fixture.detectChanges()
       await fixture.whenStable()
       const tableActions = await dataTable.getActionButtons()
-      expect(tableActions.length).toBe(1)
+      expect(tableActions).toHaveLength(1)
 
       expect(await tableActions[0].getAttribute('id')).toEqual('rowId-actionIdActionButton')
     })
@@ -1191,7 +1192,7 @@ describe('DataTableComponent', () => {
     it('should show view, delete and edit action buttons when user has VIEW, EDIT and DELETE permissions', async () => {
       userService.permissionsTopic$.publish(['TABLE#VIEW', 'TABLE#EDIT', 'TABLE#DELETE'])
       const tableActions = await dataTable.getActionButtons()
-      expect(tableActions.length).toBe(3)
+      expect(tableActions).toHaveLength(3)
 
       expect(await tableActions[0].getAttribute('id')).toEqual('rowId-viewButton')
       expect(await tableActions[1].getAttribute('id')).toEqual('rowId-editButton')
@@ -1199,7 +1200,7 @@ describe('DataTableComponent', () => {
 
       userService.permissionsTopic$.publish([])
       const newTableActions = await dataTable.getActionButtons()
-      expect(newTableActions.length).toBe(0)
+      expect(newTableActions).toHaveLength(0)
     })
     it('should show custom inline actions if user has permission', async () => {
       userService.permissionsTopic$.publish(['ADDITIONAL#VIEW'])
@@ -1215,13 +1216,13 @@ describe('DataTableComponent', () => {
       ]
       fixture.detectChanges()
       const tableActions = await dataTable.getActionButtons()
-      expect(tableActions.length).toBe(1)
+      expect(tableActions).toHaveLength(1)
 
       expect(await tableActions[0].getAttribute('id')).toEqual('rowId-actionIdActionButton')
 
       userService.permissionsTopic$.publish([])
       const newTableActions = await dataTable.getActionButtons()
-      expect(newTableActions.length).toBe(0)
+      expect(newTableActions).toHaveLength(0)
     })
     it('should show overflow menu when user has permission for at least one action', async () => {
       userService.permissionsTopic$.publish(['OVERFLOW#VIEW'])
@@ -1243,13 +1244,13 @@ describe('DataTableComponent', () => {
       const overflowMenu = await dataTable.getOverflowMenu()
       expect(overflowMenu).toBeTruthy()
       const menuItems = await overflowMenu!.getAllMenuItems()
-      expect(menuItems!.length).toBe(1)
+      expect(menuItems!).toHaveLength(1)
       const menuItemText = await menuItems![0].getText()
       expect(menuItemText).toBe('Label')
 
       userService.permissionsTopic$.publish([])
       const newMenuItems = await overflowMenu!.getAllMenuItems()
-      expect(newMenuItems!.length).toBe(0)
+      expect(newMenuItems!).toHaveLength(0)
     })
     it('should display action buttons based on multiple permissions', async () => {
       userService.permissionsTopic$.publish(['ADDITIONAL#VIEW1', 'ADDITIONAL#VIEW2', 'OVERFLOW#VIEW', 'OVERFLOW#VIEW2'])
@@ -1274,7 +1275,7 @@ describe('DataTableComponent', () => {
       ]
       fixture.detectChanges()
       const tableActions = await dataTable.getActionButtons()
-      expect(tableActions.length).toBe(1)
+      expect(tableActions).toHaveLength(1)
 
       expect(await tableActions[0].getAttribute('id')).toEqual('rowId-actionIdActionButton')
 
@@ -1282,7 +1283,7 @@ describe('DataTableComponent', () => {
       const overflowMenu = await dataTable.getOverflowMenu()
       expect(overflowMenu).toBeTruthy()
       const menuItems = await overflowMenu!.getAllMenuItems()
-      expect(menuItems!.length).toBe(1)
+      expect(menuItems!).toHaveLength(1)
       const menuItemText = await menuItems![0].getText()
       expect(menuItemText).toBe('Label')
     })
@@ -1310,7 +1311,7 @@ describe('DataTableComponent', () => {
         component.additionalActions = []
       })
       it('should render inline action button with routerLink', async () => {
-        jest.spyOn(console, 'log')
+        vi.spyOn(console, 'log')
         component.additionalActions = [
           {
             id: 'routerLinkAction',
@@ -1322,7 +1323,7 @@ describe('DataTableComponent', () => {
         await fixture.whenStable()
 
         const tableActions = await dataTable.getActionButtons()
-        expect(tableActions.length).toBe(1)
+        expect(tableActions).toHaveLength(1)
 
         await tableActions[0].click()
         await fixture.whenStable()
@@ -1330,7 +1331,7 @@ describe('DataTableComponent', () => {
         expect(console.log).not.toHaveBeenCalledWith('My routing Action')
       })
       it('should render overflow action button with routerLink', async () => {
-        jest.spyOn(console, 'log')
+        vi.spyOn(console, 'log')
 
         component.additionalActions = [
           {
@@ -1347,15 +1348,15 @@ describe('DataTableComponent', () => {
         const overflowMenu = await dataTable.getOverflowMenu()
         expect(overflowMenu).toBeTruthy()
         const tableActions = await overflowMenu?.getAllMenuItems()
-        expect(tableActions!.length).toBe(1)
+        expect(tableActions!).toHaveLength(1)
 
         await tableActions![0].selectItem()
         expect(router.url).toBe('/overflow')
         expect(console.log).not.toHaveBeenCalledWith('My overflow routing Action')
       })
       it('should handle routerLink as function returning string', async () => {
-        const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
-        const routerLinkFunction = jest.fn(() => '/function-link')
+        const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+        const routerLinkFunction = vi.fn(() => '/function-link')
 
         component.additionalActions = [
           {
@@ -1372,8 +1373,8 @@ describe('DataTableComponent', () => {
         expect(spy).toHaveBeenCalledWith(['/function-link'])
       })
       it('should handle routerLink as function returning Promise<string>', async () => {
-        const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
-        const routerLinkPromiseFunction = jest.fn(() => Promise.resolve('/promise-function-link'))
+        const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+        const routerLinkPromiseFunction = vi.fn(() => Promise.resolve('/promise-function-link'))
 
         component.additionalActions = [
           {
@@ -1390,7 +1391,7 @@ describe('DataTableComponent', () => {
         expect(spy).toHaveBeenCalledWith(['/promise-function-link'])
       })
       it('should handle routerLink as Promise<string>', async () => {
-        const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
+        const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
 
         component.additionalActions = [
           {
@@ -1406,8 +1407,8 @@ describe('DataTableComponent', () => {
         expect(spy).toHaveBeenCalledWith(['/promise-link'])
       })
       it('should handle overflow action with function routerLink', async () => {
-        const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
-        const routerLinkFunction = jest.fn(() => '/overflow-function')
+        const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+        const routerLinkFunction = vi.fn(() => '/overflow-function')
 
         component.additionalActions = [
           {
@@ -1429,7 +1430,7 @@ describe('DataTableComponent', () => {
         expect(spy).toHaveBeenCalledWith(['/overflow-function'])
       })
       it('should prioritize routerLink over actionCallback when both are provided', async () => {
-        const callbackSpy = jest.fn()
+        const callbackSpy = vi.fn()
 
         component.additionalActions = [
           {
@@ -1448,7 +1449,7 @@ describe('DataTableComponent', () => {
         expect(callbackSpy).not.toHaveBeenCalled()
       })
       it('should prioritize routerLink over actionCallback in overflow menu when both are provided', async () => {
-        const callbackSpy = jest.fn()
+        const callbackSpy = vi.fn()
 
         component.additionalActions = [
           {
@@ -1466,15 +1467,15 @@ describe('DataTableComponent', () => {
         const overflowMenu = await dataTable.getOverflowMenu()
         expect(overflowMenu).toBeTruthy()
         const tableActions = await overflowMenu?.getAllMenuItems()
-        expect(tableActions!.length).toBe(1)
+        expect(tableActions!).toHaveLength(1)
 
         await tableActions![0].selectItem()
         expect(router.url).toBe('/overflow-prioritized')
         expect(callbackSpy).not.toHaveBeenCalled()
       })
       it('should execute actionCallback when no routerLink is provided', async () => {
-        const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
-        const callbackSpy = jest.fn()
+        const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+        const callbackSpy = vi.fn()
 
         component.additionalActions = [
           {
@@ -1493,13 +1494,13 @@ describe('DataTableComponent', () => {
     })
   })
   describe('accessible names of row-level buttons', () => {
-    let warnSpy: jest.SpyInstance
+    let warnSpy: MockInstance
     const buttons = (selector: string): HTMLElement[] =>
       Array.from(fixture.nativeElement.querySelectorAll(selector)) as HTMLElement[]
 
     beforeEach(() => {
       resetWarnedActionIds()
-      warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       translateService.setTranslation(
         'en',
         {
@@ -1594,7 +1595,7 @@ describe('DataTableComponent', () => {
       fixture.detectChanges()
       const label = buttons('[name="data-table-action-button"]')[0]?.getAttribute('aria-label') ?? ''
       const rowLabel = label.slice(label.indexOf(': ') + 2)
-      expect(rowLabel.length).toBe(100)
+      expect(rowLabel).toHaveLength(100)
       expect(rowLabel.endsWith('\u2026')).toBe(true)
       expect(component.rowLabel({ id: 'r1', name: 'x'.repeat(250) })).toBe(rowLabel)
     })
@@ -1623,7 +1624,7 @@ describe('DataTableComponent', () => {
       const overflowMenu = await dataTable.getOverflowMenu()
       expect(overflowMenu).not.toBeNull()
       const menuItems = (await overflowMenu?.getAllMenuItems()) ?? []
-      expect(menuItems.length).toBe(1)
+      expect(menuItems).toHaveLength(1)
       expect(await menuItems[0].getText()).toBe('Action')
     })
     it('should name the overflow trigger with the row label', () => {
@@ -1866,7 +1867,7 @@ describe('DataTableComponent', () => {
       // OneCX's MultiLanguageMissingTranslationHandler returns an Observable, so the
       // translation of an action key resolves only after the first render.
       const original = translateService.getParsedResult.bind(translateService)
-      const spy = jest
+      const spy = vi
         .spyOn(translateService, 'getParsedResult')
         .mockImplementation((key: any, params?: any) =>
           key === 'OCX_DATA_TABLE.ACTIONS.EDIT' ? of('Async edit') : (original(key, params) as any)
@@ -1943,7 +1944,7 @@ describe('DataTableComponent', () => {
       component.rows.set([{ id: 'r1', name: 'x'.repeat(250) }] as any)
       fixture.detectChanges()
       const rowLabel = checkboxLabels()[0]?.replace('Select row: ', '') ?? ''
-      expect(rowLabel.length).toBe(100)
+      expect(rowLabel).toHaveLength(100)
       expect(rowLabel.endsWith('\u2026')).toBe(true)
     })
     it('should name the disabled checkbox of a selected row that cannot be deselected', () => {
@@ -1963,7 +1964,9 @@ describe('DataTableComponent', () => {
     it('should have no axe label or aria-input-field-name violations', async () => {
       fixture.detectChanges()
 
-      await expectNoAxeViolations(fixture.nativeElement, { rules: ['label', 'aria-input-field-name'] })
+      await expect(
+        expectNoAxeViolations(fixture.nativeElement, { rules: ['label', 'aria-input-field-name'] })
+      ).resolves.toBeUndefined()
     })
     it('should provide the selection keys in English and German', () => {
       ;['en', 'de'].forEach((lang) => {
@@ -1976,15 +1979,15 @@ describe('DataTableComponent', () => {
   })
   describe('LiveAnnouncer announcements', () => {
     let liveAnnouncer: LiveAnnouncer
-    let announceSpy: jest.SpyInstance
+    let announceSpy: MockInstance
 
     beforeEach(() => {
       liveAnnouncer = TestBed.inject(LiveAnnouncer)
-      announceSpy = jest.spyOn(liveAnnouncer, 'announce').mockResolvedValue()
+      announceSpy = vi.spyOn(liveAnnouncer, 'announce').mockResolvedValue()
     })
 
     afterEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
     describe('should announce "results found" when data has entries', () => {
       it('de', async () => {
@@ -2088,12 +2091,12 @@ describe('DataTableComponent', () => {
     })
   })
   describe('results announcement ownership', () => {
-    let announceSpy: jest.SpyInstance
+    let announceSpy: MockInstance
     let resultsAnnouncement: ResultsAnnouncementService
     const noopDestroyRef = { onDestroy: () => () => undefined } as unknown as DestroyRef
 
     beforeEach(() => {
-      announceSpy = jest.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
+      announceSpy = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
       resultsAnnouncement = TestBed.inject(ResultsAnnouncementService)
     })
 
@@ -2227,16 +2230,16 @@ describe('DataTableComponent', () => {
       component.stateService.selectedRows.set(page2Rows)
       let unchecked = await dataTable.getHarnessesForCheckboxes('unchecked')
       let checked = await dataTable.getHarnessesForCheckboxes('checked')
-      expect(unchecked.length).toBe(2)
-      expect(checked.length).toBe(0)
+      expect(unchecked).toHaveLength(2)
+      expect(checked).toHaveLength(0)
 
       component.onPageChange({ first: 2, rows: 2 })
       fixture.detectChanges()
 
       unchecked = await dataTable.getHarnessesForCheckboxes('unchecked')
       checked = await dataTable.getHarnessesForCheckboxes('checked')
-      expect(unchecked.length).toBe(0)
-      expect(checked.length).toBe(2)
+      expect(unchecked).toHaveLength(0)
+      expect(checked).toHaveLength(2)
     })
   })
   describe('selection + paging helpers (class logic)', () => {
@@ -2250,7 +2253,7 @@ describe('DataTableComponent', () => {
       component.rows.set(rows as any)
       component.stateService.selectedRows.set([rows[1]])
       fixture.detectChanges()
-      const selectionChangedSpy = jest.fn()
+      const selectionChangedSpy = vi.fn()
       component.selectionChanged.subscribe(selectionChangedSpy)
 
       component.onSelectionChange([rows[0], rows[2]])
@@ -2498,8 +2501,8 @@ describe('DataTableComponent', () => {
       const translateService = TestBed.inject(TranslateService)
       const liveAnnouncer = TestBed.inject(LiveAnnouncer)
 
-      jest.spyOn(translateService, 'get').mockReturnValue(of('no-results'))
-      const announceSpy = jest.spyOn(liveAnnouncer, 'announce').mockResolvedValue()
+      vi.spyOn(translateService, 'get').mockReturnValue(of('no-results'))
+      const announceSpy = vi.spyOn(liveAnnouncer, 'announce').mockResolvedValue()
 
       component.rows.set([] as any)
       fixture.detectChanges()
@@ -2514,8 +2517,8 @@ describe('DataTableComponent', () => {
       const translateService = TestBed.inject(TranslateService)
       const liveAnnouncer = TestBed.inject(LiveAnnouncer)
 
-      jest.spyOn(translateService, 'get').mockReturnValue(of('some-results'))
-      const announceSpy = jest.spyOn(liveAnnouncer, 'announce').mockResolvedValue()
+      vi.spyOn(translateService, 'get').mockReturnValue(of('some-results'))
+      const announceSpy = vi.spyOn(liveAnnouncer, 'announce').mockResolvedValue()
 
       component.rows.set([{ id: 123 } as any])
       fixture.detectChanges()
@@ -2578,7 +2581,7 @@ describe('DataTableComponent', () => {
   describe('filtering + sorting helpers (class logic)', () => {
     it('translateColumnValues should return {} for empty input and use translateService.get for non-empty', async () => {
       const translateService = TestBed.inject(TranslateService)
-      const translateSpy = jest.spyOn(translateService, 'get')
+      const translateSpy = vi.spyOn(translateService, 'get')
       expect(await firstValueFrom(component.translateColumnValues([]))).toEqual({})
       expect(translateSpy).not.toHaveBeenCalled()
 
@@ -2681,7 +2684,7 @@ describe('DataTableComponent', () => {
     })
     it('currentEqualFilterOptions$ should translate values when the column is TRANSLATION_KEY', async () => {
       const translateService = TestBed.inject(TranslateService)
-      jest.spyOn(translateService, 'get').mockReturnValue(of({ k1: 'T1' } as any))
+      vi.spyOn(translateService, 'get').mockReturnValue(of({ k1: 'T1' } as any))
 
       component.currentFilterColumn.set({ id: 'tr', columnType: ColumnType.TRANSLATION_KEY } as any)
       component.stateService.filters.set([])
@@ -2700,7 +2703,7 @@ describe('DataTableComponent', () => {
     })
     it('currentEqualFilterOptions$ should translate a selected filter that has no matching row (TRANSLATION_KEY, empty table)', async () => {
       const translateService = TestBed.inject(TranslateService)
-      jest.spyOn(translateService, 'get').mockReturnValue(of({ 'BOOK_GENRE.FICTION': 'Fiction' } as any))
+      vi.spyOn(translateService, 'get').mockReturnValue(of({ 'BOOK_GENRE.FICTION': 'Fiction' } as any))
 
       component.columns = [{ id: 'status', columnType: ColumnType.TRANSLATION_KEY } as any]
       component.stateService.filters.set([{ columnId: 'status', value: 'BOOK_GENRE.FICTION' } as any])
@@ -2756,7 +2759,7 @@ describe('DataTableComponent', () => {
         editItem: { observed: () => true },
         deleteItem: { observed: () => false },
       }
-      jest.spyOn((component as any).injector, 'get').mockReturnValue(dvMock)
+      vi.spyOn((component as any).injector, 'get').mockReturnValue(dvMock)
 
       expect(component.viewTableRowObserved).toBe(true)
       expect(component.editTableRowObserved).toBe(true)
@@ -2768,12 +2771,12 @@ describe('DataTableComponent', () => {
         selectionChangedObserved: true,
         selectionChanged: { observed: () => false },
       }
-      jest.spyOn((component as any).injector, 'get').mockReturnValue(dvMock)
+      vi.spyOn((component as any).injector, 'get').mockReturnValue(dvMock)
       expect(component.selectionChangedObserved).toBe(true)
     })
     it('hasVisibleOverflowMenuItems should return true when at least one permitted action is visible for the row', async () => {
       const hasPermissionChecker = TestBed.inject(HAS_PERMISSION_CHECKER) as any
-      jest.spyOn(hasPermissionChecker, 'getPermissions').mockReturnValue(of(['P']))
+      vi.spyOn(hasPermissionChecker, 'getPermissions').mockReturnValue(of(['P']))
 
       component.additionalActions = [
         {
@@ -2781,7 +2784,7 @@ describe('DataTableComponent', () => {
           permission: 'P',
           labelKey: 'L',
           actionVisibleField: 'visible',
-          callback: jest.fn(),
+          callback: vi.fn(),
         } as DataAction,
       ]
 
@@ -2791,7 +2794,7 @@ describe('DataTableComponent', () => {
     })
     it('hasVisibleOverflowMenuItems should return false when no permitted visible actions exist', async () => {
       const hasPermissionChecker = TestBed.inject(HAS_PERMISSION_CHECKER) as any
-      jest.spyOn(hasPermissionChecker, 'getPermissions').mockReturnValue(of(['P']))
+      vi.spyOn(hasPermissionChecker, 'getPermissions').mockReturnValue(of(['P']))
 
       component.additionalActions = [
         {
@@ -2799,14 +2802,14 @@ describe('DataTableComponent', () => {
           permission: 'P',
           labelKey: 'L',
           actionVisibleField: 'visible',
-          callback: jest.fn(),
+          callback: vi.fn(),
         } as DataAction,
       ]
       const row: Row = { id: 1, visible: false }
       await expect(firstValueFrom(component.hasVisibleOverflowMenuItems(row))).resolves.toBe(false)
     })
     it('toggleOverflowMenu should set currentMenuRow and call menu.toggle', () => {
-      const menu = { toggle: jest.fn() } as any
+      const menu = { toggle: vi.fn() } as any
       const row: Row = { id: 1 }
       const evt = new MouseEvent('click')
 
@@ -2854,13 +2857,13 @@ describe('DataTableComponent', () => {
 
       fixture.detectChanges()
       const userService = TestBed.inject(UserService) as unknown as UserServiceMock
-      jest.spyOn(userService, 'getPermissions').mockReturnValue(of([] as any))
+      vi.spyOn(userService, 'getPermissions').mockReturnValue(of([] as any))
       const items = await firstValueFrom((component as any).overflowMenuItems$)
       expect(items).toEqual([])
     })
     it('overflowMenuItems$ should translate and map actions into MenuItem entries', async () => {
       const row = { id: 'r1', enabled: true, visible: true } as any
-      const callback = jest.fn()
+      const callback = vi.fn()
 
       component.additionalActions = [
         {
@@ -2876,8 +2879,8 @@ describe('DataTableComponent', () => {
       ]
       component.currentMenuRow.set(row)
       const hasPermissionChecker = TestBed.inject(HAS_PERMISSION_CHECKER) as any
-      jest.spyOn(hasPermissionChecker, 'getPermissions').mockReturnValue(of(['P1'] as any))
-      jest.spyOn(translateService, 'get').mockReturnValue(of({ LBL_1: 'Translated 1' } as any))
+      vi.spyOn(hasPermissionChecker, 'getPermissions').mockReturnValue(of(['P1'] as any))
+      vi.spyOn(translateService, 'get').mockReturnValue(of({ LBL_1: 'Translated 1' } as any))
 
       fixture.detectChanges()
       const items = (await firstValueFrom((component as any).overflowMenuItems$)) as any[]
@@ -3069,7 +3072,7 @@ describe('DataTableComponent', () => {
         { columnId: 'a', value: '1' },
         { columnId: 'b', value: '2' },
       ] as any
-      const spy = jest.spyOn(component.stateService.filters, 'set')
+      const spy = vi.spyOn(component.stateService.filters, 'set')
 
       component.filters = filters
 
@@ -3198,10 +3201,10 @@ describe('DataTableComponent', () => {
 
         const ids = component.expandedRowIds()
         const matchingIds = ids.filter((id) => id === row1.id)
-        expect(matchingIds.length).toBe(1)
+        expect(matchingIds).toHaveLength(1)
       })
       it('should emit rowExpanded with the row data', () => {
-        const spy = jest.spyOn(component.rowExpanded, 'emit')
+        const spy = vi.spyOn(component.rowExpanded, 'emit')
 
         component.onRowExpand({ data: row1 })
 
@@ -3233,7 +3236,7 @@ describe('DataTableComponent', () => {
         expect(component.expandedRowIds()).toContain(row2.id)
       })
       it('should emit rowCollapsed with the row data', () => {
-        const spy = jest.spyOn(component.rowCollapsed, 'emit')
+        const spy = vi.spyOn(component.rowCollapsed, 'emit')
 
         component.onRowCollapse({ data: row1 })
 
@@ -3321,7 +3324,7 @@ describe('DataTableComponent', () => {
       expect(component.actionColumnVisible).toBe(false)
     })
     it('should return true when any row action is observed', () => {
-      jest.spyOn(component, 'anyRowActionObserved', 'get').mockReturnValue(true)
+      vi.spyOn(component, 'anyRowActionObserved', 'get').mockReturnValue(true)
       expect(component.actionColumnVisible).toBe(true)
     })
     it('should return true when additionalActions is non-empty', () => {
@@ -3353,7 +3356,7 @@ describe('DataTableComponent', () => {
       expect(component.getRowColspan(false)).toBe(mockColumns.length)
     })
     it('should add 1 for selection column when selectionChanged is observed', () => {
-      jest.spyOn(component, 'selectionChangedObserved', 'get').mockReturnValue(true)
+      vi.spyOn(component, 'selectionChangedObserved', 'get').mockReturnValue(true)
       expect(component.getRowColspan(false)).toBe(mockColumns.length + 1)
     })
     it('should add 1 for expansion column when expandable is true and hasExpansionTemplate is true', () => {
@@ -3372,14 +3375,14 @@ describe('DataTableComponent', () => {
       expect(component.getRowColspan(false)).toBe(mockColumns.length)
     })
     it('should add 1 for action column when action column is visible', () => {
-      jest.spyOn(component, 'actionColumnVisible', 'get').mockReturnValue(true)
+      vi.spyOn(component, 'actionColumnVisible', 'get').mockReturnValue(true)
       expect(component.getRowColspan(false)).toBe(mockColumns.length + 1)
     })
     it('should count all active columns correctly when all optional columns are active', () => {
       fixture.componentRef.setInput('expandable', true)
       fixture.detectChanges()
-      jest.spyOn(component, 'selectionChangedObserved', 'get').mockReturnValue(true)
-      jest.spyOn(component, 'actionColumnVisible', 'get').mockReturnValue(true)
+      vi.spyOn(component, 'selectionChangedObserved', 'get').mockReturnValue(true)
+      vi.spyOn(component, 'actionColumnVisible', 'get').mockReturnValue(true)
       expect(component.getRowColspan(true)).toBe(mockColumns.length + 3)
     })
   })

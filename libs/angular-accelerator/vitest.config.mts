@@ -16,6 +16,10 @@ export default defineConfig(
       'src/lib/components/custom-group-column-selector/custom-group-column-selector.component.spec.ts',
       'src/lib/components/data-layout-selection/data-layout-selection.component.spec.ts',
       'src/lib/components/data-list-grid-sorting/data-list-grid-sorting.component.spec.ts',
+      'src/lib/components/data-list-grid/data-list-grid.component.spec.ts',
+      'src/lib/components/data-sort-base/data-sort-base.spec.ts',
+      'src/lib/components/data-table/data-table.component.spec.ts',
+      'src/lib/components/data-view/data-view.component.spec.ts',
     ],
   })
 )

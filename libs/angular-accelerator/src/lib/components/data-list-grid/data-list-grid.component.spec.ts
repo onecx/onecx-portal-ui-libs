@@ -1,4 +1,5 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
+import type { MockInstance } from 'vitest'
 import { ComponentFixture, DeferBlockState, TestBed } from '@angular/core/testing'
 import { NoopAnimationsModule } from '@angular/platform-browser/animations'
 import { ActivatedRoute, Router, RouterModule } from '@angular/router'
@@ -19,7 +20,7 @@ import {
   ensureMutationObserverMockExists,
   ensureOriginMockExists,
   provideTranslateTestingService,
-  expectNoAxeViolations
+  expectNoAxeViolations,
 } from '@onecx/angular-testing'
 import { HAS_PERMISSION_CHECKER } from '@onecx/angular-utils'
 import { TooltipStyle } from '@openng/optimus-ui/tooltip'
@@ -283,7 +284,7 @@ describe('DataListGridComponent', () => {
   })
 
   it('should have no axe violations', async () => {
-    await expectNoAxeViolations(fixture.nativeElement)
+    await expect(expectNoAxeViolations(fixture.nativeElement)).resolves.toBeUndefined()
   })
 
   it('should create the data list grid component', () => {
@@ -330,7 +331,7 @@ describe('DataListGridComponent', () => {
 
   describe('filters effect', () => {
     it('should reset active page to 0 when filters changed and previous filters exist', async () => {
-      const setActivePageSpy = jest.spyOn(stateService.activePage, 'set')
+      const setActivePageSpy = vi.spyOn(stateService.activePage, 'set')
 
       stateService.activePage.set(3)
 
@@ -448,7 +449,7 @@ describe('DataListGridComponent', () => {
     })
 
     it('should not apply the mouse-only tooltip-on-overflow truncation to list cells', () => {
-      expect(fixture.debugElement.queryAll(By.directive(TooltipOnOverflowDirective)).length).toBe(0)
+      expect(fixture.debugElement.queryAll(By.directive(TooltipOnOverflowDirective))).toHaveLength(0)
     })
 
     it('should let list cell labels and values wrap instead of truncating them', () => {
@@ -507,7 +508,7 @@ describe('DataListGridComponent', () => {
       expect(component.deleteItemObserved).toBe(true)
 
       const listActions = await listGrid.getActionButtons('list')
-      expect(listActions.length).toBe(3)
+      expect(listActions).toHaveLength(3)
       const expectedIcons = ['pi pi-eye', 'pi pi-trash', 'pi pi-pencil']
 
       for (const action of listActions) {
@@ -520,7 +521,7 @@ describe('DataListGridComponent', () => {
         }
       }
 
-      expect(expectedIcons.length).toBe(0)
+      expect(expectedIcons).toHaveLength(0)
     })
 
     it('should dynamically enable/disable an action button based on the contents of a specified field', async () => {
@@ -529,7 +530,7 @@ describe('DataListGridComponent', () => {
       fixture.componentRef.setInput('viewActionEnabledField', 'ready')
 
       let listActions = await listGrid.getActionButtons('list')
-      expect(listActions.length).toBe(3)
+      expect(listActions).toHaveLength(3)
 
       for (const action of listActions) {
         const icon = await action.getAttribute('icon')
@@ -571,7 +572,7 @@ describe('DataListGridComponent', () => {
       expect(component.deleteItemObserved).toBe(true)
 
       const listActions = await listGrid.getActionButtons('list')
-      expect(listActions.length).toBe(3)
+      expect(listActions).toHaveLength(3)
       const expectedIcons = ['pi pi-eye', 'pi pi-trash', 'pi pi-pencil']
 
       for (const action of listActions) {
@@ -583,7 +584,7 @@ describe('DataListGridComponent', () => {
         }
       }
 
-      expect(expectedIcons.length).toBe(0)
+      expect(expectedIcons).toHaveLength(0)
     })
 
     it('should dynamically hide/show an action button based on the contents of a specified field', async () => {
@@ -592,11 +593,11 @@ describe('DataListGridComponent', () => {
       fixture.componentRef.setInput('viewActionVisibleField', 'ready')
 
       let listActions = await listGrid.getActionButtons('list')
-      expect(listActions.length).toBe(2)
+      expect(listActions).toHaveLength(2)
 
       for (const action of listActions) {
         const icon = await action.getAttribute('icon')
-        expect(icon === 'pi pi-eye').toBe(false)
+        expect(icon).not.toBe('pi pi-eye')
       }
 
       const tempData = [...(component as any).stateService.data()]
@@ -606,7 +607,7 @@ describe('DataListGridComponent', () => {
       fixture.componentRef.setInput('data', [...tempData])
       listActions = await listGrid.getActionButtons('list')
 
-      expect(listActions.length).toBe(3)
+      expect(listActions).toHaveLength(3)
     })
   })
   describe('Assign ids to list action buttons', () => {
@@ -644,7 +645,7 @@ describe('DataListGridComponent', () => {
       expect(component.viewItemObserved).toBe(true)
 
       const tableActions = await listGrid.getActionButtons('list')
-      expect(tableActions.length).toBe(1)
+      expect(tableActions).toHaveLength(1)
 
       expect(await tableActions[0].getAttribute('id')).toEqual('rowId-viewButton')
     })
@@ -659,7 +660,7 @@ describe('DataListGridComponent', () => {
       expect(component.editItemObserved).toBe(true)
 
       const tableActions = await listGrid.getActionButtons('list')
-      expect(tableActions.length).toBe(1)
+      expect(tableActions).toHaveLength(1)
 
       expect(await tableActions[0].getAttribute('id')).toEqual('rowId-editButton')
     })
@@ -674,7 +675,7 @@ describe('DataListGridComponent', () => {
       expect(component.deleteItemObserved).toBe(true)
 
       const tableActions = await listGrid.getActionButtons('list')
-      expect(tableActions.length).toBe(1)
+      expect(tableActions).toHaveLength(1)
 
       expect(await tableActions[0].getAttribute('id')).toEqual('rowId-deleteButton')
     })
@@ -694,7 +695,7 @@ describe('DataListGridComponent', () => {
       await fixture.whenStable()
 
       const tableActions = await listGrid.getActionButtons('list')
-      expect(tableActions.length).toBe(1)
+      expect(tableActions).toHaveLength(1)
 
       expect(await tableActions[0].getAttribute('id')).toEqual('rowId-actionIdActionButton')
     })
@@ -749,7 +750,7 @@ describe('DataListGridComponent', () => {
       await gridMenuButton.click()
 
       const gridActions = await listGrid.getActionButtons('grid')
-      expect(gridActions.length).toBe(3)
+      expect(gridActions).toHaveLength(3)
 
       for (const action of gridActions) {
         expect(await listGrid.actionButtonIsDisabled(action, 'grid')).toBe(false)
@@ -765,7 +766,7 @@ describe('DataListGridComponent', () => {
       await gridMenuButton.click()
 
       let gridActions = await listGrid.getActionButtons('grid')
-      expect(gridActions.length).toBe(3)
+      expect(gridActions).toHaveLength(3)
 
       for (const action of gridActions) {
         const isDisabled = await listGrid.actionButtonIsDisabled(action, 'grid')
@@ -774,7 +775,7 @@ describe('DataListGridComponent', () => {
           expect(text).toBe('OCX_DATA_LIST_GRID.MENU.VIEW')
           expect(isDisabled).toBe(true)
         } else {
-          expect(text === 'OCX_DATA_LIST_GRID.MENU.VIEW').toBe(false)
+          expect(text).not.toBe('OCX_DATA_LIST_GRID.MENU.VIEW')
           expect(isDisabled).toBe(false)
         }
       }
@@ -790,7 +791,7 @@ describe('DataListGridComponent', () => {
       await gridMenuButton.click()
 
       gridActions = await listGrid.getActionButtons('grid')
-      expect(gridActions.length).toBe(3)
+      expect(gridActions).toHaveLength(3)
 
       for (const action of gridActions) {
         expect(await listGrid.actionButtonIsDisabled(action, 'grid')).toBe(false)
@@ -818,7 +819,7 @@ describe('DataListGridComponent', () => {
       await gridMenuButton.click()
 
       const gridActions = await listGrid.getActionButtons('grid')
-      expect(gridActions.length).toBe(3)
+      expect(gridActions).toHaveLength(3)
     })
 
     it('should dynamically hide/show an action button based on the contents of a specified field', async () => {
@@ -829,18 +830,18 @@ describe('DataListGridComponent', () => {
       await gridMenuButton.click()
 
       let gridActions = await listGrid.getActionButtons('grid')
-      expect(gridActions.length).toBe(3)
+      expect(gridActions).toHaveLength(3)
       await gridMenuButton.click()
 
       fixture.componentRef.setInput('viewActionVisibleField', 'ready')
 
       await gridMenuButton.click()
       gridActions = await listGrid.getActionButtons('grid')
-      expect(gridActions.length).toBe(2)
+      expect(gridActions).toHaveLength(2)
 
       for (const action of gridActions) {
         const text = await action.text()
-        expect(text === 'OCX_DATA_LIST_GRID.MENU.VIEW').toBe(false)
+        expect(text).not.toBe('OCX_DATA_LIST_GRID.MENU.VIEW')
       }
 
       const tempData = [...(component as any).stateService.data()]
@@ -851,7 +852,7 @@ describe('DataListGridComponent', () => {
       await gridMenuButton.click()
       await gridMenuButton.click()
       gridActions = await listGrid.getActionButtons('grid')
-      expect(gridActions.length).toBe(3)
+      expect(gridActions).toHaveLength(3)
     })
   })
 
@@ -902,7 +903,7 @@ describe('DataListGridComponent', () => {
         await fixture.whenStable()
 
         let listActions = await listGrid.getActionButtons('list')
-        expect(listActions.length).toBe(3)
+        expect(listActions).toHaveLength(3)
 
         expect(await listActions[0].getAttribute('icon')).toEqual('pi pi-eye')
         expect(await listActions[1].getAttribute('icon')).toEqual('pi pi-pencil')
@@ -911,7 +912,7 @@ describe('DataListGridComponent', () => {
         userService.permissionsTopic$.publish([])
 
         listActions = await listGrid.getActionButtons('list')
-        expect(listActions.length).toBe(0)
+        expect(listActions).toHaveLength(0)
       })
 
       it('should show custom inline actions if user has the required permission', async () => {
@@ -933,12 +934,12 @@ describe('DataListGridComponent', () => {
         await fixture.whenStable()
 
         let listActions = await listGrid.getActionButtons('list')
-        expect(listActions.length).toBe(1)
+        expect(listActions).toHaveLength(1)
         expect(await listActions[0].getAttribute('id')).toEqual('id1-customActionActionButton')
         userService.permissionsTopic$.publish([])
 
         listActions = await listGrid.getActionButtons('list')
-        expect(listActions.length).toBe(0)
+        expect(listActions).toHaveLength(0)
       })
 
       it('should show overflow menu when user has permission for at least one action', async () => {
@@ -965,12 +966,12 @@ describe('DataListGridComponent', () => {
         const overflowMenu = await listGrid.getListOverflowMenu()
         expect(overflowMenu).toBeTruthy()
         const menuItems = await overflowMenu?.getAllMenuItems()
-        expect(menuItems!.length).toBe(1)
+        expect(menuItems!).toHaveLength(1)
         expect(await menuItems![0].getText()).toEqual('OVERFLOW_ACTION_KEY')
 
         userService.permissionsTopic$.publish([])
         const newMenuItems = await overflowMenu?.getAllMenuItems()
-        expect(newMenuItems!.length).toBe(0)
+        expect(newMenuItems!).toHaveLength(0)
       })
       it('should display action buttons based on multiple permissions', async () => {
         fixture.componentRef.setInput('additionalActions', [
@@ -1015,7 +1016,7 @@ describe('DataListGridComponent', () => {
         await fixture.whenStable()
 
         const listActions = await listGrid.getActionButtons('list')
-        expect(listActions.length).toBe(4)
+        expect(listActions).toHaveLength(4)
         expect(await listActions[0].getAttribute('icon')).toEqual('pi pi-eye')
         expect(await listActions[1].getAttribute('icon')).toEqual('pi pi-pencil')
         expect(await listActions[2].getAttribute('icon')).toEqual('pi pi-trash')
@@ -1027,14 +1028,14 @@ describe('DataListGridComponent', () => {
         const overflowMenu = await listGrid.getListOverflowMenu()
         expect(overflowMenu).toBeTruthy()
         const menuItems = await overflowMenu?.getAllMenuItems()
-        expect(menuItems!.length).toBe(1)
+        expect(menuItems!).toHaveLength(1)
         expect(await menuItems![0].getText()).toEqual('OVERFLOW_ACTION_KEY')
       })
 
       describe('action buttons with routerLink', () => {
         it('should render inline action button with routerLink', async () => {
           userService.permissionsTopic$.publish(['CUSTOM#ACTION'])
-          jest.spyOn(console, 'log')
+          vi.spyOn(console, 'log')
 
           fixture.componentRef.setInput('additionalActions', [
             {
@@ -1048,7 +1049,7 @@ describe('DataListGridComponent', () => {
           await fixture.whenStable()
 
           const tableActions = await listGrid.getActionButtons('list')
-          expect(tableActions.length).toBe(1)
+          expect(tableActions).toHaveLength(1)
 
           await tableActions[0].click()
           await fixture.whenStable()
@@ -1058,7 +1059,7 @@ describe('DataListGridComponent', () => {
 
         it('should render overflow action button with routerLink', async () => {
           userService.permissionsTopic$.publish(['CUSTOM#ACTION'])
-          jest.spyOn(console, 'log')
+          vi.spyOn(console, 'log')
 
           fixture.componentRef.setInput('additionalActions', [
             {
@@ -1078,7 +1079,7 @@ describe('DataListGridComponent', () => {
           const overflowMenu = await listGrid.getListOverflowMenu()
           expect(overflowMenu).toBeTruthy()
           const tableActions = await overflowMenu?.getAllMenuItems()
-          expect(tableActions!.length).toBe(1)
+          expect(tableActions!).toHaveLength(1)
 
           await tableActions![0].selectItem()
           expect(router.url).toBe('/overflow')
@@ -1088,8 +1089,8 @@ describe('DataListGridComponent', () => {
         describe('routerLink format and priority', () => {
           it('should handle routerLink as function returning string', async () => {
             userService.permissionsTopic$.publish(['CUSTOM#ACTION'])
-            const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
-            const routerLinkFunction = jest.fn(() => '/function-link')
+            const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+            const routerLinkFunction = vi.fn(() => '/function-link')
 
             fixture.componentRef.setInput('additionalActions', [
               {
@@ -1111,8 +1112,8 @@ describe('DataListGridComponent', () => {
 
           it('should handle routerLink as function returning Promise<string>', async () => {
             userService.permissionsTopic$.publish(['CUSTOM#ACTION'])
-            const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
-            const routerLinkPromiseFunction = jest.fn(() => Promise.resolve('/promise-function-link'))
+            const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+            const routerLinkPromiseFunction = vi.fn(() => Promise.resolve('/promise-function-link'))
 
             fixture.componentRef.setInput('additionalActions', [
               {
@@ -1134,7 +1135,7 @@ describe('DataListGridComponent', () => {
 
           it('should handle routerLink as Promise<string>', async () => {
             userService.permissionsTopic$.publish(['CUSTOM#ACTION'])
-            const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
+            const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
 
             fixture.componentRef.setInput('additionalActions', [
               {
@@ -1155,7 +1156,7 @@ describe('DataListGridComponent', () => {
 
           it('should prioritize routerLink over actionCallback when both are provided', async () => {
             userService.permissionsTopic$.publish(['CUSTOM#ACTION'])
-            const callbackSpy = jest.fn()
+            const callbackSpy = vi.fn()
 
             fixture.componentRef.setInput('additionalActions', [
               {
@@ -1179,7 +1180,7 @@ describe('DataListGridComponent', () => {
 
           it('should prioritize routerLink over actionCallback in overflow menu when both are provided', async () => {
             userService.permissionsTopic$.publish(['CUSTOM#ACTION'])
-            const callbackSpy = jest.fn()
+            const callbackSpy = vi.fn()
 
             fixture.componentRef.setInput('additionalActions', [
               {
@@ -1200,7 +1201,7 @@ describe('DataListGridComponent', () => {
             const overflowMenu = await listGrid.getListOverflowMenu()
             expect(overflowMenu).toBeTruthy()
             const tableActions = await overflowMenu?.getAllMenuItems()
-            expect(tableActions!.length).toBe(1)
+            expect(tableActions!).toHaveLength(1)
 
             await tableActions![0].selectItem()
             expect(router.url).toBe('/overflow-prioritized')
@@ -1210,8 +1211,8 @@ describe('DataListGridComponent', () => {
 
         it('should execute actionCallback when no routerLink is provided', async () => {
           userService.permissionsTopic$.publish(['CUSTOM#ACTION'])
-          const spy = jest.spyOn(router, 'navigate').mockResolvedValue(true)
-          const callbackSpy = jest.fn()
+          const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+          const callbackSpy = vi.fn()
 
           fixture.componentRef.setInput('additionalActions', [
             {
@@ -1253,7 +1254,7 @@ describe('DataListGridComponent', () => {
         await gridMenuButton.click()
 
         let gridActions = await listGrid.getActionButtons('grid')
-        expect(gridActions.length).toBe(3)
+        expect(gridActions).toHaveLength(3)
 
         expect(await gridActions[0].text()).toEqual('GRID_VIEW_KEY')
         expect(await gridActions[1].text()).toEqual('GRID_EDIT_KEY')
@@ -1263,7 +1264,7 @@ describe('DataListGridComponent', () => {
 
         await gridMenuButton.click()
         gridActions = await listGrid.getActionButtons('grid')
-        expect(gridActions.length).toBe(0)
+        expect(gridActions).toHaveLength(0)
       })
 
       it('should show custom additional action buttons when user has the required permission', async () => {
@@ -1284,14 +1285,14 @@ describe('DataListGridComponent', () => {
         await gridMenuButton.click()
 
         let gridActions = await listGrid.getActionButtons('grid')
-        expect(gridActions.length).toBe(1)
+        expect(gridActions).toHaveLength(1)
         expect(await gridActions[0].text()).toEqual('CUSTOM_ACTION_KEY')
 
         userService.permissionsTopic$.publish([])
 
         await gridMenuButton.click()
         gridActions = await listGrid.getActionButtons('grid')
-        expect(gridActions.length).toBe(0)
+        expect(gridActions).toHaveLength(0)
       })
 
       it('should display action buttons based on multiple permissions', async () => {
@@ -1325,7 +1326,7 @@ describe('DataListGridComponent', () => {
         await gridMenuButton.click()
 
         const gridActions = await listGrid.getActionButtons('grid')
-        expect(gridActions.length).toBe(4)
+        expect(gridActions).toHaveLength(4)
         expect(await gridActions[0].text()).toEqual('GRID_VIEW_KEY')
         expect(await gridActions[1].text()).toEqual('GRID_EDIT_KEY')
         expect(await gridActions[2].text()).toEqual('GRID_DELETE_KEY')
@@ -1359,13 +1360,13 @@ describe('DataListGridComponent', () => {
   })
 
   describe('accessible names of item-level buttons', () => {
-    let warnSpy: jest.SpyInstance
+    let warnSpy: MockInstance
     const buttons = (selector: string): HTMLElement[] =>
       Array.from(fixture.nativeElement.querySelectorAll(selector)) as HTMLElement[]
 
     beforeEach(() => {
       resetWarnedActionIds()
-      warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       translateService.setTranslation(
         'en',
         {
@@ -1584,7 +1585,7 @@ describe('DataListGridComponent', () => {
       // OneCX's MultiLanguageMissingTranslationHandler returns an Observable, so the
       // translation of an action key resolves only after the first render.
       const original = translateService.getParsedResult.bind(translateService)
-      const spy = jest
+      const spy = vi
         .spyOn(translateService, 'getParsedResult')
         .mockImplementation((key: any, params?: any) =>
           key === 'OCX_DATA_LIST_GRID.MENU.EDIT' ? of('Async edit') : (original(key, params) as any)
@@ -1682,21 +1683,20 @@ describe('DataListGridComponent', () => {
         expect(view).toBeDefined()
         expect(Object.keys(view!)).toEqual(['label', 'icon', 'command', 'disabled', 'visible', 'automationId'])
       })
-
     })
   })
 
   describe('LiveAnnouncer announcements', () => {
     let liveAnnouncer: LiveAnnouncer
-    let announceSpy: jest.SpyInstance
+    let announceSpy: MockInstance
 
     beforeEach(() => {
       liveAnnouncer = TestBed.inject(LiveAnnouncer)
-      announceSpy = jest.spyOn(liveAnnouncer, 'announce').mockResolvedValue()
+      announceSpy = vi.spyOn(liveAnnouncer, 'announce').mockResolvedValue()
     })
 
     afterEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     describe('should announce "results found" when data has entries', () => {
@@ -1820,10 +1820,10 @@ describe('DataListGridComponent', () => {
   })
 
   describe('results announcement ownership', () => {
-    let announceSpy: jest.SpyInstance
+    let announceSpy: MockInstance
 
     beforeEach(() => {
-      announceSpy = jest.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
+      announceSpy = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue()
     })
 
     async function render() {
@@ -1915,16 +1915,16 @@ describe('DataListGridComponent', () => {
       fixture.componentRef.setInput('titleLineId', undefined)
       fixture.detectChanges()
 
-      expect(component.filteredColumns().length).toBe(mockColumns.length)
+      expect(component.filteredColumns()).toHaveLength(mockColumns.length)
     })
   })
 
   describe('row event handlers and image fallback', () => {
     it('should emit row events and handle image error', () => {
       const row = mockData[0] as any
-      const deleteSpy = jest.spyOn(component.deleteItem, 'emit')
-      const viewSpy = jest.spyOn(component.viewItem, 'emit')
-      const editSpy = jest.spyOn(component.editItem, 'emit')
+      const deleteSpy = vi.spyOn(component.deleteItem, 'emit')
+      const viewSpy = vi.spyOn(component.viewItem, 'emit')
+      const editSpy = vi.spyOn(component.editItem, 'emit')
 
       component.onDeleteRow(row)
       component.onViewRow(row)
@@ -1968,7 +1968,7 @@ describe('DataListGridComponent', () => {
       component.editItem.subscribe(() => undefined)
       component.deleteItem.subscribe(() => undefined)
 
-      const callbackSpy = jest.fn()
+      const callbackSpy = vi.fn()
 
       fixture.componentRef.setInput('viewPermission', 'GRID#VIEW')
       fixture.componentRef.setInput('viewMenuItemKey', 'GRID_VIEW_KEY')
@@ -1988,9 +1988,9 @@ describe('DataListGridComponent', () => {
       const selectedItem = mockData[0] as any
       component.setSelectedItem(selectedItem)
 
-      const viewSpy = jest.spyOn(component.viewItem, 'emit')
-      const editSpy = jest.spyOn(component.editItem, 'emit')
-      const deleteSpy = jest.spyOn(component.deleteItem, 'emit')
+      const viewSpy = vi.spyOn(component.viewItem, 'emit')
+      const editSpy = vi.spyOn(component.editItem, 'emit')
+      const deleteSpy = vi.spyOn(component.deleteItem, 'emit')
 
       fixture.detectChanges()
       await fixture.whenStable()
@@ -2011,7 +2011,7 @@ describe('DataListGridComponent', () => {
   describe('permissions provider fallback', () => {
     it('should fallback to userService permissions when hasPermissionChecker is not provided', async () => {
       const userServiceMock = TestBed.inject(UserServiceMock)
-      const getPermissionsSpy = jest.spyOn(userServiceMock, 'getPermissions').mockReturnValue(of(['FALLBACK#PERM']))
+      const getPermissionsSpy = vi.spyOn(userServiceMock, 'getPermissions').mockReturnValue(of(['FALLBACK#PERM']))
 
       ;(component as any).hasPermissionChecker = undefined
 
@@ -2084,7 +2084,7 @@ describe('DataListGridComponent', () => {
       expect(title.getAttribute('type')).toBe('button')
       expect(title.textContent?.trim()).toBe('Card 1')
 
-      const viewSpy = jest.fn()
+      const viewSpy = vi.fn()
       component.viewItem.subscribe(viewSpy)
       title.click()
       expect(viewSpy).toHaveBeenCalledTimes(1)
@@ -2122,7 +2122,7 @@ describe('DataListGridComponent', () => {
 
       const list = (fixture.nativeElement as HTMLElement).querySelector('[role="list"]') as HTMLElement
       expect(list).not.toBeNull()
-      expect(list.querySelectorAll(':scope > [role="listitem"]').length).toBe(1)
+      expect(list.querySelectorAll(':scope > [role="listitem"]')).toHaveLength(1)
     })
 
     it('should render list values as definition list name/value pairs', async () => {
@@ -2139,7 +2139,7 @@ describe('DataListGridComponent', () => {
       const dts = dl.querySelectorAll('dt')
       const dds = dl.querySelectorAll('dd')
       expect(dts.length).toBeGreaterThan(0)
-      expect(dts.length).toBe(dds.length)
+      expect(dts).toHaveLength(dds.length)
       const groups = Array.from(dl.querySelectorAll(':scope > *'))
       expect(groups.map((group) => [group.tagName, ...Array.from(group.children).map((c) => c.tagName)])).toEqual(
         groups.map(() => ['DIV', 'DT', 'DD'])
