@@ -125,6 +125,11 @@ These are the keys that an App in `onecx-portal-ui-libs`, or an App talking to t
 |Scope-polyfill behaviour.
 |Shell / style-isolation consumers (Area 4).
 
+|`STYLES_LOAD_TIMEOUT_MS`
+|Milliseconds the Shell waits for the `styles.css` of a Microfrontend.
+|The Shell parses the number and uses 5000 for a missing or invalid value. After the timeout it opens the Microfrontend without waiting any longer.
+|Shell, when it activates a Microfrontend.
+
 |===
 
 Keys that the `CONFIG_KEY` enum declares but link:{shell}/src/assets/env.json[`src/assets/env.json`] does not contain are not claimed as Shell-published values. For this reason, the grouped `TKIT_*` entries are not listed.
@@ -135,7 +140,7 @@ The rest of the enum, such as the `ONECX_PORTAL_*_DISABLED` toggles, `TKIT_TOKEN
 
 * Resolution is identical: both call `resolveConfigPayload` and publish the merged value to the same `configuration` Topic. Angular reads with `ConfigurationService.getProperty(CONFIG_KEY.KEYCLOAK_REALM)`; React reads with `useConfiguration().getProperty(CONFIG_KEY.KEYCLOAK_REALM)`.
 * The injected default differs. Angular reads `APP_CONFIG` as an optional `InjectionToken<LibConfig>`. React takes `defaultConfig` as a prop on `ConfigurationProvider`, with a `DEFAULT_LIB_CONFIG` fallback (`remoteConfigURL: 'assets/env.json'`, `skipRemoteConfigLoad: false`).
-* `angular-integration-interface` and link:{libs}/react-integration-interface/src/lib/model/config-key.model.ts[`react-integration-interface`] each define a `CONFIG_KEY` enum, and the React enum is a strict subset of the Angular one: the five auth keys `KEYCLOAK_TIME_SKEW`, `KEYCLOAK_UPDATE_TOKEN_MIN_VALIDITY`, `KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED`, `KEYCLOAK_ON_AUTH_REFRESH_ERROR_ENABLED` and `CUSTOM_AUTH_SHARE_SCOPE` exist only in the Angular enum.
+* `angular-integration-interface` and link:{libs}/react-integration-interface/src/lib/model/config-key.model.ts[`react-integration-interface`] each define a `CONFIG_KEY` enum, and the React enum is a strict subset of the Angular one: the auth keys `KEYCLOAK_TIME_SKEW`, `KEYCLOAK_UPDATE_TOKEN_MIN_VALIDITY`, `KEYCLOAK_ON_TOKEN_EXPIRED_ENABLED`, `KEYCLOAK_ON_AUTH_REFRESH_ERROR_ENABLED` and `CUSTOM_AUTH_SHARE_SCOPE`, and the Shell key `STYLES_LOAD_TIMEOUT_MS`, exist only in the Angular enum.
 
 == Edge cases & pitfalls
 
