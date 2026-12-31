@@ -1,7 +1,4 @@
 /**
- * The test environment that will be used for testing.
- * The default environment in Jest is a Node.js environment.
- *
  * @vitest-environment node
  */
 

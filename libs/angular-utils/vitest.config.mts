@@ -2,8 +2,8 @@ import type { Plugin } from 'vite'
 import { defineConfig, mergeConfig } from 'vitest/config'
 import { createVitestConfig } from '../../vitest-config-factory'
 
-// ThemeConfigService awaits `import()`. Jest compiled it to a resolved promise, which `tick()` flushes inside
-// `fakeAsync`. Vite loads the module on the real event loop, which `tick()` cannot flush: import it statically.
+// ThemeConfigService awaits `import()`. `tick()` flushes an already resolved promise inside `fakeAsync`,
+// but Vite loads the module on the real event loop, which `tick()` cannot flush: import it statically.
 function importEagerly(file: string): Plugin {
   return {
     name: 'onecx-eager-dynamic-imports',

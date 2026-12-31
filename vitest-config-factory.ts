@@ -39,7 +39,7 @@ function downlevelCdk(): Plugin {
   }
 }
 
-// Same value as the ts-jest-mock-import-meta replacement used by Jest.
+// A fixed, valid URL: the specs do not depend on where the module file lies.
 function replaceImportMetaUrl(): Plugin {
   return {
     name: 'onecx-import-meta-url',
