@@ -320,7 +320,7 @@ describe('ExportDataService', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   it('should export data as csv in en', async () => {
@@ -453,7 +453,7 @@ describe('ExportDataService', () => {
     expect(expectedFilename).toEqual(capture.downloadLink.attributes['download'])
   })
 
-  it('should export data as csv in en which contains data of date fields that are undefined', async () => {
+  it('should export data as csv in en which contains data of date fields that are undefined (second copy)', async () => {
     translateService.use('en')
     ;(<any>exportDataService).locale = 'en'
     ;(<any>dateUtils).locale = 'en'
@@ -603,36 +603,17 @@ describe('ExportDataService', () => {
     expect(expectedFilename).toEqual(capture.downloadLink.attributes['download'])
   })
 
-  it('should replace one double quotes with two double quotes', async () => {
-    const data = [{ name: 'Name A"Name B' }]
+  it.each([
+    ['should replace one double quotes with two double quotes', 'Name A"Name B', '"Name A""Name B"'],
+    ['should wrap in quotes if delimiter is present', 'Name A,Name B', '"Name A,Name B"'],
+    ['should wrap in quotes if line break (`\n`) is present', 'Name A\nName B', '"Name A\nName B"'],
+    ['should wrap in quotes if line break (`\r`) is present', 'Name A\rName B', '"Name A\rName B"'],
+  ])('%s', async (_title, name, expected) => {
+    const data = [{ name }]
     const capture = captureDownloadBlob()
     await exportDataService.exportCsv(mockColumns, data, 'test.csv')
     const csv = await capture.blob().text()
-    expect(csv).toContain('"Name A""Name B"')
-  })
-
-  it('should wrap in quotes if delimiter is present', async () => {
-    const data = [{ name: 'Name A,Name B' }]
-    const capture = captureDownloadBlob()
-    await exportDataService.exportCsv(mockColumns, data, 'test.csv')
-    const csv = await capture.blob().text()
-    expect(csv).toContain('"Name A,Name B"')
-  })
-
-  it('should wrap in quotes if line break (`\n`) is present', async () => {
-    const data = [{ name: 'Name A\nName B' }]
-    const capture = captureDownloadBlob()
-    await exportDataService.exportCsv(mockColumns, data, 'test.csv')
-    const csv = await capture.blob().text()
-    expect(csv).toContain('"Name A\nName B"')
-  })
-
-  it('should wrap in quotes if line break (`\r`) is present', async () => {
-    const data = [{ name: 'Name A\rName B' }]
-    const capture = captureDownloadBlob()
-    await exportDataService.exportCsv(mockColumns, data, 'test.csv')
-    const csv = await capture.blob().text()
-    expect(csv).toContain('"Name A\rName B"')
+    expect(csv).toContain(expected)
   })
 
   it('should not wrap in quotes if not needed', async () => {
@@ -646,7 +627,7 @@ describe('ExportDataService', () => {
 
   it('should not export csv if columns array is empty', async () => {
     translateService.use('en')
-    const createObjectURL = jest.spyOn(URL, 'createObjectURL')
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL')
 
     await exportDataService.exportCsv([], mockData, 'test.csv')
 
@@ -657,7 +638,7 @@ describe('ExportDataService', () => {
     const EXCEL_TEST_FILE_NAME = 'test-export.xlsx'
 
     async function setupExcelExport() {
-      jest.spyOn(URL, 'revokeObjectURL')
+      vi.spyOn(URL, 'revokeObjectURL')
       return captureDownloadBlob()
     }
 
@@ -752,7 +733,7 @@ describe('ExportDataService', () => {
       expect(capture.downloadLink.attributes['download']).toBe(getExpectedDownloadFileName(EXCEL_TEST_FILE_NAME))
 
       const workbook = await loadExcelWorkbook(capture)
-      expect(workbook.worksheets.length).toBe(1)
+      expect(workbook.worksheets).toHaveLength(1)
     })
 
     it('should handle empty data array', async () => {
@@ -775,7 +756,7 @@ describe('ExportDataService', () => {
     it('should not export if columns array is empty', async () => {
       translateService.use('en')
 
-      const createObjectURL = jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url')
+      const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url')
 
       await exportDataService.exportToExcel([], mockData, EXCEL_TEST_FILE_NAME)
 
@@ -803,7 +784,7 @@ describe('ExportDataService', () => {
       translateService.use('en')
       ;(<any>exportDataService).locale = 'en'
 
-      jest.spyOn(translateService, 'get').mockImplementation((key: string | string[], interpolateParams?: object) => {
+      vi.spyOn(translateService, 'get').mockImplementation((key: string | string[], interpolateParams?: object) => {
         if (Array.isArray(key)) {
           const result: Record<string, string> = {}
           key.forEach((k) => (result[k] = ''))

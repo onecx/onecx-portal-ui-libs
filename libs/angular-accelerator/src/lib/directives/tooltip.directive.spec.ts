@@ -6,6 +6,7 @@ import { By } from '@angular/platform-browser'
 import { HarnessLoader } from '@onecx/angular-testing'
 import { OcxTooltipDirective } from './tooltip.directive'
 import { OcxTooltipHarness } from '@onecx/angular-accelerator/testing'
+import type { MockInstance } from 'vitest'
 
 @Component({
   standalone: false,
@@ -401,10 +402,10 @@ describe('OcxTooltip', () => {
     }))
 
     describe('with :focus-visible support', () => {
-      let matchesSpy: jest.SpyInstance
+      let matchesSpy: MockInstance
       beforeEach(() => {
         const original = Element.prototype.matches
-        matchesSpy = jest.spyOn(Element.prototype, 'matches').mockImplementation(function (
+        matchesSpy = vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
           this: Element,
           selector: string
         ) {
@@ -427,7 +428,7 @@ describe('OcxTooltip', () => {
       }))
 
       it.each(['Escape', 'Enter', ' '])(
-        'should not show on focus restore after %p closed a dialog',
+        'should not show on focus restore after %j closed a dialog',
         fakeAsync((key: string) => {
           document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
           plainFocus(focusTarget('t-button'))
@@ -546,10 +547,10 @@ describe('OcxTooltip', () => {
       tFixture.debugElement.query(By.css('#' + id)).injector.get(OcxTooltipDirective) as any
 
     describe('without :focus-visible support', () => {
-      let matchesSpy: jest.SpyInstance
+      let matchesSpy: MockInstance
       beforeEach(() => {
         const original = Element.prototype.matches
-        matchesSpy = jest.spyOn(Element.prototype, 'matches').mockImplementation(function (
+        matchesSpy = vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
           this: Element,
           selector: string
         ) {
@@ -640,7 +641,7 @@ describe('OcxTooltip', () => {
       ['tooltipOptions.autoHide', { tooltipOptions: new SimpleChange(undefined, { autoHide: true }, false) }],
     ])('should respect an explicit autoHide (%s)', (_name, changes) => {
       const directive = directiveOf('t-input')
-      const setOption = jest.spyOn(directive, 'setOption')
+      const setOption = vi.spyOn(directive, 'setOption')
 
       directive.ngOnChanges(changes)
 
@@ -689,8 +690,8 @@ describe('OcxTooltip', () => {
     it('should not set set id when tooltip is not created', () => {
       const debugElement = fixture.debugElement.query(By.css(HOST_SELECTOR_1))
       const directive = debugElement.injector.get(OcxTooltipDirective) as any
-      const spy = jest.spyOn(directive.renderer, 'setAttribute')
-      jest.spyOn(directive, 'isTooltipCreated').mockReturnValue(false)
+      const spy = vi.spyOn(directive.renderer, 'setAttribute')
+      vi.spyOn(directive, 'isTooltipCreated').mockReturnValue(false)
 
       directive.applyIdToContainer()
 
