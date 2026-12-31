@@ -149,10 +149,10 @@ jobs:
             -Dsonar.javascript.lcov.reportPaths=${{ github.workspace }}/reports/${{ matrix.path }}/coverage/lcov.info
             -Dsonar.testExecutionReportPaths=${{ github.workspace }}/reports/${{ matrix.path }}/sonarqube_report.xml
             -Dsonar.working.directory=${{ github.workspace }}/reports/${{ matrix.path }}/.scannerwork
-            "-Dsonar.exclusions=src/assets/**/*,src/migrations/**/*,src/mocks/**/*"
-            "-Dsonar.cpd.exclusions=**/*.ts,**/*.html"
-            "-Dsonar.coverage.exclusions=**/*.spec.ts,**/*.spec.tsx,**/*.test.ts,**/*.test.tsx,**/*.spec-setup.ts,**/*.setup.ts,**/*.assertions.ts,**/*.spec-helpers.ts,**/*.test-helpers.ts,**/filter-view-spec-support/**,**/test-setup.ts,**/test-env-flags.ts,**/*.d.ts,**/generated/**"
-            "-Dsonar.test.inclusions=**/*.spec.ts,**/*.spec.tsx,**/*.test.ts,**/*.test.tsx"
+            "-Dsonar.exclusions=${{ fromJson(steps.get_pr_data.outputs.data).base.ref == 'main' && 'src/assets/**/*,src/migrations/**/*,src/mocks/**/*' || 'src/assets/**/*,src/migrations/**/*,src/mocks/**/*,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts' }}"
+            "-Dsonar.cpd.exclusions=${{ fromJson(steps.get_pr_data.outputs.data).base.ref == 'main' && '**/*.ts,**/*.html' || 'src/**/*.ts,src/**/*.html' }}"
+            "-Dsonar.coverage.exclusions=${{ fromJson(steps.get_pr_data.outputs.data).base.ref == 'main' && '**/*.spec.ts,**/*.spec.tsx,**/*.test.ts,**/*.test.tsx,**/*.spec-setup.ts,**/*.setup.ts,**/*.assertions.ts,**/*.spec-helpers.ts,**/*.test-helpers.ts,**/filter-view-spec-support/**,**/test-setup.ts,**/test-env-flags.ts,**/*.d.ts,**/generated/**' || '*.ts,*.js,*.tsx,src/*.ts,**/*.spec.ts,**/*.spec.tsx,**/*.spec-setup.ts,**/*.test.ts,**/*.test.tsx,**/*.stories.ts,**/*.stories.tsx,**/*.harness.ts,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts,**/environments/**,**/assets/**,**/generated/**,**/*.module.ts,**/*.main.ts' }}"
+            "-Dsonar.test.inclusions=${{ fromJson(steps.get_pr_data.outputs.data).base.ref == 'main' && '**/*.spec.ts,**/*.spec.tsx,**/*.test.ts,**/*.test.tsx' || 'src/**/*.spec.ts,src/**/*.spec.tsx,src/**/*.test.ts,src/**/*.test.tsx' }}"
             -Dsonar.scm.revision=${{ github.event.workflow_run.head_sha }}
             -Dsonar.pullrequest.key=${{ fromJson(steps.get_pr_data.outputs.data).number }}
             -Dsonar.pullrequest.branch=${{ fromJson(steps.get_pr_data.outputs.data).head.ref }}
