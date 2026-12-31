@@ -625,7 +625,7 @@ In every batch, next convert the spec files your issue lists, as described in [C
    - `libs/angular-accelerator/src/lib/components/filter-view/filter-view-spec-support/filter-view-test-module.ts`
    - `libs/angular-accelerator/src/lib/directives/loading-indicator.a11y.setup.ts`
    - `libs/angular-accelerator/src/lib/services/export-data.spec-setup.ts`
-   - `libs/react-utils/src/lib/guards/hooks/guard-deactivation.spec-helpers.ts`
+   - `libs/react-utils/src/lib/guards/hooks/guard-deactivation.spec-setup.ts`
    - `libs/shell-auth/src/lib/auth_services/keycloak-auth.spec-setup.ts`
 
    When you convert a helper file whose name ends in `.spec-helpers.ts`, also rename it with `git mv` to the same name ending in `.spec-setup.ts` (CI's `sonar.coverage.exclusions` lists `spec-setup` files, not `spec-helpers` files). Then replace `.spec-helpers` with `.spec-setup` in every line this command prints (imports, `tsconfig*.json`, `eslint.config.mjs`), and run the command again. It must print nothing:
@@ -663,7 +663,7 @@ In every batch, next convert the spec files your issue lists, as described in [C
    npx tsc -p libs/<lib>/tsconfig.spec.json --noEmit --types vitest/globals,jest,node
    ```
 
-   If it prints an error, fix it in the spec without changing what the test does (for an error that a row or a rule in [Converting specs](#converting-specs) names after `tsc` reports, do what that row or rule says), then do steps 6 and 7 again and run this command again. Do not commit while it prints anything. In every other lib, skip this step.
+   If it prints an error, fix it in the spec without changing what the test does (for an error code (`TS…`) that a row or rule in [Converting specs](#converting-specs) names, do what that row or rule says), then do steps 6 and 7 again and run this command again. Do not commit while it prints anything. In every other lib, skip this step.
 
 While both run, `test` runs Vitest first and Jest second. Both write `reports/<lib>/`, so Jest's files win and Sonar sees only the specs that are still on Jest. The Sonar coverage of the lib drops until the switch. Vitest does not type-check specs (see step 8 above and step 9 of [The switch](#the-switch-last-step-of-a-lib)).
 
@@ -739,7 +739,7 @@ Then do these steps:
    npx tsc -p libs/<lib>/tsconfig.spec.json --noEmit
    ```
 
-   Fix each error in the spec without changing what the test does. For an error that a row or a rule in [Converting specs](#converting-specs) names after `tsc` reports, do what that row or rule says. Then run the command again. Do not continue while it prints anything.
+   Fix each error in the spec without changing what the test does. For an error code (`TS…`) that a row or rule in [Converting specs](#converting-specs) names, do what that row or rule says. Then run the command again. Do not continue while it prints anything.
 
    In every other lib, skip this step. Do not fix type errors that an editor or `tsc` shows in its specs: neither Jest nor Vitest checks them there.
 
@@ -792,7 +792,7 @@ Then do these steps:
       libs/<lib>/jest-baseline.txt /tmp/vitest-<lib>.txt
     ```
 
-    Write every printed line into the PR description; if the command prints nothing, write that no file has more uncovered lines than under Jest. A `MISSING` line for a path that ends in `.spec-helpers.ts` is expected if the same path ending in `.spec-setup.ts` exists. Do not change source files or coverage settings to make lines disappear. If `awk` prints `cannot open`, stop and report it. Never create `jest-baseline.txt` again from the current Jest run: after the first batch Jest no longer runs all specs.
+    Write every printed line into the PR description; if the command prints nothing, write that no file has more uncovered lines than under Jest. For each `MISSING <path>` line whose path ends in `.spec-helpers.ts`, run `ls <path>` with `.spec-helpers.ts` replaced by `.spec-setup.ts`. If `ls` prints the file, that line is expected: continue. For every other `MISSING` line, stop and report it. Do not change source files or coverage settings to make lines disappear. If `awk` prints `cannot open`, stop and report it. Never create `jest-baseline.txt` again from the current Jest run: after the first batch Jest no longer runs all specs.
 
 13. Delete the baseline. The `find` command must print nothing afterwards:
 
@@ -838,7 +838,7 @@ Do not change test names, test logic or the number of tests, except where this s
 
 Two rules add to the `require(x)` row of a mocked path (the row that starts with `jest.requireMock(x)`):
 
-- If the spec casts the result, for example `require(x) as { f: jest.Mock }`, write `xMock as unknown as <type>` in its place and do not use `vi.mocked`. `<type>` is the spec's own cast type, with each `jest.` type replaced as the `jest.Mock`, `jest.Mocked`, `jest.SpyInstance` row of the table says.
+- If the spec casts the result of `jest.requireMock(x)` or `require(x)`, for example `require(x) as { f: jest.Mock }`, write `xMock as unknown as <type>` in its place and do not use `vi.mocked`. `<type>` is the spec's own cast type, with each `jest.` type replaced as the `jest.Mock`, `jest.Mocked`, `jest.SpyInstance` row of the table says (a `jest.MockedFunction` as its own row says).
 - If `tsc` reports `TS2345`, `TS2322`, `TS2739`, `TS2740` or `TS2741` for a value passed to a mock method of `vi.mocked(xMock.f)` (the mock returns only part of the real type), replace `vi.mocked(xMock.f)` with `(xMock.f as Mock)` in the statement `tsc` points to. If that statement uses a variable that holds `vi.mocked(xMock.f)`, make the replacement in the line that declares the variable. If `tsc` then reports `TS2352` for that statement, write `(xMock.f as unknown as Mock)` there. If there are only spaces before the new `(` on its line, write `;(` instead of `(`: without the `;`, the line is joined to the statement above it.
 
 If the new code of one of these rules contains the type `Mock`, import it with `import type { Mock } from 'vitest'`, or add `Mock` to an existing import from `vitest`.
@@ -1279,7 +1279,7 @@ bash normalize-lcov.sh
 
 The failures in `angular-accelerator` were arrow functions used with `new` (`dialog-content.component.spec.ts`), and timeouts on a heavily loaded machine; the files with timeouts passed when run again without coverage (570 of 570). The run also reported unhandled errors from `done` callbacks. The default `testTimeout` of 5000 ms is kept in every lib except `angular-linter-rules` and `ngrx-linter-rules`. The `vitest.config.mts` of these two libs sets `testTimeout: 30000` with `mergeConfig(config, { test: { testTimeout: 30000 } })`, because the first type-aware case builds the TypeScript project service and can exceed 5000 ms with coverage.
 
-Not run: `angular-auth`, `angular-integration-interface`, `angular-remote-components`, `angular-standalone-shell`, `angular-webcomponents`, `integration-interface`, `ngrx-integration-interface`, `react-auth`, `react-integration-interface`, `react-utils`, `shell-auth`.
+Not run: `angular-auth`, `angular-integration-interface`, `angular-remote-components`, `angular-standalone-shell`, `angular-webcomponents`, `integration-interface`, `ngrx-integration-interface`, `react-auth`, `react-integration-interface`, `shell-auth`.
 
 ## Where this document overrides the migration issues
 
