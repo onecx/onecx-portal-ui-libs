@@ -1,35 +1,27 @@
-import type { StorybookConfig } from '@storybook/angular'
-import webpack from 'webpack'
+import type { StorybookConfig } from '@analogjs/storybook-angular'
+import { fileURLToPath } from 'node:url'
+
+const workspaceRoot = fileURLToPath(new URL('../../..', import.meta.url))
 
 const config: StorybookConfig = {
   staticDirs: [{ from: '../assets', to: '/assets' }],
   stories: ['../**/*.@(mdx|stories.@(js|jsx|ts|tsx))'],
-  addons: ['@storybook/addon-docs', '@storybook/addon-a11y'],
+  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest'],
   framework: {
-    name: '@storybook/angular',
-    options: {},
+    name: '@analogjs/storybook-angular',
+    // Absolute, because `storybook` and the Vitest run start in different directories.
+    options: { tsconfig: fileURLToPath(new URL('./tsconfig.json', import.meta.url)) },
   },
-  // Angular 22's fesm bundles reference bare compiler globals (e.g. `ngDevMode || ngServerMode`
-  // inside bootstrapApplication). The Angular CLI normally injects these via the esbuild/bazel
-  // builders or the terser minifier, but Storybook's webpack builder disables the minifier and
-  // never defines them, so the preview crashes with "ngServerMode is not defined" at runtime.
-  // Define them here, mirroring Angular's own builder defaults (JIT build, not server-side).
-  webpackFinal: (config) => {
-    config.plugins = config.plugins ?? []
-    config.plugins.push(
-      new webpack.DefinePlugin({
-        ngDevMode: false,
-        ngServerMode: false,
-        ngJitMode: true,
-        ngHmrMode: false,
-      })
-    )
-    return config
-  },
+  viteFinal: (viteConfig) => ({
+    ...viteConfig,
+    // Resolves the `@onecx/*` path aliases of tsconfig.base.json.
+    resolve: { ...viteConfig.resolve, tsconfigPaths: true },
+    // Vite's root is the lib. The sources of the other libs and the node_modules lie in the workspace.
+    server: { ...viteConfig.server, fs: { ...viteConfig.server?.fs, allow: [workspaceRoot] } },
+    // Some component styles hold `@media (max-width: var(...))`, which browsers ignore and the CSS
+    // minifier rejects.
+    build: { ...viteConfig.build, cssMinify: false },
+  }),
 }
 
 export default config
-
-// To customize your webpack configuration you can use the webpackFinal field.
-// Check https://storybook.js.org/docs/react/builders/webpack#extending-storybooks-webpack-config
-// and https://nx.dev/recipes/storybook/custom-builder-configs
