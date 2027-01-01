@@ -94,7 +94,7 @@ test('given a suspect that the merge base misses too, when comparing, then it is
   assert.deepEqual(newlyUndetected(suspects, report(mutant('Survived', 2)), sources({ testsChanged: true })), [])
 })
 
-test('given a suspect that the merge base left out as a debug log, when comparing, then it is not listed', () => {
+test('given a suspect that the merge base left out as a log, when comparing, then it is not listed', () => {
   const head = ["import { createLogger } from './logger.utils'", 'const logger = other', "logger.debug('a')"]
   const base = [head[0], "const logger = createLogger('a')", head[2]].join('\n')
   const inCall = { location: { start: { line: 3, column: 14 }, end: { line: 3, column: 17 } } }

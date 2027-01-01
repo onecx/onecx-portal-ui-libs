@@ -1,9 +1,10 @@
 import { HttpClient, HttpHeaders, HttpResponse } from '@angular/common/http'
-import { catchError, firstValueFrom, mergeMap, of, throwError } from 'rxjs'
+import { catchError, firstValueFrom, mergeMap, of } from 'rxjs'
 import { Location } from '@angular/common'
 import { createLogger } from './logger.utils'
 
 const logger = createLogger('fetch-app-css')
+const contentTypeHeader = 'Content-Type'
 
 /**
  * Fetches the css for an application.
@@ -22,12 +23,11 @@ export async function fetchAppCss(http: HttpClient, appUrl: string): Promise<str
       .pipe(
         mergeMap((response) => {
           if (!isResponseValidCss(response)) {
-            return throwError(
-              () =>
-                new Error(
-                  `Application returned different content type than text/css: ${response.headers.get('Content-Type')}. Please, make sure that the application exposes the styles.css file.`
-                )
+            const contentType = response.headers.get(contentTypeHeader)
+            logger.error(
+              `Error while loading app css for ${appUrl}: Application returned different content type than text/css: ${contentType}.  Please, make sure that the application exposes the styles.css file in your application.`
             )
+            return of(undefined)
           }
 
           return of(response.body)
@@ -55,5 +55,5 @@ export function createCssRequestHeaders() {
  * @returns {boolean} if response is valid css
  */
 export function isResponseValidCss<T>(response: HttpResponse<T>) {
-  return response.headers.get('Content-Type')?.includes('text/css') ?? false
+  return response.headers.get(contentTypeHeader)?.includes('text/css') ?? false
 }

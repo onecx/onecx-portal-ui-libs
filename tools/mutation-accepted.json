@@ -84,48 +84,6 @@
     "reason": "addContextTranslations is only called when isContextIncomplete is false, so match exists and its value is not undefined."
   },
   {
-    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
-    "mutator": "BooleanLiteral",
-    "original": "if (!result) {",
-    "mutated": "if (result) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (!result) {",
-    "mutated": "if (true) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (!result) {",
-    "mutated": "if (false) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (safeContexts.length !== contexts.length) {",
-    "mutated": "if (false) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (safeContexts.length !== contexts.length) {",
-    "mutated": "if (true) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "EqualityOperator",
-    "original": "if (safeContexts.length !== contexts.length) {",
-    "mutated": "if (safeContexts.length === contexts.length) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
     "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
     "mutator": "ConditionalExpression",
     "original": "const hasNullMatch = nullCheck === null",
@@ -144,20 +102,6 @@
     "mutator": "EqualityOperator",
     "original": "const hasNullMatch = nullCheck === null",
     "mutated": "const hasNullMatch = nullCheck !== null",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (hasNullMatch) {",
-    "mutated": "if (true) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (hasNullMatch) {",
-    "mutated": "if (false) {",
     "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
   },
   {
@@ -350,6 +294,69 @@
     "reason": "useTopic keeps both topics of the first render for the whole life of the provider, so the dependencies never change."
   },
   {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "Object.keys(action?.payload?.routerState?.root?.queryParams || {}).length === 0",
+    "mutated": "Object.keys(action?.payload?.routerState.root?.queryParams || {}).length === 0",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "Object.keys(action?.payload?.routerState?.root?.queryParams || {}).length === 0",
+    "mutated": "Object.keys(action?.payload.routerState?.root?.queryParams || {}).length === 0",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "Object.keys(action?.payload?.routerState?.root?.queryParams || {}).length === 0",
+    "mutated": "Object.keys(action.payload?.routerState?.root?.queryParams || {}).length === 0",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root?.queryParams)",
+    "mutated": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root.queryParams)",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root?.queryParams)",
+    "mutated": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState.root?.queryParams)",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root?.queryParams)",
+    "mutated": "const actionResult = queryParamsTypeDef.safeParse(action?.payload.routerState?.root?.queryParams)",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root?.queryParams)",
+    "mutated": "const actionResult = queryParamsTypeDef.safeParse(action.payload?.routerState?.root?.queryParams)",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "ConditionalExpression",
+    "original": "Object.keys(actionParams as Record<string, unknown>).length === 0 &&",
+    "mutated": "true &&",
+    "reason": "If one parsed value has no own keys and the other has some, the following !equal(...) also returns true for plain parameter objects. The mutant differs only for a schema that turns the params into objects that fast-deep-equal treats as equal (by valueOf or toString) although only one of them has own keys."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "ConditionalExpression",
+    "original": "Object.keys(currentParams as Record<string, unknown>).length === 0",
+    "mutated": "true",
+    "reason": "If one parsed value has no own keys and the other has some, the following !equal(...) also returns true for plain parameter objects. The mutant differs only for a schema that turns the params into objects that fast-deep-equal treats as equal (by valueOf or toString) although only one of them has own keys."
+  },
+  {
     "file": "libs/angular-utils/style/src/utils/dom-style.utils.ts",
     "mutator": "ConditionalExpression",
     "original": "if (!appElementName) return null",
@@ -369,5 +376,12 @@
     "original": "export const THEME_OVERRIDES = new InjectionToken<ThemeOverrides>('THEME_OVERRIDES')",
     "mutated": "export const THEME_OVERRIDES = new InjectionToken<ThemeOverrides>(\"\")",
     "reason": "The token description is a diagnostic name, not behaviour."
+  },
+  {
+    "file": "libs/angular-utils/style/src/utils/fetch-app-css.util.ts",
+    "mutator": "StringLiteral",
+    "original": "const logger = createLogger('fetch-app-css')",
+    "mutated": "const logger = createLogger(\"\")",
+    "reason": "The logger name only sets the debug namespace of the log messages, which tests do not assert."
   }
 ]

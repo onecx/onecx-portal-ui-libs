@@ -120,6 +120,7 @@ describe('getAllStylesUsedByKey', () => {
 describe('slotNameToPropertyName', () => {
   it.each([
     ['slotSide-barStyles', 'slotSideBarStyles'],
+    ['slotSide-bar-leftStyles', 'slotSideBarLeftStyles'],
     ['slotMainStyles', 'slotMainStyles'],
   ])('given %s, when converted, then the property name is %s', (name, property) => {
     expect(slotNameToPropertyName(name)).toBe(property)

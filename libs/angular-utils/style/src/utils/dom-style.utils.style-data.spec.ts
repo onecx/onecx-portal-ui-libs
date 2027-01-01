@@ -44,6 +44,14 @@ describe('getStyleDataOrIntermediateStyleData', () => {
     })
   })
 
+  it('given two ancestors with style data, when read, then the closest one wins', () => {
+    const outer = addElement('div', { styleId: 'outer|app' })
+    const inner = addElement('div', { styleId: 'inner|app' }, outer)
+    const child = addElement('span', {}, inner)
+
+    expect(findElementWithStyleDataOrIntermediateStyleData(child)).toBe(inner)
+  })
+
   it('given own and intermediate style ids, when read, then the own style id wins', () => {
     const element = addElement('div', { styleId: 'a|b', intermediateStyleId: 'c|d' })
 
