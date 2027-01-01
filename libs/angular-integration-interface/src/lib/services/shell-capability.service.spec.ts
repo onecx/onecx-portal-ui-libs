@@ -1,37 +1,46 @@
-import { ShellCapabilityService, Capability } from './shell-capability.service'
-import { ShellCapability } from '@onecx/integration-interface'
+import { ShellCapability, getShellCapabilities } from '@onecx/integration-interface'
+import { Capability, ShellCapabilityService } from './shell-capability.service'
 
 describe('ShellCapabilityService', () => {
-  let service: ShellCapabilityService
-
   beforeEach(() => {
-    service = new ShellCapabilityService()
-    delete (window as any)['onecx-shell-capabilities']
+    vi.stubGlobal('onecx-shell-capabilities', undefined)
   })
 
-  it('should write capabilities to window using static setter', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('given no capabilities, when the shell sets them, then other applications can read them', () => {
     ShellCapabilityService.setCapabilities([ShellCapability.PARAMETERS_TOPIC])
 
-    expect((window as any)['onecx-shell-capabilities']).toEqual([ShellCapability.PARAMETERS_TOPIC])
+    expect(getShellCapabilities()).toEqual([ShellCapability.PARAMETERS_TOPIC])
   })
 
-  it('should return true when capability is present', () => {
-    ShellCapabilityService.setCapabilities([ShellCapability.PARAMETERS_TOPIC, ShellCapability.DYNAMIC_TRANSLATIONS_TOPIC])
+  it('given capabilities including current location, when current location is asked for, then it is present', () => {
+    ShellCapabilityService.setCapabilities([ShellCapability.PARAMETERS_TOPIC, ShellCapability.CURRENT_LOCATION_TOPIC])
 
-    expect(service.hasCapability(ShellCapability.DYNAMIC_TRANSLATIONS_TOPIC)).toBe(true)
+    const result = new ShellCapabilityService().hasCapability(ShellCapability.CURRENT_LOCATION_TOPIC)
+
+    expect(result).toBe(true)
   })
 
-  it('should return false when capability is missing', () => {
+  it('given capabilities without current location, when current location is asked for, then it is missing', () => {
     ShellCapabilityService.setCapabilities([ShellCapability.PARAMETERS_TOPIC])
 
-    expect(service.hasCapability(ShellCapability.DYNAMIC_TRANSLATIONS_TOPIC)).toBe(false)
+    const result = new ShellCapabilityService().hasCapability(ShellCapability.CURRENT_LOCATION_TOPIC)
+
+    expect(result).toBe(false)
   })
 
-  it('should return false when capabilities were not initialized', () => {
-    expect(service.hasCapability(ShellCapability.PARAMETERS_TOPIC)).toBe(false)
+  it('given a shell that sets no capabilities, when a capability is asked for, then it is missing', () => {
+    const result = new ShellCapabilityService().hasCapability(ShellCapability.PARAMETERS_TOPIC)
+
+    expect(result).toBe(false)
   })
 
-  it('should expose Capability alias', () => {
-    expect(Capability).toBe(ShellCapability)
+  it('given the Capability export, when a consumer reads it, then it is the shell capability enum', () => {
+    const exported = Capability
+
+    expect(exported).toBe(ShellCapability)
   })
 })
