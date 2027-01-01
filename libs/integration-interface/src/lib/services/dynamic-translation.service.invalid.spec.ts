@@ -75,6 +75,25 @@ describe('DynamicTranslationService invalid versions', () => {
     }
   )
 
+  it('given only an unparsable cached version, when a range is requested, then it waits for an answer', async () => {
+    getDynamicTranslationsCache()['en'] = { app: { 'not-a-version': broken } }
+    const results = request('^1.0.0')
+
+    await createTopic().publish(received)
+
+    await vi.waitFor(() => expect(messages).toHaveLength(2))
+    expect(results).toEqual([])
+  })
+
+  it('given only an unparsable cached version, when the range is answered, then the answer is used', async () => {
+    getDynamicTranslationsCache()['en'] = { app: { 'not-a-version': broken } }
+    const results = request('^1.0.0')
+
+    await receiveTranslations('^1.0.0')
+
+    await vi.waitFor(() => expect(results).toStrictEqual([{ 'app@^1.0.0': valid }]))
+  })
+
   it.each(unparseableRanges)(
     'given the unparseable request "%s", when an answer lacks it, then the context stays unresolved',
     async (range) => {
