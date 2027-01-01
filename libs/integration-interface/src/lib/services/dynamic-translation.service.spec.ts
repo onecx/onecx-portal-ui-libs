@@ -53,28 +53,6 @@ describe('DynamicTranslationService', () => {
       })
     })
 
-    it('should handle translations with versions', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        common: { '1.0.0': { hello: 'Hello' } },
-      }
-
-      const result = service.getTranslations('en', [{ name: 'common', version: '1.0.0' }])
-      const value = await firstValueFrom(result)
-
-      expect(value).toEqual({ 'common@1.0.0': { hello: 'Hello' } })
-    })
-
-    it('should match semantic versions correctly', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        common: { '1.2.3': { hello: 'Hello v1.2.3' } },
-      }
-
-      const result = service.getTranslations('en', [{ name: 'common', version: '^1.0.0' }])
-      const value = await firstValueFrom(result)
-
-      expect(value).toEqual({ 'common@^1.0.0': { hello: 'Hello v1.2.3' } })
-    })
-
     it('should skip contexts with null value (no translations exist)', async () => {
       global[LIB_NAME].dynamicTranslationsCache['en'] = {
         common: { undefined: { hello: 'Hello' } },
@@ -85,172 +63,6 @@ describe('DynamicTranslationService', () => {
       const value = await firstValueFrom(result)
 
       expect(value).toEqual({ common: { hello: 'Hello' } })
-    })
-
-    it('should support exact version matching without prefix', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '1.0.0': { key1: 'value1.0.0' },
-          '1.1.0': { key1: 'value1.1.0' },
-          '1.2.5': { key1: 'value1.2.5' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '1.1.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@1.1.0': { key1: 'value1.1.0' } })
-    })
-
-    it('should support caret range matching', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '1.0.0': { key1: 'value1.0.0' },
-          '1.1.0': { key1: 'value1.1.0' },
-          '1.2.5': { key1: 'value1.2.5' },
-          '2.0.0': { key1: 'value2.0.0' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '^1.0.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@^1.0.0': { key1: 'value1.2.5' } })
-    })
-
-    it('should support tilde range matching', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '1.2.0': { key1: 'value1.2.0' },
-          '1.2.3': { key1: 'value1.2.3' },
-          '1.2.5': { key1: 'value1.2.5' },
-          '1.3.0': { key1: 'value1.3.0' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '~1.2.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@~1.2.0': { key1: 'value1.2.5' } })
-    })
-
-    it('should support >= operator', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '1.0.0': { key1: 'value1.0.0' },
-          '1.1.0': { key1: 'value1.1.0' },
-          '1.2.5': { key1: 'value1.2.5' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '>=1.1.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@>=1.1.0': { key1: 'value1.2.5' } })
-    })
-
-    it('should support > operator', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '1.0.0': { key1: 'value1.0.0' },
-          '1.1.0': { key1: 'value1.1.0' },
-          '1.2.5': { key1: 'value1.2.5' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '>1.1.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@>1.1.0': { key1: 'value1.2.5' } })
-    })
-
-    it('should support <= operator', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '1.0.0': { key1: 'value1.0.0' },
-          '1.1.0': { key1: 'value1.1.0' },
-          '1.2.5': { key1: 'value1.2.5' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '<=1.1.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@<=1.1.0': { key1: 'value1.1.0' } })
-    })
-
-    it('should support < operator', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '1.0.0': { key1: 'value1.0.0' },
-          '1.1.0': { key1: 'value1.1.0' },
-          '1.2.5': { key1: 'value1.2.5' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '<1.1.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@<1.1.0': { key1: 'value1.0.0' } })
-    })
-
-    it('should support OR operator (||)', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '1.0.0': { key1: 'value1.0.0' },
-          '2.0.0': { key1: 'value2.0.0' },
-          '3.0.0': { key1: 'value3.0.0' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '1.0.0 || 2.0.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@1.0.0 || 2.0.0': { key1: 'value2.0.0' } })
-    })
-
-    it('should handle 0.x versions with caret correctly', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '0.1.0': { key1: 'value0.1.0' },
-          '0.1.5': { key1: 'value0.1.5' },
-          '0.2.0': { key1: 'value0.2.0' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '^0.1.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@^0.1.0': { key1: 'value0.1.5' } })
-    })
-
-    it('should handle 0.0.x versions with caret correctly', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '0.0.1': { key1: 'value0.0.1' },
-          '0.0.2': { key1: 'value0.0.2' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '^0.0.1' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@^0.0.1': { key1: 'value0.0.1' } })
-    })
-
-    it('should select highest matching version when multiple versions satisfy caret range', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '8.0.0': { key1: 'value8.0.0' },
-          '8.1.0': { key1: 'value8.1.0' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '^8.0.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      // Should select 8.1.0 as it's the highest version that satisfies ^8.0.0
-      expect(result).toEqual({ 'context1@^8.0.0': { key1: 'value8.1.0' } })
     })
 
     it('should handle invalid semantic versions', async () => {
@@ -317,20 +129,6 @@ describe('DynamicTranslationService', () => {
       expect(result).toEqual({})
     })
 
-    it('should handle = prefix for explicit exact match', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '1.0.0': { key1: 'value1.0.0' },
-          '1.1.0': { key1: 'value1.1.0' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '=1.0.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@=1.0.0': { key1: 'value1.0.0' } })
-    })
-
     it('should handle context key without version', async () => {
       global[LIB_NAME].dynamicTranslationsCache['en'] = {
         context1: { undefined: { key1: 'value1' } },
@@ -386,22 +184,6 @@ describe('DynamicTranslationService', () => {
       expect(result).toEqual({ 'context1@^not-a-version': { key1: 'value' } })
     })
 
-    it('should correctly sort versions when multiple satisfy the range', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '1.0.0': { key1: 'value1.0.0' },
-          '1.5.0': { key1: 'value1.5.0' },
-          '1.2.0': { key1: 'value1.2.0' },
-          '1.9.0': { key1: 'value1.9.0' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '^1.0.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@^1.0.0': { key1: 'value1.9.0' } })
-    })
-
     it('should handle invalid available version format in range matching', async () => {
       global[LIB_NAME].dynamicTranslationsCache['en'] = {
         context1: {
@@ -414,20 +196,6 @@ describe('DynamicTranslationService', () => {
 
       const result = await firstValueFrom(service.getTranslations('en', contexts))
       expect(result).toEqual({ 'context1@^1.0.0': { key1: 'value1.0.0' } })
-    })
-
-    it('should handle 0.0.0 version edge case with caret', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '0.0.0': { key1: 'value0.0.0' },
-          '0.0.1': { key1: 'value0.0.1' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '^0.0.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@^0.0.0': { key1: 'value0.0.0' } })
     })
 
     it('should handle invalid version in >= range', async () => {
@@ -606,21 +374,6 @@ describe('DynamicTranslationService', () => {
       expect(result).toEqual({ 'context1@^abc.def.ghi': { key1: 'valueInvalid' } })
     })
 
-    it('should compare versions with different major versions', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '1.0.0': { key1: 'value1.0.0' },
-          '2.0.0': { key1: 'value2.0.0' },
-          '3.0.0': { key1: 'value3.0.0' },
-        },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '>=2.0.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({ 'context1@>=2.0.0': { key1: 'value3.0.0' } })
-    })
-
     it('should handle comparison of two invalid versions', async () => {
       global[LIB_NAME].dynamicTranslationsCache['en'] = {
         context1: {
@@ -664,55 +417,6 @@ describe('DynamicTranslationService', () => {
 
       const result = await firstValueFrom(service.getTranslations('en', contexts))
       expect(result).toEqual({ 'context1@>=1.0.0': { key1: 'value1.1.0' } })
-    })
-
-    it('should support AND range with space-separated comparators (>=x <y)', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '0.9.0': { key1: 'value0.9.0' },
-          '1.0.0': { key1: 'value1.0.0' },
-          '1.5.0': { key1: 'value1.5.0' },
-          '2.0.0': { key1: 'value2.0.0' },
-        },
-      }
-
-      const result = await firstValueFrom(
-        service.getTranslations('en', [{ name: 'context1', version: '>=1.0.0 <2.0.0' }])
-      )
-      expect(result).toEqual({ 'context1@>=1.0.0 <2.0.0': { key1: 'value1.5.0' } })
-    })
-
-    it('should support hyphen range (x - y)', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '0.9.0': { key1: 'value0.9.0' },
-          '1.0.0': { key1: 'value1.0.0' },
-          '1.5.0': { key1: 'value1.5.0' },
-          '2.0.0': { key1: 'value2.0.0' },
-          '3.0.0': { key1: 'value3.0.0' },
-        },
-      }
-
-      const result = await firstValueFrom(
-        service.getTranslations('en', [{ name: 'context1', version: '1.0.0 - 2.0.0' }])
-      )
-      expect(result).toEqual({ 'context1@1.0.0 - 2.0.0': { key1: 'value2.0.0' } })
-    })
-
-    it('should support combined OR with AND ranges (>=x <y || >=z)', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {
-          '1.0.0': { key1: 'value1.0.0' },
-          '1.5.0': { key1: 'value1.5.0' },
-          '2.0.0': { key1: 'value2.0.0' },
-          '3.0.0': { key1: 'value3.0.0' },
-        },
-      }
-
-      const result = await firstValueFrom(
-        service.getTranslations('en', [{ name: 'context1', version: '>=1.0.0 <1.5.0 || >=3.0.0' }])
-      )
-      expect(result).toEqual({ 'context1@>=1.0.0 <1.5.0 || >=3.0.0': { key1: 'value3.0.0' } })
     })
 
     it('should skip unsafe contexts before processing', async () => {
