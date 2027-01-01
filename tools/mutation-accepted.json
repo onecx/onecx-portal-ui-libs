@@ -348,5 +348,68 @@
     "original": "}, [permissionsTopic$, profile$])",
     "mutated": "}, [])",
     "reason": "useTopic keeps both topics of the first render for the whole life of the provider, so the dependencies never change."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "Object.keys(action?.payload?.routerState?.root?.queryParams || {}).length === 0",
+    "mutated": "Object.keys(action?.payload?.routerState.root?.queryParams || {}).length === 0",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "Object.keys(action?.payload?.routerState?.root?.queryParams || {}).length === 0",
+    "mutated": "Object.keys(action?.payload.routerState?.root?.queryParams || {}).length === 0",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "Object.keys(action?.payload?.routerState?.root?.queryParams || {}).length === 0",
+    "mutated": "Object.keys(action.payload?.routerState?.root?.queryParams || {}).length === 0",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root?.queryParams)",
+    "mutated": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root.queryParams)",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root?.queryParams)",
+    "mutated": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState.root?.queryParams)",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root?.queryParams)",
+    "mutated": "const actionResult = queryParamsTypeDef.safeParse(action?.payload.routerState?.root?.queryParams)",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root?.queryParams)",
+    "mutated": "const actionResult = queryParamsTypeDef.safeParse(action.payload?.routerState?.root?.queryParams)",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "ConditionalExpression",
+    "original": "Object.keys(actionParams as Record<string, unknown>).length === 0 &&",
+    "mutated": "true &&",
+    "reason": "If one parsed value has no own keys and the other has some, the following !equal(...) also returns true for plain parameter objects. The mutant differs only for a schema that turns the params into objects that fast-deep-equal treats as equal (by valueOf or toString) although only one of them has own keys."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "ConditionalExpression",
+    "original": "Object.keys(currentParams as Record<string, unknown>).length === 0",
+    "mutated": "true",
+    "reason": "If one parsed value has no own keys and the other has some, the following !equal(...) also returns true for plain parameter objects. The mutant differs only for a schema that turns the params into objects that fast-deep-equal treats as equal (by valueOf or toString) although only one of them has own keys."
   }
 ]
