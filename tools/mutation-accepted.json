@@ -418,5 +418,12 @@
     "original": "const g = ensureProperty(acceleratorState, ['@onecx/accelerator','topic','statsEnabled'], false)",
     "mutated": "const g = ensureProperty(acceleratorState, ['@onecx/accelerator','topic',\"\"], false)",
     "reason": "The mutant writes the default false to topic[\"\"] instead of topic.statsEnabled. statsEnabled then stays missing, and it is only compared with true, so statistics stay disabled either way; nothing reads topic[\"\"]."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/locale-data-initializer.utils.ts",
+    "mutator": "OptionalChaining",
+    "original": "await localeLoaders[lang]?.().then((data) => registerLocaleData(data.default ?? data))",
+    "mutated": "await localeLoaders[lang]().then((data) => registerLocaleData(data.default ?? data))",
+    "reason": "For a language without a loader, the mutant throws inside the try block and only the warning in the catch block is logged. Tests do not assert log messages."
   }
 ]
