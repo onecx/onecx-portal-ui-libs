@@ -25,7 +25,8 @@ class ResizedEventsPublisher extends TopicPublisher<TopicResizedEventType> {
 // Shared by all bundles of the page, so it is looked up on every use.
 function requestedEntities() {
   window['@onecx/integration-interface'] ??= {}
-  return (window['@onecx/integration-interface'].resizedEvents ??= {})
+  window['@onecx/integration-interface'].resizedEvents ??= {}
+  return window['@onecx/integration-interface'].resizedEvents
 }
 
 export class ResizedEventsTopic extends Topic<TopicResizedEventType> {
