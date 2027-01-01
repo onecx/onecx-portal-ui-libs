@@ -59,7 +59,7 @@ test('given a static mutant on an old line and unchanged tests, when checking, t
   const { failed, text } = checkRuns(false, { files: report(mutant('Ignored', 3, STATIC)) })
 
   assert.equal(failed, false)
-  assert.match(text, /unchanged lines ignored: 1/)
+  assert.match(text, /Static mutants ignored: 1/)
 })
 
 test('given a test that moved into beforeAll and lost its assertion, when checking, then it fails', () => {

@@ -81,9 +81,9 @@ test('given a corrupt accepted list, when running the command, then the exit cod
 })
 
 test('given no report for the related specs, when running Stryker, then it is run with all specs', () => {
-  const start = (lib, files, env) => (env.MUTATION_ALL_TESTS ? report : undefined)
+  const start = (lib, files, env, options) => (env.MUTATION_ALL_TESTS && options[0] === '--x' ? report : undefined)
 
-  const result = runStryker('a', [FILE], { start, print: () => {} })
+  const result = runStryker('a', [FILE], { start, print: () => {}, options: ['--x'] })
 
   assert.equal(result, report)
 })
