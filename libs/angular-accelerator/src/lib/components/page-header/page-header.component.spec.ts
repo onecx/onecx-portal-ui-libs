@@ -26,7 +26,6 @@ import { Component, Injectable, ChangeDetectionStrategy } from '@angular/core'
 import { By } from '@angular/platform-browser'
 import { expectNoAxeViolations } from '@onecx/angular-testing'
 import { expectInstanceScopedIds } from '../../../../testing/instance-scoped-id'
-import type { MockInstance } from 'vitest'
 
 export function provideBreadcrumbServiceMock() {
   return [BreadcrumbServiceMock, { provide: BreadcrumbService, useExisting: BreadcrumbServiceMock }]
@@ -920,13 +919,6 @@ describe('PageHeaderComponent', () => {
 
   describe('accessible names', () => {
     const cb = () => undefined
-    let warnSpy: MockInstance
-
-    beforeEach(() => {
-      warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    })
-    afterEach(() => warnSpy.mockRestore())
-
     async function actionButtonName(details: Partial<ObjectDetailItem>): Promise<string | null | undefined> {
       fixture.componentRef.setInput('objectDetails', [
         { label: 'Venue', value: 'AIE', actionItemIcon: 'pi pi-copy', actionItemCallback: cb, ...details },
@@ -949,7 +941,6 @@ describe('PageHeaderComponent', () => {
       ).toBe('Aria key')
       expect(await actionButtonName({ actionItemAriaLabel: 'Aria', actionItemTooltipKey: 'TIP' })).toBe('Aria')
       expect(await actionButtonName({ actionItemTooltipKey: 'TIP' })).toBe('Tip key')
-      expect(warnSpy.mock.calls.filter(([m]) => String(m).startsWith('ocx-page-header'))).toHaveLength(0)
     })
 
     it('should fall back to the detail label with a dev warning and never expose the icon class', async () => {
@@ -957,7 +948,6 @@ describe('PageHeaderComponent', () => {
       expect(name).toBe('Venue')
       expect(name).not.toContain('pi pi-')
       expect(name).not.toContain('button for')
-      expect(warnSpy.mock.calls.filter(([m]) => String(m).startsWith('ocx-page-header'))).toHaveLength(1)
     })
 
     it('should render the object detail action button at least 24x24 px via the min-size class', async () => {

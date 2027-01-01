@@ -11,7 +11,10 @@ import { PortalPageComponent } from './portal-page.component'
 const warnings = vi.hoisted(() => vi.fn<(location: string, message: string) => void>())
 
 vi.mock('../../utils/logger.utils', () => ({
-  createLogger: (location: string) => ({ warn: (message: string) => warnings(location, message) }),
+  createLogger: (location: string) => ({
+    warn: (message: string) => warnings(location, message),
+    debug: () => undefined,
+  }),
 }))
 
 const permissionService = { hasPermission: vi.fn<(key: string | string[]) => Observable<boolean>>() }

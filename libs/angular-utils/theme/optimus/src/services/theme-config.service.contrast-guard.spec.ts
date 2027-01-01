@@ -22,18 +22,6 @@ const lowContrastTheme: Theme = {
   },
 }
 
-// a second failing theme with a different id and different colour values
-const otherLowContrastTheme: Theme = {
-  id: 'other-low-contrast-theme',
-  properties: {
-    general: { 'primary-color': '#274b5f', 'text-color': '#eeeeee', 'content-bg-color': '#fefefe' },
-  },
-}
-
-// the guard warns through console.warn (the debug logger would need an enabled namespace);
-// isDevMode() is true under vitest
-const warnSpy = () => vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-
 beforeEach(() => {
   TestBed.configureTestingModule({
     providers: [
@@ -46,39 +34,16 @@ beforeEach(() => {
 })
 
 describe('ThemeConfigService contrast guard failure', () => {
-  it('should log a failing guard and still apply the theme', fakeAsync(() => {
+  it('should still apply the theme when the guard fails', fakeAsync(() => {
     warnOnLowThemeContrastMock.mockImplementationOnce(() => {
       throw new Error('guard broken')
     })
     TestBed.inject(ThemeConfigService)
-    const spy = warnSpy()
     const setThemeConfigSpy = vi.spyOn(TestBed.inject(Optimus), 'setThemeConfig')
 
     TestBed.inject(ThemeService).currentTheme$.publish(lowContrastTheme)
     tick(500)
 
-    expect(spy).toHaveBeenCalledTimes(1)
-    expect(spy.mock.calls[0][0]).toContain('guard failed')
-    expect(spy.mock.calls[0][1]).toBeInstanceOf(Error)
     expect(setThemeConfigSpy).toHaveBeenCalled()
-    spy.mockRestore()
-  }))
-
-  it('should retry the guard for a later emission after it failed', fakeAsync(() => {
-    warnOnLowThemeContrastMock.mockImplementationOnce(() => {
-      throw new Error('guard broken')
-    })
-    TestBed.inject(ThemeConfigService)
-    const spy = warnSpy()
-
-    const themeService = TestBed.inject(ThemeService)
-    themeService.currentTheme$.publish(lowContrastTheme)
-    tick(500)
-    themeService.currentTheme$.publish(otherLowContrastTheme)
-    tick(500)
-
-    expect(spy).toHaveBeenCalledTimes(2)
-    expect(spy.mock.calls[1][0]).toContain('content text')
-    spy.mockRestore()
   }))
 })

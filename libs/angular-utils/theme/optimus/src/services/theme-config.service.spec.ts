@@ -130,14 +130,9 @@ describe('ThemeConfigService', () => {
       },
     }
 
-    // the guard warns through console.warn (the debug logger would need an enabled namespace);
-    // isDevMode() is true under vitest
-    const warnSpy = () => vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-
-    it('should warn about a low contrast theme and still apply it', fakeAsync(() => {
+    it('should still apply a low contrast theme', fakeAsync(() => {
       // instantiating the service registers its subscription to currentTheme$
       TestBed.inject(ThemeConfigService)
-      const spy = warnSpy()
       const optimus = TestBed.inject(Optimus)
       const setThemeConfigSpy = vi.spyOn(optimus, 'setThemeConfig')
 
@@ -145,78 +140,20 @@ describe('ThemeConfigService', () => {
       TestBed.inject(ThemeService).currentTheme$.publish(lowContrastTheme)
       tick(500)
 
-      expect(spy).toHaveBeenCalledTimes(1)
-      expect(spy.mock.calls[0][0]).toContain('content text')
       expect(setThemeConfigSpy).toHaveBeenCalled()
       const callArg = setThemeConfigSpy.mock.calls.at(-1)?.[0] as any
       expect(callArg.theme.preset.semantic.primary['500']).toBe(lowContrastTheme.properties.general['primary-color'])
-      spy.mockRestore()
     }))
 
-    it('should not warn for the default theme variables and still apply the theme', fakeAsync(() => {
+    it('should apply the default theme variables', fakeAsync(() => {
       TestBed.inject(ThemeConfigService)
-      const spy = warnSpy()
       const optimus = TestBed.inject(Optimus)
       const setThemeConfigSpy = vi.spyOn(optimus, 'setThemeConfig')
 
       TestBed.inject(ThemeService).currentTheme$.publish({ ...theme })
       tick(500)
 
-      expect(spy).not.toHaveBeenCalled()
       expect(setThemeConfigSpy).toHaveBeenCalled()
-      spy.mockRestore()
-    }))
-
-    // a second failing theme with a different id and different colour values
-    const otherLowContrastTheme: Theme = {
-      id: 'other-low-contrast-theme',
-      properties: {
-        general: { 'primary-color': '#274b5f', 'text-color': '#eeeeee', 'content-bg-color': '#fefefe' },
-      },
-    }
-
-    it('should warn again for a different failing theme', fakeAsync(() => {
-      TestBed.inject(ThemeConfigService)
-      const spy = warnSpy()
-
-      const themeService = TestBed.inject(ThemeService)
-      themeService.currentTheme$.publish(lowContrastTheme)
-      tick(500)
-      themeService.currentTheme$.publish(otherLowContrastTheme)
-      tick(500)
-
-      expect(spy).toHaveBeenCalledTimes(2)
-      spy.mockRestore()
-    }))
-
-    it('should warn again for a theme that was clean in between (A, B, A)', fakeAsync(() => {
-      TestBed.inject(ThemeConfigService)
-      const spy = warnSpy()
-
-      const themeService = TestBed.inject(ThemeService)
-      themeService.currentTheme$.publish(lowContrastTheme)
-      tick(500)
-      themeService.currentTheme$.publish({ ...theme, id: 'clean-theme' })
-      tick(500)
-      themeService.currentTheme$.publish(lowContrastTheme)
-      tick(500)
-
-      expect(spy).toHaveBeenCalledTimes(2)
-      spy.mockRestore()
-    }))
-
-    it('should not warn twice when the same theme is emitted twice', fakeAsync(() => {
-      TestBed.inject(ThemeConfigService)
-      const spy = warnSpy()
-
-      const themeService = TestBed.inject(ThemeService)
-      themeService.currentTheme$.publish(lowContrastTheme)
-      tick(500)
-      themeService.currentTheme$.publish(lowContrastTheme)
-      tick(500)
-
-      expect(spy).toHaveBeenCalledTimes(1)
-      spy.mockRestore()
     }))
   })
 

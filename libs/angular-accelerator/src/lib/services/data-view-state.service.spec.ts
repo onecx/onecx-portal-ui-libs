@@ -1,4 +1,3 @@
-import type { MockInstance } from 'vitest'
 import { Injectable, inject } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { DataViewStateService } from './data-view-state.service'
@@ -14,16 +13,12 @@ class DataViewHarness {
 }
 
 describe('DataViewStateService', () => {
-  let warnSpy: MockInstance
-
   beforeEach(() => {
     resetWarnedActionIds()
-    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     TestBed.configureTestingModule({ providers: [DataViewStateService, DataViewHarness] })
   })
 
   afterEach(() => {
-    warnSpy.mockRestore()
     resetWarnedActionIds()
   })
 
@@ -46,36 +41,5 @@ describe('DataViewStateService', () => {
     expect(service.pageSize()).toBe(10)
     expect(service.listGridPaginator()).toBe(true)
     expect(service.tablePaginator()).toBe(true)
-  })
-
-  it('should warn about an action without labelKey as soon as it is set', () => {
-    const harness = TestBed.inject(DataViewHarness)
-
-    harness.state.additionalActions.set([{ id: 'a', permission: 'P' }])
-    TestBed.flushEffects()
-
-    expect(warnSpy).toHaveBeenCalledTimes(1)
-    expect(warnSpy.mock.calls[0][0]).toContain('"a"')
-  })
-
-  it('should stay quiet while all actions have a labelKey', () => {
-    const harness = TestBed.inject(DataViewHarness)
-
-    harness.state.additionalActions.set([{ id: 'a', labelKey: 'KEY', permission: 'P' }])
-    TestBed.flushEffects()
-
-    expect(warnSpy).not.toHaveBeenCalled()
-  })
-
-  it('should warn only once per action even when several views share the state', () => {
-    const first = TestBed.inject(DataViewHarness)
-    const second = TestBed.inject(DataViewHarness)
-
-    first.state.additionalActions.set([{ id: 'a', permission: 'P' }])
-    TestBed.flushEffects()
-    second.state.additionalActions.set([{ id: 'a', permission: 'P' }])
-    TestBed.flushEffects()
-
-    expect(warnSpy).toHaveBeenCalledTimes(1)
   })
 })

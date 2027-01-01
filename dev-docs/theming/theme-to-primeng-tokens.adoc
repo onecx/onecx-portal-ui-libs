@@ -133,7 +133,7 @@ Finally, the bare names without the `p` prefix — `--text-color`, `--primary-co
 [#contrast-guard]
 ==== Theme contrast guard (dev mode only)
 
-`ThemeConfigService` checks the theme variables against the WCAG 2.2 AA contrast thresholds before applying them: 4.5:1 for text pairs, 3:1 for icons (`theme-contrast.ts`). The check runs *only in development mode* (`isDevMode()`) and *only warns*: the theme is applied unchanged, the warning just makes an accessibility problem visible. One warning is logged per theme emission; the same theme repeated does not warn again.
+`ThemeConfigService` checks the theme variables against the WCAG 2.2 AA contrast thresholds before applying them: 4.5:1 for text pairs, 3:1 for icons (`theme-contrast.ts`). The check runs *only in development mode* (`isDevMode()`) and *only warns*: the theme is applied unchanged, the warning just makes an accessibility problem visible. It goes through the library logger, so it is printed only when `localStorage.debug` enables `@onecx/angular-utils:theme/optimus:ThemeContrast:warn`. One warning is logged per theme emission; the same theme repeated does not warn again.
 
 The guard evaluates a fixed list of foreground/background pairs (`THEME_COLOR_PAIRS`, e.g. body text, top bar text and icons, menu text, hover colours). A pair is evaluated only when both colours are set (the default variables fill in values a theme omits) and parsable: `#rgb`, `#rrggbb`, `#rrggbbaa` and `rgb()`/`rgba()` with a comma or slash separated channel list and optional alpha. Translucent colours are flattened over their backdrop first. Everything else (`hsl()`, named colours, CSS `var()` references, ...) is skipped silently — a theme using those formats gets no warning for the affected pairs.
 
