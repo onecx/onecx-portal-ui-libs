@@ -1,106 +1,62 @@
-/**
- * The test environment that will be used for testing.
- * The default environment in Vitest is a Node.js environment.
- * If you are building a web app, you can use a browser-like environment through jsdom instead.
- *
- * @vitest-environment jsdom
- */
-import { firstValueFrom } from 'rxjs'
-import { DynamicTranslationsTopic } from './dynamic-translations.topic'
-import {
-  TranslationsRequested,
-  TranslationsReceived,
-  DynamicTranslationsMessageType,
-} from './dynamic-translations.model'
+import { Topic } from '@onecx/accelerator'
+import { DynamicTranslationsMessageType } from './dynamic-translations.model'
+import { DynamicTranslationsMessage, DynamicTranslationsTopic } from './dynamic-translations.topic'
+
+const requested: DynamicTranslationsMessage = {
+  type: DynamicTranslationsMessageType.REQUESTED,
+  locale: 'fr',
+  contexts: [{ name: 'common', version: '1.0.0' }, { name: 'errors' }],
+}
+const received: DynamicTranslationsMessage = { type: DynamicTranslationsMessageType.RECEIVED }
+
+const topics: Topic<DynamicTranslationsMessage>[] = []
+
+function createTopic<T extends Topic<DynamicTranslationsMessage>>(topic: T): T {
+  topics.push(topic)
+  return topic
+}
+
+function collect(topic: Topic<DynamicTranslationsMessage>): DynamicTranslationsMessage[] {
+  const values: DynamicTranslationsMessage[] = []
+  topic.subscribe((value) => values.push(value))
+  return values
+}
 
 describe('DynamicTranslationsTopic', () => {
-  let topic: DynamicTranslationsTopic
-
-  beforeEach(() => {
-    topic = new DynamicTranslationsTopic()
-  })
-
   afterEach(() => {
-    topic.destroy()
+    topics.splice(0).forEach((topic) => topic.destroy())
   })
 
-  it('should create the topic', () => {
-    expect(topic).toBeDefined()
+  it.each([requested, received])(
+    'given a subscriber, when a $type message is published, then it is received',
+    async (message) => {
+      const values = collect(createTopic(new DynamicTranslationsTopic()))
+
+      await createTopic(new DynamicTranslationsTopic()).publish(message)
+
+      await vi.waitFor(() => expect(values).toStrictEqual([message]))
+    }
+  )
+
+  it('given a peer on the dynamicTranslations channel of version 1, when it publishes, then it is received', async () => {
+    const values = collect(createTopic(new DynamicTranslationsTopic()))
+
+    await createTopic(new Topic<DynamicTranslationsMessage>('dynamicTranslations', 1, false)).publish(requested)
+
+    await vi.waitFor(() => expect(values).toStrictEqual([requested]))
   })
 
-  describe('TranslationsRequested messages', () => {
-    it('should publish and subscribe to TranslationsRequested messages', async () => {
-      const message: TranslationsRequested = {
-        type: DynamicTranslationsMessageType.REQUESTED,
-        locale: 'en',
-        contexts: [{ name: 'common' }],
-      }
+  it('given an earlier request, when a topic is created later, then the request is not replayed to it', async () => {
+    const publisher = createTopic(new DynamicTranslationsTopic())
+    const early = collect(createTopic(new DynamicTranslationsTopic()))
+    await publisher.publish(requested)
+    await vi.waitFor(() => expect(early).toStrictEqual([requested]))
+    const late = collect(createTopic(new DynamicTranslationsTopic()))
+    // A topic that asks for the current value does so up to 100 ms after its creation.
+    await new Promise((resolve) => setTimeout(resolve, 200))
 
-      topic.publish(message)
-      const received = await firstValueFrom(topic.asObservable())
+    await publisher.publish(received)
 
-      expect(received).toEqual(message)
-    })
-
-    it('should handle empty contexts array', async () => {
-      const message: TranslationsRequested = {
-        type: DynamicTranslationsMessageType.REQUESTED,
-        locale: 'de',
-        contexts: [],
-      }
-
-      topic.publish(message)
-      const received = await firstValueFrom(topic.asObservable())
-
-      expect(received).toEqual(message)
-    })
-
-    it('should handle multiple contexts with versions', async () => {
-      const message: TranslationsRequested = {
-        type: DynamicTranslationsMessageType.REQUESTED,
-        locale: 'fr',
-        contexts: [{ name: 'common', version: '1.0.0' }, { name: 'app', version: '2.1.0' }, { name: 'errors' }],
-      }
-
-      topic.publish(message)
-      const received = await firstValueFrom(topic.asObservable())
-
-      expect(received).toEqual(message)
-    })
-  })
-
-  describe('TranslationsReceived messages', () => {
-    it('should publish and subscribe to TranslationsReceived messages', async () => {
-      const message: TranslationsReceived = {
-        type: DynamicTranslationsMessageType.RECEIVED,
-      }
-
-      topic.publish(message)
-      const received = await firstValueFrom(topic.asObservable())
-
-      expect(received).toEqual(message)
-    })
-
-    it('should handle empty translations', async () => {
-      const message: TranslationsReceived = {
-        type: DynamicTranslationsMessageType.RECEIVED,
-      }
-
-      topic.publish(message)
-      const received = await firstValueFrom(topic.asObservable())
-
-      expect(received).toEqual(message)
-    })
-
-    it('should handle TranslationsReceived messages', async () => {
-      const message: TranslationsReceived = {
-        type: DynamicTranslationsMessageType.RECEIVED,
-      }
-
-      topic.publish(message)
-      const received = await firstValueFrom(topic.asObservable())
-
-      expect(received).toEqual(message)
-    })
+    await vi.waitFor(() => expect(late).toStrictEqual([received]))
   })
 })
