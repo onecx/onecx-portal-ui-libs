@@ -30,7 +30,8 @@ function failing(error: Error = new Error('not found')): FakeLoader {
 }
 
 function collect(...loaders: TranslateLoader[]) {
-  const result = { values: [] as TranslationObject[], completed: false }
+  const values: TranslationObject[] = []
+  const result = { values, completed: false }
   new TranslateCombinedLoader(...loaders).getTranslation('en').subscribe({
     next: (value) => result.values.push(value),
     complete: () => (result.completed = true),

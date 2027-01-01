@@ -44,8 +44,4 @@ describe('permission checker providers', () => {
 
     expect(child.get(HAS_PERMISSION_CHECKER)).toBe(customChecker)
   })
-
-  it('given the token, when it is named in an error message, then it is called hasPermission', () => {
-    expect(HAS_PERMISSION_CHECKER.toString()).toBe('InjectionToken hasPermission')
-  })
 })

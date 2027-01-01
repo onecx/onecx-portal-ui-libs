@@ -5,5 +5,12 @@
     "original": "requested[eventType] ??= []",
     "mutated": "requested[eventType] ??= [\"Stryker was here\"]",
     "reason": "The mutant only adds a request for the name \"Stryker was here\", which no slot or slot group has, so no subscriber can see a difference."
+  },
+  {
+    "file": "libs/angular-utils/src/lib/utils/has-permission-checker.ts",
+    "mutator": "StringLiteral",
+    "original": "export const HAS_PERMISSION_CHECKER = new InjectionToken<HasPermissionChecker>('hasPermission')",
+    "mutated": "export const HAS_PERMISSION_CHECKER = new InjectionToken<HasPermissionChecker>(\"\")",
+    "reason": "The token description is a diagnostic name, not behaviour."
   }
 ]

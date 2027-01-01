@@ -55,6 +55,7 @@ describe('translationPathFactory', () => {
     ['http://host/mfe', 'assets/i18n/'],
   ])('given base url %s and path %s, when emitted, then one slash separates them', async (baseUrl, path) => {
     const { appState, appStateService } = setup()
+    await appState.globalLoading$.publish(false)
     await publishMfe(appState, baseUrl)
 
     const urls = collect(path, appStateService)
@@ -64,6 +65,7 @@ describe('translationPathFactory', () => {
 
   it('given loading finished, when another mfe is published, then its url is emitted', async () => {
     const { appState, appStateService } = setup()
+    await appState.globalLoading$.publish(false)
     await publishMfe(appState, 'http://host/first')
     const urls = collect('i18n/', appStateService)
 
