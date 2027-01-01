@@ -28,7 +28,7 @@ So instead of replacing route guards with a wrapper (Angular), React exposes the
 
 === The mode-aware wrappers
 
-link:{libs}/react-utils/src/lib/guards/utils/activate-guards-wrapper.utils.ts[`ActivateGuardsWrapper`] and link:{libs}/react-utils/src/lib/guards/utils/deactivate-guards-wrapper.utils.ts[`DeactivateGuardsWrapper`] are plain classes (constructed with the optional gatherer and a `GuardsNavigationStateController`). Each takes a guard list and the `GuardsNavigationState`, reads the mode via `getMode`, and branches on it. Both resolve each guard (Promise / plain value) and short-circuit to `true` when the guard list is empty. A guard that throws or rejects is logged and counts as `false` in `ActivateGuardsWrapper`, while `DeactivateGuardsWrapper` defaults a guard that throws to `true`. The branch is:
+link:{libs}/react-utils/src/lib/guards/utils/activate-guards-wrapper.utils.ts[`ActivateGuardsWrapper`] and link:{libs}/react-utils/src/lib/guards/utils/deactivate-guards-wrapper.utils.ts[`DeactivateGuardsWrapper`] are plain classes (constructed with the optional gatherer and a `GuardsNavigationStateController`). Each takes a guard list and the `GuardsNavigationState`, reads the mode via `getMode`, and branches on it. Both resolve each guard (Promise / plain value) and short-circuit to `true` when the guard list is empty. A guard that throws or rejects is logged and counts as `false`, so the navigation is blocked (`ROUTER_SYNC` excepted, see below). The branch is:
 
 [cols="1,2,1", options="header"]
 |===
