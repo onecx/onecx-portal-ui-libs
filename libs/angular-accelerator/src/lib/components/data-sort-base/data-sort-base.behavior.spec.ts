@@ -144,6 +144,7 @@ describe('DataSortBase', () => {
     const names = rowsWith('name', ['Charlie', 'alpha', 'Bravo'])
     const withMissing = rowsWith('v', ['b', undefined, 'a'])
     const keyRows = rowsWith('status', ['A.KEY', 'B.KEY'])
+    const numbers = rowsWith('n', ['10', '9', '100'])
     const dates = rowsWith('d', [new Date('2024-03-01'), new Date('2023-01-01'), new Date('2025-01-01')])
 
     it.each([
@@ -167,9 +168,11 @@ describe('DataSortBase', () => {
     })
 
     it('given a number column with numbers as text, when sorted ascending, then the rows are in numeric order', () => {
-      const rows = rowsWith('n', ['10', '9', '100'])
+      expect(sortedIds(numbers, 'n', { type: ColumnType.NUMBER, locale: 'de' })).toEqual([1, 0, 2])
+    })
 
-      expect(sortedIds(rows, 'n', { type: ColumnType.NUMBER, locale: 'de' })).toEqual([1, 0, 2])
+    it('given a column that mixes texts and numbers, when sorted ascending, then the numbers are compared as text', () => {
+      expect(sortedIds(rowsWith('v', ['abc', 5]), 'v')).toEqual([1, 0])
     })
 
     it.each([ColumnType.DATE, ColumnType.RELATIVE_DATE])(
