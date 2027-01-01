@@ -12,5 +12,19 @@
     "original": "export const HAS_PERMISSION_CHECKER = new InjectionToken<HasPermissionChecker>('hasPermission')",
     "mutated": "export const HAS_PERMISSION_CHECKER = new InjectionToken<HasPermissionChecker>(\"\")",
     "reason": "The token description is a diagnostic name, not behaviour."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/theme/scopedStyleContainer.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (pipeIdx === -1) return cleaned",
+    "mutated": "if (false) return cleaned",
+    "reason": "An ID without a pipe cannot contain the suffix pattern, which has a pipe, so the next return gives the same unchanged ID."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/theme/scopedStyleContainer.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (child instanceof HTMLStyleElement) {",
+    "mutated": "if (true) {",
+    "reason": "The map is read only by the setAttribute patch of HTMLStyleElement, so an entry for another kind of node is never looked up."
   }
 ]

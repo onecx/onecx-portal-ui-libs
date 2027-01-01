@@ -92,13 +92,13 @@ export const PortalPage = ({
   }, [hasPermission, permission])
 
   useEffect(() => {
-    if (!helpArticleId && typeof location !== 'undefined') {
+    if (!helpArticleId) {
       logger.warn(
         `Portal Page on url ${location.pathname} does not have 'helpArticleId' set. Set to some unique string in order to support help management feature.`
       )
     }
 
-    const path = typeof document === 'undefined' ? '' : document.location.pathname
+    const path = document.location.pathname
 
     const permissionValue = Array.isArray(permission) ? permission.join(',') : (permission ?? '')
 

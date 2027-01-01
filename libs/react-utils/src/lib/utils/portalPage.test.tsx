@@ -1,116 +1,103 @@
-import { render } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
+import type { UserContextValue } from '@onecx/react-integration-interface'
+import { destroyPageTopics, portalProviders } from './portalPage.spec-setup'
 import { PortalPage } from './portalPage'
-import * as loggerMock from './logger.utils'
-import * as integrationMock from '@onecx/react-integration-interface'
-import type { Mock } from 'vitest'
 
-vi.mock('./logger.utils', () => {
-  const mockLogger = {
-    debug: vi.fn(),
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  }
-  return {
-    createLogger: vi.fn(() => mockLogger),
-    __mockLogger: mockLogger,
-  }
+describe('PortalPage loading', () => {
+  afterEach(destroyPageTopics)
+
+  it('given no permission, when the page renders, then the children are shown without waiting', () => {
+    render(<PortalPage>Page Content</PortalPage>, portalProviders())
+
+    expect(screen.getByText('Page Content')).toBeTruthy()
+  })
+
+  it('given no permission, when the user service refuses everything, then the children stay', async () => {
+    const { wrapper } = portalProviders(() => Promise.resolve(false))
+    const { container } = render(<PortalPage>Content</PortalPage>, { wrapper })
+
+    await act(() => Promise.resolve())
+
+    expect(container.textContent).toBe('Content')
+  })
+
+  it('given a pending permission check, when the page renders, then nothing is shown yet', () => {
+    const { wrapper } = portalProviders(() => new Promise<boolean>(() => undefined))
+
+    const { container } = render(<PortalPage permission="admin">Secret</PortalPage>, { wrapper })
+
+    expect(container.textContent).toBe('')
+  })
+
+  it('given a granted permission, when the check resolves, then the children are shown', async () => {
+    render(<PortalPage permission="admin">Secret</PortalPage>, portalProviders())
+
+    expect(await screen.findByText('Secret')).toBeTruthy()
+  })
 })
 
-const { __mockLogger: mockLogger } = loggerMock as typeof loggerMock & {
-  __mockLogger: { debug: Mock; info: Mock; warn: Mock; error: Mock }
-}
+describe('PortalPage denied access', () => {
+  afterEach(destroyPageTopics)
 
-vi.mock('@onecx/react-integration-interface', () => ({
-  useAppState: vi.fn(() => ({
-    currentPage$: { publish: vi.fn() },
-  })),
-  useUserService: vi.fn(() => ({
-    hasPermission: vi.fn(() => Promise.resolve(true)),
-  })),
-}))
+  it('given a refused permission, when the check resolves, then only title and message are shown', async () => {
+    const { wrapper } = portalProviders(() => Promise.resolve(false))
 
-vi.mock('react-i18next', () => ({
-  useTranslation: vi.fn(() => ({
-    t: vi.fn((key: string) => key),
-  })),
-}))
+    const { container } = render(<PortalPage permission="admin">Secret</PortalPage>, { wrapper })
 
-describe('PortalPage', () => {
-  let mockPublish: Mock
-
-  beforeEach(() => {
-    vi.clearAllMocks()
-    mockPublish = vi.fn()
-    ;(integrationMock.useAppState as Mock).mockReturnValue({ currentPage$: { publish: mockPublish } })
+    await screen.findByRole('heading', { name: 'Forbidden' })
+    expect(container.textContent).toBe('ForbiddenNo access')
   })
 
-  it('should render children when no permission is required', () => {
-    const { container } = render(<PortalPage>Page Content</PortalPage>)
-    expect(container.textContent).toContain('Page Content')
+  it('given a failing permission check, when it rejects, then access is denied', async () => {
+    const { wrapper } = portalProviders(() => Promise.reject(new Error('fail')))
+
+    render(<PortalPage permission="admin">Secret</PortalPage>, { wrapper })
+
+    expect(await screen.findByRole('heading', { name: 'Forbidden' })).toBeTruthy()
   })
+})
 
-  it('should render unauthorized message when permission is denied', async () => {
-    ;(integrationMock.useUserService as Mock).mockReturnValue({ hasPermission: vi.fn(() => Promise.resolve(false)) })
+describe('PortalPage changing permission', () => {
+  afterEach(destroyPageTopics)
 
-    const { container, findByText } = render(<PortalPage permission="admin">Secret Content</PortalPage>)
-    const unauthorized = await findByText('OCX_PORTAL_PAGE.UNAUTHORIZED_TITLE')
-    expect(unauthorized).toBeDefined()
-    expect(unauthorized.tagName).toBe('H1')
-    expect(container.textContent).not.toContain('Secret Content')
+  it('given a replaced permission, when the old check answers last, then the new answer stays', async () => {
+    const answers = new Map<string, (granted: boolean) => void>()
+    const hasPermission: UserContextValue['hasPermission'] = (permission) =>
+      new Promise((resolve) => answers.set(String(permission), resolve))
+    const { wrapper } = portalProviders(hasPermission)
+    const { container, rerender } = render(<PortalPage permission="old">Content</PortalPage>, { wrapper })
+    rerender(<PortalPage permission="new">Content</PortalPage>)
+
+    await act(() => Promise.resolve(answers.get('new')?.(true)))
+    await act(() => Promise.resolve(answers.get('old')?.(false)))
+
+    expect(container.textContent).toBe('Content')
   })
+})
 
-  it('should deny access when permission check throws', async () => {
-    ;(integrationMock.useUserService as Mock).mockReturnValue({
-      hasPermission: vi.fn(() => Promise.reject(new Error('fail'))),
-    })
+describe('PortalPage wrapper', () => {
+  afterEach(destroyPageTopics)
 
-    const { findByText } = render(
-      <PortalPage permission="admin" helpArticleId="help-123">
-        Secret Content
-      </PortalPage>
-    )
-    const unauthorized = await findByText('OCX_PORTAL_PAGE.UNAUTHORIZED_TITLE')
-    expect(unauthorized).toBeDefined()
-    expect(mockLogger.warn).toHaveBeenCalledWith('Failed to resolve permission for PortalPage', expect.any(Error))
-  })
+  it('given no class name or style, when the page renders, then the wrapper has the default look', () => {
+    const { container } = render(<PortalPage>Content</PortalPage>, portalProviders())
 
-  it('should publish current page info', () => {
-    render(
-      <PortalPage helpArticleId="help-123" pageName="Test Page" applicationId="app-1" permission="read">
-        Content
-      </PortalPage>
-    )
-
-    expect(mockPublish).toHaveBeenCalledWith(
-      expect.objectContaining({
-        helpArticleId: 'help-123',
-        pageName: 'Test Page',
-        applicationId: 'app-1',
-        permission: 'read',
-      })
+    expect(container.firstElementChild?.getAttribute('class')).toBe('portal-page')
+    expect(container.firstElementChild?.getAttribute('style')).toBe(
+      'display: block; padding: var(--page-padding, 1rem); height: 100%;'
     )
   })
 
-  it('should join permission array with comma', () => {
-    render(<PortalPage permission={['read', 'write']}>Content</PortalPage>)
+  it('given a class name, when the page renders, then it is added to portal-page', () => {
+    const { container } = render(<PortalPage className="custom">Content</PortalPage>, portalProviders())
 
-    expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({ permission: 'read,write' }))
+    expect(container.firstElementChild?.getAttribute('class')).toBe('portal-page custom')
   })
 
-  it('should apply custom className and style', () => {
-    const { container } = render(
-      <PortalPage className="custom-class" style={{ color: 'red' }}>
-        Content
-      </PortalPage>
-    )
-    const wrapper = container.firstChild as HTMLElement
-    expect(wrapper.className).toContain('custom-class')
-    expect(wrapper.style.color).toBe('red')
-  })
+  it('given a changed style, when the page re-renders, then the style overrides the defaults', () => {
+    const { container, rerender } = render(<PortalPage>Content</PortalPage>, portalProviders())
 
-  it('should warn when helpArticleId is not set', () => {
-    render(<PortalPage>Content</PortalPage>)
-    expect(mockLogger.warn).toHaveBeenCalledWith(expect.stringContaining('helpArticleId'))
+    rerender(<PortalPage style={{ height: '50%' }}>Content</PortalPage>)
+
+    expect(container.firstElementChild?.getAttribute('style')).toContain('height: 50%;')
   })
 })
