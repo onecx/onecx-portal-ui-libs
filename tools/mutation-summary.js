@@ -1,15 +1,15 @@
 // Prints a Markdown summary of a Stryker JSON report: the score and the mutants no test noticed.
 const { readFileSync } = require('node:fs')
 const { oneLine } = require('./mutation-accepted.js')
-const { splitDebugLogs } = require('./mutation-debug-logs.js')
+const { splitLogs } = require('./mutation-logs.js')
 
 const DETECTED = ['Killed', 'Timeout']
 
 const describe = ({ file, location, mutatorName, status, statusReason = '' }) =>
   `- ${status}: ${file}:${location.start.line} ${mutatorName}${statusReason && ` (${oneLine(statusReason).slice(0, 200)})`}`
 
-// Without the mutants in debug logs: no tool judges them.
-const allMutants = (report) => splitDebugLogs(report).judged
+// Without the mutants in logs: no tool judges them.
+const allMutants = (report) => splitLogs(report).judged
 
 // Besides `Survived` and `NoCoverage`, a mutant with an error, such as `RuntimeError`, proves nothing about the tests.
 // An `Ignored` mutant is undetected too, as in tools/mutation-check-files.js, unless the run left it out as static.
@@ -35,11 +35,11 @@ function mutationSummary(report) {
   return `${['## Mutation testing', '', score, '', ...notes, ...undetected.map(describe)].join('\n')}\n`
 }
 
-/** The summary, and how many mutants in debug logs it leaves out. */
+/** The summary, and how many mutants in logs it leaves out. */
 function summaryWithLeftOut(report) {
-  const leftOut = splitDebugLogs(report).leftOut.length
+  const leftOut = splitLogs(report).leftOut.length
   const summary = mutationSummary(report)
-  return leftOut > 0 ? `${summary.trimEnd()}\n\nMutants in debug log calls left out: ${leftOut}.\n` : summary
+  return leftOut > 0 ? `${summary.trimEnd()}\n\nMutants in log calls left out: ${leftOut}.\n` : summary
 }
 
 if (require.main === module) {

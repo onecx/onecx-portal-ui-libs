@@ -3,7 +3,7 @@ const { spawnSync } = require('node:child_process')
 const { existsSync, readFileSync, rmSync } = require('node:fs')
 const { join, relative, resolve } = require('node:path')
 const { applyAccepted, parseAccepted, withText } = require('./mutation-accepted.js')
-const { splitDebugLogs } = require('./mutation-debug-logs.js')
+const { splitLogs } = require('./mutation-logs.js')
 const { isSource } = require('./mutation-sources.js')
 
 const ROOT = join(__dirname, '..')
@@ -38,8 +38,8 @@ function isDeletedFile(path) {
 }
 
 function openMutants(report, entries, note) {
-  const { judged, leftOut } = splitDebugLogs(report)
-  if (leftOut.length > 0) note(`mutants in debug log calls left out: ${leftOut.length}`)
+  const { judged, leftOut } = splitLogs(report)
+  if (leftOut.length > 0) note(`mutants in log calls left out: ${leftOut.length}`)
   const mutants = judged.map((mutant) => withText(report, mutant))
   const undetected = mutants.filter(({ status }) => status !== 'Killed' && status !== 'Timeout')
   return applyAccepted(undetected, entries).open

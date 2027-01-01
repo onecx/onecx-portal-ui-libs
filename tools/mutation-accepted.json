@@ -84,48 +84,6 @@
     "reason": "addContextTranslations is only called when isContextIncomplete is false, so match exists and its value is not undefined."
   },
   {
-    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
-    "mutator": "BooleanLiteral",
-    "original": "if (!result) {",
-    "mutated": "if (result) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (!result) {",
-    "mutated": "if (true) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (!result) {",
-    "mutated": "if (false) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (safeContexts.length !== contexts.length) {",
-    "mutated": "if (false) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (safeContexts.length !== contexts.length) {",
-    "mutated": "if (true) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "EqualityOperator",
-    "original": "if (safeContexts.length !== contexts.length) {",
-    "mutated": "if (safeContexts.length === contexts.length) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
     "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
     "mutator": "ConditionalExpression",
     "original": "const hasNullMatch = nullCheck === null",
@@ -144,20 +102,6 @@
     "mutator": "EqualityOperator",
     "original": "const hasNullMatch = nullCheck === null",
     "mutated": "const hasNullMatch = nullCheck !== null",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (hasNullMatch) {",
-    "mutated": "if (true) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (hasNullMatch) {",
-    "mutated": "if (false) {",
     "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
   },
   {
