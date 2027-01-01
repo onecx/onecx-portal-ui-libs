@@ -278,5 +278,82 @@
     "original": "const selectBackNavigationPossible = createSelector(selectLocation, (location) => !!location && !location?.isFirst)",
     "mutated": "const selectBackNavigationPossible = createSelector(selectLocation, (location) => !!location && !location.isFirst)",
     "reason": "The right side of && runs only if !!location is true, so location is never null or undefined there and location?.isFirst reads the same as location.isFirst for every input."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "LogicalOperator",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (value1 == null || value2 == null) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. In both cases the two conditions give the same result."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (false) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. Without this line two missing values reach the last else branch, where neither is smaller nor greater, so the result is 0 as well."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (value1 == null && true) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. So a missing first value means that the second one is missing too."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "EqualityOperator",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (value1 == null && value2 != null) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. The mutated condition is never true there, and two missing values then reach the last else branch, where neither is smaller nor greater, so the result is 0 as well."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "EqualityOperator",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (value1 != null && value2 == null) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. The mutated condition is never true there, and two missing values then reach the last else branch, where neither is smaller nor greater, so the result is 0 as well."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "LogicalOperator",
+    "original": "else if (typeof value1 === 'string' && typeof value2 === 'string')",
+    "mutated": "else if (typeof value1 === 'string' || typeof value2 === 'string')",
+    "reason": "The mutant differs only if one value is a text and the other is not, which needs a DATE column that mixes text and Date values. The current code compares such a pair as equal, so the order of these rows is arbitrary; a test telling the mutant apart would have to assert that defect."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": "else if (typeof value1 === 'string' && typeof value2 === 'string')",
+    "mutated": "else if (typeof value1 === 'string' && true)",
+    "reason": "The mutant differs only if one value is a text and the other is not, which needs a DATE column that mixes text and Date values. The current code compares such a pair as equal, so the order of these rows is arbitrary; a test telling the mutant apart would have to assert that defect."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "BlockStatement",
+    "original": "} else { result = 0 }",
+    "mutated": "} else {}",
+    "reason": "The branch is reached only for two equal values that are no texts. Without the assignment the compare function returns NaN instead of 0, and Array.prototype.sort treats NaN like 0, so the order of the rows is the same. The typed parameter of createCompareFunction allows only texts, which never reach this branch."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-layout-selection/data-layout-selection.component.ts",
+    "mutator": "ArrayDeclaration",
+    "original": "supportedViewLayouts = input<Array<string>>([])",
+    "mutated": "supportedViewLayouts = input<Array<string>>([\"Stryker was here\"])",
+    "reason": "The list only selects among the layouts list, grid and table. The added name matches none of them, so no layout is offered, as with the empty default."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-layout-selection/data-layout-selection.component.ts",
+    "mutator": "StringLiteral",
+    "original": "readonly idSuffix = injectInstanceIdSuffix('ocx-data-layout-selection')",
+    "mutated": "readonly idSuffix = injectInstanceIdSuffix(\"\")",
+    "reason": "The scope is only the key of the counter of live instances. No other component uses the empty key, so the instances of this component get the same suffixes."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-list-grid-sorting/data-list-grid-sorting.component.ts",
+    "mutator": "StringLiteral",
+    "original": "readonly idSuffix = injectInstanceIdSuffix('ocx-data-list-grid-sorting')",
+    "mutated": "readonly idSuffix = injectInstanceIdSuffix(\"\")",
+    "reason": "The scope is only the key of the counter of live instances. No other component uses the empty key, so the instances of this component get the same suffixes."
   }
 ]

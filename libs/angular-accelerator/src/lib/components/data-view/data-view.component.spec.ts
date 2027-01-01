@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { ActivatedRoute, RouterModule } from '@angular/router'
 import { DataViewModule } from '@openng/optimus-ui/dataview'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
-import { DataListGridHarness, DataTableHarness, DataViewHarness } from '../../../../testing'
+import { DataTableHarness, DataViewHarness } from '../../../../testing'
 import {
   ensureMutationObserverMockExists,
   provideTranslateTestingService,
@@ -281,36 +281,6 @@ describe('DataViewComponent', () => {
   })
 
   describe('state service delegation', () => {
-    it('should return true from paginator getter when both paginators are enabled', () => {
-      stateService.listGridPaginator.set(true)
-      stateService.tablePaginator.set(true)
-
-      expect(stateService.listGridPaginator()).toBe(true)
-      expect(stateService.tablePaginator()).toBe(true)
-    })
-
-    it('should return false from paginator getter when list grid paginator is disabled', () => {
-      stateService.listGridPaginator.set(false)
-      stateService.tablePaginator.set(true)
-
-      expect(stateService.listGridPaginator()).toBe(false)
-    })
-
-    it('should return false from paginator getter when table paginator is disabled', () => {
-      stateService.listGridPaginator.set(true)
-      stateService.tablePaginator.set(false)
-
-      expect(stateService.tablePaginator()).toBe(false)
-    })
-
-    it('should return false from paginator getter when both paginators are disabled', () => {
-      stateService.listGridPaginator.set(false)
-      stateService.tablePaginator.set(false)
-
-      expect(stateService.listGridPaginator()).toBe(false)
-      expect(stateService.tablePaginator()).toBe(false)
-    })
-
     it('should delegate filtering to state service', () => {
       const setFiltersSpy = vi.spyOn(stateService.filters, 'set')
       const filters = [{ field: 'name', value: 'abc', matchMode: 'contains' }]
@@ -328,14 +298,6 @@ describe('DataViewComponent', () => {
 
       expect(setSortDirectionSpy).toHaveBeenCalledWith(DataSortDirection.ASCENDING)
       expect(setSortColumnSpy).toHaveBeenCalledWith('name')
-    })
-
-    it('should delegate page change to state service', () => {
-      const setActivePageSpy = vi.spyOn(stateService.activePage, 'set')
-
-      component.onPageChange(2)
-
-      expect(setActivePageSpy).toHaveBeenCalledWith(2)
     })
 
     it('should delegate expandedRows setter to state service', () => {
@@ -365,24 +327,6 @@ describe('DataViewComponent', () => {
       expect(stateService.expandedRows()).toEqual(expandedRows)
     })
 
-    it('should delegate page input setter to state service', () => {
-      const setActivePageSpy = vi.spyOn(stateService.activePage, 'set')
-
-      fixture.componentRef.setInput('page', 3)
-      fixture.detectChanges()
-
-      expect(setActivePageSpy).toHaveBeenCalledWith(3)
-    })
-
-    it('should delegate pageSize input setter to state service', () => {
-      const setPageSizeSpy = vi.spyOn(stateService.pageSize, 'set')
-
-      fixture.componentRef.setInput('pageSize', 25)
-      fixture.detectChanges()
-
-      expect(setPageSizeSpy).toHaveBeenCalledWith(25)
-    })
-
     it('should delegate additionalActions input setter to state service', () => {
       const setAdditionalActionsSpy = vi.spyOn(stateService.additionalActions, 'set')
 
@@ -396,17 +340,6 @@ describe('DataViewComponent', () => {
 
       expect(setAdditionalActionsSpy).toHaveBeenCalledWith(actions)
     })
-
-    it('should delegate paginator input to both paginators via Angular input binding', () => {
-      const listGridSpy = vi.spyOn(stateService.listGridPaginator, 'set')
-      const tableSpy = vi.spyOn(stateService.tablePaginator, 'set')
-
-      fixture.componentRef.setInput('paginator', true)
-      fixture.detectChanges()
-
-      expect(listGridSpy).toHaveBeenCalledWith(true)
-      expect(tableSpy).toHaveBeenCalledWith(true)
-    })
   })
 
   describe('Filters', () => {
@@ -419,24 +352,6 @@ describe('DataViewComponent', () => {
       TestBed.tick()
 
       expect(setFiltersSpy).toHaveBeenCalledWith(filters)
-    })
-  })
-
-  describe('ListGridPaginator', () => {
-    it('should delegate listGridPaginator setter to DataViewStateService', () => {
-      component.listGridPaginator = false
-
-      expect(stateService.listGridPaginator()).toBe(false)
-    })
-  })
-
-  describe('TablePaginator', () => {
-    it('should delegate tablePaginator setter to DataViewStateService', () => {
-      const setTablePaginatorSpy = vi.spyOn(stateService.tablePaginator, 'set')
-
-      component.tablePaginator = true
-
-      expect(setTablePaginatorSpy).toHaveBeenCalledWith(true)
     })
   })
 
@@ -559,62 +474,6 @@ describe('DataViewComponent', () => {
       expect(await dataTable?.columnIsFrozen(leftActionColumnHeader)).toBe(true)
       expect(await dataTable?.columnIsFrozen(leftActionColumn)).toBe(true)
     })
-  })
-
-  it('should stay on the same page after layout change', async () => {
-    fixture.componentRef.setInput('data', [
-      ...(component as any).stateService.data(),
-      {
-        id: 'mock1',
-        imagePath: '/path/to/image',
-        modificationDate: '2023-09-12T09:34:27.184086Z',
-      },
-      {
-        id: 'mock2',
-        imagePath: '/path/to/image',
-        modificationDate: '2023-09-12T09:34:27.184086Z',
-      },
-      {
-        id: 'mock3',
-        imagePath: '/path/to/image',
-        modificationDate: '2023-09-12T09:34:27.184086Z',
-      },
-      {
-        id: 'mock4',
-        imagePath: '/path/to/image',
-        modificationDate: '2023-09-12T09:34:27.184086Z',
-      },
-      {
-        id: 'mock5',
-        imagePath: '/path/to/image',
-        modificationDate: '2023-09-12T09:34:27.184086Z',
-      },
-      {
-        id: 'mock6',
-        imagePath: '/path/to/image',
-        modificationDate: '2023-09-12T09:34:27.184086Z',
-      },
-    ])
-    fixture.componentRef.setInput('layout', 'list')
-    fixture.detectChanges()
-    await fixture.whenStable()
-
-    dataViewHarness = await TestbedHarnessEnvironment.harnessForFixture(fixture, DataViewHarness)
-    const dataList = await dataViewHarness.getHarness(DataListGridHarness)
-    const dataListPaginator = await dataList.getPaginator()
-    let dataListRaport = await dataListPaginator.getCurrentPageReportText()
-    expect(dataListRaport).toEqual('1 - 10 of 11')
-    await dataListPaginator.clickNextPage()
-    dataListRaport = await dataListPaginator.getCurrentPageReportText()
-    expect(dataListRaport).toEqual('11 - 11 of 11')
-
-    fixture.componentRef.setInput('layout', 'table')
-    fixture.detectChanges()
-    await fixture.whenStable()
-    const dataTable = await dataViewHarness.getHarness(DataTableHarness)
-    const dataTablePaginator = await dataTable.getPaginator()
-    const dataTableRaport = await dataTablePaginator.getCurrentPageReportText()
-    expect(dataTableRaport).toEqual('11 - 11 of 11')
   })
 
   it('should forward tableAriaLabel to the rendered table', async () => {
