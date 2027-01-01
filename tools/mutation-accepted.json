@@ -355,5 +355,19 @@
     "original": "Object.keys(currentParams as Record<string, unknown>).length === 0",
     "mutated": "true",
     "reason": "If one parsed value has no own keys and the other has some, the following !equal(...) also returns true for plain parameter objects. The mutant differs only for a schema that turns the params into objects that fast-deep-equal treats as equal (by valueOf or toString) although only one of them has own keys."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/mocks/fake-topic.ts",
+    "mutator": "BlockStatement",
+    "original": "get operator() { return (this.asObservable() as any).operator }",
+    "mutated": "get operator() {}",
+    "reason": "asObservable() returns an Observable without an operator, so the getter returns undefined with and without its body."
+  },
+  {
+    "file": "libs/accelerator/src/lib/utils/normalize-locales.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!locales || locales.length === 0) return []",
+    "mutated": "if (!locales || false) return []",
+    "reason": "For an empty list the loop does not run and an empty list is returned as well."
   }
 ]
