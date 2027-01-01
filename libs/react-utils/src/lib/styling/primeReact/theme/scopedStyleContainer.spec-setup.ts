@@ -27,7 +27,7 @@ export function tracked<T extends Element>(element: T): T {
  */
 export function seedStyle(id: string): HTMLStyleElement {
   const element = styleElement()
-  element.setAttribute('data-primereact-style-id', id)
+  element.dataset.primereactStyleId = id
   document.head.appendChild(element)
   return element
 }

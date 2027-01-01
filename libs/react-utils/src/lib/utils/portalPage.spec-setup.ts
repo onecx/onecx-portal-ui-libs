@@ -46,14 +46,14 @@ export function portalProviders(hasPermission: UserContextValue['hasPermission']
     isInitialized: Promise.resolve(),
   }
   const i18n = translations()
-  const wrapper = ({ children }: { children: ReactNode }) =>
+  const wrapper = (props: { children: ReactNode }) =>
     createElement(
       I18nextProvider,
       { i18n },
       createElement(
-        AppStateProvider,
-        { value: { currentPage$ }, children: undefined },
-        createElement(UserContext.Provider, { value: user }, children)
+        UserContext.Provider,
+        { value: user },
+        createElement(AppStateProvider, { ...props, value: { currentPage$ } })
       )
     )
   return { wrapper, published }
