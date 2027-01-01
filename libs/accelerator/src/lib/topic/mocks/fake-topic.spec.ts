@@ -108,6 +108,10 @@ describe('FakeTopic rxjs compatibility', () => {
     expect(received).toEqual([1])
   })
 
+  it('given a topic, when its operator is read, then there is none', () => {
+    expect(createTopic().operator).toBeUndefined()
+  })
+
   it('given a topic, when a function is lifted, then an observable is returned', () => {
     const lifted = createTopic(1).lift((value: number) => value)
 
