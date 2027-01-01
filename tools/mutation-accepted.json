@@ -537,5 +537,117 @@
     "original": "private readonly logger = createLogger('AuthServiceProxy')",
     "mutated": "private readonly logger = createLogger(\"\")",
     "reason": "Stryker reports this mutant as RuntimeError, which the mutation tools count as not detected: createLogger(\"\") throws while the module is loaded (location must be a non-empty string), so no test can run against it."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/custom-use-style.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!this.themeOverrides) return Promise.resolve()",
+    "mutated": "if (false) return Promise.resolve()",
+    "reason": "Without overrides toVariables(undefined) yields no variables and the method returns before touching the document, the same result as the early return."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/custom-use-style.service.ts",
+    "mutator": "BlockStatement",
+    "original": "get() { logger.error('Unexpected read of CustomUseStyle.use return value name') return undefined },",
+    "mutated": "get() {},",
+    "reason": "The getters of the fake use() response only log; without them the read of the property still yields undefined, so only log output differs and logging is not asserted."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/custom-use-style.service.ts",
+    "mutator": "ObjectLiteral",
+    "original": "Object.defineProperties(returnObject, { name: { get() { logger.error('Unexpected read of CustomUseStyle.use return value name') return undefined }, }, el: { get() { logger.error('Unexpected read of CustomUseStyle.use return value el') return undefined }, }, })",
+    "mutated": "Object.defineProperties(returnObject, {})",
+    "reason": "The getters of the fake use() response only log; without them the read of the property still yields undefined, so only log output differs and logging is not asserted."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/custom-use-style.service.ts",
+    "mutator": "BlockStatement",
+    "original": "get() { logger.error('Unexpected read of CustomUseStyle.use return value el') return undefined },",
+    "mutated": "get() {},",
+    "reason": "The getters of the fake use() response only log; without them the read of the property still yields undefined, so only log output differs and logging is not asserted."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/custom-use-style.service.ts",
+    "mutator": "ObjectLiteral",
+    "original": "name: { get() { logger.error('Unexpected read of CustomUseStyle.use return value name') return undefined }, },",
+    "mutated": "name: {},",
+    "reason": "The getters of the fake use() response only log; without them the read of the property still yields undefined, so only log output differs and logging is not asserted."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/custom-use-style.service.ts",
+    "mutator": "ObjectLiteral",
+    "original": "el: { get() { logger.error('Unexpected read of CustomUseStyle.use return value el') return undefined }, },",
+    "mutated": "el: {},",
+    "reason": "The getters of the fake use() response only log; without them the read of the property still yields undefined, so only log output differs and logging is not asserted."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
+    "mutator": "ArrayDeclaration",
+    "original": "const parsedOverrides: any = []",
+    "mutated": "const parsedOverrides: any = [\"Stryker was here\"]",
+    "reason": "The added string entry has no value property, so foldOverrides skips it."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
+    "mutator": "StringLiteral",
+    "original": "export const IS_ADVANCED_THEMING = new InjectionToken<boolean>('IS_ADVANCED_THEMING')",
+    "mutated": "export const IS_ADVANCED_THEMING = new InjectionToken<boolean>(\"\")",
+    "reason": "The token description only appears in Angular error messages; injection uses the token identity."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/create-color-palette.ts",
+    "mutator": "EqualityOperator",
+    "original": "if (r > 255) r = 255",
+    "mutated": "if (r >= 255) r = 255",
+    "reason": "Clamping a channel that is exactly at the bound assigns the same value, so both operators give the same colour."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/create-color-palette.ts",
+    "mutator": "EqualityOperator",
+    "original": "else if (r < 0) r = 0",
+    "mutated": "else if (r <= 0) r = 0",
+    "reason": "Clamping a channel that is exactly at the bound assigns the same value, so both operators give the same colour."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/create-color-palette.ts",
+    "mutator": "EqualityOperator",
+    "original": "if (g > 255) g = 255",
+    "mutated": "if (g >= 255) g = 255",
+    "reason": "Clamping a channel that is exactly at the bound assigns the same value, so both operators give the same colour."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/create-color-palette.ts",
+    "mutator": "EqualityOperator",
+    "original": "else if (g < 0) g = 0",
+    "mutated": "else if (g <= 0) g = 0",
+    "reason": "Clamping a channel that is exactly at the bound assigns the same value, so both operators give the same colour."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/create-color-palette.ts",
+    "mutator": "EqualityOperator",
+    "original": "if (b > 255) b = 255",
+    "mutated": "if (b >= 255) b = 255",
+    "reason": "Clamping a channel that is exactly at the bound assigns the same value, so both operators give the same colour."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/create-color-palette.ts",
+    "mutator": "EqualityOperator",
+    "original": "else if (b < 0) b = 0",
+    "mutated": "else if (b <= 0) b = 0",
+    "reason": "Clamping a channel that is exactly at the bound assigns the same value, so both operators give the same colour."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
+    "mutator": "ArrayDeclaration",
+    "original": "if (!overrides?.length) return []",
+    "mutated": "if (!overrides?.length) return [\"Stryker was here\"]",
+    "reason": "The added string entry has no value property, so foldOverrides skips it."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
+    "mutator": "StringLiteral",
+    "original": "console.warn('Theme contrast guard failed, the theme is applied anyway:', error)",
+    "mutated": "console.warn(\"\", error)",
+    "reason": "Only the text of the console warning differs; log output is not asserted."
   }
 ]
