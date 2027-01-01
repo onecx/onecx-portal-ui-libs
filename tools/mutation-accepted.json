@@ -215,5 +215,26 @@
     "original": "export const dataVariableOverrideIdKey = 'VariableOverrideId'",
     "mutated": "export const dataVariableOverrideIdKey = \"\"",
     "reason": "The key does not name its attribute data-variable-override-id in dataset, and nothing reads it. A test telling the values apart would have to assert that suspected defect."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/theme/scopedStyleContainer.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (pipeIdx === -1) return cleaned",
+    "mutated": "if (false) return cleaned",
+    "reason": "An ID without a pipe cannot contain the suffix pattern, which has a pipe, so the next return gives the same unchanged ID."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/theme/scopedStyleContainer.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (child instanceof HTMLStyleElement) {",
+    "mutated": "if (true) {",
+    "reason": "The map is read only by the setAttribute patch of HTMLStyleElement, so an entry for another kind of node is never looked up."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/theme/scopedStyleContainer.ts",
+    "mutator": "UnaryOperator",
+    "original": "if (pipeIdx === -1) return cleaned",
+    "mutated": "if (pipeIdx === +1) return cleaned",
+    "reason": "Only the ID \"-|\", an empty component name with an empty product name, gives another result. No PrimeReact style ID has this form."
   }
 ]

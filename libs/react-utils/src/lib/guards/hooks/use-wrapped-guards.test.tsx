@@ -1,99 +1,115 @@
-import type { Mock } from 'vitest'
-import { render, waitFor } from '@testing-library/react'
-import { useWrappedGuards } from './use-wrapped-guards'
-import { wrapGuards } from '../utils/wrap-guards.utils'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import type { NavigateFunction } from 'react-router'
+import { GUARD_CHECK, GUARD_CHECK_KEY, IS_INITIAL_ROUTER_SYNC, IS_ROUTER_SYNC } from '../model/guard-navigation.model'
+import { GuardsGatherer } from '../services/guards-gatherer'
+import { guardedRouter } from './router.spec-setup'
+import { useWrappedGuards, type UseWrappedGuardsOptions } from './use-wrapped-guards'
 
-const { mockLocation, mockMatches } = vi.hoisted(() => ({
-  mockLocation: { key: 'test', pathname: '/test', search: '', hash: '', state: null },
-  mockMatches: [{ params: {}, handle: {}, pathname: '/', data: null, id: '1' }],
-}))
+const gatherers: GuardsGatherer[] = []
 
-vi.mock('react-router', () => ({
-  useLocation: vi.fn(() => mockLocation),
-  useMatches: vi.fn(() => mockMatches),
-}))
-
-vi.mock('../utils/wrap-guards.utils', () => ({
-  wrapGuards: vi.fn(() => ({
-    canMatch: vi.fn(async () => true),
-    canActivateChild: vi.fn(async () => true),
-    canActivate: vi.fn(async () => true),
-    canDeactivate: vi.fn(async () => true),
-    guards: { canMatch: [], canActivateChild: [], canActivate: [], canDeactivate: [] },
-  })),
-}))
-
-function TestComponent({
-  guardsNavigationState,
-  guardsGatherer,
-  onResult,
-}: {
-  guardsNavigationState?: any
-  guardsGatherer?: any
-  onResult?: (r: any) => void
-} = {}) {
-  const result = useWrappedGuards({ guardsNavigationState, guardsGatherer })
-  onResult?.(result)
-  return null
+function activeGatherer(navigate: NavigateFunction = vi.fn()): GuardsGatherer {
+  const gatherer = new GuardsGatherer(navigate)
+  gatherer.activate()
+  gatherers.push(gatherer)
+  return gatherer
 }
 
-describe('useWrappedGuards', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    ;(wrapGuards as Mock).mockReturnValue({
-      canMatch: vi.fn(async () => true),
-      canActivateChild: vi.fn(async () => true),
-      canActivate: vi.fn(async () => true),
-      canDeactivate: vi.fn(async () => true),
-      guards: { canMatch: [], canActivateChild: [], canActivate: [], canDeactivate: [] },
+function renderGuards(options?: UseWrappedGuardsOptions) {
+  const { router, wrapper } = guardedRouter({ canActivate: [({ location }) => location.pathname !== '/'] })
+  const hook = renderHook((props?: UseWrappedGuardsOptions) => useWrappedGuards(props), {
+    wrapper,
+    initialProps: options,
+  })
+  return { router, ...hook }
+}
+
+function deactivateGatherers(): void {
+  gatherers.splice(0).forEach((gatherer) => gatherer.deactivate())
+}
+
+describe('useWrappedGuards helpers', () => {
+  it('given no options, when the hook is rendered, then it returns the four guard helpers', () => {
+    const { result } = renderGuards()
+
+    expect(result.current).toMatchObject({
+      canMatch: expect.any(Function),
+      canActivateChild: expect.any(Function),
+      canActivate: expect.any(Function),
+      canDeactivate: expect.any(Function),
     })
   })
 
-  it('returns a WrappedGuards object with all required methods', async () => {
-    let result: any
-    render(
-      <TestComponent
-        onResult={(r) => {
-          result = r
-        }}
-      />
-    )
+  it('given no options, when a helper is called, then the guards of the current route decide', async () => {
+    const { result } = renderGuards()
 
-    await waitFor(() => {
-      expect(result).toBeDefined()
-    })
+    await expect(result.current.canActivate()).resolves.toBe(false)
+  })
+})
 
-    expect(typeof result.canMatch).toBe('function')
-    expect(typeof result.canActivateChild).toBe('function')
-    expect(typeof result.canActivate).toBe('function')
-    expect(typeof result.canDeactivate).toBe('function')
+describe('useWrappedGuards memoization', () => {
+  it('given equal options in a new object, when the hook re-renders, then the same helpers are returned', () => {
+    const guardsNavigationState = { [IS_ROUTER_SYNC]: true }
+    const { result, rerender } = renderGuards({ guardsNavigationState })
+    const first = result.current
+
+    rerender({ guardsNavigationState })
+
+    expect(result.current).toBe(first)
   })
 
-  it('calls wrapGuards with current matches and location', async () => {
-    render(<TestComponent />)
+  it('given a changed location, when the hook re-renders, then the helpers judge the new location', async () => {
+    const { router, result } = renderGuards()
 
-    await waitFor(() => {
-      expect(wrapGuards).toHaveBeenCalled()
-    })
+    await act(() => router.navigate('/open'))
 
-    expect(wrapGuards).toHaveBeenCalledWith(
-      expect.objectContaining({
-        matches: mockMatches,
-        location: mockLocation,
-      })
-    )
+    await expect(result.current.canActivate()).resolves.toBe(true)
+  })
+})
+
+describe('useWrappedGuards navigation state', () => {
+  it('given a changed navigation state, when the hook re-renders, then the helpers follow the new mode', async () => {
+    const { result, rerender } = renderGuards()
+
+    rerender({ guardsNavigationState: { [IS_ROUTER_SYNC]: true } })
+
+    await expect(result.current.canActivate()).resolves.toBe(true)
   })
 
-  it('passes guardsNavigationState and guardsGatherer options to wrapGuards', async () => {
-    const guardsNavigationState = { guardCheck: true }
-    const guardsGatherer = {} as any
+  it('given an initial router sync state, when a helper is called, then the guards decide', async () => {
+    const { result } = renderGuards({ guardsNavigationState: { [IS_INITIAL_ROUTER_SYNC]: true } })
 
-    render(<TestComponent guardsNavigationState={guardsNavigationState} guardsGatherer={guardsGatherer} />)
+    await expect(result.current.canActivate()).resolves.toBe(false)
+  })
+})
 
-    await waitFor(() => {
-      expect(wrapGuards).toHaveBeenCalled()
+describe('useWrappedGuards gatherer', () => {
+  afterEach(deactivateGatherers)
+
+  it('given a guard check state and a gatherer, when a guard refuses, then the gathered check resolves to false', async () => {
+    const navigate: NavigateFunction = vi.fn()
+    const guardsGatherer = activeGatherer(navigate)
+    const { result } = renderGuards({
+      guardsNavigationState: { [GUARD_CHECK]: true, [GUARD_CHECK_KEY]: '1' },
+      guardsGatherer,
     })
+    const answers = activeGatherer().gather({ url: '/' })
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
 
-    expect(wrapGuards).toHaveBeenCalledWith(expect.objectContaining({ guardsNavigationState, guardsGatherer }))
+    await result.current.canActivate()
+
+    await expect(answers).resolves.toEqual([false])
+  })
+
+  it('given a gatherer added later, when a guard refuses, then the new gatherer is answered', async () => {
+    const navigate: NavigateFunction = vi.fn()
+    const guardsNavigationState = { [GUARD_CHECK]: true }
+    const { result, rerender } = renderGuards({ guardsNavigationState })
+    rerender({ guardsNavigationState, guardsGatherer: activeGatherer(navigate) })
+    const answers = activeGatherer().gather({ url: '/' })
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+
+    await result.current.canActivate()
+
+    await expect(answers).resolves.toEqual([false])
   })
 })

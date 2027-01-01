@@ -1,57 +1,86 @@
+import i18next, { type BackendModule, type i18n } from 'i18next'
 import { getTranslationPathFromMeta, registerPortalPageTranslations } from './translationResources'
 
+const META_URL = 'https://h/app/main.js'
+const LOAD_PATH = 'https://h/app/onecx-react-utils/assets/i18n/{{lng}}.json'
+
+function backend(): BackendModule {
+  return { type: 'backend', init: () => undefined, read: (_language, _namespace, callback) => callback(null, {}) }
+}
+
+async function initialized(instance: i18n): Promise<i18n> {
+  await instance.init({ lng: 'en' })
+  return instance
+}
+
 describe('getTranslationPathFromMeta', () => {
-  it('should throw when metaUrl is undefined', () => {
-    expect(() => getTranslationPathFromMeta(undefined)).toThrow('Cannot construct translation path')
+  it('given a module URL, when no path is passed, then the default folder next to the module is returned', () => {
+    expect(getTranslationPathFromMeta(META_URL)).toBe('https://h/app/assets/i18n/')
   })
 
-  it('should throw when metaUrl starts with file://', () => {
-    expect(() => getTranslationPathFromMeta('file:///some/path/module.js')).toThrow('Cannot construct translation path')
+  it('given a path without trailing slash, when the path is built, then a slash is added', () => {
+    expect(getTranslationPathFromMeta(META_URL, 'custom/i18n')).toBe('https://h/app/custom/i18n/')
   })
 
-  it('should construct path from a valid URL', () => {
-    const result = getTranslationPathFromMeta('https://example.com/app/module.js')
-    expect(result).toBe('https://example.com/app/assets/i18n/')
-  })
-
-  it('should use custom path when provided', () => {
-    const result = getTranslationPathFromMeta('https://example.com/app/module.js', 'custom/i18n/')
-    expect(result).toBe('https://example.com/app/custom/i18n/')
-  })
-
-  it('should add trailing slash to path if missing', () => {
-    const result = getTranslationPathFromMeta('https://example.com/app/module.js', 'custom/i18n')
-    expect(result).toBe('https://example.com/app/custom/i18n/')
+  it.each([undefined, 'file:///app/main.js'])('given the URL %s, when the path is built, then it throws', (url) => {
+    expect(() => getTranslationPathFromMeta(url)).toThrow(
+      'Cannot construct translation path from local file path. Ensure import.meta.url is available in the bundler.'
+    )
   })
 })
 
 describe('registerPortalPageTranslations', () => {
-  it('should return early when metaUrl is undefined', () => {
-    const instance = { options: {}, services: {} } as any
-    registerPortalPageTranslations(instance, undefined)
-    expect(instance.options.backend).toBeUndefined()
+  it('given an instance without backend options, when registered, then the load path is set', () => {
+    const instance = i18next.createInstance()
+
+    registerPortalPageTranslations(instance, META_URL)
+
+    expect(instance.options.backend).toStrictEqual({ loadPath: LOAD_PATH })
   })
 
-  it('should return early when metaUrl starts with file://', () => {
-    const instance = { options: {}, services: {} } as any
-    registerPortalPageTranslations(instance, 'file:///some/path/module.js')
-    expect(instance.options.backend).toBeUndefined()
+  it('given a custom path, when registered, then the load path uses it', () => {
+    const instance = i18next.createInstance()
+
+    registerPortalPageTranslations(instance, META_URL, 'i18n')
+
+    expect(instance.options.backend).toStrictEqual({ loadPath: 'https://h/app/i18n/{{lng}}.json' })
   })
 
-  it('should set backend loadPath on i18n instance', () => {
-    const instance = { options: {}, services: { backendConnector: { backend: { options: {} } } } } as any
-    registerPortalPageTranslations(instance, 'https://example.com/app/module.js')
-    expect(instance.options.backend).toBeDefined()
-    expect(instance.options.backend.loadPath).toContain('onecx-react-utils/assets/i18n/')
+  it('given existing backend options, when registered, then only the load path is replaced', () => {
+    const instance = i18next.createInstance()
+    instance.options.backend = { loadPath: 'old', queryStringParams: { v: '1' } }
+
+    registerPortalPageTranslations(instance, META_URL)
+
+    expect(instance.options.backend).toStrictEqual({ loadPath: LOAD_PATH, queryStringParams: { v: '1' } })
   })
 
-  it('should merge with existing backend options', () => {
-    const instance = {
-      options: { backend: { existingOption: true } },
-      services: { backendConnector: { backend: { options: {} } } },
-    } as any
-    registerPortalPageTranslations(instance, 'https://example.com/app/module.js')
-    expect(instance.options.backend.existingOption).toBe(true)
-    expect(instance.options.backend.loadPath).toBeDefined()
+  it('given a connected backend, when registered, then the backend gets the same options', async () => {
+    const connected = { ...backend(), options: {} }
+    const instance = await initialized(i18next.createInstance().use(connected))
+
+    registerPortalPageTranslations(instance, META_URL)
+
+    expect(connected.options).toStrictEqual({ loadPath: LOAD_PATH })
   })
+
+  it('given an initialized instance without backend, when registered, then the load path is set', async () => {
+    const instance = await initialized(i18next.createInstance())
+
+    registerPortalPageTranslations(instance, META_URL)
+
+    expect(instance.options.backend).toStrictEqual({ loadPath: LOAD_PATH })
+  })
+
+  it.each([undefined, 'file:///app/main.js'])(
+    'given the URL %s, when registered, then the backend options stay as they are',
+    (url) => {
+      const instance = i18next.createInstance()
+      instance.options.backend = { loadPath: 'old' }
+
+      registerPortalPageTranslations(instance, url)
+
+      expect(instance.options.backend).toStrictEqual({ loadPath: 'old' })
+    }
+  )
 })
