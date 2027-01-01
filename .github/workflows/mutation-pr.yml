@@ -44,9 +44,6 @@ jobs:
       - name: Install
         run: npm ci --ignore-scripts
 
-      - name: Test the tools
-        run: npm run test:tools
-
       # Always runs, and lists the files again itself: without files it does not run Stryker.
       - name: Check the mutants
         run: node tools/mutation-gate.js "$BASE"
@@ -59,3 +56,8 @@ jobs:
           path: |
             reports/mutation
             reports/mutation-first-run
+
+      # After the check and the upload, so that a failing tool test does not hide the result. It still fails the job.
+      - name: Test the tools
+        if: always()
+        run: npm run test:tools

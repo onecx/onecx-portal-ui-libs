@@ -52,6 +52,12 @@ test('given files of two libs, when running, then one report has the files of bo
   assert.deepEqual(Object.keys(mutateFiles(directory, [FILE, second]).files), [FILE, second])
 })
 
+test('given a lib without a source that has a spec, when running, then it fails and names the lib', (context) => {
+  const directory = project(context, '')
+
+  assert.throws(() => mutateFiles(directory, ['libs/c/src/c.ts']), /lib c has no source with a spec of the same name/)
+})
+
 test('given the added source itself, when running, then its mutants are kept', (context) => {
   const directory = project(context, write(report()))
 
