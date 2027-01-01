@@ -516,5 +516,26 @@
     "original": "const defaultLogger = createLogger('ConfigurationProvider')",
     "mutated": "const defaultLogger = createLogger(\"\")",
     "reason": "createLogger throws for an empty location when the module loads, so every spec that imports it fails; Stryker reports RuntimeError, which the tools count as not detected."
+  },
+  {
+    "file": "libs/react-webcomponents/src/lib/bootstrap/webcomponent-bootstrap-vite.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (classNames.length > 0) {",
+    "mutated": "if (true) {",
+    "reason": "classList.add() without any name adds no class and does not create the class attribute (DOM standard), so an empty list behaves the same with or without the check."
+  },
+  {
+    "file": "libs/react-webcomponents/src/lib/bootstrap/webcomponent-bootstrap-vite.ts",
+    "mutator": "EqualityOperator",
+    "original": "if (classNames.length > 0) {",
+    "mutated": "if (classNames.length >= 0) {",
+    "reason": "classList.add() without any name adds no class and does not create the class attribute (DOM standard), so an empty list behaves the same with or without the check."
+  },
+  {
+    "file": "libs/react-auth/src/lib/auth-proxy-service.ts",
+    "mutator": "StringLiteral",
+    "original": "private readonly logger = createLogger('AuthServiceProxy')",
+    "mutated": "private readonly logger = createLogger(\"\")",
+    "reason": "Stryker reports this mutant as RuntimeError, which the mutation tools count as not detected: createLogger(\"\") throws while the module is loaded (location must be a non-empty string), so no test can run against it."
   }
 ]
