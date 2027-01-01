@@ -369,12 +369,5 @@
     "original": "if (!locales || locales.length === 0) return []",
     "mutated": "if (!locales || false) return []",
     "reason": "For an empty list the loop does not run and an empty list is returned as well."
-  },
-  {
-    "file": "libs/accelerator/src/lib/topic/mocks/fake-topic.ts",
-    "mutator": "BlockStatement",
-    "original": "lift<R>(operator: UnaryFunction<T, R>): Observable<R> { return (this.asObservable() as any).lift(operator) }",
-    "mutated": "lift<R>(operator: UnaryFunction<T, R>): Observable<R> {}",
-    "reason": "The public parameter type does not allow a working argument: lift needs an rxjs Operator, and a real function of type UnaryFunction passed to it gets no values. No test can use lift through its public type."
   }
 ]

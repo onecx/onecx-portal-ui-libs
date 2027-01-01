@@ -108,6 +108,12 @@ describe('FakeTopic rxjs compatibility', () => {
     expect(received).toEqual([1])
   })
 
+  it('given a topic, when a function is lifted, then an observable is returned', () => {
+    const lifted = createTopic(1).lift((value: number) => value)
+
+    expect(lifted).toBeInstanceOf(Observable)
+  })
+
   it('given forEach is running, when values are published, then the callback receives them', async () => {
     const topic = createTopic()
     const received: number[] = []
