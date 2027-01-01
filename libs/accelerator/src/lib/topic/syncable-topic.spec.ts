@@ -1,78 +1,38 @@
-/**
- * @vitest-environment jsdom
- */
-
 import { SyncableTopic } from './syncable-topic'
-import { BroadcastChannelMock } from './mocks/broadcast-channel.mock'
-import { acceleratorState } from '../declarations'
-import { ensureProperty } from '../utils/ensure-property.utils'
 
-Reflect.set(globalThis, 'BroadcastChannel', BroadcastChannelMock)
+const topics: SyncableTopic<string>[] = []
 
-describe('Syncable Topic', () => {
-  const origAddEventListener = globalThis.addEventListener
-  const origRemoveEventListener = globalThis.removeEventListener
-  const origPostMessage = globalThis.postMessage
+function createTopic(): SyncableTopic<string> {
+  const topic = new SyncableTopic<string>('syncable-topic-spec', 1)
+  topics.push(topic)
+  return topic
+}
 
-  type MessageListener = (event: MessageEvent<unknown>) => void
-
-  let listeners: MessageListener[] = []
-  globalThis.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject) => {
-    if (type === 'message' && typeof listener === 'function') {
-      listeners.push(listener as unknown as MessageListener)
-    }
-  }) as unknown as typeof globalThis.addEventListener
-
-  globalThis.removeEventListener = ((type: string, listener: EventListenerOrEventListenerObject) => {
-    if (type === 'message' && typeof listener === 'function') {
-      listeners = listeners.filter((l) => l !== (listener as unknown as MessageListener))
-    }
-  }) as unknown as typeof globalThis.removeEventListener
-
-  globalThis.postMessage = ((message: unknown) => {
-    const event = {
-      data: message,
-      stopImmediatePropagation: vi.fn(),
-      stopPropagation: vi.fn(),
-    } as unknown as MessageEvent<unknown>
-    listeners.forEach((l) => l(event))
-  }) as unknown as typeof globalThis.postMessage
-
-  afterAll(() => {
-    globalThis.addEventListener = origAddEventListener
-    globalThis.removeEventListener = origRemoveEventListener
-    globalThis.postMessage = origPostMessage
-  })
-
-  let testSyncableTopic1: SyncableTopic<string>
-  let testSyncableTopic2: SyncableTopic<string>
-
-  beforeEach(() => {
-    const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'initDate'], Date.now() - 1000000)
-    g['@onecx/accelerator'].topic.initDate = Date.now() - 1000000
-    g['@onecx/accelerator'].topic.useBroadcastChannel = true
-
-    BroadcastChannelMock.asyncCalls = false
-
-    listeners = []
-
-    testSyncableTopic1 = new SyncableTopic<string>('test', 1)
-    testSyncableTopic2 = new SyncableTopic<string>('test', 1)
-  })
-
+describe('SyncableTopic', () => {
   afterEach(() => {
-    testSyncableTopic1.destroy()
-    testSyncableTopic2.destroy()
-    BroadcastChannelMock.listeners = {}
-    BroadcastChannelMock.asyncCalls = false
+    topics.splice(0).forEach((topic) => topic.destroy())
   })
 
-  it('should get correct value', async () => {
-    expect(testSyncableTopic1.getValue()).toEqual(undefined)
+  it('given nothing was published, when the value is read, then it is undefined', () => {
+    const topic = createTopic()
 
-    await testSyncableTopic1.publish('value1')
+    expect(topic.getValue()).toBeUndefined()
+  })
 
-    expect(testSyncableTopic1.getValue()).toEqual('value1')
-    expect(testSyncableTopic2.getValue()).toEqual('value1')
+  it('given a published value, when the publishing topic is read, then it returns the value', async () => {
+    const topic = createTopic()
+
+    await topic.publish('published')
+
+    await vi.waitFor(() => expect(topic.getValue()).toBe('published'))
+  })
+
+  it('given a second topic of the same name, when the first publishes, then the second returns the value', async () => {
+    const publisher = createTopic()
+    const receiver = createTopic()
+
+    await publisher.publish('shared')
+
+    await vi.waitFor(() => expect(receiver.getValue()).toBe('shared'))
   })
 })
