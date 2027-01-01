@@ -4,18 +4,6 @@ import { isObject } from '@onecx/angular-utils'
 const excludedKeyRegex =
   /^(primitive|semantic|components|directives|variables|colorscheme|light|dark|common|root|states|extend|css)$/i
 
-// taken from primeng https://github.com/primefaces/primeuix/blob/main/packages/utils/src/object/methods/matchRegex.ts
-function matchRegex(str: string, regex?: RegExp): boolean {
-  if (regex) {
-    const match = regex.test(str)
-
-    regex.lastIndex = 0
-
-    return match
-  }
-  return false
-}
-
 /**
  * Splits a camelCase string into an array of lowercase segments.
  * For example, "hoverColor" becomes ["hover", "color"].
@@ -62,7 +50,7 @@ export function normalizeKeys(obj: any): Record<string, any> {
 function processKey(result: Record<string, any>, key: string, value: any) {
   const normalizedValue = normalizeKeys(value)
 
-  if (matchRegex(key, excludedKeyRegex)) {
+  if (excludedKeyRegex.test(key)) {
     result[key] = normalizedValue
     return
   }

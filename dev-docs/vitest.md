@@ -950,7 +950,7 @@ Only if a run prints that message, the same applies to a variable declared with 
 
 ### Lazy `import()` under `fakeAsync` (`angular-utils`)
 
-`tick()` cannot flush an `import()` that the code under test runs, so calls after it never happen and tests fail with `to be called` errors. Jest compiled `import()` to a resolved promise. Do not change the specs or the source file. In `libs/angular-utils/vitest.config.mts`, keep the function `importEagerly` and pass it as a plugin with `mergeConfig(createVitestConfig({ ... }), { plugins: [importEagerly('/theme/optimus/src/services/theme-config.service.ts')] })`. If a test of another lib fails for the same reason, stop and report it.
+`libs/angular-utils/vitest.config.mts` has no plugin for `import()`. Do not add one. Do not use `fakeAsync` or `tick()` in a spec for code that runs `import()`. Make the test `async` and run `await vi.dynamicImportSettled()` after the action, as in `libs/angular-utils/theme/optimus/src/services/theme-config.service.test-helpers.ts`. Import a lazily imported module statically in the test helper, so that the first `import()` does not have to transform it. If a test of another lib fails for the same reason, stop and report it.
 
 ### `done` callbacks
 
