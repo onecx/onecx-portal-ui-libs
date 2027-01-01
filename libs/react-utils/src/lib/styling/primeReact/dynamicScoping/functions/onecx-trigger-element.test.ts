@@ -2,21 +2,23 @@ import { getOnecxTriggerElement } from './onecx-trigger-element'
 
 describe('getOnecxTriggerElement', () => {
   afterEach(() => {
-    delete (globalThis as any).onecxTriggerElement
+    Reflect.deleteProperty(window, 'onecxTriggerElement')
   })
 
-  it('returns undefined when onecxTriggerElement is not set', () => {
+  it('given no trigger element on the global, when read, then undefined is returned', () => {
     expect(getOnecxTriggerElement()).toBeUndefined()
   })
 
-  it('returns the element when onecxTriggerElement is set globally', () => {
-    const el = document.createElement('div')
-    ;(globalThis as any).onecxTriggerElement = el
-    expect(getOnecxTriggerElement()).toBe(el)
+  it('given an element on the global, when read, then that element is returned', () => {
+    const element = document.createElement('div')
+    window.onecxTriggerElement = element
+
+    expect(getOnecxTriggerElement()).toBe(element)
   })
 
-  it('returns null when onecxTriggerElement is explicitly null', () => {
-    ;(globalThis as any).onecxTriggerElement = null
+  it('given null on the global, when read, then null is returned', () => {
+    window.onecxTriggerElement = null
+
     expect(getOnecxTriggerElement()).toBeNull()
   })
 })

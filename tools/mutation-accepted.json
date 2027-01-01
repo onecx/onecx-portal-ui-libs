@@ -278,5 +278,75 @@
     "original": "const selectBackNavigationPossible = createSelector(selectLocation, (location) => !!location && !location?.isFirst)",
     "mutated": "const selectBackNavigationPossible = createSelector(selectLocation, (location) => !!location && !location.isFirst)",
     "reason": "The right side of && runs only if !!location is true, so location is never null or undefined there and location?.isFirst reads the same as location.isFirst for every input."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/functions/index.ts",
+    "mutator": "OptionalChaining",
+    "original": "(el.hasAttribute('data-primereact-style-id') || el.id?.startsWith('primereact_'))",
+    "mutated": "(el.hasAttribute('data-primereact-style-id') || el.id.startsWith('primereact_'))",
+    "reason": "The expression is reached only for a STYLE element, and the id of an element is always a string."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/functions/index.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (n.nodeType === Node.ELEMENT_NODE && isPrimeReactStyle(n as Element)) return n as HTMLStyleElement",
+    "mutated": "if (true && isPrimeReactStyle(n as Element)) return n as HTMLStyleElement",
+    "reason": "A node that is no element has no tagName, so isPrimeReactStyle is false for it."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/index.ts",
+    "mutator": "BooleanLiteral",
+    "original": "didUpdateOnce = true",
+    "mutated": "didUpdateOnce = false",
+    "reason": "The flag only prevents a second disconnect() of the observer, and a second disconnect() does nothing."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/index.ts",
+    "mutator": "StringLiteral",
+    "original": "const appPrefix = productName ? `${productName}|${productName}` : ''",
+    "mutated": "const appPrefix = productName ? `${productName}|${productName}` : \"Stryker was here!\"",
+    "reason": "The mutant differs only without a product name and only for a style whose app attribute or id is the name \"Stryker was here!\", which no app has."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/index.ts",
+    "mutator": "StringLiteral",
+    "original": "const appStylesValue = styleEl.getAttribute(appAttrName) || ''",
+    "mutated": "const appStylesValue = styleEl.getAttribute(appAttrName) || \"Stryker was here!\"",
+    "reason": "The mutant differs only if the app id is \"Stryker was here!\", which no app has."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/index.ts",
+    "mutator": "StringLiteral",
+    "original": "processStyleElement(styleEl, 'id')",
+    "mutated": "processStyleElement(styleEl, \"\")",
+    "reason": "With '' the style id falls back from the missing attribute to styleEl.id, which is the value of the id attribute, and '' takes the same theme style path as 'id'."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/userContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "}, [permissionsTopic$])",
+    "mutated": "}, [])",
+    "reason": "useTopic keeps the topic of the first render for the whole life of the provider, so the dependency never changes."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/userContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[permissionsTopic$]",
+    "mutated": "[]",
+    "reason": "useTopic keeps the topic of the first render for the whole life of the provider, so the dependency never changes."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/userContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[checkSinglePermission]",
+    "mutated": "[]",
+    "reason": "checkSinglePermission depends only on the permissions topic, which useTopic keeps for the whole life of the provider, so it never changes."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/userContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "}, [permissionsTopic$, profile$])",
+    "mutated": "}, [])",
+    "reason": "useTopic keeps both topics of the first render for the whole life of the provider, so the dependencies never change."
   }
 ]
