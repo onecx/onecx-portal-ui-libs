@@ -1,55 +1,69 @@
+import { TestBed } from '@angular/core/testing'
+import { Notification, NotificationTopic } from '@onecx/integration-interface'
 import { NotificationService } from './notification.service'
-import { NotificationService as NotificationServiceFromIntegrationInterface } from '@onecx/integration-interface'
-import type { Mock } from 'vitest'
 
-const createTopic = () => ({})
-const createNotificationService = () => ({
-  notificationTopic: createTopic(),
-  destroy: vi.fn(),
-})
+const notification: Notification = {
+  type: 'info',
+  address: 'address',
+  headers: {},
+  body: {
+    id: '1',
+    applicationId: 'app',
+    senderId: 'sender',
+    receiverId: 'receiver',
+    persist: false,
+    creationData: new Date(0),
+    contentMeta: [{ key: 'key', value: 'value' }],
+  },
+}
 
-vi.mock('@onecx/integration-interface', () => ({
-  NotificationService: vi.fn(function () {
-    return createNotificationService()
-  }),
-}))
+const topics: NotificationTopic[] = []
+
+function createOtherTopic() {
+  const topic = new NotificationTopic()
+  topics.push(topic)
+  const received: Notification[] = []
+  topic.subscribe((value) => received.push(value))
+  return { topic, received }
+}
 
 describe('NotificationService', () => {
   let service: NotificationService
 
-  const getIntegrationServiceMock = () => {
-    const constructorMock = NotificationServiceFromIntegrationInterface as unknown as Mock
-    const results = constructorMock.mock.results
-    return results.at(-1)?.value as ReturnType<typeof createNotificationService>
-  }
-
   beforeEach(() => {
-    const constructorMock = NotificationServiceFromIntegrationInterface as unknown as Mock
-    constructorMock.mockClear()
-    service = new NotificationService()
+    service = TestBed.inject(NotificationService)
   })
 
-  it('should expose notificationTopic from integration service', () => {
-    const integrationService = getIntegrationServiceMock()
-
-    expect(service.notificationTopic).toBe(integrationService.notificationTopic)
+  afterEach(() => {
+    topics.splice(0).forEach((topic) => topic.destroy())
   })
 
-  it('should return the same notificationTopic across reads', () => {
-    expect(service.notificationTopic).toBe(service.notificationTopic)
+  it('given another application, when a notification is published on the topic, then the application receives it', async () => {
+    const other = createOtherTopic()
+
+    await service.notificationTopic.publish(notification)
+
+    await vi.waitFor(() => expect(other.received).toEqual([notification]))
   })
 
-  it('should create integration notification service on initialization', () => {
-    const constructorMock = NotificationServiceFromIntegrationInterface as unknown as Mock
+  it('given a subscriber of the topic, when another application publishes, then the subscriber receives it', async () => {
+    const received: Notification[] = []
+    service.notificationTopic.subscribe((value) => received.push(value))
 
-    expect(constructorMock).toHaveBeenCalledTimes(1)
+    await createOtherTopic().topic.publish(notification)
+
+    await vi.waitFor(() => expect(received).toEqual([notification]))
   })
 
-  it('should destroy integration notification service on destroy', () => {
-    const integrationService = getIntegrationServiceMock()
+  it('given a destroyed service, when a notification is published, then its topic receives nothing', async () => {
+    const received: Notification[] = []
+    service.notificationTopic.subscribe((value) => received.push(value))
+    const other = createOtherTopic()
 
     service.ngOnDestroy()
+    await other.topic.publish(notification)
 
-    expect(integrationService.destroy).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(other.received).toEqual([notification]))
+    expect(received).toEqual([])
   })
 })
