@@ -1,61 +1,81 @@
 import { TestBed } from '@angular/core/testing'
-import { firstValueFrom, of } from 'rxjs'
-import { FakeTopic } from '@onecx/accelerator'
+import {
+  DynamicTranslationsMessage,
+  DynamicTranslationsMessageType,
+  DynamicTranslationsTopic,
+  ShellCapability,
+  getDynamicTranslationsCache,
+  setShellCapabilities,
+} from '@onecx/integration-interface'
+import { firstValueFrom } from 'rxjs'
 import { DynamicTranslationService } from './dynamic-translation.service'
-import { DynamicTranslationsMessage, TranslationContext } from '@onecx/integration-interface'
+
+const topics: DynamicTranslationsTopic[] = []
+
+function createShellTopic() {
+  const topic = new DynamicTranslationsTopic()
+  topics.push(topic)
+  const received: DynamicTranslationsMessage[] = []
+  topic.subscribe((message) => received.push(message))
+  return { topic, received }
+}
+
+const receivedMessage: DynamicTranslationsMessage = { type: DynamicTranslationsMessageType.RECEIVED }
 
 describe('DynamicTranslationService', () => {
   let service: DynamicTranslationService
 
   beforeEach(() => {
-    TestBed.configureTestingModule({})
+    vi.stubGlobal('onecx-shell-capabilities', [])
+    vi.stubGlobal('@onecx/integration-interface', {})
     service = TestBed.inject(DynamicTranslationService)
   })
 
-  it('should be created', () => {
-    expect(service).toBeTruthy()
+  afterEach(() => {
+    topics.splice(0).forEach((topic) => topic.destroy())
+    vi.unstubAllGlobals()
   })
 
-  describe('dynamicTranslationsTopic$', () => {
-    it('should return the dynamicTranslationsTopic$ from the underlying interface', () => {
-      const fakeTopic = FakeTopic.create<DynamicTranslationsMessage>()
-      vi.spyOn(service['dynamicTranslationInterface'], 'dynamicTranslationsTopic$', 'get').mockReturnValue(fakeTopic)
+  it('given a shell without dynamic translations, when translations are requested, then every context has an empty record', async () => {
+    const result = await firstValueFrom(service.getTranslations('en', [{ name: 'common' }]))
 
-      expect(service.dynamicTranslationsTopic$).toBe(fakeTopic)
-    })
+    expect(result).toStrictEqual({ common: {} })
   })
 
-  describe('getTranslations', () => {
-    it('should call the underlying interface getTranslations method', async () => {
-      const contexts: TranslationContext[] = [{ name: 'common' }, { name: 'app', version: '1.0.0' }]
-      const expectedResult = {
-        common: { key1: 'value1' },
-        'app@1.0.0': { key2: 'value2' },
-      }
+  it('given a shell with dynamic translations, when it answers the request, then the translations are returned', async () => {
+    setShellCapabilities([ShellCapability.DYNAMIC_TRANSLATIONS_TOPIC])
+    const shell = createShellTopic()
+    const result = firstValueFrom(service.getTranslations('en', [{ name: 'common', version: '1.0.0' }]))
+    await vi.waitFor(() =>
+      expect(shell.received).toEqual([
+        { type: 'REQUESTED', locale: 'en', contexts: [{ name: 'common', version: '1.0.0' }] },
+      ])
+    )
+    getDynamicTranslationsCache()['en']['common']['1.0.0'] = { title: 'Title' }
 
-      const spy = vi
-        .spyOn(service['dynamicTranslationInterface'], 'getTranslations')
-        .mockReturnValue(of(expectedResult))
+    await shell.topic.publish(receivedMessage)
 
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-
-      expect(spy).toHaveBeenCalledWith('en', contexts)
-      expect(result).toEqual(expectedResult)
-    })
-
-    it('should return an Observable', () => {
-      const contexts: TranslationContext[] = [{ name: 'test' }]
-      const result = service.getTranslations('en', contexts)
-      expect(result).toBeDefined()
-      expect(typeof result.subscribe).toBe('function')
-    })
+    await expect(result).resolves.toStrictEqual({ 'common@1.0.0': { title: 'Title' } })
   })
 
-  describe('ngOnDestroy', () => {
-    it('should call destroy on the underlying interface', () => {
-      const spy = vi.spyOn(service['dynamicTranslationInterface'], 'destroy')
-      service.ngOnDestroy()
-      expect(spy).toHaveBeenCalledTimes(1)
-    })
+  it('given a subscriber of the translations topic, when the shell publishes, then the subscriber receives the message', async () => {
+    const received: DynamicTranslationsMessage[] = []
+    service.dynamicTranslationsTopic$.subscribe((message) => received.push(message))
+
+    await createShellTopic().topic.publish(receivedMessage)
+
+    await vi.waitFor(() => expect(received).toEqual([receivedMessage]))
+  })
+
+  it('given a destroyed service, when the shell publishes, then its topic receives nothing', async () => {
+    const received: DynamicTranslationsMessage[] = []
+    service.dynamicTranslationsTopic$.subscribe((message) => received.push(message))
+    const shell = createShellTopic()
+
+    service.ngOnDestroy()
+    await shell.topic.publish(receivedMessage)
+
+    await vi.waitFor(() => expect(shell.received).toEqual([receivedMessage]))
+    expect(received).toEqual([])
   })
 })
