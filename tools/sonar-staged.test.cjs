@@ -163,21 +163,19 @@ test('issues are fetched across pages of the analysed branch, not of a pull requ
 })
 
 test('libs without sonar-project.properties are skipped with a message, not analyzed', async () => {
-  assert.equal(hasSonarConfig('angular-standalone-shell'), false)
-  assert.equal(hasSonarConfig('angular-linter-rules'), false)
-  assert.equal(hasSonarConfig('ngrx-linter-rules'), false)
+  assert.equal(hasSonarConfig('no-such-lib'), false)
   assert.equal(hasSonarConfig('accelerator'), true)
   const logs = []
   const analyzed = []
   const code = await main(
     { SONAR_TOKEN: 't' },
-    () => ({ 'libs/angular-standalone-shell/src/a.ts': [[1, 1]] }),
+    () => ({ 'libs/no-such-lib/src/a.ts': [[1, 1]] }),
     (m) => logs.push(m),
     { hasSonarConfig, analyzeLib: async (lib) => analyzed.push(lib) }
   )
   assert.equal(code, 0)
   assert.deepEqual(analyzed, [])
-  assert.match(logs.join('\n'), /angular-standalone-shell: skipped, .*sonar-project\.properties does not exist/)
+  assert.match(logs.join('\n'), /no-such-lib: skipped, .*sonar-project\.properties does not exist/)
 })
 
 test('each affected lib is analyzed separately and their issues are summed', async () => {
