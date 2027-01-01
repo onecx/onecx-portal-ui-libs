@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const { parseLines } = require('./mutation-changes.js')
 const { checkFiles } = require('./mutation-check-files.js')
-const { splitDebugLogs } = require('./mutation-debug-logs.js')
+const { splitLogs } = require('./mutation-logs.js')
 const { check } = require('./mutation-gate.js')
 const { mutationSummary } = require('./mutation-summary.js')
 
@@ -31,10 +31,10 @@ const mutantAt = (location, extra = {}) => ({
 const reportOf = (source, ...mutants) => ({ files: { [FILE]: { source, mutants } } })
 // Whether a mutant that replaces `text` is left out.
 const isLeftOut = (source, text, from) =>
-  splitDebugLogs(reportOf(source, mutantAt(at(source, text, from)))).leftOut.length === 1
+  splitLogs(reportOf(source, mutantAt(at(source, text, from)))).leftOut.length === 1
 const inMethod = (...lines) => [...CLASS, ...lines, '  }', '}'].join('\n')
 
-test('given a mutant in an argument of a debug call on a logger, when split, then it is left out', () => {
+test('given a mutant in an argument of a log call on a logger, when split, then it is left out', () => {
   const source = inMethod("    this.logger.debug('message', { value }, value > 1 ? 'a' : 'b')")
 
   assert.equal(isLeftOut(source, "'message'"), true)
@@ -42,7 +42,7 @@ test('given a mutant in an argument of a debug call on a logger, when split, the
   assert.equal(isLeftOut(source, 'value > 1'), true)
 })
 
-test('given the ways the libs write a debug call, when split, then the arguments of each are left out', () => {
+test('given the ways the libs write a log call, when split, then the arguments of each are left out', () => {
   const variable = [IMPORT, "const logger = createLogger('a')", "export const f = () => logger?.debug('one')"]
   const direct = [IMPORT, "export const f = () => createLogger('a').debug('two')"]
   const parameter = [IMPORT, "function f(logger: ReturnType<typeof createLogger>) {\n  logger.debug('three')\n}"]
@@ -67,7 +67,7 @@ test('given the ways the libs write a debug call, when split, then the arguments
   assert.equal(isLeftOut(copied, "'five'"), true)
 })
 
-test('given a debug call over several lines, when split, then a mutant in a later line is left out', () => {
+test('given a log call over several lines, when split, then a mutant in a later line is left out', () => {
   const source = inMethod(
     '    this.logger.debug(',
     "      'first',",
@@ -81,7 +81,7 @@ test('given a debug call over several lines, when split, then a mutant in a late
   assert.equal(isLeftOut(source, 'return value'), false)
 })
 
-test('given a comment or a string that contains a debug call, when split, then its line is judged', () => {
+test('given a comment or a string that contains a log call, when split, then its line is judged', () => {
   const comment = inMethod("    const a = 'x' // this.logger.debug('x')", "    /* this.logger.debug( */ const b = 'y'")
   const string = inMethod('    const text = "this.logger.debug(\'z\')"', "    const more = `this.logger.debug(${'w'})`")
 
@@ -91,8 +91,8 @@ test('given a comment or a string that contains a debug call, when split, then i
   assert.equal(isLeftOut(string, "'w'"), false)
 })
 
-test('given a debug call on something that is no logger, when split, then its arguments are judged', () => {
-  const other = inMethod("    other.debug('a')", "    console.debug('b')", "    this.tracer.debug('c')")
+test('given a log call on something that is no logger, when split, then its arguments are judged', () => {
+  const other = inMethod("    other.debug('a')", "    console.table('b')", "    this.tracer.warn('c')")
   const notImported = inMethod("    this.logger.debug('d')").replace(
     IMPORT,
     'const createLogger = (name) => ({ debug: run })'
@@ -100,7 +100,7 @@ test('given a debug call on something that is no logger, when split, then its ar
   const secondValue = inMethod('    this.logger = { debug: (text) => store(text) }', "    this.logger.debug('e')")
   const shadowed = inMethod('    const logger = { debug: store }', "    logger.debug('f')")
   const otherMethod = inMethod(
-    "    this.logger.info('g')",
+    "    this.logger.log('g')",
     "    this.logger.debugAll('h')",
     "    this.logger['debug']('i')"
   )
@@ -116,7 +116,7 @@ test('given a debug call on something that is no logger, when split, then its ar
   assert.equal(isLeftOut(otherMethod, "'i'"), false)
 })
 
-test('given a logger name with another meaning in the file, when split, then its debug calls are judged', () => {
+test('given a logger name with another meaning in the file, when split, then its log calls are judged', () => {
   const call = "    this.logger.debug('a')"
   const others = ['  get logger() {\n    return store\n  }', '  set logger(value) {}', '  logger() {}']
     .map((member) => inMethod(call).replace('  run(', `${member}\n  run(`))
@@ -137,7 +137,7 @@ test('given createLogger with an argument that has an effect, when split, then i
   assert.equal(isLeftOut(direct, "'b'"), false)
 })
 
-test('given a mutant on the line of a debug call but not in its arguments, when split, then it is judged', () => {
+test('given a mutant on the line of a log call but not in its arguments, when split, then it is judged', () => {
   const source = inMethod("    if (value > 0) this.logger.debug('a'); else this.count = value + 1")
 
   assert.equal(isLeftOut(source, 'value > 0'), false)
@@ -159,7 +159,7 @@ test('given an argument with an effect, when split, then only the mutants in tha
   })
 })
 
-test('given a block with nothing but debug calls, when a mutant replaces it, then it is left out', () => {
+test('given an if with nothing but log calls, when split, then its block and its condition are left out', () => {
   const source = inMethod(
     '    if (value > 1) {',
     "      this.logger.debug('a', value)",
@@ -168,10 +168,10 @@ test('given a block with nothing but debug calls, when a mutant replaces it, the
   )
 
   assert.equal(isLeftOut(source, "{\n      this.logger.debug('a', value)\n      this.logger.debug('b')\n    }"), true)
-  assert.equal(isLeftOut(source, 'value > 1'), false)
+  assert.equal(isLeftOut(source, 'value > 1'), true)
 })
 
-test('given a block with more than silent debug calls, when a mutant replaces it, then it is judged', () => {
+test('given a block with more than silent log calls, when a mutant replaces it, then it is judged', () => {
   const mixed = inMethod("    if (value) {\n      this.logger.debug('a')\n      this.count = 1\n    }")
   const effect = inMethod("    if (value) {\n      this.logger.debug('a', load())\n    }")
   const returned = inMethod("    if (value) {\n      return this.logger.debug('a')\n    }")
@@ -187,7 +187,7 @@ test('given the status and reason Stryker reports, when split, then they decide 
   const source = inMethod("    this.logger.debug('a') // Stryker disable next-line all", "    return 'b'")
   const ignored = { status: 'Ignored', statusReason: 'inside logger.debug(' }
 
-  const { judged, leftOut } = splitDebugLogs(
+  const { judged, leftOut } = splitLogs(
     reportOf(source, mutantAt(at(source, "'a'"), { status: 'Killed' }), mutantAt(at(source, "'b'"), ignored))
   )
 
@@ -205,46 +205,156 @@ test('given a report without the source or with a location outside it, when spli
   const source = inMethod("    this.logger.debug('a')")
   const outside = { start: { line: 99, column: 1 }, end: { line: 99, column: 2 } }
 
-  assert.equal(splitDebugLogs({ files: { [FILE]: { mutants: [mutantAt(at(source, "'a'"))] } } }).judged.length, 1)
-  assert.equal(splitDebugLogs(reportOf(source, mutantAt(outside), mutantAt({ start: outside.start }))).judged.length, 2)
+  assert.equal(splitLogs({ files: { [FILE]: { mutants: [mutantAt(at(source, "'a'"))] } } }).judged.length, 1)
+  assert.equal(splitLogs(reportOf(source, mutantAt(outside), mutantAt({ start: outside.start }))).judged.length, 2)
+})
+
+test('given each log method of a logger, when split, then its arguments are left out', () => {
+  const methods = ['debug', 'info', 'warn', 'error']
+  const source = inMethod(...methods.map((method) => `this.logger.${method}('logger ${method}')`))
+
+  methods.forEach((method) => assert.equal(isLeftOut(source, `'logger ${method}'`), true, method))
+})
+
+test('given a console call, when split, then its arguments, arrow function and condition are judged', () => {
+  const methods = ['log', 'debug', 'info', 'warn', 'error']
+  const calls = methods.map((method) => `    console.${method}('console ${method}')`)
+  const arrow = "(e) => console.error('a', e)"
+  const source = inMethod(...calls, `    load().catch(${arrow})`, "    if (value > 1) console.warn('b')")
+
+  methods.forEach((method) => assert.equal(isLeftOut(source, `'console ${method}'`), false, method))
+  assert.equal(isLeftOut(source, arrow), false)
+  assert.equal(isLeftOut(source, 'value > 1'), false)
+})
+
+test('given a logger of a type of the file, when split, then its log calls are left out', () => {
+  const source = [
+    "import type { ComponentLogger } from '@onecx/accelerator'",
+    'type Host = { logger: ComponentLogger; store: Store }',
+    'interface Other { logger: ComponentLogger }',
+    "function f(host: Host) {\n  host.logger.info('a')\n  host.store.info('b')\n}",
+    "function g(other: Other) {\n  other.logger.error('c')\n}",
+  ].join('\n')
+  const untyped = `${source}\nfunction h(host: any) {}`
+
+  assert.equal(isLeftOut(source, "'a'"), true)
+  assert.equal(isLeftOut(source, "'b'"), false)
+  assert.equal(isLeftOut(source, "'c'"), true)
+  assert.equal(isLeftOut(untyped, "'a'"), false)
+})
+
+test('given a ref of a logger, when split, then the log calls on its current value are left out', () => {
+  const source = [
+    IMPORT,
+    "const fallback = createLogger('a')",
+    'function f() {',
+    '  const ref = useRef(fallback)',
+    "  ref.current.error('b')",
+    '}',
+  ].join('\n')
+  const written = `${source}\nfunction g() {\n  ref.current = store\n}`
+  const second = `${source}\nfunction g(ref: Ref) {}`
+  const noLogger = source.replace('useRef(fallback)', 'useRef(store)')
+
+  assert.equal(isLeftOut(source, "'b'"), true)
+  assert.equal(isLeftOut(written, "'b'"), false)
+  assert.equal(isLeftOut(second, "'b'"), false)
+  assert.equal(isLeftOut(noLogger, "'b'"), false)
+})
+
+test('given an arrow function that only logs, when a mutant replaces it, then it is left out', () => {
+  const short = "(error) => this.logger.warn('a', error)"
+  const block = "(e) => {\n      this.logger.error('b', e)\n    }"
+  const source = inMethod(`    load().catch(${short})`, `    load().catch(${block})`)
+
+  assert.equal(isLeftOut(source, short), true)
+  assert.equal(isLeftOut(source, block), true)
+})
+
+test('given an arrow function that does more than log, when a mutant replaces it, then it is judged', () => {
+  const arrows = [
+    '() => this.count++',
+    "() => this.logger.warn('a', load())",
+    "async () => this.logger.warn('b')",
+    "(x = load()) => this.logger.warn('c', x)",
+  ]
+  const source = inMethod(...arrows.map((arrow) => `    run(${arrow})`))
+
+  arrows.forEach((arrow) => assert.equal(isLeftOut(source, arrow), false, arrow))
+})
+
+test('given a handler that logs and returns, when split, then only its log call is left out', () => {
+  const handler = "(e) => {\n      this.logger.error('a', e)\n      return of(value)\n    }"
+  const source = inMethod(`    catchError(${handler})`)
+
+  assert.equal(isLeftOut(source, "'a'"), true)
+  assert.equal(isLeftOut(source, handler), false)
+  assert.equal(isLeftOut(source, handler.slice(handler.indexOf('{'))), false)
+  assert.equal(isLeftOut(source, 'of(value)'), false)
+})
+
+test('given an if that only logs in each branch, when split, then its condition is left out', () => {
+  const source = inMethod(
+    '    if (value > 1) this.logger.warn()',
+    '    else if (value < 0) {',
+    "      this.logger.info('a')",
+    '    }'
+  )
+
+  assert.equal(isLeftOut(source, 'value > 1'), true)
+  assert.equal(isLeftOut(source, 'value < 0'), true)
+})
+
+test('given an if that does more than log, when split, then its condition is judged', () => {
+  const source = inMethod(
+    "    if (value > 1) {\n      this.logger.warn('a')\n      return\n    }",
+    "    if (value > 2) {\n      this.logger.error('b')\n      throw new Error()\n    }",
+    "    if (value > 3) this.logger.info('c'); else this.count = 1",
+    "    if (load(value)) this.logger.info('d')",
+    '    if (value > 4) {\n    }'
+  )
+
+  ;['value > 1', 'value > 2', 'value > 3', 'load(value)', 'value > 4'].forEach((condition) =>
+    assert.equal(isLeftOut(source, condition), false, condition)
+  )
 })
 
 const SOURCE = inMethod("    this.logger.debug('a')", "    return 'b'")
-const inDebugLog = (extra) => mutantAt(at(SOURCE, "'a'"), extra)
+const inLog = (extra) => mutantAt(at(SOURCE, "'a'"), extra)
 
-test('given survivors in a debug log, when summarised, then they are only counted', () => {
+test('given survivors in a log, when summarised, then they are only counted', () => {
   const killed = mutantAt(at(SOURCE, "'b'"), { status: 'Killed' })
 
-  const summary = mutationSummary(reportOf(SOURCE, inDebugLog(), inDebugLog({ status: 'NoCoverage' }), killed))
+  const summary = mutationSummary(reportOf(SOURCE, inLog(), inLog({ status: 'NoCoverage' }), killed))
 
-  assert.match(summary, /\(1 of 1 mutants detected\)\n\nMutants in debug log calls left out: 2\.\n$/)
+  assert.match(summary, /\(1 of 1 mutants detected\)\n\nMutants in log calls left out: 2\.\n$/)
   assert.doesNotMatch(mutationSummary(reportOf(SOURCE, killed)), /left out/)
 })
 
-test('given only a survivor in a debug log, when checking files, then the count is printed and the exit code is 0', () => {
+test('given only a survivor in a log, when checking files, then the count is printed and the exit code is 0', () => {
   const printed = []
-  const options = { run: () => reportOf(SOURCE, inDebugLog()), exists: () => true, print: (line) => printed.push(line) }
+  const options = { run: () => reportOf(SOURCE, inLog()), exists: () => true, print: (line) => printed.push(line) }
 
   const code = checkFiles([FILE], [], options)
 
   assert.equal(code, 0)
-  assert.deepEqual(printed, ['a: mutants in debug log calls left out: 1', 'checked files: 1 of 1'])
+  assert.deepEqual(printed, ['a: mutants in log calls left out: 1', 'checked files: 1 of 1'])
 })
 
-test('given survivors in a debug log on a new line, when the pull request is checked, then it passes', () => {
+test('given survivors in a log on a new line, when the pull request is checked, then it passes', () => {
   const places = []
-  const staticMutant = inDebugLog({ status: 'Ignored', static: true, coveredBy: [] })
+  const staticMutant = inLog({ status: 'Ignored', static: true, coveredBy: [] })
 
   const { failed, text } = check({
     plan: { sources: [{ file: FILE, before: FILE, testsChanged: true }], unmatched: [], notMutated: [] },
     entries: [],
     linesOf: () => parseLines(`@@ -1,0 +5 @@\n+    this.logger.debug('a')\n`),
-    mutateFiles: () => reportOf(SOURCE, inDebugLog(), staticMutant, inDebugLog({ status: 'Ignored' })),
+    mutateFiles: () => reportOf(SOURCE, inLog(), staticMutant, inLog({ status: 'Ignored' })),
     mutatePlaces: (list) => places.push(...list),
     mutateBase: (list) => places.push(...list),
   })
 
   assert.equal(failed, false)
   assert.deepEqual(places, [])
-  assert.match(text, /No mutants to test\.\n\nMutants in debug log calls left out: 3\.\n$/)
+  assert.match(text, /No mutants to test\.\n\nMutants in log calls left out: 3\.\n$/)
 })

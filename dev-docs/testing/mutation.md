@@ -36,35 +36,47 @@ node tools/mutation-summary.js reports/mutation/<lib>/mutation.json
 A run on a file that many specs import can take much longer than the specs of the lib alone, because Stryker reruns all
 specs for every mutant in code that runs when the file is loaded (static mutants).
 
-## Debug log calls
+## Log calls
 
-Tests do not assert debug messages. So the command, the pull request check and the summary leave out each mutant that
-can only change a debug log. They do not judge it and only count it: `mutants in debug log calls left out: <count>`.
-Such a mutant needs no test and no entry in `tools/mutation-accepted.json`.
+Tests do not assert log messages, at any log level. So the command, the pull request check and the summary leave out
+each mutant that can only change what a logger logs. They do not judge it and only count it:
+`mutants in log calls left out: <count>`. Such a mutant needs no test and no entry in `tools/mutation-accepted.json`.
 
-`tools/mutation-debug-logs.js` decides this from the syntax tree of the source file. A comment, a string and the status
-that Stryker reports decide nothing. A mutant is left out if one of these two is true:
+`tools/mutation-logs.js` decides this from the syntax tree of the source file. A comment, a string and the status that
+Stryker reports decide nothing. A mutant is left out if one of these is true:
 
-1. The whole mutant is inside one argument of a debug call on a logger, and that argument has no effect.
-2. The mutant replaces a whole block (`{ ... }`) in which every statement is a debug call on a logger, and every
-   argument of these calls has no effect.
+1. The whole mutant is inside one argument of a log call, and that argument has no effect.
+2. The mutant is inside the condition of a log-only `if`.
+3. The mutant replaces a whole log-only block (`{ ... }`).
+4. The mutant replaces a whole arrow function whose body is a silent log call or a log-only block. The arrow function is
+   not `async`, and its parameters are plain names without a default value.
 
-The words of this rule mean:
+The words of these rules mean:
 
-- A debug call on a logger is `<logger>.debug(...)` or `<logger>?.debug(...)`. `<logger>` is `createLogger(...)`, or a
-  name `x` or `this.x` that is a logger in the whole file: each declaration of `x` as a variable, parameter or property
-  and each assignment to it has the value `createLogger(...)`, the type `ReturnType<typeof createLogger>` or
-  `ComponentLogger` without a value, or the value of another such name. A name that the file also uses for a method,
-  accessor, function, class, enum, namespace or import, or in a destructuring pattern, is no logger. The arguments of
-  `createLogger(...)` must have no effect. The file must import `createLogger` and must not declare that name itself.
-  `console.debug(...)` is not a debug call on a logger.
-- An argument has an effect if it contains a function call, `new`, a tagged template, an assignment, `++`, `--`,
-  `delete`, `await`, `yield`, or a function or class expression. A mutant in such an argument is judged like any other.
-  Reading a property (a getter) and turning a value into a string (`toString`, in a template string or with `+`) are
-  assumed to have no effect.
+- A log call is `<logger>.debug(...)`, `.info(...)`, `.warn(...)` or `.error(...)`, also with `?.`. A silent log call is
+  a log call whose arguments all have no effect.
+- A log-only statement is a silent log call, a log-only `if` or a log-only block. A log-only block has at least one
+  statement, and each of them is a log-only statement. A log-only `if` has a condition without effect, and each of its
+  branches is a log-only statement.
+- `<logger>` is one of these:
+  - `createLogger(...)`, with arguments without effect.
+  - A name `x` or `this.x` that is a logger in the whole file: each declaration of `x` as a variable, parameter or
+    property and each assignment to it has the value `createLogger(...)`, the type `ReturnType<typeof createLogger>` or
+    `ComponentLogger` without a value, or the value of another such name. A name that the file also uses for a method,
+    accessor, function, class, enum, namespace or import, or in a destructuring pattern, is no logger.
+  - `x.y`, if each declaration of `x` has a type that the file declares with a property `y` of the type
+    `ReturnType<typeof createLogger>` or `ComponentLogger`.
+  - `x.current`, if the file declares `x` once, as `useRef(<logger name>)`, and never assigns `x.current`.
+- The file must import `createLogger` or `ComponentLogger`, and must not declare `createLogger` itself.
+- Code has an effect if it contains a function call, `new`, a tagged template, an assignment, `++`, `--`, `delete`,
+  `await`, `yield`, or a function or class expression. Reading a property (a getter) and turning a value into a string
+  (`toString`, in a template string or with `+`) are assumed to have no effect.
 
-Every other mutant is judged like any other. Examples: a mutant in the condition of an `if` around a debug call, a
-mutant that removes a block that also contains another statement, and a mutant in `this.logger.warn(...)`.
+Every other mutant is judged like any other. Examples:
+
+- Any mutant in a `console` call. Log through a logger, not through `console`.
+- In `catchError((e) => { logger.error(e); return of(x) })`, only the log call is left out. The `return` is judged.
+- A mutant in the condition of an `if` that also returns, throws, assigns or calls something else.
 
 ## Accepted mutants
 
