@@ -348,5 +348,26 @@
     "original": "}, [permissionsTopic$, profile$])",
     "mutated": "}, [])",
     "reason": "useTopic keeps both topics of the first render for the whole life of the provider, so the dependencies never change."
+  },
+  {
+    "file": "libs/angular-utils/style/src/utils/dom-style.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!appElementName) return null",
+    "mutated": "if (false) return null",
+    "reason": "Without an element name the tag lookup asks for <undefined> or <null>, which no document contains, so the result is null too."
+  },
+  {
+    "file": "libs/angular-utils/style/src/utils/dom-style.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!appElement) return null",
+    "mutated": "if (false) return null",
+    "reason": "Without an app element getStyleDataOrIntermediateStyleData receives null, which is no HTMLElement, and returns null too."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/application-config.ts",
+    "mutator": "StringLiteral",
+    "original": "export const THEME_OVERRIDES = new InjectionToken<ThemeOverrides>('THEME_OVERRIDES')",
+    "mutated": "export const THEME_OVERRIDES = new InjectionToken<ThemeOverrides>(\"\")",
+    "reason": "The token description is a diagnostic name, not behaviour."
   }
 ]

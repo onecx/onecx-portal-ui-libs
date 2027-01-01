@@ -55,5 +55,5 @@ export function createCssRequestHeaders() {
  * @returns {boolean} if response is valid css
  */
 export function isResponseValidCss<T>(response: HttpResponse<T>) {
-  return response.headers.get('Content-Type')?.includes('text/css')
+  return response.headers.get('Content-Type')?.includes('text/css') ?? false
 }

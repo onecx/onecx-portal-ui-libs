@@ -1,6 +1,6 @@
 /**
- * @constant {string} dataRcStylesKey
- * @description Marks style element as one used by the current RC.
+ * @constant {string} dataRcStylesStart
+ * @description Prefix of the keys and attributes which mark a style element as used by a slot.
  */
 export const dataRcStylesStart = 'slot'
 
