@@ -93,7 +93,7 @@ file that is not mutated). The check says nothing about these files: a pass prov
 ## Nightly run
 
 The workflow Mutation Testing (nightly) mutates all sources of all libs every night and only reports the result. It
-leaves static mutants out, so no run tests a static mutant on a line that no pull request changes.
+leaves static mutants out: they are tested only where a pull request changes their line.
 
 `tools/mutation-shards.js` splits the sources of each lib into shards of about 25 kB, balanced by file size. Each file
 is in exactly one shard, and each shard is one job with its own summary and its own artifact
@@ -105,5 +105,8 @@ node tools/mutation-shards.js <lib> <shard>
 ```
 
 The shard size comes from `angular-accelerator`, the slowest lib: 63 bytes per mutant and 9 to 14 seconds per mutant.
-With 50 bytes and 14 seconds a shard takes about 2 hours, and the job stops after 350 minutes. If a job is stopped,
+With 50 bytes and 14 seconds a shard takes about 2 hours, and Stryker is stopped after 330 minutes. If that happens,
 lower `SHARD_BYTES` in the tool.
+
+If Stryker fails for a shard, for example because no spec imports any of its files, the job runs it again with all
+specs of the lib, as `npm run mutation:files` does.

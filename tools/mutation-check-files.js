@@ -8,21 +8,22 @@ const { isSource } = require('./mutation-sources.js')
 const ROOT = join(__dirname, '..')
 const STRYKER = 'node_modules/@stryker-mutator/core/bin/stryker.js'
 
-function startStryker(lib, files, extraEnv) {
+function startStryker(lib, files, extraEnv, options = []) {
   const report = `reports/mutation/${lib}/mutation.json`
   rmSync(report, { force: true })
-  const args = [STRYKER, 'run', 'stryker.config.mjs', '--mutate', files.join(',')]
+  const args = [STRYKER, 'run', 'stryker.config.mjs', '--mutate', files.join(','), ...options]
   const env = { ...process.env, ...extraEnv, MUTATION_LIB: lib }
   const { status } = spawnSync(process.execPath, args, { stdio: 'inherit', env })
   return status === 0 && existsSync(report) ? JSON.parse(readFileSync(report, 'utf8')) : undefined
 }
 
 // Stryker fails if no spec imports any of the files. With all specs of the lib, their mutants are reported instead.
-function runStryker(lib, files, { start = startStryker, print = console.log } = {}) {
-  const related = start(lib, files, {})
+// `options` are further arguments of `stryker run`.
+function runStryker(lib, files, { start = startStryker, print = console.log, options = [] } = {}) {
+  const related = start(lib, files, {}, options)
   if (related) return related
   print(`Stryker failed for ${lib}, running it again with all specs of the lib`)
-  return start(lib, files, { MUTATION_ALL_TESTS: 'true' })
+  return start(lib, files, { MUTATION_ALL_TESTS: 'true' }, options)
 }
 
 function git(args) {

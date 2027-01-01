@@ -3,7 +3,7 @@ const { spawnSync } = require('node:child_process')
 const { globSync, statSync } = require('node:fs')
 const { join } = require('node:path')
 const { test } = require('node:test')
-const { shards, libSources, matrix } = require('./mutation-shards.js')
+const { shards, libSources, matrix, runShard } = require('./mutation-shards.js')
 const { isSource } = require('./mutation-sources.js')
 
 const ROOT = join(__dirname, '..')
@@ -58,17 +58,36 @@ test('given no arguments, when run, then the matrix is printed with shard number
   const printed = JSON.parse(cli().stdout)
 
   assert.deepEqual(printed, matrix())
-  assert.deepEqual(
-    printed.filter(({ lib }) => lib === 'angular-auth'),
-    [{ lib: 'angular-auth', shard: 1 }]
-  )
+  for (const [lib, entries] of Map.groupBy(printed, (entry) => entry.lib)) {
+    assert.deepEqual(
+      entries,
+      entries.map((_, index) => ({ lib, shard: index + 1 }))
+    )
+  }
 })
 
 test('given a lib and a shard, when run, then the files of the shard are printed comma separated', () => {
-  const { stdout, status } = cli('angular-accelerator', '2')
+  const { lib, shard } = matrix().at(-1)
+
+  const { stdout, status } = cli(lib, String(shard))
 
   assert.equal(status, 0)
-  assert.deepEqual(String(stdout).split(','), shards(libSources('angular-accelerator'))[1])
+  assert.deepEqual(String(stdout).split(','), shards(libSources(lib))[shard - 1])
+})
+
+test('given a shard, when Stryker is run on it, then static mutants are left out and a report means success', () => {
+  const calls = []
+  const run = (...args) => calls.push(args) && { files: {} }
+
+  assert.equal(runShard('a', ['libs/a/src/x.ts'], run), true)
+  assert.deepEqual(calls, [['a', ['libs/a/src/x.ts'], { options: ['--ignoreStatic', '--dryRunTimeoutMinutes', '30'] }]])
+})
+
+test('given a shard without a report, when Stryker is run on it, then it fails', () => {
+  assert.equal(
+    runShard('a', ['libs/a/src/x.ts'], () => undefined),
+    false
+  )
 })
 
 for (const shard of ['0', '999', 'x']) {

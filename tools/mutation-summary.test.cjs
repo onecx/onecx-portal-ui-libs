@@ -28,7 +28,7 @@ test('given a static mutant that the run left out, when summarised, then it is o
 
   const summary = mutationSummary(report(ignored, mutant('Killed', 2)))
 
-  assert.match(summary, /\(1 of 1 mutants detected\)\n\nStatic mutants on unchanged lines ignored: 1\./)
+  assert.match(summary, /\(1 of 1 mutants detected\)\n\nStatic mutants ignored: 1\. They are tested only where/)
   assert.doesNotMatch(summary, /- Ignored/)
 })
 
@@ -37,7 +37,7 @@ test('given only static mutants that the run left out, when summarised, then the
 
   assert.equal(
     mutationSummary(report(ignored)),
-    '## Mutation testing\n\nNo mutants to test.\nStatic mutants on unchanged lines ignored: 1. No run tests them.\n'
+    '## Mutation testing\n\nNo mutants to test.\nStatic mutants ignored: 1. They are tested only where a pull request changes their line.\n'
   )
 })
 

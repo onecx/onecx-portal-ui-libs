@@ -24,7 +24,9 @@ jobs:
         with:
           node-version: '24'
       - id: shards
-        run: echo "matrix=$(node tools/mutation-shards.js)" >> "$GITHUB_OUTPUT"
+        run: |
+          matrix=$(node tools/mutation-shards.js)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   mutation:
     needs: shards
@@ -44,11 +46,9 @@ jobs:
           node-version: '24'
           cache: 'npm'
       - run: npm ci --ignore-scripts
-      # Static mutants need a run of all specs each, which does not fit into the job timeout. The dry run of the largest
-      # lib takes longer than the default of 5 minutes.
-      - run: |
-          files=$(node tools/mutation-shards.js "$MUTATION_LIB" "$MUTATION_SHARD")
-          npx stryker run stryker.config.mjs --mutate "$files" --ignoreStatic --dryRunTimeoutMinutes 30
+      # Shorter than the job timeout, so that the steps below still run.
+      - run: node tools/mutation-shards.js "$MUTATION_LIB" "$MUTATION_SHARD" run
+        timeout-minutes: 330
       - name: Summarise
         if: ${{ always() }}
         run: |
@@ -56,7 +56,7 @@ jobs:
           if [ -f "$report" ]; then
             node tools/mutation-summary.js "$report" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "No report for $MUTATION_LIB shard $MUTATION_SHARD: the run failed or was stopped." >> "$GITHUB_STEP_SUMMARY"
+            echo "No report for $MUTATION_LIB shard $MUTATION_SHARD: Stryker failed or was stopped." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Upload the report
         if: ${{ !cancelled() }}
