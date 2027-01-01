@@ -89,3 +89,24 @@ for it. The exception is a static mutant that the run left out on an unchanged l
 
 The result can name changed files as "not checked" (a test file without a source of that name) or as "cannot judge" (a
 file that is not mutated). The check says nothing about these files: a pass proves nothing about them.
+
+## Nightly run
+
+The workflow Mutation Testing (nightly) mutates all sources of all libs every night and only reports the result. It
+leaves static mutants out: they are tested only where a pull request changes their line.
+
+`tools/mutation-shards.js` splits the sources of each lib into shards of about 25 kB, balanced by file size. Each file
+is in exactly one shard, and each shard is one job with its own summary and its own artifact
+`mutation-report-<lib>-<shard>`. There is no report for a whole lib. A job without a report writes a "No report" line
+into its summary. To print the files of one shard:
+
+```sh
+node tools/mutation-shards.js <lib> <shard>
+```
+
+The shard size comes from `angular-accelerator`, the slowest lib: 63 bytes per mutant and 9 to 14 seconds per mutant.
+With 50 bytes and 14 seconds a shard takes about 2 hours, and Stryker is stopped after 330 minutes. If that happens,
+lower `SHARD_BYTES` in the tool.
+
+If Stryker fails for a shard, for example because no spec imports any of its files, the job runs it again with all
+specs of the lib, as `npm run mutation:files` does.
