@@ -36,6 +36,32 @@ node tools/mutation-summary.js reports/mutation/<lib>/mutation.json
 A run on a file that many specs import can take much longer than the specs of the lib alone, because Stryker reruns all
 specs for every mutant in code that runs when the file is loaded (static mutants).
 
+## Debug log calls
+
+Tests do not assert debug messages. So the command, the pull request check and the summary leave out each mutant that
+can only change a debug log. They do not judge it and only count it: `mutants in debug log calls left out: <count>`.
+Such a mutant needs no test and no entry in `tools/mutation-accepted.json`.
+
+`tools/mutation-debug-logs.js` decides this from the syntax tree of the source file. A comment, a string and the status
+that Stryker reports decide nothing. A mutant is left out if one of these two is true:
+
+1. The whole mutant is inside one argument of a debug call on a logger, and that argument has no effect.
+2. The mutant replaces a whole block (`{ ... }`) in which every statement is a debug call on a logger, and every
+   argument of these calls has no effect.
+
+The words of this rule mean:
+
+- A debug call on a logger is `<logger>.debug(...)` or `<logger>?.debug(...)`. `<logger>` is `createLogger(...)`, or a
+  name `x` or `this.x` that is a logger in the whole file: each declaration of `x` as a variable, parameter or property
+  and each assignment to it has the value `createLogger(...)`, the type `ReturnType<typeof createLogger>` or
+  `ComponentLogger` without a value, or the value of another such name. The file must import `createLogger` and must
+  not declare that name itself. `console.debug(...)` is not a debug call on a logger.
+- An argument has an effect if it contains a function call, `new`, a tagged template, an assignment, `++`, `--`,
+  `delete`, `await`, `yield`, or a function or class expression. A mutant in such an argument is judged like any other.
+
+Every other mutant is judged like any other. Examples: a mutant in the condition of an `if` around a debug call, a
+mutant that removes a block that also contains another statement, and a mutant in `this.logger.warn(...)`.
+
 ## Accepted mutants
 
 `tools/mutation-accepted.json` lists the mutants that cannot be detected by a test. Each entry has these fields:
