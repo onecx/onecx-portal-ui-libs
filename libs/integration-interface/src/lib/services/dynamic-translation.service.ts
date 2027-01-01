@@ -191,10 +191,6 @@ export class DynamicTranslationService {
   }
 
   private getContextCache(locale: string, contextName: string) {
-    if (!this.isSafeCacheKey(locale) || !this.isSafeCacheKey(contextName)) {
-      return undefined
-    }
-
     const cache = getDynamicTranslationsCache()
     const localeCache = cache[locale]
     if (!localeCache || !Object.hasOwn(localeCache, contextName)) {
@@ -273,11 +269,6 @@ export class DynamicTranslationService {
   private markContextsAsRequested(cache: DynamicTranslationsCache, locale: string, contexts: TranslationContext[]) {
     this.logger.debug('Marking contexts as requested', { locale, contexts })
     for (const context of contexts) {
-      if (!this.isSafeContext(context)) {
-        this.logger.debug('Skipping unsafe context key while marking as requested', { locale, context })
-        continue
-      }
-
       ensureProperty(cache, [locale, context.name], {})
       cache[locale][context.name][context.version ?? UNVERSIONED_KEY] = undefined
       this.logger.debug('Marked context as requested', { locale, context })

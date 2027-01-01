@@ -1,112 +1,55 @@
-import { TestBed, fakeAsync } from '@angular/core/testing'
+import { TestBed } from '@angular/core/testing'
 import { TranslateService } from '@ngx-translate/core'
 import { FakeTopic } from '@onecx/accelerator'
 import { provideTranslateTestingService } from '@onecx/angular-testing'
 import { Message } from '@onecx/integration-interface'
 import { PortalMessageService } from './portal-message.service'
 
+const translations = { saved: 'Saved {{name}}', reason: 'Because of {{cause}}' }
+
 describe('PortalMessageService', () => {
-  let portalMessageService: PortalMessageService
-  let message: Message
+  let service: PortalMessageService
+  let published: Message[]
 
-  const translations = {
-    unit: {
-      test: {
-        message: 'Hello {{username}}',
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideTranslateTestingService({ en: translations })] })
+    TestBed.inject(TranslateService).use('en')
+    service = TestBed.inject(PortalMessageService)
+    service.message$ = FakeTopic.create<Message>()
+    published = []
+    service.message$.subscribe((message) => published.push(message))
+  })
+
+  it.each([
+    ['success', 'success'],
+    ['info', 'info'],
+    ['error', 'error'],
+    ['warning', 'warn'],
+  ] as const)('given a summary key, when %s is called, then a "%s" message is published', (method, severity) => {
+    service[method]({ summaryKey: 'saved', summaryParameters: { name: 'x' } })
+
+    expect(published).toStrictEqual([
+      {
+        summaryKey: 'saved',
+        summaryParameters: { name: 'x' },
+        severity,
+        summary: 'Saved x',
+        detail: undefined,
       },
-    },
-  }
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      providers: [
-        PortalMessageService,
-        provideTranslateTestingService({
-          en: translations,
-        }),
-      ],
-    }).compileComponents()
-    portalMessageService = TestBed.inject(PortalMessageService)
-    const translateService = TestBed.inject(TranslateService)
-    translateService.use('en')
-    portalMessageService.message$ = FakeTopic.create<Message>()
+    ])
   })
 
-  afterEach(() => {
-    message = {}
-    portalMessageService.message$.destroy()
+  it('given a detail key, when success is called, then the translated detail is published without a summary', () => {
+    service.success({ detailKey: 'reason', detailParameters: { cause: 'y' } })
+
+    expect(published).toStrictEqual([
+      {
+        detailKey: 'reason',
+        detailParameters: { cause: 'y' },
+        severity: 'success',
+        summary: undefined,
+        detail: 'Because of y',
+      },
+    ])
   })
-
-  describe('success', () => {
-    it('with summary adds correct data', () => {
-      portalMessageService.success({ summaryKey: 'unit.test.message' })
-      portalMessageService.message$.subscribe((m) => (message = m))
-
-      expect(message).toEqual(
-        expect.objectContaining({
-          severity: 'success',
-          summary: 'Hello {{username}}',
-        })
-      )
-    })
-
-    it('with summary and detail adds correct data', () => {
-      portalMessageService.success({ summaryKey: 'unit.test.message', detailKey: 'unit.test.message' })
-      portalMessageService.message$.subscribe((m) => (message = m))
-
-      expect(message).toEqual(
-        expect.objectContaining({
-          severity: 'success',
-          summary: 'Hello {{username}}',
-          detail: 'Hello {{username}}',
-        })
-      )
-    })
-
-    it('with summary with parameter adds correct data', () => {
-      portalMessageService.success({ summaryKey: 'unit.test.message', summaryParameters: { username: 'user' } })
-      portalMessageService.message$.subscribe((m) => (message = m))
-
-      expect(message).toEqual(expect.objectContaining({ severity: 'success', summary: 'Hello user' }))
-    })
-
-    it('with summary with parameter and detail with parameter adds correct data', () => {
-      portalMessageService.success({
-        summaryKey: 'unit.test.message',
-        detailKey: 'unit.test.message',
-        summaryParameters: { username: 'user1' },
-        detailParameters: { username: 'user2' },
-      })
-      portalMessageService.message$.subscribe((m) => (message = m))
-
-      expect(message).toEqual(
-        expect.objectContaining({
-          severity: 'success',
-          summary: 'Hello user1',
-          detail: 'Hello user2',
-        })
-      )
-    })
-  })
-
-  it('info sets correct severity', fakeAsync(() => {
-    portalMessageService.info({ summaryKey: 'unit.test.message' })
-    portalMessageService.message$.subscribe((m) => (message = m))
-
-    expect(message).toEqual(expect.objectContaining({ severity: 'info' }))
-  }))
-
-  it('error sets correct severity', fakeAsync(() => {
-    portalMessageService.error({ summaryKey: 'unit.test.message' })
-    portalMessageService.message$.subscribe((m) => (message = m))
-
-    expect(message).toEqual(expect.objectContaining({ severity: 'error' }))
-  }))
-
-  it('warning sets correct severity', fakeAsync(() => {
-    portalMessageService.warning({ summaryKey: 'unit.test.message' })
-    portalMessageService.message$.subscribe((m) => (message = m))
-
-      expect(message).toEqual(expect.objectContaining({ severity: 'warn' }))
-  }))
 })

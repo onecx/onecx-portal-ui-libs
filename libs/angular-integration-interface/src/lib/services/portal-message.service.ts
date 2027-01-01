@@ -36,7 +36,7 @@ export class PortalMessageService implements OnDestroy {
 
   private addTranslated(severity: string, msg: Message) {
     combineLatest([
-      msg.summaryKey ? this.translateService.get(msg.summaryKey || '', msg.summaryParameters) : of(undefined),
+      msg.summaryKey ? this.translateService.get(msg.summaryKey, msg.summaryParameters) : of(undefined),
       msg.detailKey ? this.translateService.get(msg.detailKey, msg.detailParameters) : of(undefined),
     ])
       .pipe(first())

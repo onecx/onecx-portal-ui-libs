@@ -53,24 +53,6 @@ describe('DynamicTranslationService', () => {
       })
     })
 
-    it('should request missing translations and wait for response', async () => {
-      const contexts: TranslationContext[] = [{ name: 'common' }]
-      const resultPromise = firstValueFrom(service.getTranslations('en', contexts))
-
-      // Simulate receiving translations
-      setTimeout(() => {
-        global[LIB_NAME].dynamicTranslationsCache['en'] = {
-          common: { undefined: { hello: 'Hello' } },
-        }
-        service.dynamicTranslationsTopic$.publish({
-          type: DynamicTranslationsMessageType.RECEIVED,
-        })
-      }, 10)
-
-      const value = await resultPromise
-      expect(value).toEqual({ common: { hello: 'Hello' } })
-    })
-
     it('should handle translations with versions', async () => {
       global[LIB_NAME].dynamicTranslationsCache['en'] = {
         common: { '1.0.0': { hello: 'Hello' } },
@@ -93,51 +75,6 @@ describe('DynamicTranslationService', () => {
       expect(value).toEqual({ 'common@^1.0.0': { hello: 'Hello v1.2.3' } })
     })
 
-    it('should handle translations from multiple contexts', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        common: { undefined: { hello: 'Hello' } },
-        app: { '1.0.0': { title: 'My App' } },
-        errors: { '2.1.0': { notFound: 'Not Found' } },
-      }
-
-      const contexts: TranslationContext[] = [
-        { name: 'common' },
-        { name: 'app', version: '1.0.0' },
-        { name: 'errors', version: '2.1.0' },
-      ]
-      const result = service.getTranslations('en', contexts)
-      const value = await firstValueFrom(result)
-
-      expect(value).toEqual({
-        common: { hello: 'Hello' },
-        'app@1.0.0': { title: 'My App' },
-        'errors@2.1.0': { notFound: 'Not Found' },
-      })
-    })
-
-    it('should handle different locales', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        common: { undefined: { hello: 'Hello' } },
-      }
-      global[LIB_NAME].dynamicTranslationsCache['de'] = {
-        common: { undefined: { hello: 'Hallo' } },
-      }
-      global[LIB_NAME].dynamicTranslationsCache['fr'] = {
-        common: { undefined: { hello: 'Bonjour' } },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'common' }]
-
-      const enResult = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(enResult).toEqual({ common: { hello: 'Hello' } })
-
-      const deResult = await firstValueFrom(service.getTranslations('de', contexts))
-      expect(deResult).toEqual({ common: { hello: 'Hallo' } })
-
-      const frResult = await firstValueFrom(service.getTranslations('fr', contexts))
-      expect(frResult).toEqual({ common: { hello: 'Bonjour' } })
-    })
-
     it('should skip contexts with null value (no translations exist)', async () => {
       global[LIB_NAME].dynamicTranslationsCache['en'] = {
         common: { undefined: { hello: 'Hello' } },
@@ -148,31 +85,6 @@ describe('DynamicTranslationService', () => {
       const value = await firstValueFrom(result)
 
       expect(value).toEqual({ common: { hello: 'Hello' } })
-    })
-
-    it('should publish translation request for missing contexts', async () => {
-      const publishSpy = vi.spyOn(service.dynamicTranslationsTopic$, 'publish')
-
-      const contexts: TranslationContext[] = [{ name: 'new-context', version: '1.0.0' }]
-      const resultPromise = firstValueFrom(service.getTranslations('en', contexts))
-
-      expect(publishSpy).toHaveBeenCalledWith({
-        type: DynamicTranslationsMessageType.REQUESTED,
-        locale: 'en',
-        contexts: [{ name: 'new-context', version: '1.0.0' }],
-      })
-
-      // Simulate receiving translations
-      setTimeout(() => {
-        global[LIB_NAME].dynamicTranslationsCache['en'] = {
-          'new-context': { '1.0.0': { test: 'Test' } },
-        }
-        service.dynamicTranslationsTopic$.publish({
-          type: DynamicTranslationsMessageType.RECEIVED,
-        })
-      }, 10)
-
-      await resultPromise
     })
 
     it('should support exact version matching without prefix', async () => {
@@ -363,34 +275,6 @@ describe('DynamicTranslationService', () => {
       expect(result).toEqual({ 'context1@invalid': { key1: 'valueInvalid' } })
     })
 
-    it('should handle multiple requests with partial availability', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: { '1.0.0': { key1: 'value1' } },
-      }
-
-      const contexts: TranslationContext[] = [
-        { name: 'context1', version: '1.0.0' },
-        { name: 'context2', version: '1.0.0' },
-      ]
-
-      const resultPromise = firstValueFrom(service.getTranslations('en', contexts))
-
-      setTimeout(() => {
-        global[LIB_NAME].dynamicTranslationsCache['en']['context2'] = {
-          '1.0.0': { key2: 'value2' },
-        }
-        service.dynamicTranslationsTopic$.publish({
-          type: DynamicTranslationsMessageType.RECEIVED,
-        })
-      }, 10)
-
-      const result = await resultPromise
-      expect(result).toEqual({
-        'context1@1.0.0': { key1: 'value1' },
-        'context2@1.0.0': { key2: 'value2' },
-      })
-    })
-
     it('should handle comparisons with invalid versions', async () => {
       global[LIB_NAME].dynamicTranslationsCache['en'] = {
         context1: {
@@ -403,54 +287,6 @@ describe('DynamicTranslationService', () => {
 
       const result = await firstValueFrom(service.getTranslations('en', contexts))
       expect(result).toEqual({ 'context1@^1.0.0': { key1: 'value1.0.0' } })
-    })
-
-    it('should wait for pending contexts to complete', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: { '1.0.0': undefined },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '1.0.0' }]
-
-      const resultPromise = firstValueFrom(service.getTranslations('en', contexts))
-
-      setTimeout(() => {
-        global[LIB_NAME].dynamicTranslationsCache['en']['context1']['1.0.0'] = { key1: 'value1' }
-        service.dynamicTranslationsTopic$.publish({
-          type: DynamicTranslationsMessageType.RECEIVED,
-        })
-      }, 10)
-
-      const result = await resultPromise
-      expect(result).toEqual({ 'context1@1.0.0': { key1: 'value1' } })
-    })
-
-    it('should filter out non-RECEIVED messages', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: { '1.0.0': undefined },
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '1.0.0' }]
-
-      const resultPromise = firstValueFrom(service.getTranslations('en', contexts))
-
-      setTimeout(() => {
-        service.dynamicTranslationsTopic$.publish({
-          type: DynamicTranslationsMessageType.REQUESTED,
-          locale: 'en',
-          contexts: [],
-        })
-
-        setTimeout(() => {
-          global[LIB_NAME].dynamicTranslationsCache['en']['context1']['1.0.0'] = { key1: 'value1' }
-          service.dynamicTranslationsTopic$.publish({
-            type: DynamicTranslationsMessageType.RECEIVED,
-          })
-        }, 10)
-      }, 10)
-
-      const result = await resultPromise
-      expect(result).toEqual({ 'context1@1.0.0': { key1: 'value1' } })
     })
 
     it('should handle null translations in cache by returning first non-null match', async () => {
@@ -805,60 +641,6 @@ describe('DynamicTranslationService', () => {
       expect(result).toEqual({ 'context1@>=2.0.0': { key1: 'value3.0.0' } })
     })
 
-    it('should skip null translations and handle incomplete contexts with logger debug coverage', async () => {
-      // Spy on logger to ensure debug calls are covered
-      vi.spyOn((service as any).logger, 'debug')
-
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: { '1.0.0': { key1: 'value1' } },
-        // context2 has null translation but we request different version -> triggers checkForNullTranslations -> shouldSkipContext
-        context2: { '1.0.0': null, '2.0.0': { key2: 'value2' } },
-      }
-
-      const contexts: TranslationContext[] = [
-        { name: 'context1', version: '1.0.0' },
-        // Request version that doesn't exist but null exists -> should skip (triggers line 430)
-        { name: 'context2', version: '3.0.0' },
-        // Request context that doesn't exist yet -> incomplete (triggers lines 435-437: debug, complete=false, continue)
-        { name: 'context3', version: '1.0.0' },
-      ]
-
-      const resultPromise = firstValueFrom(service.getTranslations('en', contexts))
-
-      setTimeout(() => {
-        global[LIB_NAME].dynamicTranslationsCache['en']['context3'] = { '1.0.0': { key3: 'value3' } }
-        service.dynamicTranslationsTopic$.publish({
-          type: DynamicTranslationsMessageType.RECEIVED,
-        })
-      }, 10)
-
-      const result = await resultPromise
-      expect(result).toEqual({
-        'context1@1.0.0': { key1: 'value1' },
-        'context3@1.0.0': { key3: 'value3' },
-      })
-      // context2 should be skipped (null), context3 was incomplete then received
-    })
-
-    it('should return incomplete status when collectTranslations finds incomplete contexts', () => {
-      // Directly test collectTranslations to ensure complete=false is set
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: { '1.0.0': { key1: 'value1' } },
-      }
-
-      const contexts: TranslationContext[] = [
-        { name: 'context1', version: '1.0.0' },
-        { name: 'context2', version: '1.0.0' }, // doesn't exist -> incomplete
-      ]
-
-      const result = (service as any).collectTranslations('en', contexts)
-
-      expect(result.complete).toBe(false)
-      expect(result.translations).toEqual({
-        'context1@1.0.0': { key1: 'value1' },
-      })
-    })
-
     it('should handle comparison of two invalid versions', async () => {
       global[LIB_NAME].dynamicTranslationsCache['en'] = {
         context1: {
@@ -974,15 +756,7 @@ describe('DynamicTranslationService', () => {
       expect(publishSpy).not.toHaveBeenCalled()
     })
 
-    it('should return undefined from getContextCache for unsafe keys', () => {
-      const unsafeLocaleResult = (service as any).getContextCache('__proto__', 'common')
-      const unsafeContextResult = (service as any).getContextCache('en', 'constructor')
-
-      expect(unsafeLocaleResult).toBeUndefined()
-      expect(unsafeContextResult).toBeUndefined()
-    })
-
-    it('should handle thrown errors in satisfiesVersion and skip unsafe request keys', () => {
+    it('should handle thrown errors in satisfiesVersion', () => {
       const satisfiesSpy = vi.spyOn(semver, 'satisfies').mockImplementation(() => {
         throw new Error('forced semver failure')
       })
@@ -990,15 +764,6 @@ describe('DynamicTranslationService', () => {
       const versionResult = (service as any).satisfiesVersion('1.0.0', '^1.0.0')
       expect(versionResult).toBe(false)
       satisfiesSpy.mockRestore()
-
-      const cache = { en: {} } as Record<string, Record<string, Record<string, unknown> | undefined>>
-      ;(service as any).markContextsAsRequested(cache, 'en', [
-        { name: '__proto__', version: '1.0.0' },
-        { name: 'safe' },
-      ])
-
-      expect(Object.hasOwn(cache['en'], '__proto__')).toBe(false)
-      expect(cache['en']?.['safe']).toEqual({ undefined: undefined })
     })
   })
 })

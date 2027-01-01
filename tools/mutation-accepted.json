@@ -5,5 +5,68 @@
     "original": "requested[eventType] ??= []",
     "mutated": "requested[eventType] ??= [\"Stryker was here\"]",
     "reason": "The mutant only adds a request for the name \"Stryker was here\", which no slot or slot group has, so no subscriber can see a difference."
+  },
+  {
+    "file": "libs/angular-integration-interface/src/lib/services/configuration.service.ts",
+    "mutator": "LogicalOperator",
+    "original": "defaultConfig: this.defaultConfig ?? {},",
+    "mutated": "defaultConfig: this.defaultConfig && {},",
+    "reason": "The mutant passes {} instead of the injected defaults, or null if there are none. resolveConfigPayload returns this value only if the remote load is skipped, which needs injected defaults, and init merges the injected defaults over the result again, so the published config is the same."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "LogicalOperator",
+    "original": ".filter((v) => v !== UNVERSIONED_KEY && valid(v) !== null && this.satisfiesVersion(v, requestedVersion))",
+    "mutated": ".filter((v) => v !== UNVERSIONED_KEY || valid(v) !== null && this.satisfiesVersion(v, requestedVersion))",
+    "reason": "satisfies() is false for every string that is no valid semantic version, including the unversioned key 'undefined', so satisfiesVersion alone keeps the same versions."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": ".filter((v) => v !== UNVERSIONED_KEY && valid(v) !== null && this.satisfiesVersion(v, requestedVersion))",
+    "mutated": ".filter((v) => true && this.satisfiesVersion(v, requestedVersion))",
+    "reason": "satisfies() is false for every string that is no valid semantic version, including the unversioned key 'undefined', so satisfiesVersion alone keeps the same versions."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": ".filter((v) => v !== UNVERSIONED_KEY && valid(v) !== null && this.satisfiesVersion(v, requestedVersion))",
+    "mutated": ".filter((v) => true && valid(v) !== null && this.satisfiesVersion(v, requestedVersion))",
+    "reason": "satisfies() is false for every string that is no valid semantic version, including the unversioned key 'undefined', so satisfiesVersion alone keeps the same versions."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": ".filter((v) => v !== UNVERSIONED_KEY && valid(v) !== null && this.satisfiesVersion(v, requestedVersion))",
+    "mutated": ".filter((v) => v !== UNVERSIONED_KEY && true && this.satisfiesVersion(v, requestedVersion))",
+    "reason": "satisfies() is false for every string that is no valid semantic version, including the unversioned key 'undefined', so satisfiesVersion alone keeps the same versions."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "BlockStatement",
+    "original": "if (!key) { return true }",
+    "mutated": "if (!key) {}",
+    "reason": "An empty or missing key differs from '__proto__', 'prototype' and 'constructor', so the comparison below returns true as well."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!key) {",
+    "mutated": "if (false) {",
+    "reason": "An empty or missing key differs from '__proto__', 'prototype' and 'constructor', so the comparison below returns true as well."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "OptionalChaining",
+    "original": "const matchedValue = match?.value",
+    "mutated": "const matchedValue = match.value",
+    "reason": "addContextTranslations is only called when isContextIncomplete is false, so match exists and its value is not undefined."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (matchedValue !== null && matchedValue !== undefined) {",
+    "mutated": "if (matchedValue !== null && true) {",
+    "reason": "addContextTranslations is only called when isContextIncomplete is false, so match exists and its value is not undefined."
   }
 ]
