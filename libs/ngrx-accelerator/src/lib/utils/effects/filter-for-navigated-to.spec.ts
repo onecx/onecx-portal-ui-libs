@@ -1,69 +1,80 @@
-import { firstValueFrom, of } from 'rxjs'
-import { RouterNavigatedAction } from '@ngrx/router-store'
+import { Component, Type } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+import { NavigationEnd, provideRouter, Router, Routes } from '@angular/router'
+import { ROUTER_NAVIGATED, RouterNavigatedAction } from '@ngrx/router-store'
+import { Subject } from 'rxjs'
 import { filterForNavigatedTo } from './filter-for-navigated-to'
 
-const MOCK_ROUTER_NAVIGATED = 'MOCK_ROUTER_NAVIGATED'
-const MOCK_ACTION: RouterNavigatedAction = {
-  type: MOCK_ROUTER_NAVIGATED,
-} as any
-
+@Component({ template: '' })
 class ListComponent {}
-class OtherComponent {}
-class DeepComponent {}
 
-/** A route tree whose root component is `ListComponent` with one child per entry. */
-function routerWith(component: any, children: any[] = []) {
-  return {
-    routerState: { root: { component, children } },
-  } as any
+@Component({ template: '' })
+class DetailComponent {}
+
+@Component({ template: '' })
+class HistoryComponent {}
+
+@Component({ template: '' })
+class HelpComponent {}
+
+const ROUTES: Routes = [
+  {
+    path: 'list',
+    component: ListComponent,
+    children: [
+      { path: 'detail', component: DetailComponent, children: [{ path: 'history', component: HistoryComponent }] },
+    ],
+  },
+  { path: 'help', component: HelpComponent, outlet: 'side' },
+]
+
+async function setup(component: Type<unknown>) {
+  TestBed.configureTestingModule({ providers: [provideRouter(ROUTES)] })
+  const router = TestBed.inject(Router)
+  const actions = new Subject<RouterNavigatedAction>()
+  const passed: RouterNavigatedAction[] = []
+  actions.pipe(filterForNavigatedTo(router, component)).subscribe((a) => passed.push(a))
+
+  async function navigate(url: string) {
+    await router.navigateByUrl(url)
+    const routerState = { root: router.routerState.snapshot.root, url: router.url }
+    const event = new NavigationEnd(1, router.url, router.url)
+    const action: RouterNavigatedAction = { type: ROUTER_NAVIGATED, payload: { routerState, event } }
+    actions.next(action)
+    return action
+  }
+  return { passed, navigate }
 }
 
 describe('filterForNavigatedTo', () => {
-  it('given the component is the active route, when an action arrives, then the action is emitted', async () => {
-    const router = routerWith(ListComponent)
+  it.each([
+    ['is the active route', ListComponent, '/list'],
+    ['belongs to a child route', DetailComponent, '/list/detail'],
+    ['belongs to a grandchild route', HistoryComponent, '/list/detail/history'],
+    ['is shown in a secondary outlet', HelpComponent, '/list(side:help)'],
+  ])('given the component %s, when the action arrives, then it passes', async (_given, component, url) => {
+    const { passed, navigate } = await setup(component)
 
-    const action = await firstValueFrom(of(MOCK_ACTION).pipe(filterForNavigatedTo(router, ListComponent)))
+    const action = await navigate(url)
 
-    expect(action).toEqual(MOCK_ACTION)
+    expect(passed).toEqual([action])
   })
 
-  it('given the component is a child route, when an action arrives, then the action is emitted', async () => {
-    const router = routerWith(ListComponent, [{ component: OtherComponent }])
+  it('given a route tree without the component, when the action arrives, then it is held back', async () => {
+    const { passed, navigate } = await setup(HistoryComponent)
+    await navigate('/list/detail')
 
-    const action = await firstValueFrom(of(MOCK_ACTION).pipe(filterForNavigatedTo(router, OtherComponent)))
+    const matching = await navigate('/list/detail/history')
 
-    expect(action).toEqual(MOCK_ACTION)
+    expect(passed).toEqual([matching])
   })
 
-  it('given the component is a deeply nested route, when an action arrives, then the action is emitted', async () => {
-    const router = routerWith(ListComponent, [
-      { component: OtherComponent, children: [{ component: DeepComponent, children: [] }] },
-    ])
+  it('given the user left the component, when the next action arrives, then it is held back', async () => {
+    const { passed, navigate } = await setup(DetailComponent)
+    const onDetail = await navigate('/list/detail')
 
-    const action = await firstValueFrom(of(MOCK_ACTION).pipe(filterForNavigatedTo(router, DeepComponent)))
+    await navigate('/list')
 
-    expect(action).toEqual(MOCK_ACTION)
-  })
-
-  it('given another component is active, when an action arrives, then the action is filtered', async () => {
-    const router = routerWith(OtherComponent, [{ component: DeepComponent, children: [] }])
-
-    const emitted: unknown[] = []
-    await of(MOCK_ACTION)
-      .pipe(filterForNavigatedTo(router, ListComponent))
-      .forEach((a) => emitted.push(a))
-
-    expect(emitted).toHaveLength(0)
-  })
-
-  it('given the route has no children, when an action arrives, then the action is filtered', async () => {
-    const router = routerWith(OtherComponent)
-
-    const emitted: unknown[] = []
-    await of(MOCK_ACTION)
-      .pipe(filterForNavigatedTo(router, ListComponent))
-      .forEach((a) => emitted.push(a))
-
-    expect(emitted).toHaveLength(0)
+    expect(passed).toEqual([onDetail])
   })
 })

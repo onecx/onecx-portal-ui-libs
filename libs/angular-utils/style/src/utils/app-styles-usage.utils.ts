@@ -1,4 +1,4 @@
-import { dataMfeStylesKey, dataRcStylesKey, dataRcStylesStart } from '../index'
+import { dataMfeStylesKey, dataRcStylesKey, dataRcStylesStart } from '../api/constants'
 /**
  * Returns the count of MFEs and RCs using the style element.
  * @param styleElement - style element
@@ -16,7 +16,7 @@ export function getStyleUsageCount(styleElement: HTMLStyleElement): number {
  * @param slotName - name of the slot hosting
  * @returns {string} - changed slot name which is a property name
  */
-export function slotNameToPropertyName(slotName: string) : string{
+export function slotNameToPropertyName(slotName: string): string {
   return slotName.replace(/-([a-z])/g, (match, letter) => letter.toUpperCase())
 }
 
@@ -52,7 +52,7 @@ export function getAllStylesUsedByKey(key: string): HTMLStyleElement[] {
  * @param styleElement - style element to modify
  */
 export function removeMfeUsageFromStyle(styleElement: HTMLStyleElement) {
-    delete styleElement.dataset[dataMfeStylesKey]
+  delete styleElement.dataset[dataMfeStylesKey]
 }
 
 /**
@@ -61,7 +61,7 @@ export function removeMfeUsageFromStyle(styleElement: HTMLStyleElement) {
  * @param slotName - name of the slot hosting the RC
  */
 export function removeRcUsageFromStyle(styleElement: HTMLStyleElement, slotName: string) {
-    delete styleElement.dataset[slotNameToPropertyName(dataRcStylesKey(slotName))]
+  delete styleElement.dataset[slotNameToPropertyName(dataRcStylesKey(slotName))]
 }
 
 /**

@@ -1,7 +1,11 @@
-import { dataMfeElementAttribute, dataNoPortalLayoutStylesAttribute, dataStyleIdAttribute, dataStyleIsolationAttribute, isCssScopeRuleSupported} from "@onecx/angular-utils";
-import { 
-    dataAppStylesAttribute
-} from "../index";
+import {
+  dataMfeElementAttribute,
+  dataNoPortalLayoutStylesAttribute,
+  dataStyleIdAttribute,
+  dataStyleIsolationAttribute,
+  isCssScopeRuleSupported,
+} from '@onecx/angular-utils'
+import { dataAppStylesAttribute } from '../api/constants'
 
 /**
  * Get the style element with application styles based on a scope.
@@ -33,7 +37,7 @@ export function replaceRootWithScope(css: string): string {
  * @returns {string} css with replaced selector
  */
 export function replaceRootAndHtmlWithScope(css: string): string {
-  return replaceRootWithScope(css.replaceAll('html',':scope'))
+  return replaceRootWithScope(css.replaceAll('html', ':scope'))
 }
 
 /**

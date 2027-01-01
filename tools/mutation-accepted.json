@@ -84,48 +84,6 @@
     "reason": "addContextTranslations is only called when isContextIncomplete is false, so match exists and its value is not undefined."
   },
   {
-    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
-    "mutator": "BooleanLiteral",
-    "original": "if (!result) {",
-    "mutated": "if (result) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (!result) {",
-    "mutated": "if (true) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (!result) {",
-    "mutated": "if (false) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (safeContexts.length !== contexts.length) {",
-    "mutated": "if (false) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (safeContexts.length !== contexts.length) {",
-    "mutated": "if (true) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "EqualityOperator",
-    "original": "if (safeContexts.length !== contexts.length) {",
-    "mutated": "if (safeContexts.length === contexts.length) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
     "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
     "mutator": "ConditionalExpression",
     "original": "const hasNullMatch = nullCheck === null",
@@ -144,20 +102,6 @@
     "mutator": "EqualityOperator",
     "original": "const hasNullMatch = nullCheck === null",
     "mutated": "const hasNullMatch = nullCheck !== null",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (hasNullMatch) {",
-    "mutated": "if (true) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (hasNullMatch) {",
-    "mutated": "if (false) {",
     "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
   },
   {
@@ -278,6 +222,300 @@
     "original": "const selectBackNavigationPossible = createSelector(selectLocation, (location) => !!location && !location?.isFirst)",
     "mutated": "const selectBackNavigationPossible = createSelector(selectLocation, (location) => !!location && !location.isFirst)",
     "reason": "The right side of && runs only if !!location is true, so location is never null or undefined there and location?.isFirst reads the same as location.isFirst for every input."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/functions/index.ts",
+    "mutator": "OptionalChaining",
+    "original": "(el.hasAttribute('data-primereact-style-id') || el.id?.startsWith('primereact_'))",
+    "mutated": "(el.hasAttribute('data-primereact-style-id') || el.id.startsWith('primereact_'))",
+    "reason": "The expression is reached only for a STYLE element, and the id of an element is always a string."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/functions/index.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (n.nodeType === Node.ELEMENT_NODE && isPrimeReactStyle(n as Element)) return n as HTMLStyleElement",
+    "mutated": "if (true && isPrimeReactStyle(n as Element)) return n as HTMLStyleElement",
+    "reason": "A node that is no element has no tagName, so isPrimeReactStyle is false for it."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/index.ts",
+    "mutator": "BooleanLiteral",
+    "original": "didUpdateOnce = true",
+    "mutated": "didUpdateOnce = false",
+    "reason": "The flag only prevents a second disconnect() of the observer, and a second disconnect() does nothing."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/index.ts",
+    "mutator": "StringLiteral",
+    "original": "const appPrefix = productName ? `${productName}|${productName}` : ''",
+    "mutated": "const appPrefix = productName ? `${productName}|${productName}` : \"Stryker was here!\"",
+    "reason": "The mutant differs only without a product name and only for a style whose app attribute or id is the name \"Stryker was here!\", which no app has."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/index.ts",
+    "mutator": "StringLiteral",
+    "original": "const appStylesValue = styleEl.getAttribute(appAttrName) || ''",
+    "mutated": "const appStylesValue = styleEl.getAttribute(appAttrName) || \"Stryker was here!\"",
+    "reason": "The mutant differs only if the app id is \"Stryker was here!\", which no app has, or the empty string, which is outside the contract of id (the unique id of the app), and then only for a style with an empty app attribute."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/index.ts",
+    "mutator": "StringLiteral",
+    "original": "processStyleElement(styleEl, 'id')",
+    "mutated": "processStyleElement(styleEl, \"\")",
+    "reason": "With '' the style id falls back from the missing attribute to styleEl.id, which is the value of the id attribute, and '' takes the same theme style path as 'id'."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/userContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "}, [permissionsTopic$])",
+    "mutated": "}, [])",
+    "reason": "useTopic keeps the topic of the first render for the whole life of the provider, so the dependency never changes."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/userContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[permissionsTopic$]",
+    "mutated": "[]",
+    "reason": "useTopic keeps the topic of the first render for the whole life of the provider, so the dependency never changes."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/userContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[checkSinglePermission]",
+    "mutated": "[]",
+    "reason": "checkSinglePermission depends only on the permissions topic, which useTopic keeps for the whole life of the provider, so it never changes."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/userContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "}, [permissionsTopic$, profile$])",
+    "mutated": "}, [])",
+    "reason": "useTopic keeps both topics of the first render for the whole life of the provider, so the dependencies never change."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "Object.keys(action?.payload?.routerState?.root?.queryParams || {}).length === 0",
+    "mutated": "Object.keys(action?.payload?.routerState.root?.queryParams || {}).length === 0",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "Object.keys(action?.payload?.routerState?.root?.queryParams || {}).length === 0",
+    "mutated": "Object.keys(action?.payload.routerState?.root?.queryParams || {}).length === 0",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "Object.keys(action?.payload?.routerState?.root?.queryParams || {}).length === 0",
+    "mutated": "Object.keys(action.payload?.routerState?.root?.queryParams || {}).length === 0",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root?.queryParams)",
+    "mutated": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root.queryParams)",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root?.queryParams)",
+    "mutated": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState.root?.queryParams)",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root?.queryParams)",
+    "mutated": "const actionResult = queryParamsTypeDef.safeParse(action?.payload.routerState?.root?.queryParams)",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "OptionalChaining",
+    "original": "const actionResult = queryParamsTypeDef.safeParse(action?.payload?.routerState?.root?.queryParams)",
+    "mutated": "const actionResult = queryParamsTypeDef.safeParse(action.payload?.routerState?.root?.queryParams)",
+    "reason": "The action type RouterNavigatedAction requires an action with a payload, a routerState and a root, so only an action outside that typed contract (dispatched by another application or a custom router-store serializer) lacks the part this optional chain protects. The guard is kept on purpose."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "ConditionalExpression",
+    "original": "Object.keys(actionParams as Record<string, unknown>).length === 0 &&",
+    "mutated": "true &&",
+    "reason": "If one parsed value has no own keys and the other has some, the following !equal(...) also returns true for plain parameter objects. The mutant differs only for a schema that turns the params into objects that fast-deep-equal treats as equal (by valueOf or toString) although only one of them has own keys."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-query-params-changed.ts",
+    "mutator": "ConditionalExpression",
+    "original": "Object.keys(currentParams as Record<string, unknown>).length === 0",
+    "mutated": "true",
+    "reason": "If one parsed value has no own keys and the other has some, the following !equal(...) also returns true for plain parameter objects. The mutant differs only for a schema that turns the params into objects that fast-deep-equal treats as equal (by valueOf or toString) although only one of them has own keys."
+  },
+  {
+    "file": "libs/angular-utils/style/src/utils/dom-style.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!appElementName) return null",
+    "mutated": "if (false) return null",
+    "reason": "Without an element name the tag lookup asks for <undefined> or <null>, which no document contains, so the result is null too."
+  },
+  {
+    "file": "libs/angular-utils/style/src/utils/dom-style.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!appElement) return null",
+    "mutated": "if (false) return null",
+    "reason": "Without an app element getStyleDataOrIntermediateStyleData receives null, which is no HTMLElement, and returns null too."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/application-config.ts",
+    "mutator": "StringLiteral",
+    "original": "export const THEME_OVERRIDES = new InjectionToken<ThemeOverrides>('THEME_OVERRIDES')",
+    "mutated": "export const THEME_OVERRIDES = new InjectionToken<ThemeOverrides>(\"\")",
+    "reason": "The token description is a diagnostic name, not behaviour."
+  },
+  {
+    "file": "libs/angular-utils/style/src/utils/fetch-app-css.util.ts",
+    "mutator": "StringLiteral",
+    "original": "const logger = createLogger('fetch-app-css')",
+    "mutated": "const logger = createLogger(\"\")",
+    "reason": "The logger name only sets the debug namespace of the log messages, which tests do not assert."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-fragment-params-changed.ts",
+    "mutator": "StringLiteral",
+    "original": "const currentFragmentParams = getFragmentParams(previousRouterState.snapshot.root.fragment || '')",
+    "mutated": "const currentFragmentParams = getFragmentParams(previousRouterState.snapshot.root.fragment || \"Stryker was here!\")",
+    "reason": "The value only replaces a missing fragment, and the parser returns no params both for '' and for this text, which has no '?'."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-fragment-params-changed.ts",
+    "mutator": "StringLiteral",
+    "original": "const actionFragmentParams = getFragmentParams(action.payload.routerState.root.fragment || '')",
+    "mutated": "const actionFragmentParams = getFragmentParams(action.payload.routerState.root.fragment || \"Stryker was here!\")",
+    "reason": "The value only replaces a missing fragment, and the parser returns no params both for '' and for this text, which has no '?'."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-fragment-params-changed.ts",
+    "mutator": "ConditionalExpression",
+    "original": "Object.keys(actionParams as Record<string, unknown>).length === 0 &&",
+    "mutated": "true &&",
+    "reason": "The branch only changes the result when both sides have no params. If only one side has none, the sides are not equal, so the comparison below emits the action as well. This holds for schemas whose parsed results are plain data, such as the z.object schemas the operator is documented with."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-fragment-params-changed.ts",
+    "mutator": "ConditionalExpression",
+    "original": "Object.keys(currentParams as Record<string, unknown>).length === 0",
+    "mutated": "true",
+    "reason": "The branch only changes the result when both sides have no params. If only one side has none, the sides are not equal, so the comparison below emits the action as well. This holds for schemas whose parsed results are plain data, such as the z.object schemas the operator is documented with."
+  },
+  {
+    "file": "libs/accelerator/src/lib/utils/logs.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "const g = ensureProperty(acceleratorState, ['@onecx/accelerator','topic','statsEnabled'], false)",
+    "mutated": "const g = ensureProperty(acceleratorState, ['@onecx/accelerator','topic',\"\"], false)",
+    "reason": "The mutant writes the default false to topic[\"\"] instead of topic.statsEnabled. statsEnabled then stays missing, and it is only compared with true, so statistics stay disabled either way; nothing reads topic[\"\"]."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/mocks/fake-topic.ts",
+    "mutator": "BlockStatement",
+    "original": "get operator() { return (this.asObservable() as any).operator }",
+    "mutated": "get operator() {}",
+    "reason": "asObservable() returns an Observable without an operator, so the getter returns undefined with and without its body."
+  },
+  {
+    "file": "libs/accelerator/src/lib/utils/normalize-locales.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!locales || locales.length === 0) return []",
+    "mutated": "if (!locales || false) return []",
+    "reason": "For an empty list the loop does not run and an empty list is returned as well."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "}, [config$])",
+    "mutated": "}, [])",
+    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "}, [config$])",
+    "mutated": "}, [])",
+    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[config$]",
+    "mutated": "[]",
+    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[config$]",
+    "mutated": "[]",
+    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "}, [])",
+    "mutated": "}, [\"Stryker was here\"])",
+    "reason": "The effect runs once with both lists: a constant string dependency never changes between renders."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "BooleanLiteral",
+    "original": "if (!Object.values(CONFIG_KEY).includes(key)) {",
+    "mutated": "if (Object.values(CONFIG_KEY).includes(key)) {",
+    "reason": "The condition only decides whether an invalid key is logged; the returned value does not depend on it, and tests do not assert logs."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ConditionalExpression",
+    "original": "if (!Object.values(CONFIG_KEY).includes(key)) {",
+    "mutated": "if (true) {",
+    "reason": "The condition only decides whether an invalid key is logged; the returned value does not depend on it, and tests do not assert logs."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ConditionalExpression",
+    "original": "if (!Object.values(CONFIG_KEY).includes(key)) {",
+    "mutated": "if (false) {",
+    "reason": "The condition only decides whether an invalid key is logged; the returned value does not depend on it, and tests do not assert logs."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/imageRepositoryContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[imageRepositoryService]",
+    "mutated": "[]",
+    "reason": "The service comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/remoteComponentsContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[remoteComponents$]",
+    "mutated": "[]",
+    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/themeContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[currentTheme$]",
+    "mutated": "[]",
+    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "StringLiteral",
+    "original": "const defaultLogger = createLogger('ConfigurationProvider')",
+    "mutated": "const defaultLogger = createLogger(\"\")",
+    "reason": "createLogger throws for an empty location when the module loads, so every spec that imports it fails; Stryker reports RuntimeError, which the tools count as not detected."
   },
   {
     "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",

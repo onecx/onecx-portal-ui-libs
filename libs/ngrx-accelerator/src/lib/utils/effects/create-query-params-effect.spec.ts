@@ -1,63 +1,74 @@
-import { Subject, of, firstValueFrom } from 'rxjs'
-import { Actions } from '@ngrx/effects'
+import { TestBed } from '@angular/core/testing'
+import { ActivatedRoute, provideRouter, Router } from '@angular/router'
+import { Actions, getEffectsMetadata } from '@ngrx/effects'
+import { provideMockActions } from '@ngrx/effects/testing'
+import { Action, createAction, props } from '@ngrx/store'
+import { Subject, Subscription } from 'rxjs'
 import { createQueryParamsEffect } from './create-query-params-effect'
 
-/** Shared harness: one action per test, plus the navigation the effect is expected to perform. */
-function setup(queryParams: Record<string, any>, reducerImpl: (state: any, action: any) => any = (state) => state) {
-  const router = { navigate: vi.fn() } as any
-  const actionsSubject = new Subject<any>()
-  const actions$ = new Actions(actionsSubject.asObservable())
-  const actionType = 'TEST'
-  const activatedRoute = { queryParams: of(queryParams) } as any
-  const reducer = vi.fn().mockImplementation(reducerImpl)
-
-  const effect$ = createQueryParamsEffect(actions$, actionType as any, router, activatedRoute, reducer)
-  const navigated = firstValueFrom(effect$)
-
-  return {
-    router,
-    reducer,
-    activatedRoute,
-    async dispatch() {
-      actionsSubject.next({ type: actionType })
-      await navigated
-    },
-  }
-}
-
-/** The navigation options of the navigation under test. */
-function navigationOptions(harness: ReturnType<typeof setup>): Record<string, any> {
-  expect(harness.router.navigate).toHaveBeenCalled()
-  const [navigation] = harness.router.navigate.mock.calls[0]
-  expect(navigation).toEqual([])
-  return harness.router.navigate.mock.calls[0][1] as Record<string, any>
-}
+const pageSelected = createAction('[List] Page selected', props<{ page: string }>())
+const reloadRequested = createAction('[List] Reload requested')
 
 describe('createQueryParamsEffect', () => {
-  beforeEach(() => vi.clearAllMocks())
+  let subscription: Subscription
 
-  it('given the current query params, when the action arrives, then the params from the reducer are written', async () => {
-    const harness = setup({ page: 1, filter: 'active' }, (state, _action) => ({ ...state, page: 2 }))
+  afterEach(() => subscription.unsubscribe())
 
-    await harness.dispatch()
+  async function setup(url: string) {
+    const actions = new Subject<Action>()
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: 'list', children: [] }]), provideMockActions(() => actions)],
+    })
+    const router = TestBed.inject(Router)
+    await router.navigateByUrl(url)
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+    const activatedRoute = TestBed.inject(ActivatedRoute)
+    const effect = createQueryParamsEffect(
+      TestBed.inject(Actions),
+      pageSelected,
+      router,
+      activatedRoute,
+      (params, action) => ({ ...params, page: action.page })
+    )
+    subscription = effect.subscribe()
+    return { actions, router, navigate, activatedRoute, effect }
+  }
 
-    expect(harness.reducer).toHaveBeenCalledWith({ page: 1, filter: 'active' }, { type: 'TEST' })
-    expect(navigationOptions(harness).queryParams).toEqual({ page: 1, filter: 'active', page: 2 })
+  function navigationWith(activatedRoute: ActivatedRoute, queryParams: Record<string, string>) {
+    return [[], { relativeTo: activatedRoute, queryParams, replaceUrl: true, onSameUrlNavigation: 'reload' }]
+  }
+
+  it('given current query params, when the action arrives, then the reducer result replaces them in the URL', async () => {
+    const { actions, navigate, activatedRoute } = await setup('/list?page=1&filter=active')
+
+    actions.next(pageSelected({ page: '2' }))
+
+    expect(navigate.mock.calls).toEqual([navigationWith(activatedRoute, { page: '2', filter: 'active' })])
   })
 
-  it('given the action, when the reducer returns new params, then the navigation replaces the URL and reloads', async () => {
-    const harness = setup({ page: 1 }, () => ({ page: 2 }))
+  it('given the query params changed meanwhile, when the action arrives, then the latest ones are reduced', async () => {
+    const { actions, router, navigate, activatedRoute } = await setup('/list?filter=active')
+    await router.navigateByUrl('/list?filter=done')
 
-    await harness.dispatch()
+    actions.next(pageSelected({ page: '2' }))
 
-    const [, options] = harness.router.navigate.mock.calls[0]
-    expect(options).toEqual(
-      expect.objectContaining({
-        queryParams: { page: 2 },
-        replaceUrl: true,
-        onSameUrlNavigation: 'reload',
-        relativeTo: harness.activatedRoute,
-      })
-    )
+    expect(navigate.mock.calls).toEqual([navigationWith(activatedRoute, { page: '2', filter: 'done' })])
+  })
+
+  it('given an action of another type, when it arrives, then it does not navigate', async () => {
+    const { actions, navigate, activatedRoute } = await setup('/list')
+    actions.next(reloadRequested())
+
+    actions.next(pageSelected({ page: '2' }))
+
+    expect(navigate.mock.calls).toEqual([navigationWith(activatedRoute, { page: '2' })])
+  })
+
+  it('given the effect, when it is registered, then it dispatches no actions', async () => {
+    const { effect } = await setup('/list')
+
+    const metadata = getEffectsMetadata({ effect })
+
+    expect(metadata.effect?.dispatch).toBe(false)
   })
 })

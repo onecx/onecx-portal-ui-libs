@@ -1,8 +1,8 @@
-import { createNestedKeyConfiguration } from './create-nested-key-configuration'
+import { createNestedKeyConfiguration, NestedKeyConfiguration } from './create-nested-key-configuration'
 
 describe('createNestedKeyConfiguration', () => {
-  it('given a nested key configuration, when it is created, then the configuration is returned as is', () => {
-    const configuration = [{ key: ['nested', 'value'] }]
+  it('given a nested key configuration, when it is created, then the same configuration is returned', () => {
+    const configuration: (string | NestedKeyConfiguration)[] = ['theme', { list: ['page', { view: ['sort'] }] }]
 
     const result = createNestedKeyConfiguration(configuration)
 

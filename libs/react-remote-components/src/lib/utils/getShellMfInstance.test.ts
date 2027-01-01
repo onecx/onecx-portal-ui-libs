@@ -1,48 +1,58 @@
 import { getShellMfInstance } from './getShellMfInstance'
 
-describe('getShellMfInstance', () => {
-  const originalFederation = (globalThis as any).__FEDERATION__
+const otherApp = { name: 'other-app' }
 
+const federationWith = (instances: unknown) => vi.stubGlobal('__FEDERATION__', { __INSTANCES__: instances })
+
+describe('getShellMfInstance', () => {
   beforeEach(() => {
-    ;(globalThis as any).__FEDERATION__ = {
-      __INSTANCES__: [],
-    }
+    federationWith([])
   })
 
   afterEach(() => {
-    ;(globalThis as any).__FEDERATION__ = originalFederation
+    vi.unstubAllGlobals()
   })
 
-  it('should return undefined when no instances exist', () => {
-    const result = getShellMfInstance()
-    expect(result).toBeUndefined()
+  it('given no federation global, when called, then it returns undefined', () => {
+    vi.stubGlobal('__FEDERATION__', undefined)
+
+    expect(getShellMfInstance()).toBeUndefined()
   })
 
-  it('should return undefined when shell instance is not found', () => {
-    ;(globalThis as any).__FEDERATION__.__INSTANCES__ = [{ name: 'other-app' }, { name: 'another-app' }]
-    const result = getShellMfInstance()
-    expect(result).toBeUndefined()
+  it('given instances of an older runtime kept by name, when called, then it returns undefined', () => {
+    federationWith({ 'onecx-shell-ui': { name: 'onecx-shell-ui' } })
+
+    expect(getShellMfInstance()).toBeUndefined()
   })
 
-  it('should return the shell module federation instance when found', () => {
-    const shellInstance = { name: 'onecx-shell-ui', loadRemote: vi.fn() }
-    ;(globalThis as any).__FEDERATION__.__INSTANCES__ = [{ name: 'other-app' }, shellInstance, { name: 'another-app' }]
-    const result = getShellMfInstance()
-    expect(result).toBe(shellInstance)
+  it('given no instances, when called, then it returns undefined', () => {
+    expect(getShellMfInstance()).toBeUndefined()
   })
 
-  it('should return the shell module federation instance when named "onecx_shell_ui"', () => {
-    const shellInstance = { name: 'onecx_shell_ui', loadRemote: vi.fn() }
-    ;(globalThis as any).__FEDERATION__.__INSTANCES__ = [{ name: 'other-app' }, shellInstance, { name: 'another-app' }]
-    const result = getShellMfInstance()
-    expect(result).toBe(shellInstance)
+  it('given only instances with other names, when called, then it returns undefined', () => {
+    federationWith([otherApp, { name: 'another-app' }])
+
+    expect(getShellMfInstance()).toBeUndefined()
   })
 
-  it('should return the first matching instance when multiple shell instances exist', () => {
-    const firstShell = { name: 'onecx-shell-ui', id: 1 }
-    const secondShell = { name: 'onecx-shell-ui', id: 2 }
-    ;(globalThis as any).__FEDERATION__.__INSTANCES__ = [firstShell, secondShell]
-    const result = getShellMfInstance()
-    expect(result).toBe(firstShell)
+  it('given an instance named onecx-shell-ui, when called, then that instance is returned', () => {
+    const shell = { name: 'onecx-shell-ui' }
+    federationWith([otherApp, shell])
+
+    expect(getShellMfInstance()).toBe(shell)
+  })
+
+  it('given an instance named onecx_shell_ui, when called, then that instance is returned', () => {
+    const shell = { name: 'onecx_shell_ui' }
+    federationWith([otherApp, shell])
+
+    expect(getShellMfInstance()).toBe(shell)
+  })
+
+  it('given two shell instances, when called, then the first one is returned', () => {
+    const first = { name: 'onecx-shell-ui' }
+    federationWith([first, { name: 'onecx-shell-ui' }])
+
+    expect(getShellMfInstance()).toBe(first)
   })
 })

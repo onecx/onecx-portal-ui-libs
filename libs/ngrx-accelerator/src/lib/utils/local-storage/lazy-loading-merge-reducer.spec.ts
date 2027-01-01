@@ -1,43 +1,46 @@
 import { lazyLoadingMergeReducer } from './lazy-loading-merge-reducer'
 
+const REHYDRATE = { type: 'REHYDRATE' }
+
 describe('lazyLoadingMergeReducer', () => {
-  it('given a stored key the state owns, when rehydrated, then the stored value overwrites the state value', () => {
-    const state = { page: 1, sort: 'asc' }
+  it('given a loaded slice, when rehydrated, then it is deep merged and unloaded slices are not added', () => {
+    const state = { list: { page: 1, view: { sort: 'asc', size: 10 } } }
 
-    const result = lazyLoadingMergeReducer(state, { page: 5 }, { type: 'REHYDRATE' })
+    const result = lazyLoadingMergeReducer(state, { list: { view: { size: 50 } }, detail: { id: 'x' } }, REHYDRATE)
 
-    expect(result).toEqual({ page: 5, sort: 'asc' })
+    expect(result).toEqual({ list: { page: 1, view: { sort: 'asc', size: 50 } } })
   })
 
-  it('given a stored key the state does not own, when rehydrated, then the state is unchanged', () => {
-    const state = { page: 1 }
+  it('given a stored array, when rehydrated, then it replaces the array of the state', () => {
+    const state = { list: { ids: [1, 2, 3] } }
 
-    const result = lazyLoadingMergeReducer(state, { other: 'value' }, { type: 'REHYDRATE' })
+    const result = lazyLoadingMergeReducer(state, { list: { ids: [9] } }, REHYDRATE)
 
-    expect(result).toEqual({ page: 1 })
+    expect(result).toEqual({ list: { ids: [9] } })
   })
 
-  it('given a stored array, when rehydrated, then the stored array replaces the state array', () => {
-    const state = { ids: [1, 2, 3] }
+  it.each([
+    ['for an unloaded slice only', { detail: { id: 'x' } }],
+    ['with nothing in it', {}],
+  ])('given a stored state %s, when rehydrated, then the same state is returned', (_given, stored) => {
+    const state = { list: { page: 1 } }
 
-    const result = lazyLoadingMergeReducer(state, { ids: [9] }, { type: 'REHYDRATE' })
-
-    expect(result).toEqual({ ids: [9] })
-  })
-
-  it('given rehydrated keys, when merged, then the merged keys are removed from the rehydrated state', () => {
-    const rehydratedState: Record<string, unknown> = { page: 5, untouched: 'value' }
-
-    lazyLoadingMergeReducer({ page: 1 }, rehydratedState, { type: 'REHYDRATE' })
-
-    expect(rehydratedState).toEqual({ untouched: 'value' })
-  })
-
-  it('given no rehydrated key the state owns, when rehydrated, then the state is returned unchanged', () => {
-    const state = { page: 1 }
-
-    const result = lazyLoadingMergeReducer(state, {}, { type: 'REHYDRATE' })
+    const result = lazyLoadingMergeReducer(state, stored, REHYDRATE)
 
     expect(result).toBe(state)
+  })
+
+  it.each([null, false, 0, ''])('given a slice that is %j, when rehydrated, then it keeps its value', (value) => {
+    const result = lazyLoadingMergeReducer({ draft: value }, { draft: 'stored' }, REHYDRATE)
+
+    expect(result).toEqual({ draft: value })
+  })
+
+  it('given rehydrated slices, when the reducer ran, then only they are removed from the stored copy', () => {
+    const stored = { list: { page: 5 }, detail: { id: 'x' } }
+
+    lazyLoadingMergeReducer({ list: { page: 1 } }, stored, REHYDRATE)
+
+    expect(stored).toEqual({ detail: { id: 'x' } })
   })
 })
