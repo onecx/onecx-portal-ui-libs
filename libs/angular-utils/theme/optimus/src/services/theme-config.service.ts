@@ -54,9 +54,7 @@ export class ThemeConfigService {
     })
   }
 
-  private foldOverrides(overrides?: ThemeOverride[]) {
-    if (!overrides?.length) return {}
-
+  private foldOverrides(overrides: ThemeOverride[]) {
     return overrides.reduce((result, override) => {
       if (!override.value) return result
       return mergeDeep(result, override.value)
@@ -64,7 +62,7 @@ export class ThemeConfigService {
   }
 
   private parseOptimusOverridesValue(overrides?: ThemeOverride[]) {
-    if (!overrides?.length) return {}
+    if (!overrides?.length) return []
     const parsedOverrides: any = []
     overrides
       .filter((el) => el.type === OverrideType.OPTIMUS)

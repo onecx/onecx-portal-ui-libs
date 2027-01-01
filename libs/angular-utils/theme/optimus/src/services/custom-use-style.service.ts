@@ -113,12 +113,4 @@ export class CustomUseStyle extends UseStyle {
     })
     return returnObject
   }
-
-  private isVariables(cssName: string) {
-    return cssName.endsWith('-variables')
-  }
-
-  private isStyle(cssName: string) {
-    return !this.isVariables(cssName)
-  }
 }
