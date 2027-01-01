@@ -1,48 +1,76 @@
+import { EnvironmentInjector, createEnvironmentInjector } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
-import { Store } from '@ngrx/store'
-import { ConfigurationStoreConnectorService } from './configuration-store-connector-service'
-import { OneCxActions } from '../onecx-actions'
+import { MockStore, provideMockStore } from '@ngrx/store/testing'
+import { FakeTopic } from '@onecx/accelerator'
 import { ConfigurationService } from '@onecx/angular-integration-interface'
 import { Config } from '@onecx/integration-interface'
-import { FakeTopic } from '@onecx/accelerator'
+import { OneCxActions } from '../onecx-actions'
+import {
+  ConfigurationStoreConnectorService,
+  provideConfigurationStoreConnector,
+} from './configuration-store-connector-service'
 
 describe('ConfigurationStoreConnectorService', () => {
-  let store: Store
+  const injectors: EnvironmentInjector[] = []
   let configTopic: FakeTopic<Config>
+
+  function setup() {
+    TestBed.configureTestingModule({
+      providers: [provideMockStore(), { provide: ConfigurationService, useValue: { config$: configTopic } }],
+    })
+    return vi.spyOn(TestBed.inject(MockStore), 'dispatch')
+  }
+
+  function createApplication(): EnvironmentInjector {
+    const parent = TestBed.inject(EnvironmentInjector)
+    const injector = createEnvironmentInjector(provideConfigurationStoreConnector(), parent)
+    injectors.push(injector)
+    return injector
+  }
+
+  function destroyApplications() {
+    injectors.splice(0).forEach((injector) => injector.destroy())
+  }
 
   beforeEach(() => {
     configTopic = new FakeTopic<Config>()
-    TestBed.configureTestingModule({
-      providers: [
-        ConfigurationStoreConnectorService,
-        { provide: Store, useValue: { dispatch: vi.fn() } },
-        { provide: ConfigurationService, useValue: { config$: configTopic } },
-      ],
-    })
-    store = TestBed.inject(Store)
-    vi.spyOn(store, 'dispatch')
   })
 
-  it('given the connector is created, when the initial configuration is published, then configChanged is dispatched for it', () => {
-    TestBed.inject(ConfigurationStoreConnectorService)
-    configTopic.publish({ a: '1' })
-    expect(store.dispatch).toHaveBeenCalledTimes(1)
-    expect(store.dispatch).toHaveBeenCalledWith(OneCxActions.configChanged({ config: { a: '1' } }))
+  afterEach(() => {
+    destroyApplications()
+    configTopic.destroy()
   })
 
-  it('given the initial configuration is published, when a changed configuration is published, then configChanged is dispatched for both, in that order', () => {
-    TestBed.inject(ConfigurationStoreConnectorService)
-    configTopic.publish({ a: '1' })
-    configTopic.publish({ a: '1', b: '2' })
-    expect(store.dispatch).toHaveBeenCalledTimes(2)
-    expect(store.dispatch).toHaveBeenNthCalledWith(1, OneCxActions.configChanged({ config: { a: '1' } }))
-    expect(store.dispatch).toHaveBeenNthCalledWith(2, OneCxActions.configChanged({ config: { a: '1', b: '2' } }))
+  it('given the connector is created, when the initial configuration is published, then configChanged is dispatched for it', async () => {
+    const dispatch = setup()
+    createApplication().get(ConfigurationStoreConnectorService)
+
+    await configTopic.publish({ a: '1' })
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(dispatch).toHaveBeenCalledWith(OneCxActions.configChanged({ config: { a: '1' } }))
   })
 
-  it('given the connector is destroyed, when a configuration is published, then no action is dispatched', () => {
-    const connector = TestBed.inject(ConfigurationStoreConnectorService)
-    connector.ngOnDestroy()
-    configTopic.publish({ a: '1' })
-    expect(store.dispatch).not.toHaveBeenCalled()
+  it('given the initial configuration is published, when a changed configuration is published, then configChanged is dispatched for both, in that order', async () => {
+    const dispatch = setup()
+    createApplication()
+    await configTopic.publish({ a: '1' })
+
+    await configTopic.publish({ a: '1', b: '2' })
+
+    expect(dispatch.mock.calls).toEqual([
+      [OneCxActions.configChanged({ config: { a: '1' } })],
+      [OneCxActions.configChanged({ config: { a: '1', b: '2' } })],
+    ])
+  })
+
+  it('given the connector is destroyed, when a configuration is published, then no action is dispatched', async () => {
+    const dispatch = setup()
+    createApplication()
+    destroyApplications()
+
+    await configTopic.publish({ a: '1' })
+
+    expect(dispatch).not.toHaveBeenCalled()
   })
 })
