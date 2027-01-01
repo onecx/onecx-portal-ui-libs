@@ -52,7 +52,14 @@ describe('ResizedEventsTopic', () => {
 
   let topicValues: TopicResizedEventType[]
 
+  const topics: ResizedEventsTopic[] = []
   let resizedEventsTopic: ResizedEventsTopic
+
+  function createTopic() {
+    const topic = new ResizedEventsTopic()
+    topics.push(topic)
+    return topic
+  }
 
   const { topic: topicState } = ensureProperty(
     globalThis as object,
@@ -65,23 +72,32 @@ describe('ResizedEventsTopic', () => {
     topicState.initDate = Date.now() - 1000000
 
     vi.restoreAllMocks()
+    vi.stubGlobal('@onecx/integration-interface', undefined)
     listeners = []
     topicValues = []
 
-    resizedEventsTopic = new ResizedEventsTopic()
+    resizedEventsTopic = createTopic()
     resizedEventsTopic.subscribe((value) => {
       topicValues.push(value)
     })
   })
 
   afterEach(() => {
+    topics.splice(0).forEach((topic) => topic.destroy())
+    vi.unstubAllGlobals()
     topicState.initDate = originalInitDate
     vi.restoreAllMocks()
   })
 
-  it('should initialize window properties', () => {
-    expect(window['@onecx/integration-interface']).toBeDefined()
-    expect(window['@onecx/integration-interface']['resizedEvents']).toBeDefined()
+  it('given a subscriber, when slot group events are requested, then it receives the changed request', () => {
+    ResizedEventsTopic.requestEvent(ResizedEventType.SLOT_GROUP_RESIZED, 'test-group')
+
+    expect(topicValues).toEqual([
+      {
+        type: ResizedEventType.REQUESTED_EVENTS_CHANGED,
+        payload: { type: ResizedEventType.SLOT_GROUP_RESIZED, name: 'test-group' },
+      },
+    ])
   })
 
   it('should request resized event for an entity', () => {
@@ -110,6 +126,20 @@ describe('ResizedEventsTopic', () => {
 
     expect(topicValues).toHaveLength(1)
     expect(topicValues[0]).toBe(event)
+  })
+
+  it('given an earlier published event, when a topic is created later, then it receives only newer events', async () => {
+    const changed = (name: string): TopicResizedEventType => ({
+      type: ResizedEventType.REQUESTED_EVENTS_CHANGED,
+      payload: { type: ResizedEventType.SLOT_RESIZED, name },
+    })
+    await resizedEventsTopic.publish(changed('old'))
+    const received: TopicResizedEventType[] = []
+    createTopic().subscribe((event) => received.push(event))
+
+    await resizedEventsTopic.publish(changed('new'))
+
+    expect(received).toEqual([changed('new')])
   })
 
   describe('SlotResizedEvent', () => {

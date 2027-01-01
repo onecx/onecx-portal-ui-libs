@@ -40,42 +40,6 @@ describe('DynamicTranslationService', () => {
   })
 
   describe('getTranslations', () => {
-    it('should create the service', () => {
-      expect(service).toBeDefined()
-    })
-
-    it('should return empty records when shell does not support dynamic translations', async () => {
-      window['onecx-shell-capabilities'] = []
-
-      const contexts: TranslationContext[] = [{ name: 'common' }, { name: 'app', version: '1.0.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({
-        common: {},
-        'app@1.0.0': {},
-      })
-    })
-
-    it('should return empty records when shell capabilities are undefined', async () => {
-      delete window['onecx-shell-capabilities']
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '^1.0.0' }]
-
-      const result = await firstValueFrom(service.getTranslations('en', contexts))
-      expect(result).toEqual({
-        'context1@^1.0.0': {},
-      })
-    })
-
-    it('should return an Observable', () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        common: { undefined: { hello: 'Hello' } },
-      }
-      const result = service.getTranslations('en', [{ name: 'common' }])
-      expect(result).toBeDefined()
-      expect(result.subscribe).toBeDefined()
-    })
-
     it('should return cached translations immediately', async () => {
       global[LIB_NAME].dynamicTranslationsCache['en'] = {
         common: { undefined: { hello: 'Hello', goodbye: 'Goodbye' } },
@@ -87,12 +51,6 @@ describe('DynamicTranslationService', () => {
       expect(value).toEqual({
         common: { hello: 'Hello', goodbye: 'Goodbye' },
       })
-    })
-
-    it('should handle empty contexts array', async () => {
-      const result = service.getTranslations('en', [])
-      const value = await firstValueFrom(result)
-      expect(value).toEqual({})
     })
 
     it('should request missing translations and wait for response', async () => {

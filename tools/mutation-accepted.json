@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "file": "libs/integration-interface/src/lib/topics/resized-events/v1/resized-events.topic.ts",
+    "mutator": "ArrayDeclaration",
+    "original": "requested[eventType] ??= []",
+    "mutated": "requested[eventType] ??= [\"Stryker was here\"]",
+    "reason": "The mutant only adds a request for the name \"Stryker was here\", which no slot or slot group has, so no subscriber can see a difference."
+  }
+]

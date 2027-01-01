@@ -20,28 +20,18 @@ class ResizedEventsPublisher extends TopicPublisher<TopicResizedEventType> {
   constructor() {
     super('resizedEvents', 1)
   }
-
-  //NOSONAR
-  override publish(event: TopicResizedEventType): Promise<void> {
-    if (![ResizedEventType.SLOT_GROUP_RESIZED, ResizedEventType.SLOT_RESIZED].includes(event.type)) {
-      return super.publish(event)
-    }
-
-    const resizedEvent = event as SlotResizedEvent | SlotGroupResizedEvent
-    const entityName = eventToEntityName(resizedEvent)
-
-    if (window['@onecx/integration-interface']['resizedEvents']?.[resizedEvent.type]?.includes(entityName)) {
-      return super.publish(event)
-    }
-
-    return Promise.resolve()
-  }
 }
+
+// Shared by all bundles of the page, so it is looked up on every use.
+function requestedEntities() {
+  window['@onecx/integration-interface'] ??= {}
+  window['@onecx/integration-interface'].resizedEvents ??= {}
+  return window['@onecx/integration-interface'].resizedEvents
+}
+
 export class ResizedEventsTopic extends Topic<TopicResizedEventType> {
   constructor() {
     super('resizedEvents', 1, false)
-    window['@onecx/integration-interface'] ??= {}
-    window['@onecx/integration-interface']['resizedEvents'] ??= {}
   }
 
   /**
@@ -53,10 +43,9 @@ export class ResizedEventsTopic extends Topic<TopicResizedEventType> {
     eventType: ResizedEventType.SLOT_RESIZED | ResizedEventType.SLOT_GROUP_RESIZED,
     entityName: string
   ) {
-    window['@onecx/integration-interface'] ??= {}
-    window['@onecx/integration-interface']['resizedEvents'] ??= {}
-    window['@onecx/integration-interface']['resizedEvents'][eventType] ??= []
-    window['@onecx/integration-interface']['resizedEvents'][eventType].push(entityName)
+    const requested = requestedEntities()
+    requested[eventType] ??= []
+    requested[eventType].push(entityName)
 
     // Request an initial update when registering to make sure the listener has the latest information
     // Without this, the listener might have to wait until the next resize to get any data
@@ -79,7 +68,7 @@ export class ResizedEventsTopic extends Topic<TopicResizedEventType> {
     const resizedEvent = event as SlotResizedEvent | SlotGroupResizedEvent
     const entityName = eventToEntityName(resizedEvent)
 
-    if (window['@onecx/integration-interface']['resizedEvents']?.[resizedEvent.type]?.includes(entityName)) {
+    if (requestedEntities()[resizedEvent.type]?.includes(entityName)) {
       return super.publish(event)
     }
 
