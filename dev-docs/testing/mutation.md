@@ -5,19 +5,26 @@ test notices shows a missing or weak test.
 
 ## Command
 
-Run from the repository root. Pass one or more source files, with their paths from the repository root:
+Use Node.js 24, the version CI uses. Run from the repository root. Pass one or more source files, with their paths
+from the repository root:
 
 ```sh
 npm run mutation:files -- libs/<lib>/src/lib/<file>.ts
 ```
 
-| Exit code | Meaning                                                              |
-| --------- | -------------------------------------------------------------------- |
-| `0`       | Every mutant of these files is detected or accepted.                 |
-| `1`       | At least one mutant is open. The command prints each one at the end. |
-| `2`       | Stryker failed. Read the error above it in the output.               |
+| Exit code | Meaning                                                                              |
+| --------- | ------------------------------------------------------------------------------------ |
+| `0`       | No open mutant in the checked files.                                                 |
+| `1`       | At least one mutant is open. The command prints each one at the end.                 |
+| `2`       | The check is incomplete: no argument, an unknown path, or an error. Read the output. |
 
-A file that does not exist and a file outside the mutation scope (`tools/mutation-sources.js`) are skipped.
+The command prints `checked files: <checked> of <passed>` at the end.
+
+A `skipped` line proves nothing about that file: it was not checked. The command skips a deleted file (deleted compared
+with `origin/main` or the index) and a file outside the mutation scope (`tools/mutation-sources.js`).
+
+If no spec imports any of the files, Stryker fails first. The command then runs it again with all specs of the lib, and
+each mutant without a test is open. A file without mutants passes.
 
 The HTML and JSON reports of the last run of a lib are in `reports/mutation/<lib>/`. To print a Markdown summary of one
 run:
@@ -43,11 +50,19 @@ specs for every mutant in code that runs when the file is loaded (static mutants
 
 The command prints an open mutant as `<file>:<line> <mutator>: <original> -> <mutated>`.
 
+Equal mutants, for example on a copied line, need one entry each. With fewer entries all of them stay open.
+
 Agents may add entries during the test work of onecx/internal-tasks#1445.
 
 Angular: the options object of `input`, `model`, `output` and the view and content queries (for example
-`{ transform: numberAttribute }`) cannot be mutated, because the Angular compiler has to read it. Stryker reports these
-mutants as `Ignored` (`ignorers: ['angular']` in `stryker.config.mjs`). The command still prints them as open. Add an
-entry for each of them, with this as the reason.
+`{ transform: numberAttribute }`) cannot be mutated, because the Angular compiler has to read it. Stryker reports such
+a mutant as `Ignored` (`ignorers: ['angular']` in `stryker.config.mjs`), and the command prints it as open. Add an entry
+for it. Copy the matching text into `reason`:
+
+- `input`, `model`, `output`: `Angular signal based input, model and output functions configuration object cannot be mutated as that causes issues with the Angular compiler.`
+- queries: `Angular signal query options object cannot be mutated as that causes issues with the Angular compiler.`
+
+Do not add an entry if the options object contains an inline function, for example
+`{ transform: (value: string) => value.trim() }`. The entry would hide that no test of the function is checked.
 
 `// Stryker disable` comments are forbidden.

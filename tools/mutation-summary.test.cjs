@@ -8,8 +8,8 @@ const report = (...mutants) => ({ files: { 'src/app/a.ts': { mutants } } })
 test('given detected and undetected mutants, when summarised, then the score and the survivors are shown', () => {
   const summary = mutationSummary(report(mutant('Killed', 1), mutant('Survived', 2), mutant('Ignored', 3)))
 
-  assert.match(summary, /Score: \*\*50\.0 %\*\* \(1 of 2 mutants detected\)/)
-  assert.match(summary, /- Survived: src\/app\/a\.ts:2 StringLiteral\n$/)
+  assert.match(summary, /Score: \*\*33\.3 %\*\* \(1 of 3 mutants detected\)/)
+  assert.match(summary, /- Survived: src\/app\/a\.ts:2 StringLiteral\n- Ignored: src\/app\/a\.ts:3 StringLiteral\n$/)
 })
 
 test('given a timed out and an uncovered mutant, when summarised, then only the uncovered one is undetected', () => {
@@ -21,12 +21,6 @@ test('given a timed out and an uncovered mutant, when summarised, then only the 
 
 test('given no valid mutant, when summarised, then that is said', () => {
   assert.equal(mutationSummary(report()), '## Mutation testing\n\nNo mutants to test.\n')
-})
-
-test('given ignored static mutants, when summarised, then their number is shown', () => {
-  const ignored = { ...mutant('Ignored', 1), static: true, coveredBy: [] }
-
-  assert.match(mutationSummary(report(ignored, mutant('Killed', 2))), /Static mutants on unchanged lines ignored: 1\./)
 })
 
 test('given a mutant that crashed the tests, when summarised, then it is undetected and its reason is shown', () => {

@@ -8,7 +8,8 @@ export default {
   testRunner: 'vitest',
   plugins: ['@stryker-mutator/vitest-runner'],
   ignorers: ['angular'],
-  vitest: { configFile: `libs/${lib}/vitest.config.mts` },
+  // `related` runs only the specs that import the mutated files. tools/mutation-check-files.js turns it off if none does.
+  vitest: { configFile: `libs/${lib}/vitest.config.mts`, related: !process.env.MUTATION_ALL_TESTS },
   mutate: [
     `libs/${lib}/{${SOURCE_DIRS.join(',')}}/**/*.{${EXTENSIONS.join(',')}}`,
     ...EXCLUDED.map((pattern) => `!libs/${lib}/${pattern}`),

@@ -22,13 +22,13 @@ function createFakes() {
   return { runs, printed, options: { run, exists: () => true, print: (line) => printed.push(line) } }
 }
 
-test('given a missing path, when checking, then it is skipped and the exit code is 0', () => {
+test('given a deleted file, when checking, then it is skipped and the exit code is 0', () => {
   const { printed, options } = createFakes()
 
-  const code = checkFiles([FILE], [], { ...options, exists: () => false })
+  const code = checkFiles([FILE], [], { ...options, exists: () => false, isDeleted: () => true })
 
   assert.equal(code, 0)
-  assert.deepEqual(printed, [`skipped (file does not exist): ${FILE}`])
+  assert.deepEqual(printed, [`skipped (deleted file): ${FILE}`, 'checked files: 0 of 1'])
 })
 
 test('given a harness file, when checking, then Stryker is not run and the exit code is 0', () => {
@@ -46,7 +46,7 @@ test('given a survived mutant, when checking, then it is printed and the exit co
   const code = checkFiles([FILE], [], options)
 
   assert.equal(code, 1)
-  assert.deepEqual(printed, [`${FILE}:1 BlockStatement: a() -> {}`])
+  assert.deepEqual(printed, [`${FILE}:1 BlockStatement: a() -> {}`, 'checked files: 1 of 1'])
 })
 
 test('given an accepted mutant, when checking, then the exit code is 0', () => {
