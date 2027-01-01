@@ -1,246 +1,230 @@
-/**
- * The test environment that will be used for testing.
- * The default environment in Vitest is a Node.js environment.
- * If you are building a web app, you can use a browser-like environment through jsdom instead.
- *
- * @vitest-environment jsdom
- */
 import { FakeTopic, ensureProperty } from '@onecx/accelerator'
-import { IconCache, IconClassType } from '../topics/icons/v1/icon.model'
-import { ensureIconCache, generateClassName, IconService } from './icon.service'
+import type { Icon, IconCache } from '../topics/icons/v1/icon.model'
+import { IconTopic } from '../topics/icons/v1/icon.topic'
+import { ensureIconCache, generateClassName, IconService, normalizeIconName } from './icon.service'
 import '../declarations'
 
-vi.mock('../topics/icons/v1/icon.topic', async () => {
-  const actual = await vi.importActual<typeof import('../topics/icons/v1/icon.topic')>('../topics/icons/v1/icon.topic')
-  const { FakeTopic } = await vi.importActual<typeof import('@onecx/accelerator')>('@onecx/accelerator')
-  return {
-    ...actual,
-    IconTopic: vi.fn().mockImplementation(function () {
-      return new FakeTopic()
-    }),
-  }
-})
+const topics: IconTopic[] = []
+const services: IconService[] = []
+
+function createTopic(): IconTopic {
+  const topic = new IconTopic()
+  topics.push(topic)
+  return topic
+}
+
+function cachedIcon(name: string): IconCache {
+  return { name, type: 'svg', body: '<path/>' }
+}
+
+function fillCache(name: string, icon: IconCache | null): void {
+  ensureProperty(globalThis, ['onecxIcons'], {})
+  Object.assign(globalThis.onecxIcons ?? {}, { [name]: icon })
+}
+
+function createDefaultService(): IconService {
+  const service = new IconService()
+  services.push(service)
+  return service
+}
+
+function createService() {
+  const service = createDefaultService()
+  service.iconTopic = FakeTopic.create<Icon>()
+  const published: Icon[] = []
+  service.iconTopic.subscribe((message) => published.push(message))
+  return { service, published }
+}
 
 describe('IconService', () => {
-  let iconService: IconService
-
   beforeEach(() => {
-    globalThis.onecxIcons = {}
-    iconService = new IconService()
+    vi.stubGlobal('onecxIcons', undefined)
   })
 
   afterEach(() => {
-    globalThis.onecxIcons = {}
-    vi.clearAllMocks()
+    topics.splice(0).forEach((topic) => topic.destroy())
+    services.splice(0).forEach((service) => service.destroy())
+    vi.unstubAllGlobals()
   })
 
-  it('initializes global icon cache', () => {
-    expect(globalThis.onecxIcons).toBeDefined()
-    expect(typeof globalThis.onecxIcons).toBe('object')
-  })
-
-  describe('iconTopic getter & setter', () => {
-    it('should set the iconTopic via setter', async () => {
-      const { IconTopic: MockIconTopic } = await vi.importActual<typeof import('../topics/icons/v1/icon.topic')>(
-        '../topics/icons/v1/icon.topic'
-      )
-      const mockTopic = new MockIconTopic()
-
-      iconService.iconTopic = mockTopic
-
-      expect(iconService.iconTopic).toBe(mockTopic)
+  describe('generateClassName', () => {
+    it('given a name and a class type, when the class name is generated, then it contains both', () => {
+      expect(generateClassName('mdi:car-tire_2', 'svg')).toBe('onecx-theme-icon-svg-mdi-car-tire_2')
     })
 
-    it('should create IconTopic once and return the same instance', () => {
-      const t1 = iconService.iconTopic
-      const t2 = iconService.iconTopic
-
-      expect(t1).toBe(t2)
+    it('given a name with runs of special characters, when it is normalized, then each run becomes one dash', () => {
+      expect(normalizeIconName('mdi::Home@battery!')).toBe('mdi-Home-battery-')
     })
   })
 
   describe('requestIconClass', () => {
-    it('should return normalized class and publish IconRequested on first request', () => {
-      const name = 'mdi:home-battery'
-      const classType: IconClassType = 'background-before'
-      const topic = iconService.iconTopic as unknown as FakeTopic<any>
-      const publishSpy = vi.spyOn(topic, 'publish')
+    it('given an unknown icon, when it is requested, then the class is returned and an icon request is published', () => {
+      const { service, published } = createService()
 
-      const cls = iconService.requestIconClass(name, classType)
+      const className = service.requestIconClass('mdi:home', 'background')
 
-      expect(globalThis.onecxIcons?.[name]).toBeUndefined()
-      expect(publishSpy).toHaveBeenCalledWith({ type: 'IconRequested', name })
-      expect(cls).toBe('onecx-theme-icon-background-before-mdi-home-battery')
+      expect(className).toBe('onecx-theme-icon-background-mdi-home')
+      expect(published).toStrictEqual([{ type: 'IconRequested', name: 'mdi:home' }])
     })
 
-    it('should not publish IconRequested when icon already present in cache (object or null)', () => {
-      const topic = iconService.iconTopic as unknown as FakeTopic<any>
-      const publishSpy = vi.spyOn(topic, 'publish')
+    it('given no class type, when an icon is requested, then the background-before class is returned', () => {
+      const { service } = createService()
 
-      ensureProperty(globalThis, ['onecxIcons', 'prime:user'], { name: 'prime:user' } as IconCache)
-      iconService.requestIconClass('prime:user', 'background')
-
-      expect(publishSpy).not.toHaveBeenCalled()
-
-      publishSpy.mockClear()
-      ensureProperty(globalThis, ['onecxIcons', 'mdi:missing'], null)
-      iconService.requestIconClass('mdi:missing')
-
-      expect(publishSpy).not.toHaveBeenCalled()
+      expect(service.requestIconClass('mdi:home')).toBe('onecx-theme-icon-background-before-mdi-home')
     })
 
-    it('should use default classType when none provided', () => {
-      const topic = iconService.iconTopic as unknown as FakeTopic<any>
-      const publishSpy = vi.spyOn(topic, 'publish')
+    it('given an already requested icon, when it is requested again, then no second request is published', () => {
+      const { service, published } = createService()
 
-      iconService.requestIconClass('mdi:settings')
+      service.requestIconClass('mdi:home')
+      service.requestIconClass('mdi:home')
 
-      expect(publishSpy).toHaveBeenCalledWith({ type: 'IconRequested', name: 'mdi:settings' })
+      expect(published).toStrictEqual([{ type: 'IconRequested', name: 'mdi:home' }])
+    })
+
+    it('given a filled cache, when a new service requests the cached icon, then the cache is kept', () => {
+      fillCache('mdi:home', cachedIcon('mdi:home'))
+      const { service, published } = createService()
+
+      service.requestIconClass('mdi:home')
+      service.requestIconClass('mdi:car')
+
+      expect(published).toStrictEqual([{ type: 'IconRequested', name: 'mdi:car' }])
+    })
+
+    it('given the icon cache was removed, when an icon is requested, then the class is still returned', () => {
+      const { service } = createService()
+      vi.stubGlobal('onecxIcons', undefined)
+
+      expect(service.requestIconClass('mdi:home', 'svg')).toBe('onecx-theme-icon-svg-mdi-home')
+    })
+
+    it('given no assigned topic, when an icon is requested, then other icon topics receive the request', async () => {
+      const service = createDefaultService()
+      const received: Icon[] = []
+      createTopic().subscribe((message) => received.push(message))
+
+      service.requestIconClass('mdi:home')
+
+      await vi.waitFor(() => expect(received).toStrictEqual([{ type: 'IconRequested', name: 'mdi:home' }]))
     })
   })
 
   describe('requestIconClassAsync', () => {
-    it('should return fallback class immediately when cached null and fallbackClass is provided', async () => {
-      const name = 'mdi:ghost'
-      const fallbackClass = 'pi pi-question-circle'
-      ensureProperty(globalThis, ['onecxIcons', name], null)
+    it('given a cached icon, when it is requested, then its class is returned', async () => {
+      fillCache('mdi:car', cachedIcon('mdi:car'))
+      const { service } = createService()
 
-      const res = await iconService.requestIconClassAsync(name, 'background-before', fallbackClass)
-
-      expect(res).toBe(fallbackClass)
+      await expect(service.requestIconClassAsync('mdi:car', 'svg')).resolves.toBe('onecx-theme-icon-svg-mdi-car')
     })
 
-    it('should return null immediately when cached null and fallbackClass is not provided', async () => {
-      const name = 'mdi:ghost'
-      ensureProperty(globalThis, ['onecxIcons', name], null)
+    it('given a missing icon and a fallback, when it is requested, then the fallback is returned', async () => {
+      fillCache('mdi:ghost', null)
+      const { service } = createService()
 
-      const res = await iconService.requestIconClassAsync(name)
-
-      expect(res).toBeNull()
+      await expect(service.requestIconClassAsync('mdi:ghost', 'svg', 'pi pi-question')).resolves.toBe('pi pi-question')
     })
 
-    it('should return class immediately when cached icon exists', async () => {
-      const name = 'mdi:car'
-      ensureProperty(globalThis, ['onecxIcons', name], { name, type: 'svg', body: '' } as IconCache)
+    it('given a missing icon and no fallback, when it is requested, then null is returned', async () => {
+      fillCache('mdi:ghost', null)
+      const { service } = createService()
 
-      const res = await iconService.requestIconClassAsync(name, 'svg')
-
-      expect(res).toBe('onecx-theme-icon-svg-mdi-car')
+      await expect(service.requestIconClassAsync('mdi:ghost')).resolves.toBeNull()
     })
 
-    it('should return the default class immediately when cached icon exists and type is omitted', async () => {
-      const name = 'mdi:car'
+    it('given a pending request, when the icon is received, then its class is returned', async () => {
+      const { service } = createService()
+      const result = service.requestIconClassAsync('prime:check', 'background')
 
-      ensureProperty(globalThis, ['onecxIcons', name], { name, type: 'svg', body: '' } as IconCache)
-      const res = await iconService.requestIconClassAsync(name)
+      fillCache('prime:check', cachedIcon('prime:check'))
+      await service.iconTopic.publish({ type: 'IconsReceived' })
 
-      expect(res).toBe('onecx-theme-icon-background-before-mdi-car')
+      await expect(result).resolves.toBe('onecx-theme-icon-background-prime-check')
     })
 
-    it('should resolve with class after IconsReceived when icon becomes available', async () => {
-      const name = 'prime:check'
-      const promise = iconService.requestIconClassAsync(name, 'background')
-      ensureProperty(globalThis, ['onecxIcons', name], { name, type: 'svg', body: '' } as IconCache)
-      const topic = iconService.iconTopic as unknown as FakeTopic<any>
+    it.each([
+      { fallback: 'pi pi-question', expected: 'pi pi-question' },
+      { fallback: undefined, expected: null },
+    ])(
+      'given a pending request with fallback $fallback, when the icon is received as missing, then $expected is returned',
+      async ({ fallback, expected }) => {
+        const { service } = createService()
+        const result = service.requestIconClassAsync('mdi:unknown', 'svg', fallback)
 
-      await topic.publish({ type: 'IconsReceived' })
-      const res = await promise
+        fillCache('mdi:unknown', null)
+        await service.iconTopic.publish({ type: 'IconsReceived' })
 
-      expect(res).toBe('onecx-theme-icon-background-prime-check')
+        await expect(result).resolves.toBe(expected)
+      }
+    )
+
+    it('given a pending request, when other icons are received first, then it waits for the requested icon', async () => {
+      const { service } = createService()
+      const result = service.requestIconClassAsync('mdi:late', 'svg')
+
+      await service.iconTopic.publish({ type: 'IconsReceived' })
+      fillCache('mdi:late', cachedIcon('mdi:late'))
+      await service.iconTopic.publish({ type: 'IconsReceived' })
+
+      await expect(result).resolves.toBe('onecx-theme-icon-svg-mdi-late')
     })
 
-    it('should resolve null after IconsReceived when icon resolved to null and fallbackClass is not provided', async () => {
-      const name = 'mdi:unknown'
-      const promise = iconService.requestIconClassAsync(name)
-      ensureProperty(globalThis, ['onecxIcons', name], null)
-      const topic = iconService.iconTopic as unknown as FakeTopic<any>
+    it('given a pending request, when another request is published, then it waits for received icons', async () => {
+      const { service } = createService()
+      const result = service.requestIconClassAsync('mdi:late', 'svg')
 
-      await topic.publish({ type: 'IconsReceived' })
-      const res = await promise
+      fillCache('mdi:late', null)
+      await service.iconTopic.publish({ type: 'IconRequested', name: 'mdi:other' })
+      fillCache('mdi:late', cachedIcon('mdi:late'))
+      await service.iconTopic.publish({ type: 'IconsReceived' })
 
-      expect(res).toBeNull()
-    })
-
-    it('should resolve with fallbackClass after IconsReceived when icon resolved to null and fallbackClass is provided', async () => {
-      const name = 'mdi:unknown'
-      const fallbackClass = 'pi pi-question-circle'
-      const promise = iconService.requestIconClassAsync(name, 'svg', fallbackClass)
-      ensureProperty(globalThis, ['onecxIcons', name], null)
-      const topic = iconService.iconTopic as unknown as FakeTopic<any>
-
-      await topic.publish({ type: 'IconsReceived' })
-      const res = await promise
-
-      expect(res).toBe(fallbackClass)
+      await expect(result).resolves.toBe('onecx-theme-icon-svg-mdi-late')
     })
   })
 
-  it('should call topic.destroy when destroy is called', () => {
-    const topic = iconService.iconTopic as unknown as FakeTopic<any>
-    const spy = vi.spyOn(topic, 'destroy')
+  describe('without the icon cache', () => {
+    it('given a removed cache, when the icon arrives later, then its class is returned', async () => {
+      const { service } = createService()
+      vi.stubGlobal('onecxIcons', undefined)
+      const result = service.requestIconClassAsync('mdi:late', 'svg')
 
-    iconService.destroy()
+      await service.iconTopic.publish({ type: 'IconsReceived' })
+      fillCache('mdi:late', cachedIcon('mdi:late'))
+      await service.iconTopic.publish({ type: 'IconsReceived' })
 
-    expect(spy).toHaveBeenCalled()
+      await expect(result).resolves.toBe('onecx-theme-icon-svg-mdi-late')
+    })
+
+    it('given a cache removed as the icon arrives, when the request resolves, then the fallback is returned', async () => {
+      const { service } = createService()
+      const result = service.requestIconClassAsync('mdi:late', 'svg', 'pi pi-question')
+      fillCache('mdi:late', cachedIcon('mdi:late'))
+
+      service.iconTopic.publish({ type: 'IconsReceived' })
+      vi.stubGlobal('onecxIcons', undefined)
+
+      await expect(result).resolves.toBe('pi pi-question')
+    })
   })
 
-  describe('icon-service utilities', () => {
-    beforeEach(() => {
-      delete globalThis.onecxIcons
-    })
+  it('given a subscriber, when the service is destroyed, then the subscriber is completed', () => {
+    const { service } = createService()
+    const complete = vi.fn()
+    service.iconTopic.subscribe({ complete })
 
-    describe('ensureIconCache', () => {
-      it('should initialize globalThis.onecxIcons if not present', () => {
-        expect(globalThis.onecxIcons).toBeUndefined()
+    service.destroy()
 
-        ensureIconCache()
+    expect(complete).toHaveBeenCalled()
+  })
 
-        expect(globalThis.onecxIcons).toBeDefined()
-        expect(globalThis.onecxIcons).toEqual({})
-      })
+  it('given no icon cache, when ensureIconCache is called, then icons are only requested once', () => {
+    const { service, published } = createService()
+    vi.stubGlobal('onecxIcons', undefined)
 
-      it('should not overwrite existing icon cache', () => {
-        const existing: Record<string, IconCache | null | undefined> = {
-          'mdi:home': undefined,
-          'prime:user': null,
-        }
+    ensureIconCache()
+    service.requestIconClass('mdi:home')
+    service.requestIconClass('mdi:home')
 
-        ensureProperty(globalThis, ['onecxIcons'], existing)
-
-        ensureIconCache()
-
-        expect(globalThis.onecxIcons).toBe(existing)
-        expect(globalThis.onecxIcons).toBeDefined()
-        const iconCache = globalThis.onecxIcons as typeof existing
-        expect(iconCache['mdi:home']).toBeUndefined()
-        expect(iconCache['prime:user']).toBeNull()
-      })
-    })
-
-    describe('generateClassName', () => {
-      it('should generate correct class name for mdi icon (svg)', () => {
-        const result = generateClassName('mdi:car-tire-alert', 'svg')
-
-        expect(result).toBe('onecx-theme-icon-svg-mdi-car-tire-alert')
-      })
-
-      it('should generate correct class name for prime icon (background)', () => {
-        const result = generateClassName('prime:check-circle', 'background')
-
-        expect(result).toBe('onecx-theme-icon-background-prime-check-circle')
-      })
-
-      it('should generate correct class name for background-before', () => {
-        const result = generateClassName('mdi:settings-remote', 'background-before')
-
-        expect(result).toBe('onecx-theme-icon-background-before-mdi-settings-remote')
-      })
-
-      it('should normalize icon name internally', () => {
-        const result = generateClassName('mdi:home@battery!', 'svg')
-
-        expect(result).toBe('onecx-theme-icon-svg-mdi-home-battery-')
-      })
-    })
+    expect(published).toHaveLength(1)
   })
 })

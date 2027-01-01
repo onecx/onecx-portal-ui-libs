@@ -1,100 +1,114 @@
-import { OneCXAiAgentService, consumerAiAgentProvider } from './ai-agent.service'
-import type { Mock } from 'vitest'
+import { AiAgentGatherer } from '../gatherers/ai-agent/v1/ai-agent.gatherer'
 import type { AiAgentRequest, AiAgentResponse } from '../gatherers/ai-agent/v1/ai-agent.model'
+import { consumerAiAgentProvider, OneCXAiAgentService } from './ai-agent.service'
 
-const { createGathererMock } = vi.hoisted(() => ({
-  createGathererMock: () => {
-    const gather = vi.fn()
-    const destroy = vi.fn()
-    return { gather, destroy }
-  },
-}))
-
-vi.mock('../gatherers/ai-agent/v1/ai-agent.gatherer', () => ({
-  AiAgentGatherer: vi.fn().mockImplementation(function () {
-    return createGathererMock()
+const logger = vi.hoisted(() => ({ debug: vi.fn(), warn: vi.fn() }))
+vi.mock('../utils/logger.utils', () => ({
+  createLogger: (location: string) => ({
+    debug: logger.debug,
+    warn: (...args: unknown[]) => logger.warn(location, ...args),
   }),
 }))
 
-const sampleRequest: AiAgentRequest = { appId: 'app-1' }
+const first: AiAgentResponse = { id: 'a1', name: 'Agent 1' }
+const second: AiAgentResponse = { id: 'a2', name: 'Agent 2' }
 
+const gatherers: AiAgentGatherer[] = []
+const services: OneCXAiAgentService[] = []
+
+function createProvider(agents: AiAgentResponse[] | null) {
+  const answer = vi.fn((_request: AiAgentRequest) => Promise.resolve(agents))
+  const gatherer = new AiAgentGatherer(answer)
+  gatherers.push(gatherer)
+  return { gatherer, answer }
+}
+
+function createService(): OneCXAiAgentService {
+  const service = new OneCXAiAgentService()
+  services.push(service)
+  return service
+}
+
+// The asking instance is created last: Node delivers channel messages in creation order of the receivers.
 describe('OneCXAiAgentService', () => {
-  let service: OneCXAiAgentService
-  let gathererMock: { gather: Mock; destroy: Mock }
-
-  const getGathererMock = (instance: OneCXAiAgentService) =>
-    (instance as unknown as { aiAgentGatherer: { gather: Mock; destroy: Mock } }).aiAgentGatherer
-
-  beforeEach(() => {
-    service = new OneCXAiAgentService()
-    gathererMock = getGathererMock(service)
+  afterEach(() => {
+    gatherers.splice(0).forEach((gatherer) => gatherer.destroy())
+    services.splice(0).forEach((service) => service.destroy())
+    vi.clearAllMocks()
   })
 
-  it('should create the aiAgentGatherer during construction', () => {
-    expect(gathererMock).toBeTruthy()
-    expect(getGathererMock(new OneCXAiAgentService())).not.toBe(gathererMock)
+  it('given a request, when agents are requested, then the providers receive it unchanged', async () => {
+    const provider = createProvider([])
+    const service = createService()
+
+    await service.getAgents({ appId: 'app-1' })
+
+    expect(provider.answer).toHaveBeenCalledWith({ appId: 'app-1' })
   })
 
-  it('should forward the request unchanged to gatherer.gather', async () => {
-    gathererMock.gather.mockResolvedValue([])
-
-    await service.getAgents(sampleRequest)
-
-    expect(gathererMock.gather).toHaveBeenCalledTimes(1)
-    expect(gathererMock.gather).toHaveBeenCalledWith(sampleRequest)
-  })
-
-  it('should use an empty request when none is given', async () => {
-    gathererMock.gather.mockResolvedValue([])
+  it('given no request, when agents are requested, then the providers receive an empty request', async () => {
+    const provider = createProvider([])
+    const service = createService()
 
     await service.getAgents()
 
-    expect(gathererMock.gather).toHaveBeenCalledWith({})
+    expect(provider.answer).toHaveBeenCalledWith({})
   })
 
-  it('should merge agents of all providers and skip null responses', async () => {
-    const first: AiAgentResponse = { id: 'a1', name: 'Agent 1' }
-    const second: AiAgentResponse = { id: 'a2', name: 'Agent 2' }
-    gathererMock.gather.mockResolvedValue([null, [first], null, [second]])
+  it('given several providers and one declining, when agents are requested, then all agents are merged', async () => {
+    createProvider(null)
+    createProvider([first])
+    createProvider([second])
+    const service = createService()
 
-    const result = await service.getAgents(sampleRequest)
-
-    expect(result).toEqual([first, second])
+    await expect(service.getAgents()).resolves.toStrictEqual([first, second])
   })
 
-  it('should de-duplicate agents by id and keep the first occurrence', async () => {
-    const original: AiAgentResponse = { id: 'a1', name: 'Original' }
-    const duplicate: AiAgentResponse = { id: 'a1', name: 'Duplicate' }
-    gathererMock.gather.mockResolvedValue([[original], [duplicate, { id: 'a2', name: 'Agent 2' }]])
+  it('given agents with the same id, when agents are requested, then the first occurrence is kept', async () => {
+    createProvider([first])
+    createProvider([{ id: 'a1', name: 'Duplicate' }, second])
+    const service = createService()
 
-    const result = await service.getAgents(sampleRequest)
-
-    expect(result).toEqual([original, { id: 'a2', name: 'Agent 2' }])
+    await expect(service.getAgents()).resolves.toStrictEqual([first, second])
   })
 
-  it('should return an empty list when no provider responds', async () => {
-    gathererMock.gather.mockResolvedValue([null, null])
-
-    expect(await service.getAgents(sampleRequest)).toEqual([])
+  it('given no provider, when agents are requested, then an empty list is returned', async () => {
+    await expect(createService().getAgents()).resolves.toStrictEqual([])
   })
 
-  it('should return an empty list when the gatherer returns no responses at all', async () => {
-    gathererMock.gather.mockResolvedValue([])
+  it('given no provider, when agents are requested, then a warning with the request is logged', async () => {
+    await createService().getAgents({ appId: 'app-1' })
 
-    expect(await service.getAgents(sampleRequest)).toEqual([])
+    const warning = expect.stringContaining('No AI provider')
+    expect(logger.warn).toHaveBeenCalledWith('OneCXAiAgentService', warning, { appId: 'app-1' })
   })
 
-  it('should destroy the gatherer on destroy', () => {
-    service.destroy()
+  it('given a provider with agents, when agents are requested, then no warning is logged', async () => {
+    createProvider([first])
 
-    expect(gathererMock.destroy).toHaveBeenCalledTimes(1)
+    await createService().getAgents()
+
+    expect(logger.warn).not.toHaveBeenCalled()
+  })
+
+  it('given a service, when another application gathers agents, then the service declines', async () => {
+    createService()
+    const asker = createProvider([])
+
+    await expect(asker.gatherer.gather({})).resolves.toStrictEqual([null])
+  })
+
+  it('given a destroyed service, when another application gathers agents, then the service does not answer', async () => {
+    createService().destroy()
+    createProvider([first])
+    const asker = createProvider([])
+
+    await expect(asker.gatherer.gather({})).resolves.toStrictEqual([[first]])
   })
 })
 
 describe('consumerAiAgentProvider', () => {
-  it('should decline to contribute (return null) for any request', async () => {
-    const result = await consumerAiAgentProvider(sampleRequest)
-
-    expect(result).toBeNull()
+  it('given a request, when the consumer is asked for agents, then it declines with null', async () => {
+    await expect(consumerAiAgentProvider({ appId: 'app-1' })).resolves.toBeNull()
   })
 })

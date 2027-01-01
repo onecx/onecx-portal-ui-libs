@@ -1,38 +1,35 @@
 import { Gatherer } from '@onecx/accelerator'
-import type { Mock } from 'vitest'
-
 import { AiAgentGatherer } from './ai-agent.gatherer'
 import type { AiAgentRequest, AiAgentResponse } from './ai-agent.model'
 
-vi.mock('@onecx/accelerator', () => ({
-  Gatherer: vi.fn(),
-}))
+const agent: AiAgentResponse = { id: 'agent-1', name: 'Agent' }
+const gatherers: { destroy(): void }[] = []
+
+function createGatherer<T extends { destroy(): void }>(gatherer: T): T {
+  gatherers.push(gatherer)
+  return gatherer
+}
 
 describe('AiAgentGatherer', () => {
-  const GathererMock = Gatherer as unknown as Mock
-
-  beforeEach(() => {
-    GathererMock.mockClear()
+  afterEach(() => {
+    gatherers.splice(0).forEach((gatherer) => gatherer.destroy())
   })
 
-  it('should register the aiAgent gatherer with version 1', () => {
-    const callback = vi.fn()
+  it('given two ai agent gatherers, when one gathers, then the answer of the other is returned', async () => {
+    const answer = vi.fn((_request: AiAgentRequest) => Promise.resolve([agent]))
+    createGatherer(new AiAgentGatherer(answer))
+    const asker = createGatherer(new AiAgentGatherer(() => Promise.resolve(null)))
 
-    new AiAgentGatherer(callback)
+    const responses = await asker.gather({ appId: 'app-1' })
 
-    expect(GathererMock).toHaveBeenCalledTimes(1)
-    expect(GathererMock).toHaveBeenCalledWith('aiAgent', 1, callback)
+    expect(responses).toStrictEqual([[agent]])
+    expect(answer).toHaveBeenCalledWith({ appId: 'app-1' })
   })
 
-  it('should pass the provider callback through unchanged', async () => {
-    const agents: AiAgentResponse[] = [{ id: 'agent-1', name: 'Agent' }]
-    const callback = vi.fn().mockResolvedValue(agents)
-    const request: AiAgentRequest = { appId: 'app-1' }
+  it('given a provider on the aiAgent channel of version 1, when agents are gathered, then it answers', async () => {
+    createGatherer(new Gatherer('aiAgent', 1, () => Promise.resolve([agent])))
+    const asker = createGatherer(new AiAgentGatherer(() => Promise.resolve(null)))
 
-    new AiAgentGatherer(callback)
-    const registeredCallback = GathererMock.mock.calls[0][2] as (r: AiAgentRequest) => Promise<AiAgentResponse[] | null>
-
-    await expect(registeredCallback(request)).resolves.toEqual(agents)
-    expect(callback).toHaveBeenCalledWith(request)
+    await expect(asker.gather({})).resolves.toStrictEqual([[agent]])
   })
 })

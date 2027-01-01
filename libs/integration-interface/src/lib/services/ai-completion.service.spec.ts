@@ -1,91 +1,85 @@
-import { OneCXAiCompletionService, consumerAiCompletionProvider } from './ai-completion.service'
-import type { Mock } from 'vitest'
+import { AiCompletionGatherer } from '../gatherers/ai-completion/v1/ai-completion.gatherer'
 import type { AiCompletionRequest, AiCompletionResponse } from '../gatherers/ai-completion/v1/ai-completion.model'
+import { consumerAiCompletionProvider, OneCXAiCompletionService } from './ai-completion.service'
 
-const { createGathererMock } = vi.hoisted(() => ({
-  createGathererMock: () => {
-    const gather = vi.fn()
-    const destroy = vi.fn()
-    return { gather, destroy }
-  },
-}))
-
-vi.mock('../gatherers/ai-completion/v1/ai-completion.gatherer', () => ({
-  AiCompletionGatherer: vi.fn().mockImplementation(function () {
-    return createGathererMock()
-  }),
-}))
-
-const sampleRequest: AiCompletionRequest = {
-  agent: { id: 'agent-1', name: 'Sample Agent' },
+const request: AiCompletionRequest = {
+  agent: { id: 'agent-1', name: 'Agent' },
   aiContext: ['context-1'],
   message: 'Hello',
   systemPrompt: 'System prompt',
 }
+const noProvider = 'No AI provider responded to the completion request'
 
+const gatherers: AiCompletionGatherer[] = []
+const services: OneCXAiCompletionService[] = []
+
+function createProvider(response: AiCompletionResponse | null) {
+  const answer = vi.fn((_request: AiCompletionRequest) => Promise.resolve(response))
+  const gatherer = new AiCompletionGatherer(answer)
+  gatherers.push(gatherer)
+  return { gatherer, answer }
+}
+
+function createService(): OneCXAiCompletionService {
+  const service = new OneCXAiCompletionService()
+  services.push(service)
+  return service
+}
+
+// The asking instance is created last: Node delivers channel messages in creation order of the receivers.
 describe('OneCXAiCompletionService', () => {
-  let service: OneCXAiCompletionService
-  let gathererMock: { gather: Mock; destroy: Mock }
-
-  const getGathererMock = (instance: OneCXAiCompletionService) =>
-    (instance as unknown as { aiCompletionGatherer: { gather: Mock; destroy: Mock } }).aiCompletionGatherer
-
-  beforeEach(() => {
-    service = new OneCXAiCompletionService()
-    gathererMock = getGathererMock(service)
+  afterEach(() => {
+    gatherers.splice(0).forEach((gatherer) => gatherer.destroy())
+    services.splice(0).forEach((service) => service.destroy())
   })
 
-  it('should create the aiCompletionGatherer during construction', () => {
-    expect(gathererMock).toBeTruthy()
-    expect(getGathererMock(new OneCXAiCompletionService())).not.toBe(gathererMock)
+  it('given a provider, when a completion is requested, then the provider receives the request unchanged', async () => {
+    const provider = createProvider({ message: 'answer' })
+    const service = createService()
+
+    await service.getCompletion(request)
+
+    expect(provider.answer).toHaveBeenCalledWith(request)
   })
 
-  it('should forward the request unchanged to gatherer.gather and return the first non-null response', async () => {
-    const responses: (AiCompletionResponse | null)[] = [null, { message: 'second' }, { message: 'third' }]
-    gathererMock.gather.mockResolvedValue(responses)
+  it('given several providers, when a completion is requested, then the first answer is returned', async () => {
+    createProvider(null)
+    createProvider({ message: 'first' })
+    createProvider({ message: 'second' })
+    const service = createService()
 
-    const result = await service.getCompletion(sampleRequest)
-
-    expect(gathererMock.gather).toHaveBeenCalledTimes(1)
-    expect(gathererMock.gather).toHaveBeenCalledWith(sampleRequest)
-    expect(result).toEqual({ message: 'second' })
+    await expect(service.getCompletion(request)).resolves.toStrictEqual({ message: 'first' })
   })
 
-  it('should throw when no provider responds', async () => {
-    gathererMock.gather.mockResolvedValue([null, null])
+  it('given only declining providers, when a completion is requested, then it fails', async () => {
+    createProvider(null)
+    const service = createService()
 
-    await expect(service.getCompletion(sampleRequest)).rejects.toThrow(
-      'No AI provider responded to the completion request'
-    )
+    await expect(service.getCompletion(request)).rejects.toThrow(noProvider)
   })
 
-  it('should throw when the gatherer returns no responses at all', async () => {
-    gathererMock.gather.mockResolvedValue([])
-
-    await expect(service.getCompletion(sampleRequest)).rejects.toThrow(
-      'No AI provider responded to the completion request'
-    )
+  it('given no provider, when a completion is requested, then it fails', async () => {
+    await expect(createService().getCompletion(request)).rejects.toThrow(noProvider)
   })
 
-  it('should return the first response when there are no nulls', async () => {
-    gathererMock.gather.mockResolvedValue([{ message: 'first' }, { message: 'second' }])
+  it('given a service, when another application gathers completions, then the service declines', async () => {
+    createService()
+    const asker = createProvider(null)
 
-    const result = await service.getCompletion(sampleRequest)
-
-    expect(result).toEqual({ message: 'first' })
+    await expect(asker.gatherer.gather(request)).resolves.toStrictEqual([null])
   })
 
-  it('should destroy the gatherer on destroy', () => {
-    service.destroy()
+  it('given a destroyed service, when another application gathers completions, then the service does not answer', async () => {
+    createService().destroy()
+    createProvider({ message: 'other' })
+    const asker = createProvider(null)
 
-    expect(gathererMock.destroy).toHaveBeenCalledTimes(1)
+    await expect(asker.gatherer.gather(request)).resolves.toStrictEqual([{ message: 'other' }])
   })
 })
 
 describe('consumerAiCompletionProvider', () => {
-  it('should decline to contribute (return null) for any request', async () => {
-    const result = await consumerAiCompletionProvider(sampleRequest)
-
-    expect(result).toBeNull()
+  it('given a request, when the consumer is asked for a completion, then it declines with null', async () => {
+    await expect(consumerAiCompletionProvider(request)).resolves.toBeNull()
   })
 })
