@@ -418,5 +418,19 @@
     "original": "const g = ensureProperty(acceleratorState, ['@onecx/accelerator','topic','statsEnabled'], false)",
     "mutated": "const g = ensureProperty(acceleratorState, ['@onecx/accelerator','topic',\"\"], false)",
     "reason": "The mutant writes the default false to topic[\"\"] instead of topic.statsEnabled. statsEnabled then stays missing, and it is only compared with true, so statistics stay disabled either way; nothing reads topic[\"\"]."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/mocks/fake-topic.ts",
+    "mutator": "BlockStatement",
+    "original": "get operator() { return (this.asObservable() as any).operator }",
+    "mutated": "get operator() {}",
+    "reason": "asObservable() returns an Observable without an operator, so the getter returns undefined with and without its body."
+  },
+  {
+    "file": "libs/accelerator/src/lib/utils/normalize-locales.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!locales || locales.length === 0) return []",
+    "mutated": "if (!locales || false) return []",
+    "reason": "For an empty list the loop does not run and an empty list is returned as well."
   }
 ]
