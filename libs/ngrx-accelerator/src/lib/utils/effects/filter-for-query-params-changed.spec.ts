@@ -1,214 +1,186 @@
-import { of } from 'rxjs'
-import { RoutesRecognized } from '@angular/router'
-import { RouterNavigatedAction } from '@ngrx/router-store'
-import { z } from 'zod'
+import { TestBed } from '@angular/core/testing'
+import { NavigationEnd, provideRouter, Router } from '@angular/router'
+import { ROUTER_NAVIGATED, RouterNavigatedAction } from '@ngrx/router-store'
+import { Subject } from 'rxjs'
+import { z, ZodType } from 'zod'
 import { filterOutQueryParamsHaveNotChanged } from './filter-for-query-params-changed'
 
-const MOCK_ROUTER_NAVIGATED = 'MOCK_ROUTER_NAVIGATED'
-const QUERY_PARAMS_SCHEMA = z.object({ param1: z.string().optional() })
+const page = z.enum(['1', '2', '3'])
+const SCHEMA = z.object({ page: page.optional() })
 
-/** An action whose route carries `queryParams`. */
-function actionWith(queryParams: Record<string, any>): RouterNavigatedAction {
-  return {
-    type: MOCK_ROUTER_NAVIGATED,
-    payload: { routerState: { root: { queryParams } } },
-  } as any
+/** A page filter that treats the omitted page like the explicit first page. */
+class PageFilter {
+  page?: string
+
+  constructor(value?: string) {
+    Object.assign(this, value && { page: value })
+  }
+
+  toString(): string {
+    return this.page ?? '1'
+  }
+}
+const PAGE_FILTER = SCHEMA.transform((params) => new PageFilter(params.page))
+
+function navigatedAction(router: Router): RouterNavigatedAction {
+  const { url } = router
+  const routerState = { root: router.routerState.snapshot.root, url }
+  return { type: ROUTER_NAVIGATED, payload: { routerState, event: new NavigationEnd(1, url, url) } }
 }
 
-/** A router whose current route carries `queryParams` as previous state. */
-function routerWith(queryParams: Record<string, any>) {
-  return {
-    events: of(new RoutesRecognized(0, '/', '/', {} as any)),
-    routerState: { snapshot: { root: { queryParams } } },
-  } as any
+/** Starts on `previousUrl` and applies the operator; `passed` collects the actions that get through. */
+interface Options {
+  schema?: ZodType
+  allowEmpty?: boolean
 }
 
-/** Collects the actions that pass the operator. */
-async function emitted(
-  action: RouterNavigatedAction,
-  router: ReturnType<typeof routerWith>,
-  schema: z.ZodType,
-  allowEmpty = false
-) {
-  const results: unknown[] = []
-  await of(action)
-    .pipe(filterOutQueryParamsHaveNotChanged(router, schema, allowEmpty))
-    .forEach((a) => results.push(a))
-  return results
+async function setup(previousUrl: string, { schema = SCHEMA, allowEmpty }: Options = {}) {
+  const routes = [
+    { path: 'list', children: [] },
+    { path: 'other', children: [] },
+  ]
+  TestBed.configureTestingModule({ providers: [provideRouter(routes)] })
+  const router = TestBed.inject(Router)
+  await router.navigateByUrl(previousUrl)
+  const actions = new Subject<RouterNavigatedAction>()
+  const passed: RouterNavigatedAction[] = []
+  actions.pipe(filterOutQueryParamsHaveNotChanged(router, schema, allowEmpty)).subscribe((a) => passed.push(a))
+
+  async function navigate(url: string) {
+    await router.navigateByUrl(url)
+    return navigatedAction(router)
+  }
+  /** Sends an action that has to pass, as proof that the operator was still running. */
+  async function sendChangedPage() {
+    await navigate('/list?page=2')
+    const changed = await navigate('/list?page=3')
+    actions.next(changed)
+    return changed
+  }
+  return { router, actions, passed, navigate, sendChangedPage }
 }
 
-/** Collects the actions that pass the operator without the `allowEmptyQueryParamsList` argument. */
-async function emittedWithDefaultAllowEmpty(
-  action: RouterNavigatedAction,
-  router: ReturnType<typeof routerWith>,
-  schema: z.ZodType
-) {
-  const results: unknown[] = []
-  await of(action)
-    .pipe(filterOutQueryParamsHaveNotChanged(router, schema))
-    .forEach((a) => results.push(a))
-  return results
-}
+describe('filterOutQueryParamsHaveNotChanged', () => {
+  it.each([
+    { given: 'different query params', previousUrl: '/list?page=1', url: '/list?page=2' },
+    { given: 'no query params before and an empty list allowed', previousUrl: '/list', url: '/list?page=1' },
+    { given: 'no query params after and an empty list allowed', previousUrl: '/list?page=1', url: '/list' },
+    { given: 'no query params at all and an empty list allowed', previousUrl: '/list', url: '/other' },
+  ])('given $given, when the action arrives, then it passes', async ({ previousUrl, url }) => {
+    const { actions, passed, navigate } = await setup(previousUrl, { allowEmpty: true })
+    const action = await navigate(url)
 
-describe('filterOutQueryParamsHaveNotChanged with changed params', () => {
-  it('given different params, when an action arrives, then the action is emitted', async () => {
-    const results = await emitted(actionWith({ param1: '2' }), routerWith({ param1: '1' }), QUERY_PARAMS_SCHEMA)
+    actions.next(action)
 
-    expect(results).toHaveLength(1)
+    expect(passed).toEqual([action])
   })
 
-  it('given equal params, when an action arrives, then the action is filtered', async () => {
-    const results = await emitted(actionWith({ param1: '1' }), routerWith({ param1: '1' }), QUERY_PARAMS_SCHEMA)
+  it('given different query params and the default options, when the action arrives, then it passes', async () => {
+    const { actions, passed, navigate } = await setup('/list?page=1')
+    const action = await navigate('/list?page=2')
 
-    expect(results).toHaveLength(0)
+    actions.next(action)
+
+    expect(passed).toEqual([action])
   })
 
-  it('given a schema that rejects the params, when an action arrives, then the action is filtered', async () => {
-    const schema = z.object({ param1: z.number() })
+  it.each([
+    ['equal query params', '/list?page=1', '/list?page=1&other=x'],
+    ['only query params unknown to the schema changed', '/list?other=1', '/list?other=2'],
+    ['new query params that fail the schema', '/list?page=1', '/list?page=x'],
+    ['previous query params that fail the schema', '/list?page=x', '/list?page=1'],
+    ['no query params and the default of not allowing that', '/list?page=1', '/list'],
+    ['no query params at all and the default of not allowing that', '/list', '/other'],
+  ])('given %s, when the action arrives, then it is held back', async (_given, previousUrl, url) => {
+    const { actions, passed, navigate, sendChangedPage } = await setup(previousUrl)
+    actions.next(await navigate(url))
 
-    const results = await emitted(actionWith({ param1: '1' }), routerWith({ param1: '2' }), schema)
+    const changed = await sendChangedPage()
 
-    expect(results).toHaveLength(0)
+    expect(passed).toEqual([changed])
+  })
+
+  it('given a schema that requires a param and an empty list is allowed, when both are empty, then it is held back', async () => {
+    const { actions, passed, navigate, sendChangedPage } = await setup('/list', {
+      schema: z.object({ page }),
+      allowEmpty: true,
+    })
+    actions.next(await navigate('/other'))
+
+    const changed = await sendChangedPage()
+
+    expect(passed).toEqual([changed])
+  })
+
+  it.each([
+    ['added to', '/list', '/list?page=1'],
+    ['removed from', '/list?page=1', '/list'],
+  ])(
+    'given equal filter objects, when the default page is %s the URL, then it is held back',
+    async (_given, previousUrl, url) => {
+      const { actions, passed, navigate, sendChangedPage } = await setup(previousUrl, {
+        schema: PAGE_FILTER,
+        allowEmpty: true,
+      })
+      actions.next(await navigate(url))
+
+      const changed = await sendChangedPage()
+
+      expect(passed).toEqual([changed])
+    }
+  )
+
+  it('given only a navigation to an unknown route, when an action arrives, then it waits for a recognized one', async () => {
+    const { router, actions, passed, sendChangedPage } = await setup('/list?page=1')
+    await expect(router.navigateByUrl('/unknown?page=2')).rejects.toThrow()
+    actions.next(navigatedAction(router))
+
+    const changed = await sendChangedPage()
+
+    expect(passed).toEqual([changed])
   })
 })
 
-describe('filterOutQueryParamsHaveNotChanged router events', () => {
-  it('given an action that is not a RoutesRecognized event, when the action arrives, then the operator waits for a recognized route', async () => {
-    const router = {
-      events: of({ id: 0, url: '/navigation' }),
-      routerState: { snapshot: { root: { queryParams: { param1: '1' } } } },
-    } as any
+// Actions outside the typed contract: other applications can dispatch missing or incomplete router actions.
+type Strip = (action: RouterNavigatedAction) => RouterNavigatedAction
 
-    const results = await emitted(actionWith({ param1: '2' }), router, QUERY_PARAMS_SCHEMA)
+const missing: Strip = () => new Array<RouterNavigatedAction>(1)[0]
+const withoutPayload: Strip = (action) => Object.assign(action, { payload: undefined })
+const withPayload =
+  (payload: object): Strip =>
+  (action) =>
+    Object.assign(action, { payload })
 
-    expect(results).toHaveLength(0)
+describe('filterOutQueryParamsHaveNotChanged with an incomplete action', () => {
+  it.each<[string, Strip]>([
+    ['that is missing altogether', missing],
+    ['without a payload', withoutPayload],
+    ['with a payload without a router state', withPayload({})],
+    ['with an empty router state', withPayload({ routerState: {} })],
+    ['with a route that is null', withPayload({ routerState: { root: null } })],
+    ['with a route without query params', withPayload({ routerState: { root: {} } })],
+  ])('given an action %s, when it arrives, then it is held back', async (_given, strip) => {
+    const { actions, passed, navigate, sendChangedPage } = await setup('/list?page=1')
+    actions.next(strip(await navigate('/list?page=2&other=1')))
+
+    const changed = await sendChangedPage()
+
+    expect(passed).toEqual([changed])
   })
 
-  it('given no routes recognized at all, when an action arrives, then the operator waits and nothing is emitted', async () => {
-    const router = {
-      events: of(),
-      routerState: { snapshot: { root: { queryParams: { param1: '1' } } } },
-    } as any
+  it.each<[string, Strip]>([
+    ['that is missing altogether', missing],
+    ['without a payload', withoutPayload],
+    ['with a payload without a router state', withPayload({})],
+    ['with an empty router state', withPayload({ routerState: {} })],
+    ['with a route that is null', withPayload({ routerState: { root: null } })],
+    ['with a route without query params', withPayload({ routerState: { root: {} } })],
+  ])('given an empty list is allowed, when an action %s arrives, then it is held back', async (_given, strip) => {
+    const { actions, passed, navigate, sendChangedPage } = await setup('/list?page=1', { allowEmpty: true })
+    actions.next(strip(await navigate('/list?page=2&other=1')))
 
-    const results = await emitted(actionWith({ param1: '2' }), router, QUERY_PARAMS_SCHEMA)
+    const changed = await sendChangedPage()
 
-    expect(results).toHaveLength(0)
-  })
-})
-
-describe('filterOutQueryParamsHaveNotChanged with incomplete actions', () => {
-  it('given an action without a route state, when an action arrives, then the action is filtered', async () => {
-    const incompleteAction = { type: MOCK_ROUTER_NAVIGATED, payload: {} } as any
-
-    const results = await emitted(incompleteAction, routerWith({ param1: '1' }), QUERY_PARAMS_SCHEMA)
-
-    expect(results).toHaveLength(0)
-  })
-
-  it('given an action without a payload, when an action arrives, then the action is filtered', async () => {
-    const incompleteAction = { type: MOCK_ROUTER_NAVIGATED } as any
-
-    const results = await emitted(incompleteAction, routerWith({ param1: '1' }), QUERY_PARAMS_SCHEMA)
-
-    expect(results).toHaveLength(0)
-  })
-
-  it('given an action whose payload has no router state, when an action arrives, then the action is filtered', async () => {
-    const incompleteAction = { type: MOCK_ROUTER_NAVIGATED, payload: { routerState: {} } } as any
-
-    const results = await emitted(incompleteAction, routerWith({ param1: '1' }), QUERY_PARAMS_SCHEMA)
-
-    expect(results).toHaveLength(0)
-  })
-
-  it('given an action whose route has no query params, when an action arrives, then the action is filtered', async () => {
-    const incompleteAction = {
-      type: MOCK_ROUTER_NAVIGATED,
-      payload: { routerState: { root: {} } },
-    } as any
-
-    const results = await emitted(incompleteAction, routerWith({ param1: '1' }), QUERY_PARAMS_SCHEMA)
-
-    expect(results).toHaveLength(0)
-  })
-
-  it('given an action whose route is null, when an action arrives, then the action is filtered', async () => {
-    const incompleteAction = {
-      type: MOCK_ROUTER_NAVIGATED,
-      payload: { routerState: { root: null } },
-    } as any
-
-    const results = await emitted(incompleteAction, routerWith({ param1: '1' }), QUERY_PARAMS_SCHEMA)
-
-    expect(results).toHaveLength(0)
-  })
-})
-
-describe('filterOutQueryParamsHaveNotChanged with allowEmptyQueryParamsList', () => {
-  it('given an action without query params and allowEmptyQueryParamsList, when the schema rejects an empty record, then the action is filtered', async () => {
-    const schema = z.object({ param1: z.string() })
-
-    const results = await emitted(actionWith({}), routerWith({}), schema, true)
-
-    expect(results).toHaveLength(0)
-  })
-
-  it('given an action without a payload and allowEmptyQueryParamsList, when an action arrives, then the action is filtered', async () => {
-    const incompleteAction = { type: MOCK_ROUTER_NAVIGATED } as any
-
-    const results = await emitted(incompleteAction, routerWith({ param1: '1' }), QUERY_PARAMS_SCHEMA, true)
-
-    expect(results).toHaveLength(0)
-  })
-})
-
-describe('filterOutQueryParamsHaveNotChanged with empty params', () => {
-  it('given no params and allowEmptyQueryParamsList, when an action arrives, then the action is filtered', async () => {
-    const results = await emitted(actionWith({}), routerWith({}), QUERY_PARAMS_SCHEMA)
-
-    expect(results).toHaveLength(0)
-  })
-
-  it('given no params and the default allowEmptyQueryParamsList, when an action arrives, then the action is filtered', async () => {
-    const results = await emittedWithDefaultAllowEmpty(actionWith({}), routerWith({}), QUERY_PARAMS_SCHEMA)
-
-    expect(results).toHaveLength(0)
-  })
-
-  it('given no params on both sides and allowEmptyQueryParamsList, when an action arrives, then the action is emitted', async () => {
-    const schema = z.object({})
-
-    const results = await emitted(actionWith({}), routerWith({}), schema, true)
-
-    expect(results).toHaveLength(1)
-  })
-
-  it('given no params in the action and allowEmptyQueryParamsList, when the previous route has params, then the action is emitted', async () => {
-    const results = await emitted(actionWith({}), routerWith({ param1: '1' }), QUERY_PARAMS_SCHEMA, true)
-
-    expect(results).toHaveLength(1)
-  })
-
-  it('given params only on the previous route and allowEmptyQueryParamsList, when an action arrives, then the action is emitted', async () => {
-    const results = await emitted(actionWith({ param1: '2' }), routerWith({ param1: '1' }), QUERY_PARAMS_SCHEMA, true)
-
-    expect(results).toHaveLength(1)
-  })
-
-  it('given no params on the previous route and allowEmptyQueryParamsList, when an action arrives, then the action is emitted', async () => {
-    const results = await emitted(actionWith({ param1: '1' }), routerWith({}), QUERY_PARAMS_SCHEMA, true)
-
-    expect(results).toHaveLength(1)
-  })
-
-  it('given an action whose route has no queryParams record and allowEmptyQueryParamsList, when an action arrives, then the action is filtered', async () => {
-    const actionWithoutRecord = {
-      type: MOCK_ROUTER_NAVIGATED,
-      payload: { routerState: { root: {} } },
-    } as any
-
-    const results = await emitted(actionWithoutRecord, routerWith({}), QUERY_PARAMS_SCHEMA, true)
-
-    expect(results).toHaveLength(0)
+    expect(passed).toEqual([changed])
   })
 })
