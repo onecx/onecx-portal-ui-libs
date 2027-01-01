@@ -42,15 +42,27 @@ describe('DynamicTranslationService', () => {
     expect(result).toStrictEqual({ common: {} })
   })
 
-  it('given a shell with dynamic translations, when it answers the request, then the translations are returned', async () => {
+  it('given a shell with dynamic translations, when translations are requested, then the shell is asked for them', async () => {
+    setShellCapabilities([ShellCapability.DYNAMIC_TRANSLATIONS_TOPIC])
+    const shell = createShellTopic()
+
+    service.getTranslations('en', [{ name: 'common', version: '1.0.0' }])
+
+    await vi.waitFor(() =>
+      expect(shell.received).toEqual([
+        {
+          type: DynamicTranslationsMessageType.REQUESTED,
+          locale: 'en',
+          contexts: [{ name: 'common', version: '1.0.0' }],
+        },
+      ])
+    )
+  })
+
+  it('given requested translations, when the shell answers, then the translations are returned', async () => {
     setShellCapabilities([ShellCapability.DYNAMIC_TRANSLATIONS_TOPIC])
     const shell = createShellTopic()
     const result = firstValueFrom(service.getTranslations('en', [{ name: 'common', version: '1.0.0' }]))
-    await vi.waitFor(() =>
-      expect(shell.received).toEqual([
-        { type: 'REQUESTED', locale: 'en', contexts: [{ name: 'common', version: '1.0.0' }] },
-      ])
-    )
     getDynamicTranslationsCache()['en']['common']['1.0.0'] = { title: 'Title' }
 
     await shell.topic.publish(receivedMessage)

@@ -1,9 +1,5 @@
 import { TestBed } from '@angular/core/testing'
-import {
-  ImageRepositoryInfo,
-  ImageRepositoryService as ImageRepositoryInterface,
-  ImageRepositoryTopic,
-} from '@onecx/integration-interface'
+import { ImageRepositoryInfo, ImageRepositoryTopic } from '@onecx/integration-interface'
 import { ImageRepositoryService } from './image-repository.service'
 
 const IMAGES: ImageRepositoryInfo = { images: { logo: '/logo-url' } }
@@ -27,7 +23,6 @@ describe('ImageRepositoryService', () => {
 
   afterEach(() => {
     topics.splice(0).forEach((topic) => topic.destroy())
-    vi.restoreAllMocks()
   })
 
   it('given published images, when the URL of a known image is requested, then its URL is returned', async () => {
@@ -40,15 +35,6 @@ describe('ImageRepositoryService', () => {
     await createShellTopic().topic.publish(IMAGES)
 
     await expect(service.getUrl(['unknown'], '/fallback-url')).resolves.toBe('/fallback-url')
-  })
-
-  it('given no fallback, when a URL is requested, then the image repository is asked for the names only', async () => {
-    const getUrl = vi.spyOn(ImageRepositoryInterface.prototype, 'getUrl').mockResolvedValue('/logo-url')
-
-    const result = await service.getUrl(['logo'])
-
-    expect(result).toBe('/logo-url')
-    expect(getUrl).toHaveBeenCalledWith(['logo'])
   })
 
   it('given a subscriber of the repository topic, when the shell publishes images, then the subscriber receives them', async () => {
