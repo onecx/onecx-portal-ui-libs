@@ -155,11 +155,9 @@ export class MultiLanguageMissingTranslationHandler implements MissingTranslatio
    * @param dynamicRecords The context-keyed dynamic translation map for one locale.
    * @returns The merged translation table for the locale.
    */
-  private mergeDynamicTranslations(
-    dynamicRecords: Record<string, Record<string, unknown>>
-  ): Record<string, unknown> {
+  private mergeDynamicTranslations(dynamicRecords: Record<string, Record<string, unknown>>): Record<string, unknown> {
     return Object.values(dynamicRecords).reduce<Record<string, unknown>>(
-      (merged, record) => mergeDeep(merged, record ?? {}),
+      (merged, record) => mergeDeep(merged, record),
       {}
     )
   }
@@ -217,8 +215,7 @@ export class MultiLanguageMissingTranslationHandler implements MissingTranslatio
   private createTranslationContexts(): TranslationContext[] {
     const identifiers = inject(MULTI_LANGUAGE_IDENTIFIER, { optional: true, self: true }) ?? []
     const hasAppIdentifier = identifiers.some((identifier) => identifier.type === 'app')
-    const appElementName = (inject(APP_ID, { optional: true, self: true }) as DynamicAppId | undefined)
-      ?.appElementName
+    const appElementName = (inject(APP_ID, { optional: true, self: true }) as DynamicAppId | undefined)?.appElementName
 
     const contexts: TranslationContext[] = identifiers.map(({ name, version }) => ({ name, version }))
 

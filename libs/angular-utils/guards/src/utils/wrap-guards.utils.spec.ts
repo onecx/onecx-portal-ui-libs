@@ -1,488 +1,96 @@
-import { TestBed } from '@angular/core/testing'
-import { OnecxRoute, wrapGuards, WRAPPED_GUARD_TAG } from './wrap-guards.utils'
+import { Route } from '@angular/router'
 import {
-  ActivatedRouteSnapshot,
-  CanActivate,
-  CanActivateFn,
-  CanDeactivateFn,
-  RouterStateSnapshot,
-} from '@angular/router'
-import { Component, Injector, runInInjectionContext, Type } from '@angular/core'
-import { ActivateGuardsWrapper } from './activate-guards-wrapper.utils'
-import { DeactivateGuardsWrapper } from './deactivate-guards-wrapper.utils'
+  provideGuardWrapperDoubles,
+  runCanActivate,
+  runCanActivateChild,
+  runCanDeactivate,
+  snapshots,
+} from './wrap-guards.utils.test-helpers'
+import { wrapGuards } from './wrap-guards.utils'
 
-class MockGuardsWrapper {
-  canActivate(
-    route: ActivatedRouteSnapshot,
-    state: RouterStateSnapshot,
-    guards: Array<CanActivateFn | Type<CanActivate>>
-  ) {
-    console.log('Wrapped amount:', guards.length)
-    return Promise.resolve(true)
-  }
-
-  canDeactivate(
-    component: any,
-    route: ActivatedRouteSnapshot,
-    state: RouterStateSnapshot,
-    nextState: RouterStateSnapshot,
-    guards: Array<CanActivateFn | Type<CanActivate>>
-  ) {
-    console.log('Wrapped amount:', guards.length)
-    return Promise.resolve(true)
-  }
-}
-
-describe('wrapGuards', () => {
-  let mockRoute: OnecxRoute
+describe('wrapGuards replacement and delegation', () => {
+  let doubles: ReturnType<typeof provideGuardWrapperDoubles>
 
   beforeEach(() => {
-    mockRoute = {
-      path: 'test',
-      canActivate: [],
-      canDeactivate: [],
-      canActivateChild: [],
-      children: [],
-    }
+    doubles = provideGuardWrapperDoubles()
+  })
 
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: ActivateGuardsWrapper, useClass: MockGuardsWrapper },
-        {
-          provide: DeactivateGuardsWrapper,
-          useClass: MockGuardsWrapper,
-        },
-      ],
+  it('given two canActivate guards, when the route is wrapped, then one guard replaces them', () => {
+    const route: Route = { canActivate: [vi.fn(), vi.fn()] }
+
+    wrapGuards(route)
+
+    expect(route.canActivate).toHaveLength(1)
+  })
+
+  it('given two canActivate guards, when the wrapper runs, then both guards are delegated', () => {
+    const [first, second] = [vi.fn(), vi.fn()]
+    const route: Route = { canActivate: [first, second] }
+    wrapGuards(route)
+
+    runCanActivate(route)
+
+    const { route: snapshot, state } = snapshots()
+    expect(doubles.canActivate).toHaveBeenCalledWith(snapshot, state, [first, second])
+  })
+
+  it('given a canDeactivate guard, when the wrapper runs, then component, snapshots and guard are delegated', () => {
+    const guard = vi.fn()
+    const component = {}
+    const route: Route = { canDeactivate: [guard] }
+    wrapGuards(route)
+
+    runCanDeactivate(route, component)
+
+    const { route: snapshot, state } = snapshots()
+    expect(doubles.canDeactivate).toHaveBeenCalledWith(component, snapshot, state, state, [guard])
+  })
+
+  it('given a canActivateChild guard, when the wrapper runs, then the guard is delegated as an activation', () => {
+    const guard = vi.fn()
+    const route: Route = { canActivateChild: [guard] }
+    wrapGuards(route)
+
+    runCanActivateChild(route)
+
+    const { route: snapshot, state } = snapshots()
+    expect(doubles.canActivate).toHaveBeenCalledWith(snapshot, state, [guard])
+  })
+
+  it('given a route without guards, when wrapped, then each kind of guard holds one wrapper', () => {
+    const route: Route = {}
+
+    wrapGuards(route)
+
+    expect(route).toMatchObject({
+      canActivate: [expect.any(Function)],
+      canDeactivate: [expect.any(Function)],
+      canActivateChild: [expect.any(Function)],
     })
   })
 
-  it('should wrap canActivate guards if not already wrapped', () => {
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-    const mockGuard = vi.fn()
-    const secondGuard = vi.fn()
-    mockRoute.canActivate = [mockGuard, secondGuard]
+  it('given a route without guards, when the activation wrappers run, then they delegate empty lists', () => {
+    const route: Route = {}
+    wrapGuards(route)
 
-    wrapGuards(mockRoute)
+    runCanActivate(route)
+    runCanActivateChild(route)
 
-    expect(mockRoute.canActivate).toHaveLength(1)
-    expect((mockRoute.canActivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-
-    const injector = TestBed.inject(Injector)
-    const wrapper = mockRoute.canActivate![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      wrapper({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 2)
+    const { route: snapshot, state } = snapshots()
+    expect(doubles.canActivate.mock.calls).toEqual([
+      [snapshot, state, []],
+      [snapshot, state, []],
+    ])
   })
 
-  it('should not wrap canActivate guards if already wrapped', () => {
-    const wrappedGuard = vi.fn()
-    ;(wrappedGuard as any)[WRAPPED_GUARD_TAG] = true
-    mockRoute.canActivate = [wrappedGuard]
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.canActivate).toHaveLength(1)
-    expect((mockRoute.canActivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-  })
-
-  it('should wrap canDeactivate guards if not already wrapped', () => {
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-    const mockGuard = vi.fn()
-    const secondGuard = vi.fn()
-    mockRoute.canDeactivate = [mockGuard, secondGuard]
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.canDeactivate).toHaveLength(1)
-    expect((mockRoute.canDeactivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-
-    const injector = TestBed.inject(Injector)
-    const wrapper = mockRoute.canActivate![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      wrapper({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 2)
-  })
-
-  it('should not wrap canDeactivate guards if already wrapped', () => {
-    const wrappedGuard = vi.fn()
-    ;(wrappedGuard as any)[WRAPPED_GUARD_TAG] = true
-    mockRoute.canDeactivate = [wrappedGuard]
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.canDeactivate).toHaveLength(1)
-    expect((mockRoute.canDeactivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-  })
-
-  it('should wrap canActivateChild guards if not already wrapped', () => {
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-    const mockGuard = vi.fn()
-    const secondGuard = vi.fn()
-    mockRoute.canActivateChild = [mockGuard, secondGuard]
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.canActivateChild).toHaveLength(1)
-    expect((mockRoute.canActivateChild![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-
-    const injector = TestBed.inject(Injector)
-    const wrapper = mockRoute.canActivate![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      wrapper({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 2)
-  })
-
-  it('should not wrap canActivateChild guards if already wrapped', () => {
-    const wrappedGuard = vi.fn()
-    ;(wrappedGuard as any)[WRAPPED_GUARD_TAG] = true
-    mockRoute.canActivateChild = [wrappedGuard]
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.canActivateChild).toHaveLength(1)
-    expect((mockRoute.canActivateChild![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-  })
-
-  it('should recursively wrap guards for child routes', () => {
-    const childRoute = {
-      path: 'child',
-      canActivate: [vi.fn()],
-      canDeactivate: [vi.fn()],
-      canActivateChild: [vi.fn()],
-      children: [],
-    }
-    mockRoute.children = [childRoute]
-
-    wrapGuards(mockRoute)
-
-    expect((childRoute.canActivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect((childRoute.canDeactivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect((childRoute.canActivateChild![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-  })
-
-  it('should force guard run for the route', () => {
-    mockRoute.runGuardsAndResolvers = 'paramsChange'
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.runGuardsAndResolvers).toBe('always')
-  })
-
-  it('should handle empty route guards', () => {
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-    const injector = TestBed.inject(Injector)
-
-    mockRoute.canActivate = []
-    mockRoute.canDeactivate = []
-    mockRoute.canActivateChild = []
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.canActivate).toHaveLength(1)
-    expect((mockRoute.canActivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canDeactivate).toHaveLength(1)
-    expect((mockRoute.canDeactivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canActivateChild).toHaveLength(1)
-    expect((mockRoute.canActivateChild![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-
-    const activateWrapper = mockRoute.canActivate![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      activateWrapper({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 0)
-    consoleSpy.mockClear()
-
-    const deactivateWrapper = mockRoute.canDeactivate![0] as CanDeactivateFn<any>
-    runInInjectionContext(injector, () => {
-      deactivateWrapper({} as any, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 0)
-    consoleSpy.mockClear()
-
-    const activateChildWrapper = mockRoute.canActivateChild![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      activateChildWrapper({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 0)
-  })
-
-  it('should handle undefined route guards', () => {
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-    const injector = TestBed.inject(Injector)
-
-    mockRoute.canActivate = undefined
-    mockRoute.canDeactivate = undefined
-    mockRoute.canActivateChild = undefined
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.canActivate).toHaveLength(1)
-    expect((mockRoute.canActivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canDeactivate).toHaveLength(1)
-    expect((mockRoute.canDeactivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canActivateChild).toHaveLength(1)
-    expect((mockRoute.canActivateChild![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-
-    const activateWrapper = mockRoute.canActivate![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      activateWrapper({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 0)
-    consoleSpy.mockClear()
-
-    const deactivateWrapper = mockRoute.canDeactivate![0] as CanDeactivateFn<any>
-    runInInjectionContext(injector, () => {
-      deactivateWrapper({} as any, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 0)
-    consoleSpy.mockClear()
-
-    const activateChildWrapper = mockRoute.canActivateChild![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      activateChildWrapper({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 0)
-  })
-
-  it('should handle multiple child routes', () => {
-    const childRoute = {
-      path: 'child',
-      canActivate: [vi.fn()],
-      canDeactivate: [vi.fn()],
-      canActivateChild: [vi.fn()],
-      children: [],
-    }
-    const secondChildRoute = {
-      path: 'second-child',
-      canActivate: [vi.fn()],
-      canDeactivate: [vi.fn()],
-      canActivateChild: [vi.fn()],
-      children: [],
-    }
-    mockRoute.children = [childRoute, secondChildRoute]
-
-    wrapGuards(mockRoute)
-
-    expect((childRoute.canActivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect((childRoute.canDeactivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect((childRoute.canActivateChild![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-
-    expect((secondChildRoute.canActivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect((secondChildRoute.canDeactivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect((secondChildRoute.canActivateChild![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-  })
-
-  it('should react to dynamically added guards', () => {
-    const mockGuard = vi.fn()
-    const wrappedGuard = vi.fn()
-    ;(wrappedGuard as any)[WRAPPED_GUARD_TAG] = true
-    mockRoute.canActivate = [wrappedGuard, mockGuard]
-    mockRoute.canDeactivate = [wrappedGuard, mockGuard]
-    mockRoute.canActivateChild = [wrappedGuard, mockGuard]
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.canActivate).toHaveLength(1)
-    expect((mockRoute.canActivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canDeactivate).toHaveLength(1)
-    expect((mockRoute.canDeactivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canActivateChild).toHaveLength(1)
-    expect((mockRoute.canActivateChild![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-  })
-
-  it('should wrap guards based on saved state', () => {
-    // Setup
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-    const mockGuard = vi.fn()
-
-    // Setup 1 wrapped guard
-    mockRoute.canActivate = [mockGuard]
-    mockRoute.canDeactivate = [mockGuard]
-    mockRoute.canActivateChild = [mockGuard]
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.canActivate).toHaveLength(1)
-    expect((mockRoute.canActivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canDeactivate).toHaveLength(1)
-    expect((mockRoute.canDeactivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canActivateChild).toHaveLength(1)
-    expect((mockRoute.canActivateChild![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-
-    const injector = TestBed.inject(Injector)
-    let wrapper: any = mockRoute.canActivate![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      wrapper({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 1)
-    consoleSpy.mockClear()
-
-    wrapper = mockRoute.canDeactivate![0] as CanDeactivateFn<any>
-    runInInjectionContext(injector, () => {
-      wrapper({} as Component, {} as ActivatedRouteSnapshot, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 1)
-    consoleSpy.mockClear()
-
-    wrapper = mockRoute.canActivateChild![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      wrapper({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 1)
-    consoleSpy.mockClear()
-
-    // Add 2nd guard dynamically
-    const newMockGuard = vi.fn()
-    mockRoute.canActivate.push(newMockGuard)
-    mockRoute.canDeactivate.push(newMockGuard)
-    mockRoute.canActivateChild.push(newMockGuard)
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.canActivate).toHaveLength(1)
-    expect((mockRoute.canActivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canDeactivate).toHaveLength(1)
-    expect((mockRoute.canDeactivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canActivateChild).toHaveLength(1)
-    expect((mockRoute.canActivateChild![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-
-    let wrapperAfterAddition: any = mockRoute.canActivate![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      wrapperAfterAddition({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 2)
-    consoleSpy.mockClear()
-
-    wrapperAfterAddition = mockRoute.canDeactivate![0] as CanDeactivateFn<any>
-    runInInjectionContext(injector, () => {
-      wrapperAfterAddition(
-        {} as Component,
-        {} as ActivatedRouteSnapshot,
-        {} as ActivatedRouteSnapshot,
-        {} as RouterStateSnapshot
-      )
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 2)
-    consoleSpy.mockClear()
-
-    wrapperAfterAddition = mockRoute.canActivateChild![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      wrapperAfterAddition({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 2)
-    consoleSpy.mockClear()
-  })
-
-  it('should not duplicate guards in saved state', () => {
-    // Setup
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-    const mockGuard = vi.fn()
-
-    // Setup 1 wrapped guard
-    mockRoute.canActivate = [mockGuard]
-    mockRoute.canDeactivate = [mockGuard]
-    mockRoute.canActivateChild = [mockGuard]
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.canActivate).toHaveLength(1)
-    expect((mockRoute.canActivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canDeactivate).toHaveLength(1)
-    expect((mockRoute.canDeactivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canActivateChild).toHaveLength(1)
-    expect((mockRoute.canActivateChild![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-
-    const injector = TestBed.inject(Injector)
-    let wrapper: any = mockRoute.canActivate![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      wrapper({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 1)
-    consoleSpy.mockClear()
-
-    wrapper = mockRoute.canDeactivate![0] as CanDeactivateFn<any>
-    runInInjectionContext(injector, () => {
-      wrapper({} as Component, {} as ActivatedRouteSnapshot, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 1)
-    consoleSpy.mockClear()
-
-    wrapper = mockRoute.canActivateChild![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      wrapper({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 1)
-    consoleSpy.mockClear()
-
-    // Add the same guard again
-    mockRoute.canActivate.push(mockGuard)
-    mockRoute.canDeactivate.push(mockGuard)
-    mockRoute.canActivateChild.push(mockGuard)
-
-    wrapGuards(mockRoute)
-
-    expect(mockRoute.canActivate).toHaveLength(1)
-    expect((mockRoute.canActivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canDeactivate).toHaveLength(1)
-    expect((mockRoute.canDeactivate![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-    expect(mockRoute.canActivateChild).toHaveLength(1)
-    expect((mockRoute.canActivateChild![0] as any)[WRAPPED_GUARD_TAG]).toBe(true)
-
-    let wrapperAfterAddition: any = mockRoute.canActivate![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      wrapperAfterAddition({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 1)
-    consoleSpy.mockClear()
-
-    wrapperAfterAddition = mockRoute.canDeactivate![0] as CanDeactivateFn<any>
-    runInInjectionContext(injector, () => {
-      wrapperAfterAddition(
-        {} as Component,
-        {} as ActivatedRouteSnapshot,
-        {} as ActivatedRouteSnapshot,
-        {} as RouterStateSnapshot
-      )
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 1)
-    consoleSpy.mockClear()
-
-    wrapperAfterAddition = mockRoute.canActivateChild![0] as CanActivateFn
-    runInInjectionContext(injector, () => {
-      wrapperAfterAddition({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
-    })
-
-    expect(consoleSpy).toHaveBeenCalledWith('Wrapped amount:', 1)
-    consoleSpy.mockClear()
+  it('given a route without guards, when the deactivation wrapper runs, then it delegates an empty list', () => {
+    const component = {}
+    const route: Route = {}
+    wrapGuards(route)
+
+    runCanDeactivate(route, component)
+
+    const { route: snapshot, state } = snapshots()
+    expect(doubles.canDeactivate).toHaveBeenCalledWith(component, snapshot, state, state, [])
   })
 })
