@@ -1,4 +1,4 @@
-import { inject, Injectable, Injector, Type } from '@angular/core'
+import { inject, Injectable, Injector, runInInjectionContext, Type } from '@angular/core'
 import {
   ActivatedRouteSnapshot,
   CanDeactivate,
@@ -150,11 +150,17 @@ export class DeactivateGuardsWrapper {
       // guard for CanDeactivate is not a guard instance but class definition
       const guardInstance = this.injector.get(guard)
       return (component, currentRoute, currentState, nextState) =>
-        resolveToPromise(guardInstance.canDeactivate(component, currentRoute, currentState, nextState))
+        resolveToPromise(
+          runInInjectionContext(this.injector, () =>
+            guardInstance.canDeactivate(component, currentRoute, currentState, nextState)
+          )
+        )
     }
 
     return (component, currentRoute, currentState, nextState) =>
-      resolveToPromise(guard(component, currentRoute, currentState, nextState))
+      resolveToPromise(
+        runInInjectionContext(this.injector, () => guard(component, currentRoute, currentState, nextState))
+      )
   }
 
   private isCanDeactivateClassBasedGuard(
