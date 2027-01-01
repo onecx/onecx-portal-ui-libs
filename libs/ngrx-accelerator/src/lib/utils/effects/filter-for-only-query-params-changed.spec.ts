@@ -16,10 +16,14 @@ function navigatedAction(router: Router, requestedUrl: string): RouterNavigatedA
   return { type: ROUTER_NAVIGATED, payload: { routerState, event } }
 }
 
-async function setup(previousUrl: string) {
+async function startOn(url: string) {
   TestBed.configureTestingModule({ providers: [provideRouter(ROUTES)] })
   const router = TestBed.inject(Router)
-  await router.navigateByUrl(previousUrl)
+  await router.navigateByUrl(url)
+  return router
+}
+
+function apply(router: Router) {
   const actions = new Subject<RouterNavigatedAction>()
   const passed: RouterNavigatedAction[] = []
   actions.pipe(filterOutOnlyQueryParamsChanged(router)).subscribe((a) => passed.push(a))
@@ -30,7 +34,11 @@ async function setup(previousUrl: string) {
     actions.next(action)
     return action
   }
-  return { router, actions, passed, navigate }
+  return { actions, passed, navigate }
+}
+
+async function setup(previousUrl: string) {
+  return apply(await startOn(previousUrl))
 }
 
 describe('filterOutOnlyQueryParamsChanged', () => {
@@ -60,8 +68,11 @@ describe('filterOutOnlyQueryParamsChanged', () => {
   })
 
   it('given no navigation since subscribing, when an action arrives, then it waits for a recognized route', async () => {
-    const { router, actions, passed, navigate } = await setup('/list')
-    actions.next(navigatedAction(router, '/other'))
+    const router = await startOn('/other')
+    const earlier = navigatedAction(router, '/other')
+    await router.navigateByUrl('/list')
+    const { actions, passed, navigate } = apply(router)
+    actions.next(earlier)
 
     const pathChange = await navigate('/other')
 

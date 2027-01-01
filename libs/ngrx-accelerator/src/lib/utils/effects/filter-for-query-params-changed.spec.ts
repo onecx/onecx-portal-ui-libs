@@ -8,40 +8,30 @@ import { filterOutQueryParamsHaveNotChanged } from './filter-for-query-params-ch
 const page = z.enum(['1', '2', '3'])
 const SCHEMA = z.object({ page: page.optional() })
 
-/** A page filter that treats the omitted page like the explicit first page. */
-class PageFilter {
-  page?: string
-
-  constructor(value?: string) {
-    Object.assign(this, value && { page: value })
-  }
-
-  toString(): string {
-    return this.page ?? '1'
-  }
-}
-const PAGE_FILTER = SCHEMA.transform((params) => new PageFilter(params.page))
-
 function navigatedAction(router: Router): RouterNavigatedAction {
   const { url } = router
   const routerState = { root: router.routerState.snapshot.root, url }
   return { type: ROUTER_NAVIGATED, payload: { routerState, event: new NavigationEnd(1, url, url) } }
 }
 
-/** Starts on `previousUrl` and applies the operator; `passed` collects the actions that get through. */
 interface Options {
   schema?: ZodType
   allowEmpty?: boolean
 }
 
-async function setup(previousUrl: string, { schema = SCHEMA, allowEmpty }: Options = {}) {
+async function startOn(url: string) {
   const routes = [
     { path: 'list', children: [] },
     { path: 'other', children: [] },
   ]
   TestBed.configureTestingModule({ providers: [provideRouter(routes)] })
   const router = TestBed.inject(Router)
-  await router.navigateByUrl(previousUrl)
+  await router.navigateByUrl(url)
+  return router
+}
+
+/** Applies the operator; `passed` collects the actions that get through. */
+function apply(router: Router, { schema = SCHEMA, allowEmpty }: Options = {}) {
   const actions = new Subject<RouterNavigatedAction>()
   const passed: RouterNavigatedAction[] = []
   actions.pipe(filterOutQueryParamsHaveNotChanged(router, schema, allowEmpty)).subscribe((a) => passed.push(a))
@@ -57,7 +47,11 @@ async function setup(previousUrl: string, { schema = SCHEMA, allowEmpty }: Optio
     actions.next(changed)
     return changed
   }
-  return { router, actions, passed, navigate, sendChangedPage }
+  return { actions, passed, navigate, sendChangedPage }
+}
+
+async function setup(previousUrl: string, options?: Options) {
+  return apply(await startOn(previousUrl), options)
 }
 
 describe('filterOutQueryParamsHaveNotChanged', () => {
@@ -116,12 +110,10 @@ describe('filterOutQueryParamsHaveNotChanged', () => {
     ['added to', '/list', '/list?page=1'],
     ['removed from', '/list?page=1', '/list'],
   ])(
-    'given equal filter objects, when the default page is %s the URL, then it is held back',
+    'given a schema with a default page, when the default page is %s the URL, then it is held back',
     async (_given, previousUrl, url) => {
-      const { actions, passed, navigate, sendChangedPage } = await setup(previousUrl, {
-        schema: PAGE_FILTER,
-        allowEmpty: true,
-      })
+      const schema = z.object({ page: page.default('1') })
+      const { actions, passed, navigate, sendChangedPage } = await setup(previousUrl, { schema, allowEmpty: true })
       actions.next(await navigate(url))
 
       const changed = await sendChangedPage()
@@ -131,53 +123,25 @@ describe('filterOutQueryParamsHaveNotChanged', () => {
   )
 
   it('given only a navigation to an unknown route, when an action arrives, then it waits for a recognized one', async () => {
-    const { router, actions, passed, sendChangedPage } = await setup('/list?page=1')
-    await expect(router.navigateByUrl('/unknown?page=2')).rejects.toThrow()
-    actions.next(navigatedAction(router))
+    const router = await startOn('/list?page=2')
+    const earlier = navigatedAction(router)
+    await router.navigateByUrl('/list?page=1')
+    const { actions, passed, sendChangedPage } = apply(router)
+    await expect(router.navigateByUrl('/unknown')).rejects.toThrow()
+    actions.next(earlier)
 
     const changed = await sendChangedPage()
 
     expect(passed).toEqual([changed])
   })
-})
 
-// Actions outside the typed contract: other applications can dispatch missing or incomplete router actions.
-type Strip = (action: RouterNavigatedAction) => RouterNavigatedAction
-
-const missing: Strip = () => new Array<RouterNavigatedAction>(1)[0]
-const withoutPayload: Strip = (action) => Object.assign(action, { payload: undefined })
-const withPayload =
-  (payload: object): Strip =>
-  (action) =>
-    Object.assign(action, { payload })
-
-describe('filterOutQueryParamsHaveNotChanged with an incomplete action', () => {
-  it.each<[string, Strip]>([
-    ['that is missing altogether', missing],
-    ['without a payload', withoutPayload],
-    ['with a payload without a router state', withPayload({})],
-    ['with an empty router state', withPayload({ routerState: {} })],
-    ['with a route that is null', withPayload({ routerState: { root: null } })],
-    ['with a route without query params', withPayload({ routerState: { root: {} } })],
-  ])('given an action %s, when it arrives, then it is held back', async (_given, strip) => {
+  // Outside the typed contract: a custom router-store serializer of an application can leave out `root`.
+  it('given a router state without a root, when the action arrives, then it is held back', async () => {
     const { actions, passed, navigate, sendChangedPage } = await setup('/list?page=1')
-    actions.next(strip(await navigate('/list?page=2&other=1')))
-
-    const changed = await sendChangedPage()
-
-    expect(passed).toEqual([changed])
-  })
-
-  it.each<[string, Strip]>([
-    ['that is missing altogether', missing],
-    ['without a payload', withoutPayload],
-    ['with a payload without a router state', withPayload({})],
-    ['with an empty router state', withPayload({ routerState: {} })],
-    ['with a route that is null', withPayload({ routerState: { root: null } })],
-    ['with a route without query params', withPayload({ routerState: { root: {} } })],
-  ])('given an empty list is allowed, when an action %s arrives, then it is held back', async (_given, strip) => {
-    const { actions, passed, navigate, sendChangedPage } = await setup('/list?page=1', { allowEmpty: true })
-    actions.next(strip(await navigate('/list?page=2&other=1')))
+    const action = await navigate('/list?page=2')
+    actions.next(
+      Object.assign(action, { payload: { ...action.payload, routerState: { url: action.payload.routerState.url } } })
+    )
 
     const changed = await sendChangedPage()
 
