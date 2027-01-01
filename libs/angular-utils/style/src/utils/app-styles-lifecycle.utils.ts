@@ -1,21 +1,17 @@
 import { scopeIdFromProductNameAndAppId } from '@onecx/angular-utils'
 import { HttpClient } from '@angular/common/http'
+import { dataAppStylesKey, dataMfeStylesAttribute, dataRcStylesAttribute } from '../api/constants'
+import { createApplicationScopedCss, getAppStyleByScope } from './app-styles-scope.utils'
 import {
-  getAppStyleByScope,
+  getAllStylesUsedByKey,
   getStyleUsageCount,
-  fetchAppCss,
-  dataAppStylesKey,
-  useStyleForMfe,
-  useStyleForRc,
-  replaceStyleContent,
   removeMfeUsageFromStyle,
   removeRcUsageFromStyle,
-  createStyleUsedByMfeRc,
-  createApplicationScopedCss,
-  getAllStylesUsedByKey,
-  dataMfeStylesAttribute,
-  dataRcStylesAttribute,
-} from '../index'
+  useStyleForMfe,
+  useStyleForRc,
+} from './app-styles-usage.utils'
+import { createStyleUsedByMfeRc, replaceStyleContent } from './dom-style.utils'
+import { fetchAppCss } from './fetch-app-css.util'
 
 /**
  * Update page styles.

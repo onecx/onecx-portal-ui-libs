@@ -1,60 +1,53 @@
-import { createSelector } from '@ngrx/store'
+import { createFeatureSelector } from '@ngrx/store'
 import { createChildSelectors } from './create-child-selectors'
 
-interface FeatureState {
-  filter: Record<string, any>
+interface SearchState {
+  name: string
+  items: string[]
+  pageSize: number
 }
 
-interface ChildState {
-  page: number
-  sort: string
-}
-
-const FEATURE_STATE = { filter: { page: 1, sort: 'asc' } } as FeatureState
-
-function featureSelector() {
-  return createSelector(
-    (state: FeatureState) => state.filter,
-    (filter) => filter as ChildState
-  )
-}
+const initialState: SearchState = { name: '', items: [], pageSize: 10 }
+const items = ['a', 'b']
+const store = { search: { name: 'OneCX', items, pageSize: 50 } }
+const selectSearch = createFeatureSelector<SearchState>('search')
 
 describe('createChildSelectors', () => {
-  it('given an initial child state, when the selectors are created, then one selector per key is provided', () => {
-    const childSelectors = createChildSelectors(featureSelector() as any, { page: 1, sort: 'asc' } as ChildState)
+  it('given an initial child state, when called, then there is one selector per key', () => {
+    const selectors = createChildSelectors(selectSearch, initialState)
 
-    expect(Object.keys(childSelectors)).toEqual(['selectPage', 'selectSort'])
+    expect(Object.keys(selectors)).toEqual(['selectName', 'selectItems', 'selectPageSize'])
   })
 
-  it('given a feature state, when a child selector is called, then it returns the matching child property', () => {
-    const childSelectors = createChildSelectors(featureSelector() as any, { page: 1, sort: 'asc' } as ChildState)
-    const state = createSelector(
-      () => FEATURE_STATE,
-      (feature) => feature
-    )
+  it('given a state with the feature, when a child selector is applied, then it returns the value of its key', () => {
+    const { selectName } = createChildSelectors(selectSearch, initialState)
 
-    const page = childSelectors.selectPage(state(state as any))
-    const sort = childSelectors.selectSort(state(state as any))
-
-    expect(page).toBe(1)
-    expect(sort).toBe('asc')
+    expect(selectName(store)).toBe('OneCX')
   })
 
-  it('given an empty initial child state, when the selectors are created, then no selector is provided', () => {
-    const childSelectors = createChildSelectors(featureSelector() as any, {})
+  it('given a key in camel case, when its selector is applied, then it returns the value itself', () => {
+    const { selectPageSize } = createChildSelectors(selectSearch, initialState)
 
-    expect(Object.keys(childSelectors)).toHaveLength(0)
+    expect(selectPageSize(store)).toBe(50)
   })
 
-  it('given a feature state without the child section, when a child selector is called, then it returns undefined', () => {
-    const childSelectors = createChildSelectors(featureSelector() as any, { page: 1, sort: 'asc' } as ChildState)
-    const state = createSelector(
-      () => ({ filter: undefined }) as unknown as FeatureState,
-      (feature) => feature
-    )
+  it('given an object value, when its selector is applied, then it returns the same object', () => {
+    const { selectItems } = createChildSelectors(selectSearch, initialState)
 
-    const page = childSelectors.selectPage(state(state as any))
+    expect(selectItems(store)).toBe(items)
+  })
 
-    expect(page).toBeUndefined()
+  it('given a feature that is not registered yet, when a child selector is applied, then it returns undefined', () => {
+    const { selectName } = createChildSelectors(selectSearch, initialState)
+
+    const name = selectName({})
+
+    expect(name).toBeUndefined()
+  })
+
+  it('given an empty initial state, when called, then no selectors are returned', () => {
+    const selectors = createChildSelectors(createFeatureSelector<Record<string, never>>('empty'), {})
+
+    expect(selectors).toStrictEqual({})
   })
 })

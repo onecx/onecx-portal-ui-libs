@@ -1,173 +1,115 @@
-import { Subject, of, firstValueFrom } from 'rxjs'
-import { Actions } from '@ngrx/effects'
+import { TestBed } from '@angular/core/testing'
+import { ActivatedRoute, provideRouter, Router } from '@angular/router'
+import { Actions, getEffectsMetadata } from '@ngrx/effects'
+import { Action, createAction } from '@ngrx/store'
+import { Subject } from 'rxjs'
 import { createFragmentParamsEffect } from './create-fragment-params-effect'
 
-/** Shared harness: one action per test, plus the navigation the effect is expected to perform. */
-function setup(fragment: string | undefined, reducerImpl: (state: any, action: any) => any = (state) => state) {
-  const router = { navigate: vi.fn() } as any
-  const actionsSubject = new Subject<any>()
-  const actions$ = new Actions(actionsSubject.asObservable())
-  const actionType = 'TEST'
-  const activatedRoute = { fragment: of(fragment) } as any
-  const reducer = vi.fn().mockImplementation(reducerImpl)
+type Params = Record<string, unknown>
 
-  const effect$ = createFragmentParamsEffect(actions$, actionType as any, router, activatedRoute, reducer)
-  const navigated = firstValueFrom(effect$)
+const save = createAction('[Search] save')
+const reset = createAction('[Search] reset')
+const keep = (params: Params) => params
 
-  return {
-    router,
-    reducer,
-    activatedRoute,
-    async dispatch() {
-      actionsSubject.next({ type: actionType })
-      await navigated
-    },
-  }
+async function setup(fragment: string | null, write: (params: Params) => Params = keep) {
+  TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', children: [] }])] })
+  const router = TestBed.inject(Router)
+  await router.navigateByUrl(fragment === null ? '/page' : `/page#${fragment}`)
+  const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true)
+  const route = TestBed.inject(ActivatedRoute)
+  const reducer = vi.fn(write)
+  const actions = new Subject<Action>()
+  const save$ = createFragmentParamsEffect(new Actions(actions), save, router, route, reducer)
+  save$.subscribe()
+  return { navigate, reducer, route, save$, dispatch: (action: Action = save()) => actions.next(action) }
 }
 
-/** The fragment written by the navigation under test. */
-function writtenFragment(harness: ReturnType<typeof setup>): string {
-  expect(harness.router.navigate).toHaveBeenCalled()
-  const [navigation, extras] = harness.router.navigate.mock.calls[0]
-  expect(navigation).toEqual([])
-  return (extras as { fragment: string }).fragment
+function navigationTo(fragment: string) {
+  return [[[], expect.objectContaining({ fragment })]]
 }
 
-describe('createFragmentParamsEffect without a fragment', () => {
-  beforeEach(() => vi.clearAllMocks())
+describe('createFragmentParamsEffect', () => {
+  it('given the effect, when it is registered, then it dispatches no actions', async () => {
+    const { save$ } = await setup('search')
 
-  it('does not navigate and does not call the reducer', async () => {
-    const harness = setup(undefined)
+    const metadata = getEffectsMetadata({ save$ })
 
-    await harness.dispatch()
+    expect(metadata).toMatchObject({ save$: { dispatch: false } })
+  })
 
-    expect(harness.reducer).not.toHaveBeenCalled()
-    expect(harness.router.navigate).not.toHaveBeenCalled()
+  it('given an action of the type, when it arrives, then the route is replaced and reloaded', async () => {
+    const { navigate, route, dispatch } = await setup('search?param=1', () => ({ page: 2 }))
+
+    dispatch()
+
+    const options = { relativeTo: route, fragment: 'search?page=2', replaceUrl: true, onSameUrlNavigation: 'reload' }
+    expect(navigate.mock.calls).toStrictEqual([[[], options]])
+  })
+
+  it('given an action of another type, when it arrives, then only the action of the type navigates', async () => {
+    const { navigate, dispatch } = await setup('search?param=1')
+
+    dispatch(reset())
+    dispatch()
+
+    expect(navigate).toHaveBeenCalledTimes(1)
+  })
+
+  it('given no fragment, when the action arrives, then the reducer is not asked and nothing is navigated', async () => {
+    const { navigate, reducer, dispatch } = await setup(null)
+
+    dispatch()
+
+    expect([reducer.mock.calls, navigate.mock.calls]).toEqual([[], []])
   })
 })
 
-describe('createFragmentParamsEffect with search criteria', () => {
-  beforeEach(() => vi.clearAllMocks())
+describe('createFragmentParamsEffect reducer input', () => {
+  it.each([
+    ['search?param=1&test=key', { param: '1', test: 'key' }],
+    ['search', {}],
+    ['?a=1', { a: '1' }],
+    ['search?q=a?b', { q: 'a?b' }],
+    ['list?ids=1&ids=2&x=1', { ids: ['1', '2'], x: '1' }],
+  ])('given the fragment "%s", when the action arrives, then the reducer gets its params', async (fragment, params) => {
+    const { reducer, dispatch } = await setup(fragment)
 
-  it('writes the params returned by the reducer into the fragment', async () => {
-    const harness = setup('hash?param=1&test=key', (_state, _action) => ({
-      new: 'value',
-      test: ['key'],
-      another: null,
-    }))
+    dispatch()
 
-    await harness.dispatch()
-
-    expect(harness.reducer).toHaveBeenCalled()
-    expect(writtenFragment(harness)).toContain('hash?new=value&test=key')
-  })
-
-  it('passes the parsed params to the reducer and appends its result', async () => {
-    const harness = setup('search?param=1&test=key', (state) => ({ ...state, page: 2 }))
-
-    await harness.dispatch()
-
-    expect(harness.reducer).toHaveBeenCalledWith({ param: '1', test: 'key' }, { type: 'TEST' })
-    expect(writtenFragment(harness)).toBe('search?param=1&test=key&page=2')
-  })
-
-  it('omits null and undefined values', async () => {
-    const harness = setup('search?param=1', () => ({ name: 'x', a: null, b: undefined }))
-
-    await harness.dispatch()
-
-    expect(writtenFragment(harness)).toBe('search?name=x')
-  })
-
-  it('treats a fragment without "?" as a prefix with no params', async () => {
-    const harness = setup('search', (state) => ({ ...state, page: 1 }))
-
-    await harness.dispatch()
-
-    expect(harness.reducer).toHaveBeenCalledWith({}, { type: 'TEST' })
-    expect(writtenFragment(harness)).toBe('search?page=1')
-  })
-
-  it('supports an empty prefix', async () => {
-    const harness = setup('?a=1', (state) => ({ ...state, b: '2' }))
-
-    await harness.dispatch()
-
-    expect(harness.reducer).toHaveBeenCalledWith({ a: '1' }, { type: 'TEST' })
-    expect(writtenFragment(harness)).toBe('?a=1&b=2')
-  })
-
-  it('splits the fragment at the first "?" only', async () => {
-    const harness = setup('search?q=a?b')
-
-    await harness.dispatch()
-
-    expect(harness.reducer).toHaveBeenCalledWith({ q: 'a?b' }, { type: 'TEST' })
-    expect(writtenFragment(harness)).toBe('search?q=a%3Fb')
+    expect(reducer.mock.calls).toEqual([[params, save()]])
   })
 })
 
-describe('createFragmentParamsEffect with several values', () => {
-  beforeEach(() => vi.clearAllMocks())
+describe('createFragmentParamsEffect written fragment', () => {
+  it.each([
+    ['search?param=1&test=key', { page: 2 }, 'search?param=1&test=key&page=2'],
+    ['search', { page: 1 }, 'search?page=1'],
+    ['?a=1', { b: '2' }, '?a=1&b=2'],
+    ['search?q=a?b', {}, 'search?q=a%3Fb'],
+    ['list?ids=1&ids=2&x=1', {}, 'list?ids=1&ids=2&x=1'],
+    ['search?status=A&status=B', { page: 1 }, 'search?status=A&status=B&page=1'],
+  ])('given "%s", when the reducer adds %j to the params, then "%s" is written', async (fragment, added, written) => {
+    const { navigate, dispatch } = await setup(fragment, (params) => ({ ...params, ...added }))
 
-  it('collects repeated keys of the fragment into an array', async () => {
-    const harness = setup('list?ids=1&ids=2&x=1')
+    dispatch()
 
-    await harness.dispatch()
-
-    expect(harness.reducer).toHaveBeenCalledWith({ ids: ['1', '2'], x: '1' }, { type: 'TEST' })
-    expect(writtenFragment(harness)).toBe('list?ids=1&ids=2&x=1')
+    expect(navigate.mock.calls).toEqual(navigationTo(written))
   })
 
-  it('writes an array value as repeated keys', async () => {
-    const harness = setup('list?x=1', () => ({ ids: [1, 2] }))
+  it.each([
+    ['null and undefined values', { name: 'x', a: null, b: undefined }, 'search?name=x'],
+    ['a new set of keys', { new: 'value', test: ['key'], another: null }, 'search?new=value&test=key'],
+    ['an array value', { ids: [1, 2] }, 'search?ids=1&ids=2'],
+    ['null elements in an array', { ids: ['a', null, undefined, 'b'] }, 'search?ids=a&ids=b'],
+    ['an array of only null elements', { name: 'x', ids: [null, undefined] }, 'search?name=x'],
+  ])(
+    'given a reducer returning %s, when the action arrives, then it is written so',
+    async (_given, params, written) => {
+      const { navigate, dispatch } = await setup('search?x=1', () => params)
 
-    await harness.dispatch()
+      dispatch()
 
-    expect(writtenFragment(harness)).toBe('list?ids=1&ids=2')
-  })
-
-  it('omits null and undefined elements of an array value', async () => {
-    const harness = setup('search?x=1', () => ({ ids: ['a', null, undefined, 'b'] }))
-
-    await harness.dispatch()
-
-    expect(writtenFragment(harness)).toBe('search?ids=a&ids=b')
-  })
-
-  it('writes no key when an array value holds nothing but null and undefined', async () => {
-    const harness = setup('search?x=1', () => ({ name: 'x', ids: [null, undefined] }))
-
-    await harness.dispatch()
-
-    expect(writtenFragment(harness)).toBe('search?name=x')
-  })
-
-  it('keeps repeated-key values when the reducer spreads the state', async () => {
-    const harness = setup('search?status=A&status=B', (state) => ({ ...state, page: 1 }))
-
-    await harness.dispatch()
-
-    expect(harness.reducer).toHaveBeenCalledWith({ status: ['A', 'B'] }, { type: 'TEST' })
-    expect(writtenFragment(harness)).toBe('search?status=A&status=B&page=1')
-  })
-})
-
-describe('createFragmentParamsEffect navigation options', () => {
-  beforeEach(() => vi.clearAllMocks())
-
-  it('replaces the URL and reloads on the same URL', async () => {
-    const harness = setup('search?param=1', () => ({ page: 2 }))
-
-    await harness.dispatch()
-
-    const [, options] = harness.router.navigate.mock.calls[0]
-    expect(options).toEqual(
-      expect.objectContaining({
-        replaceUrl: true,
-        onSameUrlNavigation: 'reload',
-        relativeTo: harness.activatedRoute,
-      })
-    )
-  })
+      expect(navigate.mock.calls).toEqual(navigationTo(written))
+    }
+  )
 })
