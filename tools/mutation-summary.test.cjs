@@ -37,7 +37,7 @@ test('given only static mutants that the run left out, when summarised, then the
 
   assert.equal(
     mutationSummary(report(ignored)),
-    '## Mutation testing\n\nNo mutants to test.\nStatic mutants on unchanged lines ignored: 1. The nightly run tests them.\n'
+    '## Mutation testing\n\nNo mutants to test.\nStatic mutants on unchanged lines ignored: 1. No run tests them.\n'
   )
 })
 

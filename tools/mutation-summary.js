@@ -23,8 +23,7 @@ function mutationSummary(report) {
   const undetected = mutants.filter(isUndetected)
   const valid = detected + undetected.length
   const ignored = mutants.filter(isStatic).length
-  const notes =
-    ignored > 0 ? [`Static mutants on unchanged lines ignored: ${ignored}. The nightly run tests them.`, ''] : []
+  const notes = ignored > 0 ? [`Static mutants on unchanged lines ignored: ${ignored}. No run tests them.`, ''] : []
   if (valid === 0) {
     return `${['## Mutation testing', '', 'No mutants to test.', ...notes.slice(0, 1)].join('\n')}\n`
   }

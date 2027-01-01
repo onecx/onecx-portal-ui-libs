@@ -13,26 +13,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  libs:
+  shards:
     if: github.repository == 'onecx/onecx-portal-ui-libs'
     runs-on: ubuntu-latest
     outputs:
-      list: ${{ steps.libs.outputs.list }}
+      matrix: ${{ steps.shards.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
-      - id: libs
-        run: echo "list=$(ls libs/*/vitest.config.mts | cut -d/ -f2 | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - id: shards
+        run: echo "matrix=$(node tools/mutation-shards.js)" >> "$GITHUB_OUTPUT"
 
   mutation:
-    needs: libs
+    needs: shards
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        lib: ${{ fromJson(needs.libs.outputs.list) }}
+        include: ${{ fromJson(needs.shards.outputs.matrix) }}
     env:
       MUTATION_LIB: ${{ matrix.lib }}
+      MUTATION_SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -42,13 +46,21 @@ jobs:
       - run: npm ci --ignore-scripts
       # Static mutants need a run of all specs each, which does not fit into the job timeout. The dry run of the largest
       # lib takes longer than the default of 5 minutes.
-      - run: npx stryker run stryker.config.mjs --ignoreStatic --dryRunTimeoutMinutes 30
+      - run: |
+          files=$(node tools/mutation-shards.js "$MUTATION_LIB" "$MUTATION_SHARD")
+          npx stryker run stryker.config.mjs --mutate "$files" --ignoreStatic --dryRunTimeoutMinutes 30
       - name: Summarise
-        if: ${{ !cancelled() && hashFiles(format('reports/mutation/{0}/mutation.json', matrix.lib)) != '' }}
-        run: node tools/mutation-summary.js "reports/mutation/$MUTATION_LIB/mutation.json" >> "$GITHUB_STEP_SUMMARY"
+        if: ${{ always() }}
+        run: |
+          report="reports/mutation/$MUTATION_LIB/mutation.json"
+          if [ -f "$report" ]; then
+            node tools/mutation-summary.js "$report" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No report for $MUTATION_LIB shard $MUTATION_SHARD: the run failed or was stopped." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Upload the report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: mutation-report-${{ matrix.lib }}
+          name: mutation-report-${{ matrix.lib }}-${{ matrix.shard }}
           path: reports/mutation
