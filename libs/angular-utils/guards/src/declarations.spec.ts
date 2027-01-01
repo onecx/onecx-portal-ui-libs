@@ -24,7 +24,7 @@ describe('declarations', () => {
     await loadDeclarations()
 
     expect(window[NAMESPACE].guards).toEqual({})
-  }, 30_000)
+  })
 
   it('given a host enabled debugging, when the module is loaded, then debugging stays enabled', async () => {
     window[NAMESPACE] = { guards: { debug: true } }
@@ -32,7 +32,7 @@ describe('declarations', () => {
     await loadDeclarations()
 
     expect(window[NAMESPACE].guards?.debug).toBe(true)
-  }, 30_000)
+  })
 
   it('given a namespace without guards, when the module is loaded, then only an empty guards object is added', async () => {
     const namespace: Namespace & { other: number } = { other: 1 }
@@ -41,5 +41,5 @@ describe('declarations', () => {
     await loadDeclarations()
 
     expect(window[NAMESPACE]).toEqual({ other: 1, guards: {} })
-  }, 30_000)
+  })
 })

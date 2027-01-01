@@ -74,6 +74,16 @@ describe('wrapGuards saved guards', () => {
     ])
   })
 
+  it('given a guard added to a wrapped route, when wrapped again, then one wrapper of each kind replaces it', () => {
+    const route = createGuardedRoute(vi.fn())
+    wrapGuards(route)
+    addToEveryList(route, vi.fn())
+
+    wrapGuards(route)
+
+    expect([route.canActivate?.length, route.canDeactivate?.length, route.canActivateChild?.length]).toEqual([1, 1, 1])
+  })
+
   it('given a saved guard added again, when wrapped again, then it is delegated once', () => {
     const guard = vi.fn()
     const route = createGuardedRoute(guard)

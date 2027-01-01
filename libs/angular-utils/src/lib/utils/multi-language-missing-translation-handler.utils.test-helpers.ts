@@ -2,7 +2,6 @@ import { Provider } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import {
   InterpolationParameters,
-  provideTranslateLoader,
   provideTranslateService,
   TranslateLoader,
   TranslateService,
@@ -35,11 +34,12 @@ export function provideIdentifiers(...identifiers: MultiLanguageIdentifier[]): P
 
 /** Configures the handler with a real TranslateService and a fake dynamic translation source. */
 export function setupHandler(...providers: Provider[]) {
+  const loader = new TableTranslateLoader()
   const getTranslations = vi.fn((_lang: string, _contexts: object[]): Observable<Records> => of({}))
   TestBed.configureTestingModule({
     providers: [
       provideUserServiceMock(),
-      provideTranslateService({ loader: provideTranslateLoader(TableTranslateLoader) }),
+      provideTranslateService({ loader: { provide: TranslateLoader, useValue: loader } }),
       { provide: DynamicTranslationService, useValue: { getTranslations } },
       MultiLanguageMissingTranslationHandler,
       ...providers,
@@ -47,7 +47,6 @@ export function setupHandler(...providers: Provider[]) {
   })
   const handler = TestBed.inject(MultiLanguageMissingTranslationHandler)
   const translateService = TestBed.inject(TranslateService)
-  const loader = translateService.currentLoader as TableTranslateLoader
 
   function publishProfile(settings?: UserSettings): void {
     const profile: UserProfile = { userId: 'user', person: {}, settings }

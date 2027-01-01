@@ -9,6 +9,8 @@ declare global {
   var onecxFederationInstance: ModuleFederation | undefined
 }
 
+const GLOBAL_INSTANCE = 'onecxFederationInstance'
+
 function register(name: string): ModuleFederation {
   const instance = new ModuleFederation({ name, remotes: [] })
   setGlobalFederationInstance(instance)
@@ -16,16 +18,17 @@ function register(name: string): ModuleFederation {
 }
 
 describe('getShellMfInstance', () => {
-  let previous: ModuleFederation | undefined
+  let previous: PropertyDescriptor | undefined
 
   beforeEach(() => {
-    previous = globalThis.onecxFederationInstance
-    globalThis.onecxFederationInstance = undefined
+    previous = Object.getOwnPropertyDescriptor(globalThis, GLOBAL_INSTANCE)
+    Reflect.deleteProperty(globalThis, GLOBAL_INSTANCE)
     resetFederationGlobalInfo()
   })
 
   afterEach(() => {
-    globalThis.onecxFederationInstance = previous
+    Reflect.deleteProperty(globalThis, GLOBAL_INSTANCE)
+    Object.defineProperties(globalThis, previous ? { [GLOBAL_INSTANCE]: previous } : {})
     resetFederationGlobalInfo()
   })
 

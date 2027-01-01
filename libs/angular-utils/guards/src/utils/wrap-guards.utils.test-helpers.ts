@@ -20,18 +20,18 @@ export function snapshots() {
   return { route: state.root, state }
 }
 
-function runEntry(guards: Route['canActivate'], index: number): void {
-  const wrapper = guards?.[index] as CanActivateFn
+function runEntry(guards: Route['canActivate']): void {
+  const wrapper = guards?.[0] as CanActivateFn
   const { route, state } = snapshots()
   TestBed.runInInjectionContext(() => wrapper(route, state))
 }
 
 export function runCanActivate(route: Route): void {
-  runEntry(route.canActivate, 0)
+  runEntry(route.canActivate)
 }
 
 export function runCanActivateChild(route: Route): void {
-  runEntry(route.canActivateChild, 0)
+  runEntry(route.canActivateChild)
 }
 
 export function runCanDeactivate(route: Route, component: object): void {
