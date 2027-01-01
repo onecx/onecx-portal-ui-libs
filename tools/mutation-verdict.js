@@ -45,6 +45,9 @@ const section = (title, lines) => (lines.length > 0 ? [title, '', ...lines, ''] 
 
 const files = (paths) => paths.map((path) => `- ${path}`)
 
+const HIDDEN =
+  'Stryker ignores these mutants. Remove the Stryker comment or setting. For a mutant of the angular ignorer, add an entry to tools/mutation-accepted.json, see dev-docs/testing/mutation.md:'
+
 /** The result of the check, as a flag and as Markdown. */
 function verdict({ unmatched, notMutated, aware = [], ...mutants }) {
   const { hidden = [], changed = [], weakened = [], accepted = [], unused = [] } = mutants
@@ -58,7 +61,7 @@ function verdict({ unmatched, notMutated, aware = [], ...mutants }) {
       'The tests noticed these mutants before this pull request changed the tests, and do not any more:',
       weakened.map(listed)
     ),
-    ...section('A Stryker comment or setting hides these mutants. Remove it:', hidden.map(listed)),
+    ...section(HIDDEN, hidden.map(listed)),
     ...section('Accepted in tools/mutation-accepted.json:', accepted.map(listed)),
     ...section(
       'Entries of tools/mutation-accepted.json that match no undetected mutant. A person should remove them:',

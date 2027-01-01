@@ -6,9 +6,28 @@ const { EXTENSIONS, isSource } = require('./mutation-sources.js')
 // `--mutate` would split other names or read them as a pattern.
 const SAFE_NAME = /^[\w./-]+$/
 const STRYKER_NAME = /__stryker|stry(MutAct|Cov|NS)_/i
-const TEST = /(\.(spec|test)\.tsx?|\.harness\.ts)$/
+// The end of a test or test support file name that is not part of the name of the tested source.
+const TEST_SUFFIX = /(\.(spec|test)\.tsx?|\.(harness|spec-setup|setup|spec-helpers|test-helpers|assertions)\.ts)$/
+// Other test support, as paths below `libs/<lib>/`. tools/mutation-sources.js excludes it from the sources too.
+const TEST_SUPPORT =
+  /^(testing\/.+\.[cm]?[jt]sx?|(.+\/)?test-(setup|env-flags)\.ts|(.+\/)?filter-view-spec-support\/.+|vitest\.config\.mts)$/
+// The kinds of sources in the libs, as in `name.topic.ts`. The first that exists wins.
+const TYPES = [
+  '',
+  '.component',
+  '.service',
+  '.utils',
+  '.topic',
+  '.directive',
+  '.pipe',
+  '.provider',
+  '.providers',
+].concat(['.guard', '.model', '.rule', '.gatherer', '.interceptor', '.loader', '.strategy', '.module', '.config'])
 
-const isTest = (file) => file.startsWith('libs/') && TEST.test(file)
+function isTest(file) {
+  const [root, , ...rest] = file.split('/')
+  return root === 'libs' && (TEST_SUFFIX.test(file) || TEST_SUPPORT.test(rest.join('/')))
+}
 
 // The names a spec path can stand for: `a-b.c` gives `a-b.c`, `a-b` and `a`.
 function stems(path) {
@@ -17,9 +36,8 @@ function stems(path) {
 }
 
 function testedSource(test, exists) {
-  const types = ['', '.component', '.service', '.utils']
-  return stems(test.replace(TEST, ''))
-    .flatMap((stem) => types.flatMap((type) => EXTENSIONS.map((extension) => `${stem}${type}.${extension}`)))
+  return stems(test.replace(TEST_SUFFIX, ''))
+    .flatMap((stem) => TYPES.flatMap((type) => EXTENSIONS.map((extension) => `${stem}${type}.${extension}`)))
     .find((candidate) => isSource(candidate) && exists(candidate))
 }
 
