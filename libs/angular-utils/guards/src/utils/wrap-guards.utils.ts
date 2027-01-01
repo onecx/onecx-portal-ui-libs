@@ -14,6 +14,10 @@ export interface OnecxRoute extends Route {
   canActivateChildGuardList?: Array<CanActivateFn | Type<CanActivate>>
 }
 
+/** A route whose original guard lists have been saved. */
+type SavedOnecxRoute = OnecxRoute &
+  Required<Pick<OnecxRoute, 'canActivateGuardList' | 'canDeactivateGuardList' | 'canActivateChildGuardList'>>
+
 // Create a unique symbol to tag wrapped guards
 export const WRAPPED_GUARD_TAG = Symbol('WrappedGuard')
 
@@ -25,10 +29,11 @@ export const WRAPPED_GUARD_TAG = Symbol('WrappedGuard')
  */
 export function wrapGuards(route: Route) {
   logGuardsDebug('wrapGuards', route)
-  saveOriginalGuards(route as OnecxRoute)
-  wrapActivateGuards(route)
-  wrapDeactivateGuards(route)
-  wrapActivateChildGuards(route)
+  const savedRoute = route as SavedOnecxRoute
+  saveOriginalGuards(savedRoute)
+  wrapActivateGuards(savedRoute)
+  wrapDeactivateGuards(savedRoute)
+  wrapActivateChildGuards(savedRoute)
 
   // Important, this will ensure that guards are always run
   // even if the route is already active.
@@ -39,21 +44,21 @@ export function wrapGuards(route: Route) {
   }
 }
 
-function wrapActivateGuards(route: Route): void {
+function wrapActivateGuards(route: SavedOnecxRoute): void {
   if (isWrappingRequired(route.canActivate)) {
     logGuardsDebug('Wrapping activate guards for route', route)
     route.canActivate = [createActivateWrapper(route)]
   }
 }
 
-function wrapDeactivateGuards(route: Route): void {
+function wrapDeactivateGuards(route: SavedOnecxRoute): void {
   if (isWrappingRequired(route.canDeactivate)) {
     logGuardsDebug('Wrapping deactivate guards for route', route)
     route.canDeactivate = [createDeactivateWrapper(route)]
   }
 }
 
-function wrapActivateChildGuards(route: Route): void {
+function wrapActivateChildGuards(route: SavedOnecxRoute): void {
   if (isWrappingRequired(route.canActivateChild)) {
     logGuardsDebug('Wrapping activate child guards for route', route)
     route.canActivateChild = [createActivateChildWrapper(route)]
@@ -85,21 +90,7 @@ function saveOriginalGuards(route: OnecxRoute) {
  * @returns True if wrapping is required, false otherwise.
  */
 function isWrappingRequired(guards: Array<any> | undefined): boolean {
-  if (guards && guards.length === 1 && isGuardsWrapped(guards)) {
-    return false
-  }
-
-  return true
-}
-
-/**
- * Helper function to check if guards are already wrapped.
- * Checks for a unique tag added to wrapped guards.
- * @param guards - The array of guards to check.
- * @returns True if the guards are wrapped, false otherwise.
- */
-function isGuardsWrapped(guards: Array<any>): boolean {
-  return guards.some((guard) => isWrapper(guard))
+  return !(guards?.length === 1 && isWrapper(guards[0]))
 }
 
 /**
@@ -118,9 +109,9 @@ function isWrapper(guard: any): boolean {
  * @param guards - The array of CanActivate guards to wrap.
  * @returns A CanActivateFn that wraps the provided guards.
  */
-function createActivateWrapper(routeToWrap: OnecxRoute): CanActivateFn {
+function createActivateWrapper(routeToWrap: SavedOnecxRoute): CanActivateFn {
   const wrappedGuard: CanActivateFn = (route, state) => {
-    return inject(ActivateGuardsWrapper).canActivate(route, state, routeToWrap.canActivateGuardList || [])
+    return inject(ActivateGuardsWrapper).canActivate(route, state, routeToWrap.canActivateGuardList)
   }
 
   // Tag the wrapped guard with the unique symbol
@@ -134,14 +125,14 @@ function createActivateWrapper(routeToWrap: OnecxRoute): CanActivateFn {
  * @param guards - The array of CanDeactivate guards to wrap.
  * @returns A CanDeactivateFn that wraps the provided guards.
  */
-function createDeactivateWrapper(routeToWrap: OnecxRoute): CanDeactivateFn<any> {
+function createDeactivateWrapper(routeToWrap: SavedOnecxRoute): CanDeactivateFn<any> {
   const wrappedGuard: CanDeactivateFn<any> = (component, currentRoute, currentState, nextState) => {
     return inject(DeactivateGuardsWrapper).canDeactivate(
       component,
       currentRoute,
       currentState,
       nextState,
-      routeToWrap.canDeactivateGuardList || []
+      routeToWrap.canDeactivateGuardList
     )
   }
 
@@ -157,9 +148,9 @@ function createDeactivateWrapper(routeToWrap: OnecxRoute): CanDeactivateFn<any> 
  * @param guards - The array of CanActivateChild guards to wrap.
  * @returns A CanActivateFn that wraps the provided guards.
  */
-function createActivateChildWrapper(routeToWrap: OnecxRoute): CanActivateFn {
+function createActivateChildWrapper(routeToWrap: SavedOnecxRoute): CanActivateFn {
   const wrappedGuard: CanActivateFn = (route, state) => {
-    return inject(ActivateGuardsWrapper).canActivate(route, state, routeToWrap.canActivateChildGuardList || [])
+    return inject(ActivateGuardsWrapper).canActivate(route, state, routeToWrap.canActivateChildGuardList)
   }
 
   // Tag the wrapped guard with the unique symbol

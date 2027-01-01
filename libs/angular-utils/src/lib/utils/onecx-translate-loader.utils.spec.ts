@@ -1,121 +1,113 @@
 import { TestBed } from '@angular/core/testing'
 import { TranslateLoader } from '@ngx-translate/core'
-import { firstValueFrom, lastValueFrom, Observable, of, toArray } from 'rxjs'
-import { OnecxTranslateLoader } from './onecx-translate-loader.utils'
+import { BehaviorSubject, firstValueFrom, lastValueFrom, Observable, of, Subject, Subscriber, toArray } from 'rxjs'
 import { TRANSLATION_PATH } from '../injection-tokens/translation-path'
+import { CachingTranslateLoader } from './caching-translate-loader.utils'
+import { OnecxTranslateLoader } from './onecx-translate-loader.utils'
 
-vi.mock('./caching-translate-loader.utils', () => {
-  class FakeCachingTranslateLoader {
-    constructor(public path: string) {}
-  }
+type LoaderArguments = ConstructorParameters<typeof CachingTranslateLoader>
 
-  return {
-    CachingTranslateLoader: vi.fn().mockImplementation(function (_service, _injector, path, _suffix) {
-      return new FakeCachingTranslateLoader(path)
-    }),
-  }
-})
+vi.mock('./caching-translate-loader.utils', () => ({
+  CachingTranslateLoader: vi.fn(function (...[, , path, suffix]: LoaderArguments): TranslateLoader {
+    return { getTranslation: (lang: string) => of({ [`${path}`]: `${lang}${suffix}` }) }
+  }),
+}))
 
-vi.mock('./translate.combined.loader', () => {
-  class FakeTranslateCombinedLoader implements TranslateLoader {
-    public lastLanguage: string | undefined
-    public loaders: TranslateLoader[] = []
-    constructor(
-      private result: any,
-      ...loaders: TranslateLoader[]
-    ) {
-      this.loaders = loaders
-    }
+type TranslationPaths = (string | Observable<string> | Promise<string>)[]
 
-    getTranslation(lang: string): Observable<any> {
-      this.lastLanguage = lang
-      return of(this.result)
-    }
-  }
+function createLoader(paths?: TranslationPaths): OnecxTranslateLoader {
+  const pathProviders = paths ? [{ provide: TRANSLATION_PATH, useValue: paths }] : []
+  TestBed.configureTestingModule({ providers: [OnecxTranslateLoader, ...pathProviders] })
+  return TestBed.inject(OnecxTranslateLoader)
+}
 
-  return {
-    TranslateCombinedLoader: vi.fn().mockImplementation(function (...loaders: TranslateLoader[]) {
-      return new FakeTranslateCombinedLoader({ hello: 'world' }, ...loaders)
-    }),
-  }
-})
+function emissionsOf(loader: OnecxTranslateLoader, lang: string) {
+  return lastValueFrom(loader.getTranslation(lang).pipe(toArray()))
+}
 
 describe('OnecxTranslateLoader', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [
-        OnecxTranslateLoader,
-        {
-          provide: TRANSLATION_PATH,
-          useValue: ['assets/i18n/', of('assets/more-i18n/')],
-        },
-      ],
-    })
+    vi.mocked(CachingTranslateLoader).mockClear()
   })
 
-  describe('creation', () => {
-    it('should be created', () => {
-      const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
-      expect(onecxTranslateLoader).toBeTruthy()
-    })
+  it('given two translation paths, when a language is requested, then the translations of both paths are combined', async () => {
+    const loader = createLoader(['a/', 'b/'])
 
-    it('should create TranslateCombinedLoader with unique paths', async () => {
-      const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
-      const loader: any = await firstValueFrom((onecxTranslateLoader as any).translateLoader$)
-      expect(loader).toBeTruthy()
-      expect(loader.loaders).toHaveLength(2) // Ensure no duplicates
-      expect(loader.loaders[0].path).toBe('assets/i18n/')
-      expect(loader.loaders[1].path).toBe('assets/more-i18n/')
-    })
+    const translations = await firstValueFrom(loader.getTranslation('en'))
+
+    expect(translations).toEqual({ 'a/': 'en.json', 'b/': 'en.json' })
   })
 
-  describe('getTranslation', () => {
-    it('should get translations', async () => {
-      const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
+  it('given the same path twice, when a language is requested, then one caching loader is created for it', async () => {
+    const loader = createLoader(['a/', 'a/'])
 
-      expect(await firstValueFrom(onecxTranslateLoader.getTranslation('en'))).toEqual({ hello: 'world' })
-    })
+    await firstValueFrom(loader.getTranslation('en'))
 
-    it('should return empty object if no loader', async () => {
-      const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
-      ;(onecxTranslateLoader as any).translateLoader$ = of(null)
-
-      expect(await firstValueFrom(onecxTranslateLoader.getTranslation('en'))).toEqual({})
-    })
+    expect(CachingTranslateLoader).toHaveBeenCalledTimes(1)
   })
 
-  describe('without TRANSLATION_PATH', () => {
-    beforeEach(() => {
-      TestBed.resetTestingModule()
-      TestBed.configureTestingModule({
-        providers: [OnecxTranslateLoader],
-      })
-    })
+  it('given a string, an Observable and a Promise as paths, when a language is requested, then all three paths are used', async () => {
+    const loader = createLoader(['a/', of('b/'), Promise.resolve('c/')])
 
-    it('should handle missing TRANSLATION_PATH', () => {
-      const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
-      expect((onecxTranslateLoader as any).translationPaths).toEqual([])
-    })
+    const translations = await firstValueFrom(loader.getTranslation('en'))
 
-    it('should emit an empty object and complete without a TRANSLATION_PATH provider', async () => {
-      const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
-      const emissions = await lastValueFrom(onecxTranslateLoader.getTranslation('en').pipe(toArray()))
-      expect(emissions).toEqual([{}])
-    })
+    expect(translations).toEqual({ 'a/': 'en.json', 'b/': 'en.json', 'c/': 'en.json' })
   })
 
-  describe('with empty TRANSLATION_PATH', () => {
-    beforeEach(() => {
-      TestBed.resetTestingModule()
-      TestBed.configureTestingModule({
-        providers: [OnecxTranslateLoader, { provide: TRANSLATION_PATH, useValue: [] }],
-      })
-    })
+  it('given a path Observable, when two languages are requested, then it is subscribed once', async () => {
+    const subscribe = vi.fn((subscriber: Subscriber<string>) => subscriber.next('a/'))
+    const loader = createLoader([new Observable(subscribe)])
 
-    it('should emit an empty object and complete with an empty path list', async () => {
-      const onecxTranslateLoader = TestBed.inject(OnecxTranslateLoader)
-      const emissions = await lastValueFrom(onecxTranslateLoader.getTranslation('en').pipe(toArray()))
-      expect(emissions).toEqual([{}])
-    })
+    await firstValueFrom(loader.getTranslation('en'))
+    await firstValueFrom(loader.getTranslation('de'))
+
+    expect(subscribe).toHaveBeenCalledTimes(1)
+  })
+
+  it('given a first request, when a second language is requested, then the caching loader is reused', async () => {
+    const loader = createLoader(['a/'])
+
+    await firstValueFrom(loader.getTranslation('en'))
+    await firstValueFrom(loader.getTranslation('de'))
+
+    expect(CachingTranslateLoader).toHaveBeenCalledTimes(1)
+  })
+
+  it('given a path that has not emitted, when a language is requested, then the translation waits for it', () => {
+    const path$ = new Subject<string>()
+    const loader = createLoader([of('a/'), path$])
+    const received = vi.fn()
+
+    loader.getTranslation('en').subscribe(received)
+
+    expect(received).not.toHaveBeenCalled()
+    path$.next('b/')
+    expect(received).toHaveBeenCalledWith({ 'a/': 'en.json', 'b/': 'en.json' })
+  })
+
+  it('given a path source that stays open, when a language is requested, then the translation completes with one emission', async () => {
+    const path$ = new BehaviorSubject('a/')
+    const loader = createLoader([path$])
+    await emissionsOf(loader, 'en')
+
+    const emissions = await emissionsOf(loader, 'de')
+
+    expect(emissions).toEqual([{ 'a/': 'de.json' }])
+  })
+
+  it('given no TRANSLATION_PATH provider, when a language is requested, then an empty translation is emitted', async () => {
+    const loader = createLoader()
+
+    const emissions = await emissionsOf(loader, 'en')
+
+    expect(emissions).toEqual([{}])
+  })
+
+  it('given an empty path list, when a language is requested, then an empty translation is emitted', async () => {
+    const loader = createLoader([])
+
+    const emissions = await emissionsOf(loader, 'en')
+
+    expect(emissions).toEqual([{}])
   })
 })
