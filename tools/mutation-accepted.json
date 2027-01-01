@@ -516,5 +516,19 @@
     "original": "const defaultLogger = createLogger('ConfigurationProvider')",
     "mutated": "const defaultLogger = createLogger(\"\")",
     "reason": "createLogger throws for an empty location when the module loads, so every spec that imports it fails; Stryker reports RuntimeError, which the tools count as not detected."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "BlockStatement",
+    "original": "} catch { return false }",
+    "mutated": "} catch {}",
+    "reason": "The catch cannot run: semver's satisfies() itself catches an unparsable range and returns false, and Range.test() does the same for an unparsable version, so no range or version makes it throw."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "BooleanLiteral",
+    "original": "return false",
+    "mutated": "return true",
+    "reason": "The catch cannot run: semver's satisfies() itself catches an unparsable range and returns false, and Range.test() does the same for an unparsable version, so no range or version makes it throw."
   }
 ]
