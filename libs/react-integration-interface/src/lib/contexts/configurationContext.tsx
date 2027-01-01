@@ -141,7 +141,7 @@ const ConfigurationProvider = ({
         )
       }
 
-      await config$.publish({ ...defaultConfigValues, ...(config ?? {}) })
+      await config$.publish({ ...defaultConfigValues, ...config })
       return true
     } catch (e) {
       loggerRef.current.error('Failed to load env configuration', e)
