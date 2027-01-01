@@ -103,26 +103,21 @@ export class AuthServiceWrapper {
   }
 
   async getAuthServiceFactory(): Promise<AuthServiceFactory> {
-    if (!(await this.configService.getProperty(CONFIG_KEY.AUTH_SERVICE_CUSTOM_URL))) {
+    const remoteEntry = await this.configService.getProperty(CONFIG_KEY.AUTH_SERVICE_CUSTOM_URL)
+    if (!remoteEntry) {
       throw new Error('URL of the custom auth service is not defined')
     }
-    const remoteEntry = (await this.configService.getProperty(CONFIG_KEY.AUTH_SERVICE_CUSTOM_URL)) ?? ''
     const exposedModule =
       (await this.configService.getProperty(CONFIG_KEY.AUTH_SERVICE_CUSTOM_MODULE_NAME)) ?? './CustomAuth'
 
     const customAuthShareScope = await this.configService.getProperty(CONFIG_KEY.CUSTOM_AUTH_SHARE_SCOPE)
-    const remoteConfig = createRemoteConfig(
-      remoteEntry,
-      CUSTOM_AUTH_REMOTE_ALIAS,
-      'module',
-      customAuthShareScope
-    )
+    const remoteConfig = createRemoteConfig(remoteEntry, CUSTOM_AUTH_REMOTE_ALIAS, 'module', customAuthShareScope)
     const instance = getShellMfInstance()
-    if(!instance) {
+    if (!instance) {
       throw new Error('Shell module federation instance not found')
     }
-    
-    const module = await registerAndLoadRemote<{default: AuthServiceFactory}>(instance, remoteConfig, exposedModule)
+
+    const module = await registerAndLoadRemote<{ default: AuthServiceFactory }>(instance, remoteConfig, exposedModule)
 
     if (!module) {
       throw new Error('Failed to load custom auth service module')

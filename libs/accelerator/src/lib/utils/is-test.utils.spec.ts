@@ -4,52 +4,86 @@
 
 import { isTest } from './is-test.utils'
 
+// Hides the markers of the Vitest run that executes this spec and sets only the given variables.
+// Environment variables are stubbed first and restored last, as `vi` needs the Vitest worker global for them.
+function hideTestRunnerMarkers(env: { JEST_WORKER_ID?: string; VITEST?: string } = {}): void {
+  vi.stubEnv('JEST_WORKER_ID', env.JEST_WORKER_ID)
+  vi.stubEnv('VITEST', env.VITEST)
+  vi.stubGlobal('jasmine', undefined)
+  vi.stubGlobal('__vitest_worker__', undefined)
+}
+
+function restoreTestRunnerMarkers(): void {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+}
+
+// The markers are restored before the caller asserts, as `expect` needs them.
+function detectAndRestore(): boolean {
+  const result = isTest()
+  restoreTestRunnerMarkers()
+  return result
+}
+
 describe('isTest', () => {
-  interface Markers {
-    env?: Record<string, string>
-    globals?: Record<string, unknown>
-  }
+  afterEach(restoreTestRunnerMarkers)
 
-  // Calls isTest() with only the given test runner markers, hiding those of the Vitest run executing this spec.
-  // Environment variables are stubbed first and restored last, as `vi` needs the Vitest worker global for them.
-  function isTestWith({ env = {}, globals = {} }: Markers): boolean {
-    const allEnv = { JEST_WORKER_ID: undefined, VITEST: undefined, ...env }
-    const allGlobals = { jasmine: undefined, __vitest_worker__: undefined, ...globals }
-    Object.entries(allEnv).forEach(([name, value]) => vi.stubEnv(name, value))
-    try {
-      Object.entries(allGlobals).forEach(([name, value]) => vi.stubGlobal(name, value))
-      return isTest()
-    } finally {
-      vi.unstubAllGlobals()
-      vi.unstubAllEnvs()
-    }
-  }
-
-  it('returns true under Vitest', () => {
+  it('given the Vitest run of this spec, when isTest is called, then it returns true', () => {
     expect(isTest()).toBe(true)
   })
 
-  it('returns true when the VITEST environment variable is set', () => {
-    expect(isTestWith({ env: { VITEST: 'true' } })).toBe(true)
+  it('given only JEST_WORKER_ID, when isTest is called, then it returns true', () => {
+    hideTestRunnerMarkers({ JEST_WORKER_ID: '1' })
+
+    expect(detectAndRestore()).toBe(true)
   })
 
-  it('returns true in Vitest browser mode, where process is absent', () => {
-    expect(isTestWith({ globals: { __vitest_worker__: {}, process: undefined } })).toBe(true)
+  it('given only the VITEST variable, when isTest is called, then it returns true', () => {
+    hideTestRunnerMarkers({ VITEST: 'true' })
+
+    expect(detectAndRestore()).toBe(true)
   })
 
-  it('returns true when jasmine is present', () => {
-    expect(isTestWith({ globals: { jasmine: {} } })).toBe(true)
+  it('given only the jasmine global, when isTest is called, then it returns true', () => {
+    hideTestRunnerMarkers()
+    vi.stubGlobal('jasmine', {})
+
+    expect(detectAndRestore()).toBe(true)
   })
 
-  it('returns true when JEST_WORKER_ID is set', () => {
-    expect(isTestWith({ env: { JEST_WORKER_ID: '1' } })).toBe(true)
+  it('given only the Vitest worker global, when isTest is called, then it returns true', () => {
+    hideTestRunnerMarkers()
+    vi.stubGlobal('__vitest_worker__', {})
+
+    expect(detectAndRestore()).toBe(true)
   })
 
-  it('returns false outside a test runner', () => {
-    expect(isTestWith({})).toBe(false)
+  it('given Vitest browser mode without process, when isTest is called, then it returns true', () => {
+    hideTestRunnerMarkers()
+    vi.stubGlobal('__vitest_worker__', {})
+    vi.stubGlobal('process', undefined)
+
+    expect(detectAndRestore()).toBe(true)
   })
 
-  it('returns false outside a test runner without process', () => {
-    expect(isTestWith({ globals: { process: undefined } })).toBe(false)
+  it('given no test runner marker, when isTest is called, then it returns false', () => {
+    hideTestRunnerMarkers()
+
+    expect(detectAndRestore()).toBe(false)
+  })
+
+  it('given no test runner marker and no process, when isTest is called, then it returns false', () => {
+    hideTestRunnerMarkers()
+    vi.stubGlobal('process', undefined)
+
+    expect(detectAndRestore()).toBe(false)
+  })
+
+  // A bundler's browser shim can define `process` without `env`.
+  it('given a process shim without env, when isTest is called, then it returns false', () => {
+    hideTestRunnerMarkers()
+    vi.stubGlobal('process', {})
+
+    expect(detectAndRestore()).toBe(false)
   })
 })

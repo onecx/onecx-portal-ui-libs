@@ -2,154 +2,149 @@
  * @vitest-environment jsdom
  */
 
-import { renderHook, act, waitFor } from '@testing-library/react'
-import { ConfigurationProvider, useConfiguration } from './configurationContext'
+import { Topic } from '@onecx/accelerator'
+import { ConfigurationTopic, type Config } from '@onecx/integration-interface'
+import { cleanup, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { Subject } from 'rxjs'
+import { CONFIG_KEY } from '../model/config-key.model'
+import { ConfigurationProvider, useConfiguration, type LibConfig } from './configurationContext'
 
-vi.mock('ts-semaphore', () => ({
-  __esModule: true,
-  default: vi.fn().mockImplementation(function () {
-    return {
-      use: vi.fn((fn) => fn()),
-    }
-  }),
-}))
+const defaults: LibConfig = {
+  appId: 'test-app',
+  portalId: 'test-portal',
+  skipRemoteConfigLoad: true,
+  remoteConfigURL: 'custom/env.json',
+}
 
-describe('ConfigurationProvider', () => {
-  const createWrapper = (defaultConfig?: Parameters<typeof ConfigurationProvider>[0]['defaultConfig']) => {
-    return function Wrapper({ children }: { children: ReactNode }) {
-      return <ConfigurationProvider defaultConfig={defaultConfig}>{children}</ConfigurationProvider>
-    }
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <ConfigurationProvider defaultConfig={defaults}>{children}</ConfigurationProvider>
+)
+
+/** Renders the hook and waits until the provider has published its first configuration. */
+async function renderPublished() {
+  const { result } = renderHook(() => useConfiguration(), { wrapper })
+  await vi.waitFor(() => expect(result.current.config).not.toBeNull())
+  return result
+}
+
+afterEach(async () => {
+  cleanup()
+  // The provider destroys its topic one tick after the unmount.
+  await new Promise<void>((resolve) => setTimeout(resolve, 0))
+  vi.restoreAllMocks()
+})
+
+describe('useConfiguration', () => {
+  it('given no provider, when the hook is rendered, then it throws', () => {
+    expect(() => renderHook(() => useConfiguration())).toThrow(
+      'useConfiguration must be used within a ConfigurationProvider'
+    )
+  })
+
+  it('given a mounted provider, when the configuration is published, then isInitialized resolves', async () => {
+    const { result } = renderHook(() => useConfiguration(), { wrapper })
+
+    await expect(result.current.isInitialized).resolves.toBeUndefined()
+  })
+
+  it('given a published configuration, when config$ is subscribed, then it emits that configuration', async () => {
+    const result = await renderPublished()
+    const received: Config[] = []
+
+    const subscription = result.current.config$.subscribe((config) => received.push(config))
+
+    await vi.waitFor(() => expect(received).toEqual([result.current.config]))
+    subscription.unsubscribe()
+  })
+
+  it('given a published configuration, when getConfig is called, then it returns the configuration', async () => {
+    const result = await renderPublished()
+
+    await expect(result.current.getConfig()).resolves.toMatchObject({ appId: 'test-app', portalId: 'test-portal' })
+  })
+})
+
+describe('ConfigurationProvider with an empty configuration of another application', () => {
+  // Out of contract, source: another application that publishes the configuration topic without data.
+  const foreign: Topic<undefined>[] = []
+
+  async function publishEmptyConfiguration() {
+    const topic = new Topic<undefined>('configuration', 1)
+    foreign.push(topic)
+    await topic.publish(undefined)
   }
 
-  it('provides configuration context with default values', async () => {
-    const { result } = renderHook(() => useConfiguration(), {
-      wrapper: createWrapper(),
-    })
-
-    await waitFor(() => {
-      expect(result.current.config).toBeNull()
-      expect(result.current.config$).toBeTruthy()
-      expect(result.current.init).toBeInstanceOf(Function)
-      expect(result.current.getConfig).toBeInstanceOf(Function)
-      expect(result.current.getProperty).toBeInstanceOf(Function)
-      expect(result.current.setProperty).toBeInstanceOf(Function)
-    })
+  afterEach(() => {
+    foreign.splice(0).forEach((topic) => topic.destroy())
   })
 
-  it('accepts custom defaultConfig', async () => {
-    const customConfig = {
-      appId: 'test-app',
-      portalId: 'test-portal',
-      skipRemoteConfigLoad: true,
-      remoteConfigURL: 'custom/env.json',
-    }
+  it('given a published configuration, when an empty one arrives, then config is null', async () => {
+    const result = await renderPublished()
 
-    const { result } = renderHook(() => useConfiguration(), {
-      wrapper: createWrapper(customConfig),
-    })
+    await publishEmptyConfiguration()
 
-    await waitFor(() => {
-      expect(result.current.config$).toBeTruthy()
-    })
+    await vi.waitFor(() => expect(result.current.config).toBeNull())
   })
 
-  it('init resolves configuration and publishes it', async () => {
-    const { result } = renderHook(() => useConfiguration(), {
-      wrapper: createWrapper({
-        appId: 'test',
-        portalId: 'portal',
-        skipRemoteConfigLoad: true,
-        remoteConfigURL: '',
-      }),
-    })
+  it('given an empty configuration, when getProperty is called, then undefined is returned', async () => {
+    const result = await renderPublished()
+    await publishEmptyConfiguration()
+    await vi.waitFor(() => expect(result.current.config).toBeNull())
 
-    let initResult: boolean | undefined
-    await act(async () => {
-      initResult = await result.current.init()
-    })
+    await expect(result.current.getProperty(CONFIG_KEY.APP_VERSION)).resolves.toBeUndefined()
+  })
+})
 
-    expect(initResult).toBe(true)
-    await waitFor(() => {
-      expect(result.current.config).not.toBeNull()
-    })
+describe('ConfigurationProvider subscription', () => {
+  it('given a mounted provider, when it unmounts, then it stops listening to the configuration topic', () => {
+    const configurations = new Subject<Config>()
+    vi.spyOn(ConfigurationTopic.prototype, 'asObservable').mockReturnValue(configurations)
+    const { unmount } = renderHook(() => useConfiguration(), { wrapper })
+    expect(configurations.observed).toBe(true)
+
+    unmount()
+
+    expect(configurations.observed).toBe(false)
+  })
+})
+
+describe('useConfiguration properties', () => {
+  it('given a published configuration, when getProperty is called, then the value of the key is returned', async () => {
+    const result = await renderPublished()
+    await result.current.setProperty(CONFIG_KEY.TKIT_PORTAL_ID, 'portal123')
+
+    await expect(result.current.getProperty(CONFIG_KEY.TKIT_PORTAL_ID)).resolves.toBe('portal123')
   })
 
-  it('getConfig returns current config after init', async () => {
-    const { result } = renderHook(() => useConfiguration(), {
-      wrapper: createWrapper({
-        appId: 'test',
-        portalId: 'portal',
-        skipRemoteConfigLoad: true,
-        remoteConfigURL: '',
-      }),
-    })
+  it('given a key outside CONFIG_KEY, when getProperty is called, then undefined is returned', async () => {
+    const result = await renderPublished()
+    // Out of contract, source: a JavaScript application passing a key of a newer library version.
+    const javaScriptCaller: { getProperty(key: string): Promise<string | undefined> } = result.current
 
-    await act(async () => {
-      await result.current.init()
-    })
-
-    const config = await act(() => result.current.getConfig())
-    expect(config).toBeDefined()
-    expect(config?.appId).toBe('test')
-    expect(config?.portalId).toBe('portal')
+    await expect(javaScriptCaller.getProperty('KEY_OF_A_NEWER_VERSION')).resolves.toBeUndefined()
   })
 
-  it('setProperty updates config value', async () => {
-    const { result } = renderHook(() => useConfiguration(), {
-      wrapper: createWrapper({
-        appId: 'test',
-        portalId: 'portal',
-        skipRemoteConfigLoad: true,
-        remoteConfigURL: '',
-      }),
-    })
+  it('given a published configuration, when setProperty is called, then the published configuration has the value', async () => {
+    const result = await renderPublished()
 
-    await act(async () => {
-      await result.current.init()
-    })
+    await result.current.setProperty(CONFIG_KEY.APP_BASE_HREF, '/new-base')
 
-    await act(async () => {
-      await result.current.setProperty('APP_BASE_HREF', '/new-base')
-    })
-
-    const config = await act(() => result.current.getConfig())
-    expect(config?.APP_BASE_HREF).toBe('/new-base')
+    await vi.waitFor(() => expect(result.current.config).toMatchObject({ APP_BASE_HREF: '/new-base' }))
   })
+})
 
-  it('getProperty returns value for valid key', async () => {
-    const { result } = renderHook(() => useConfiguration(), {
-      wrapper: createWrapper({
-        appId: 'test',
-        portalId: 'portal',
-        skipRemoteConfigLoad: true,
-        remoteConfigURL: '',
-      }),
-    })
+describe('useConfiguration setProperty', () => {
+  it('given two concurrent setProperty calls, when both finish, then both keys are in the configuration', async () => {
+    const result = await renderPublished()
 
-    await act(async () => {
-      await result.current.init()
-    })
+    await Promise.all([
+      result.current.setProperty(CONFIG_KEY.APP_BASE_HREF, '/base'),
+      result.current.setProperty(CONFIG_KEY.APP_VERSION, '2.0.0'),
+    ])
 
-    await act(async () => {
-      await result.current.setProperty('TKIT_PORTAL_ID', 'portal123')
-    })
-
-    const appId = await act(() => result.current.getProperty('TKIT_PORTAL_ID' as any))
-    expect(appId).toBe('portal123')
-  })
-
-  it('exposes isInitialized promise', async () => {
-    const { result } = renderHook(() => useConfiguration(), {
-      wrapper: createWrapper({
-        appId: 'test',
-        portalId: 'portal',
-        skipRemoteConfigLoad: true,
-        remoteConfigURL: '',
-      }),
-    })
-
-    expect(result.current.isInitialized).toBeInstanceOf(Promise)
-    await expect(result.current.isInitialized).resolves.toBeUndefined()
+    await vi.waitFor(() =>
+      expect(result.current.config).toMatchObject({ APP_BASE_HREF: '/base', APP_VERSION: '2.0.0' })
+    )
   })
 })

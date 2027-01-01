@@ -943,7 +943,7 @@ describe('PageHeaderComponent', () => {
       expect(await actionButtonName({ actionItemTooltipKey: 'TIP' })).toBe('Tip key')
     })
 
-    it('should fall back to the detail label with a dev warning and never expose the icon class', async () => {
+    it('should fall back to the detail label and never expose the icon class', async () => {
       const name = await actionButtonName({})
       expect(name).toBe('Venue')
       expect(name).not.toContain('pi pi-')

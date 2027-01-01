@@ -1,31 +1,39 @@
 import { normalizeLocales } from './normalize-locales.utils'
 
 describe('normalizeLocales', () => {
-  it('should return an empty array if input is undefined', () => {
+  it('given no locales, when they are normalized, then the result is empty', () => {
     expect(normalizeLocales(undefined)).toEqual([])
   })
 
-  it('should return an empty array if input is an empty array', () => {
+  it('given an empty list, when it is normalized, then the result is empty', () => {
     expect(normalizeLocales([])).toEqual([])
   })
 
-  it('should return array with all locales and their general versions', () => {
-    const input = ['en-US', 'fr-FR']
-    expect(normalizeLocales(input)).toEqual(['en-US', 'en', 'fr-FR', 'fr'])
+  it('given regional locales, when they are normalized, then each is followed by its language', () => {
+    expect(normalizeLocales(['en-US', 'fr-FR'])).toEqual(['en-US', 'en', 'fr-FR', 'fr'])
   })
 
-  it('should handle locales with different separators', () => {
-    const input = ['en_US', 'fr-FR']
-    expect(normalizeLocales(input)).toEqual(['en_US', 'en', 'fr-FR', 'fr'])
+  it('given a locale with an underscore, when it is normalized, then its language follows it', () => {
+    expect(normalizeLocales(['en_US'])).toEqual(['en_US', 'en'])
   })
 
-  it('should handle single language codes', () => {
-    const input = ['en', 'fr']
-    expect(normalizeLocales(input)).toEqual(['en', 'fr'])
+  it('given plain languages, when they are normalized, then the list is unchanged', () => {
+    expect(normalizeLocales(['en', 'fr'])).toEqual(['en', 'fr'])
   })
 
-  it('should extend locales only if general locale not present in the array already', () => {
-    const input = ['en-US', 'de-DE', 'en-GB', 'en']
-    expect(normalizeLocales(input)).toEqual(['en-US', 'de-DE', 'de', 'en-GB', 'en'])
+  it('given two regions of one language, when they are normalized, then the language appears once', () => {
+    expect(normalizeLocales(['en-US', 'en-GB'])).toEqual(['en-US', 'en', 'en-GB'])
+  })
+
+  it('given a repeated locale, when the list is normalized, then the locale appears once', () => {
+    expect(normalizeLocales(['en-US', 'en-US'])).toEqual(['en-US', 'en'])
+  })
+
+  it('given a regional locale and its language, when they are normalized, then the language appears once', () => {
+    expect(normalizeLocales(['de-DE', 'de'])).toEqual(['de-DE', 'de'])
+  })
+
+  it('given a language listed after another locale, when normalized, then it keeps the position given by the caller', () => {
+    expect(normalizeLocales(['de-DE', 'fr', 'de'])).toEqual(['de-DE', 'fr', 'de'])
   })
 })
