@@ -159,7 +159,7 @@ export function attachPrimeReactScoper({
             if (attrName) processStyleElement(node.parentElement, attrName)
           }
         })
-      } else if (record.type === 'characterData') {
+      } else {
         const style = getStyleFromNode(record.target)
         if (style) processStyleElement(style)
       }
