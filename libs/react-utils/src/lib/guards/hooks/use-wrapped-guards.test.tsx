@@ -47,12 +47,12 @@ describe('useWrappedGuards helpers', () => {
 })
 
 describe('useWrappedGuards memoization', () => {
-  it('given unchanged options and location, when the hook re-renders, then the same helpers are returned', () => {
-    const options: UseWrappedGuardsOptions = { guardsNavigationState: { [IS_ROUTER_SYNC]: true } }
-    const { result, rerender } = renderGuards(options)
+  it('given equal options in a new object, when the hook re-renders, then the same helpers are returned', () => {
+    const guardsNavigationState = { [IS_ROUTER_SYNC]: true }
+    const { result, rerender } = renderGuards({ guardsNavigationState })
     const first = result.current
 
-    rerender(options)
+    rerender({ guardsNavigationState })
 
     expect(result.current).toBe(first)
   })

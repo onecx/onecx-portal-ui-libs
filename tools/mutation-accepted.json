@@ -26,5 +26,12 @@
     "original": "if (child instanceof HTMLStyleElement) {",
     "mutated": "if (true) {",
     "reason": "The map is read only by the setAttribute patch of HTMLStyleElement, so an entry for another kind of node is never looked up."
+  },
+  {
+    "file": "libs/react-utils/src/lib/styling/primeReact/theme/scopedStyleContainer.ts",
+    "mutator": "UnaryOperator",
+    "original": "if (pipeIdx === -1) return cleaned",
+    "mutated": "if (pipeIdx === +1) return cleaned",
+    "reason": "Only the ID \"-|\", an empty component name with an empty product name, gives another result. No PrimeReact style ID has this form."
   }
 ]

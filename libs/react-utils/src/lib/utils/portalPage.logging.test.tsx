@@ -54,7 +54,10 @@ describe('PortalPage failing permission check', () => {
 
     await waitFor(() =>
       expect(vi.mocked(debug.log).mock.calls).toEqual([
-        expect.arrayContaining([expect.stringContaining('Failed to resolve permission for PortalPage')]),
+        [
+          expect.stringContaining('Failed to resolve permission for PortalPage'),
+          expect.objectContaining({ message: 'fail' }),
+        ],
       ])
     )
   })

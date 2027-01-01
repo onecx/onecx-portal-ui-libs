@@ -58,6 +58,19 @@ describe('PortalPage published details', () => {
   })
 })
 
+describe('PortalPage published permission', () => {
+  beforeEach(openPortal)
+  afterEach(leavePortal)
+
+  it('given a single permission, when the page renders, then it is published as it is', async () => {
+    const { wrapper, published } = portalProviders()
+
+    render(<PortalPage permission="read">Content</PortalPage>, { wrapper })
+
+    await waitFor(() => expect(published.at(-1)).toMatchObject({ permission: 'read' }))
+  })
+})
+
 describe('PortalPage republishing', () => {
   beforeEach(openPortal)
   afterEach(leavePortal)

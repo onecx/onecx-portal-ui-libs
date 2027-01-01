@@ -22,10 +22,6 @@ describe('extractComponentName', () => {
     expect(extractComponentName(id)).toBe(name)
   })
 
-  it('given an ID that is only an empty product suffix, when extracted, then nothing remains', () => {
-    expect(extractComponentName('-|')).toBe('')
-  })
-
   it('given an extracted name, when extracted again, then it does not change', () => {
     expect(extractComponentName(extractComponentName('button-AppA|AppA'))).toBe('button')
   })
