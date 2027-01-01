@@ -1,0 +1,66 @@
+name: Mutation Testing (nightly)
+
+on:
+  schedule:
+    - cron: '37 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-nightly
+  cancel-in-progress: false
+
+jobs:
+  shards:
+    if: github.repository == 'onecx/onecx-portal-ui-libs'
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.shards.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - id: shards
+        run: |
+          matrix=$(node tools/mutation-shards.js)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  mutation:
+    needs: shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.shards.outputs.matrix) }}
+    env:
+      MUTATION_LIB: ${{ matrix.lib }}
+      MUTATION_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      # Shorter than the job timeout, so that the steps below still run.
+      - run: node tools/mutation-shards.js "$MUTATION_LIB" "$MUTATION_SHARD" run
+        timeout-minutes: 330
+      - name: Summarise
+        if: ${{ always() }}
+        run: |
+          report="reports/mutation/$MUTATION_LIB/mutation.json"
+          if [ -f "$report" ]; then
+            node tools/mutation-summary.js "$report" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No report for $MUTATION_LIB shard $MUTATION_SHARD: Stryker failed or was stopped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report-${{ matrix.lib }}-${{ matrix.shard }}
+          path: reports/mutation
