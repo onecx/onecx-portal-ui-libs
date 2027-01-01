@@ -624,23 +624,9 @@
   },
   {
     "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
-    "mutator": "BlockStatement",
-    "original": "private handleGuardFailure(error: unknown): void { this.contrastGuard = undefined // dev-mode diagnostic like the guard itself, so it warns visibly without an enabled debug namespace console.warn('Theme contrast guard failed, the theme is applied anyway:', error) }",
-    "mutated": "private handleGuardFailure(error: unknown): void {}",
-    "reason": "The handler logs and drops the cached guard. The reset only matters when the lazy import of the guard module rejects, which the Vitest config (static import) does not let a test cause; otherwise only console output differs."
-  },
-  {
-    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
     "mutator": "StringLiteral",
     "original": "console.warn('Theme contrast guard failed, the theme is applied anyway:', error)",
     "mutated": "console.warn(\"\", error)",
     "reason": "Only the text of the console warning differs; log output is not asserted."
-  },
-  {
-    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
-    "mutator": "ArrowFunction",
-    "original": "void this.warnOnLowContrast(oldTheme).catch((error) => this.handleGuardFailure(error))",
-    "mutated": "void this.warnOnLowContrast(oldTheme).catch(() => undefined)",
-    "reason": "Same as the handler body: dropping the call differs only in console output, unless the lazy import of the guard module rejects, which no test can cause under the static import of the Vitest config."
   }
 ]

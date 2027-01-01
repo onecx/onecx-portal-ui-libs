@@ -4,6 +4,8 @@ import { SKIP_STYLE_SCOPING } from '@onecx/angular-utils'
 import { Theme } from '@onecx/integration-interface'
 import { Optimus } from '@openng/optimus-ui/config'
 import { IS_ADVANCED_THEMING, ThemeConfigService } from './theme-config.service'
+// loaded up front so the service's lazy imports resolve without a cold transform that outlasts `waitFor`
+import '../preset/custom-preset'
 
 export const theme: Theme = {
   id: 'my-test-theme',
@@ -32,6 +34,8 @@ export function setupThemeConfig({ isAdvancedTheming }: { isAdvancedTheming: boo
     const count = applied.mock.calls.length
     await TestBed.inject(ThemeService).currentTheme$.publish(published)
     await vi.waitFor(() => expect(applied.mock.calls.length).toBeGreaterThan(count))
+    // the contrast guard is imported lazily after the theme is applied
+    await vi.dynamicImportSettled()
     await settle()
     return applied.mock.calls.at(-1)?.[0]
   }

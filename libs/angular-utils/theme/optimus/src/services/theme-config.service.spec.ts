@@ -87,6 +87,16 @@ describe('ThemeConfigService', () => {
 
     expect(config).toEqual(withoutOverride)
   })
+
+  // a theme editor that stores a cleared override as the JSON text null
+  it('given an override with the JSON value null, when the theme is published, then the theme stays as it is', async () => {
+    const { publish } = setupThemeConfig({ isAdvancedTheming: true })
+    const withoutOverride = await publish(theme)
+
+    const config = await publish({ ...theme, overrides: [optimus('null')] })
+
+    expect(config).toEqual(withoutOverride)
+  })
 })
 
 describe('provideThemeConfigService', () => {
