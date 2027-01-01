@@ -5,7 +5,7 @@ import { consumerAiAgentProvider, OneCXAiAgentService } from './ai-agent.service
 const logger = vi.hoisted(() => ({ debug: vi.fn(), warn: vi.fn() }))
 vi.mock('../utils/logger.utils', () => ({
   createLogger: (location: string) => ({
-    debug: logger.debug,
+    debug: (...args: unknown[]) => logger.debug(location, ...args),
     warn: (...args: unknown[]) => logger.warn(location, ...args),
   }),
 }))
@@ -89,6 +89,15 @@ describe('OneCXAiAgentService', () => {
     await createService().getAgents()
 
     expect(logger.warn).not.toHaveBeenCalled()
+  })
+
+  it('given a provider with agents, when agents are requested, then request and result count are debug logged', async () => {
+    createProvider([first])
+
+    await createService().getAgents({ appId: 'app-1' })
+
+    expect(logger.debug).toHaveBeenCalledWith('OneCXAiAgentService', 'getAgents', { appId: 'app-1' })
+    expect(logger.debug).toHaveBeenCalledWith('OneCXAiAgentService', 'getAgents resolved', 1)
   })
 
   it('given a service, when another application gathers agents, then the service declines', async () => {

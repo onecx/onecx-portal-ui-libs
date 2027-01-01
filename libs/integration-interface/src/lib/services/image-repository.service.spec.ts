@@ -25,6 +25,12 @@ function createService(info?: ImageRepositoryInfo): ImageRepositoryService {
   return service
 }
 
+function collect(topic: ImageRepositoryTopic): ImageRepositoryInfo[] {
+  const received: ImageRepositoryInfo[] = []
+  topic.subscribe((value) => received.push(value))
+  return received
+}
+
 describe('ImageRepositoryService', () => {
   afterEach(() => {
     topics.splice(0).forEach((topic) => topic.destroy())
@@ -50,6 +56,10 @@ describe('ImageRepositoryService', () => {
     await expect(createService({ images: {} }).getUrl(['logo'], FALLBACK)).resolves.toBe(FALLBACK)
   })
 
+  it('given an empty repository, when an inherited object name is requested, then the fallback is returned', async () => {
+    await expect(createService({ images: {} }).getUrl(['toString'], FALLBACK)).resolves.toBe(FALLBACK)
+  })
+
   it('given no names and nothing published, when a url is requested, then the fallback is returned', async () => {
     await expect(createService().getUrl([], FALLBACK)).resolves.toBe(FALLBACK)
   })
@@ -67,18 +77,21 @@ describe('ImageRepositoryService', () => {
     const service = createDefaultService()
     const result = service.getUrl(['logo'], FALLBACK)
 
+    // Models a publisher outside the typed contract: the topic is a channel between applications.
     await createTopic(new Topic<object>('imageRepository', 1)).publish({})
 
     await expect(result).resolves.toBe(FALLBACK)
   })
 
-  it('given a subscriber, when the service is destroyed, then the subscriber is completed', () => {
-    const service = createService()
-    const complete = vi.fn()
-    service.imageRepositoryTopic.subscribe({ complete })
-
+  it('given a destroyed service, when the repository is published, then its subscriber does not receive it', async () => {
+    const service = createDefaultService()
+    const received = collect(service.imageRepositoryTopic)
+    const others = collect(createTopic(new ImageRepositoryTopic()))
     service.destroy()
 
-    expect(complete).toHaveBeenCalled()
+    await createTopic(new ImageRepositoryTopic()).publish(INFO)
+
+    await vi.waitFor(() => expect(others).toStrictEqual([INFO]))
+    expect(received).toStrictEqual([])
   })
 })

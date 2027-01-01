@@ -18,8 +18,14 @@ function cachedIcon(name: string): IconCache {
 }
 
 function fillCache(name: string, icon: IconCache | null): void {
-  ensureProperty(globalThis, ['onecxIcons'], {})
-  Object.assign(globalThis.onecxIcons ?? {}, { [name]: icon })
+  const scope = ensureProperty(globalThis, ['onecxIcons'], {})
+  Object.assign(scope.onecxIcons, { [name]: icon })
+}
+
+function collect(topic: IconTopic): Icon[] {
+  const received: Icon[] = []
+  topic.subscribe((message) => received.push(message))
+  return received
 }
 
 function createDefaultService(): IconService {
@@ -101,8 +107,7 @@ describe('IconService', () => {
 
     it('given no assigned topic, when an icon is requested, then other icon topics receive the request', async () => {
       const service = createDefaultService()
-      const received: Icon[] = []
-      createTopic().subscribe((message) => received.push(message))
+      const received = collect(createTopic())
 
       service.requestIconClass('mdi:home')
 
@@ -207,14 +212,16 @@ describe('IconService', () => {
     })
   })
 
-  it('given a subscriber, when the service is destroyed, then the subscriber is completed', () => {
-    const { service } = createService()
-    const complete = vi.fn()
-    service.iconTopic.subscribe({ complete })
-
+  it('given a destroyed service, when icons are received, then its subscriber does not receive them', async () => {
+    const service = createDefaultService()
+    const received = collect(service.iconTopic)
+    const others = collect(createTopic())
     service.destroy()
 
-    expect(complete).toHaveBeenCalled()
+    await createTopic().publish({ type: 'IconsReceived' })
+
+    await vi.waitFor(() => expect(others).toStrictEqual([{ type: 'IconsReceived' }]))
+    expect(received).toStrictEqual([])
   })
 
   it('given no icon cache, when ensureIconCache is called, then icons are only requested once', () => {
@@ -225,6 +232,6 @@ describe('IconService', () => {
     service.requestIconClass('mdi:home')
     service.requestIconClass('mdi:home')
 
-    expect(published).toHaveLength(1)
+    expect(published).toStrictEqual([{ type: 'IconRequested', name: 'mdi:home' }])
   })
 })
