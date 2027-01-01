@@ -5,7 +5,6 @@ const config = createVitestConfig({
   projectName: 'angular-linter-rules',
   projectRoot: import.meta.dirname,
   environment: 'node',
-  sonar: false,
   include: ['src/**/*.spec.ts'],
 })
 

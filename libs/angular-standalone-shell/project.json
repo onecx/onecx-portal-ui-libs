@@ -33,7 +33,7 @@
     },
     "test": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/coverage/libs/angular-standalone-shell"],
+      "outputs": ["{workspaceRoot}/reports/angular-standalone-shell"],
       "options": {
         "command": "vitest run -c libs/angular-standalone-shell/vitest.config.mts",
         "forwardAllArgs": false

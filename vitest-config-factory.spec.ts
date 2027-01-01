@@ -21,8 +21,20 @@ describe('createVitestConfig', () => {
     ])
   })
 
-  it('excludes no modules, harnesses, testing helpers or index files', () => {
-    expect(coverage.exclude.join(' ')).not.toMatch(/module|harness|testing|index/)
+  it('excludes no modules or index files', () => {
+    expect(coverage.exclude.join(' ')).not.toMatch(/module|index/)
+  })
+
+  it('excludes locales, stories, Storybook files, harnesses and the testing directory', () => {
+    expect(coverage.exclude).toEqual(
+      expect.arrayContaining([
+        '**/angular-locales.ts',
+        '**/*.stories.{ts,tsx}',
+        '**/storybook-*.ts',
+        '**/*.harness.ts',
+        'testing/**',
+      ])
+    )
   })
 
   it('excludes the spec-only helpers', () => {

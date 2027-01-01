@@ -8,7 +8,6 @@ export default defineConfig(
     environment: 'jsdom',
     angular: true,
     strictTemplates: true,
-    sonar: false,
     include: ['src/**/*.spec.ts'],
   })
 )

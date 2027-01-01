@@ -338,9 +338,9 @@ Add these entries to `targetDefaults.test.inputs`, and add a `targetDefaults["te
 | `angular-accelerator`           | `happy-dom`   | yes       | no                | own setup file                                                                                                 |
 | `angular-auth`                  | `jsdom`       | yes       | yes               |                                                                                                                |
 | `angular-integration-interface` | `jsdom`       | yes       | no                | own setup file                                                                                                 |
-| `angular-linter-rules`          | `node`        | no        | no                | `sonar: false`, `include: ['src/**/*.spec.ts']`                                                                |
+| `angular-linter-rules`          | `node`        | no        | no                | `include: ['src/**/*.spec.ts']`                                                                                |
 | `angular-remote-components`     | `jsdom`       | yes       | no                | own setup file                                                                                                 |
-| `angular-standalone-shell`      | `jsdom`       | yes       | yes               | `sonar: false`, `include: ['src/**/*.spec.ts']`                                                                |
+| `angular-standalone-shell`      | `jsdom`       | yes       | yes               | `include: ['src/**/*.spec.ts']`                                                                                |
 | `angular-testing`               | `happy-dom`   | yes       | yes               |                                                                                                                |
 | `angular-utils`                 | `jsdom`       | yes       | yes               | `include`, see below                                                                                           |
 | `angular-webcomponents`         | `jsdom`       | yes       | yes               | own setup file                                                                                                 |
@@ -348,7 +348,7 @@ Add these entries to `targetDefaults.test.inputs`, and add a `targetDefaults["te
 | `integration-interface`         | `node`        | no        | no                |                                                                                                                |
 | `ngrx-accelerator`              | `jsdom`       | yes       | yes               |                                                                                                                |
 | `ngrx-integration-interface`    | `jsdom`       | yes       | yes               |                                                                                                                |
-| `ngrx-linter-rules`             | `node`        | no        | no                | `sonar: false`, `include: ['src/**/*.spec.ts']`                                                                |
+| `ngrx-linter-rules`             | `node`        | no        | no                | `include: ['src/**/*.spec.ts']`                                                                                |
 | `react-auth`                    | `jsdom`       | no        | no                |                                                                                                                |
 | `react-integration-interface`   | `jsdom`       | no        | no                | `include: ['src/lib/**/*.test.{ts,tsx}']`                                                                      |
 | `react-remote-components`       | `jsdom`       | no        | no                | `include: ['src/lib/**/*.{spec,test}.{ts,tsx}']`                                                               |

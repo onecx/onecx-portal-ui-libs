@@ -13,6 +13,14 @@ const SUPPORT_FILES = [
   '**/test-{setup,env-flags}.ts',
 ]
 
+const NON_PRODUCTION_FILES = [
+  '**/angular-locales.ts',
+  '**/*.stories.{ts,tsx}',
+  '**/storybook-*.ts',
+  '**/*.harness.ts',
+  'testing/**',
+]
+
 type TestOptions = NonNullable<ViteUserConfig['test']>
 
 export interface VitestProjectOptions {
@@ -71,7 +79,7 @@ function createCoverage(reportsDirectory: string): TestOptions['coverage'] {
     enabled: true,
     provider: 'v8' as const,
     include: [`${SOURCE_DIRS}/**/*.{ts,tsx,js,jsx,cjs,mjs}`],
-    exclude: [...SUPPORT_FILES, '**/*.d.ts', '**/generated/**'],
+    exclude: [...SUPPORT_FILES, ...NON_PRODUCTION_FILES, '**/*.d.ts', '**/generated/**'],
     reportsDirectory,
     reporter: ['json', ['lcov', { projectRoot: '/' }], 'text', 'text-summary', 'html'],
   }
