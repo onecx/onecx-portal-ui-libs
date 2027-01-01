@@ -37,7 +37,7 @@ Recommendation: use `PermissionService` (from `@onecx/angular-utils`) as the can
 
 On top of the checker sits `link:{libs}/angular-utils/src/lib/services/permission.service.ts[PermissionService]`, the convenience API an App calls from component code. It injects *both* the optional `UserService` and the optional `HAS_PERMISSION_CHECKER` and keeps `availableHasPermissionChecker = hasPermissionChecker || userService`. If *neither* is available the constructor throws `UserService or HasPermissionChecker have to be provided to check permissions!`. Its behaviour:
 
-* `hasPermission(key | key[]): Observable<boolean>`: caches the result per `JSON.stringify(key)` in `cachedPermissions`, so repeated checks in a template do not create a new observable every change detection (this is the "avoid infinite re-rendering loops" cache in the source). The service is *not* identical to the directive: when the injected checker exposes `getPermissions`, `PermissionService` derives the answer from that stream; otherwise it wraps `hasPermission(key)` on the selected checker in `from(...)`, which means a `UserService`-only fallback without the token is a cached one-shot result, not an updating permission stream. A missing checker yields a `false` observable.
+* `hasPermission(key | key[]): Observable<boolean>`: caches the result per `JSON.stringify(key)` in `cachedPermissions`, so repeated checks in a template do not create a new observable every change detection (this is the "avoid infinite re-rendering loops" cache in the source). The service is *not* identical to the directive: when the injected checker exposes `getPermissions`, `PermissionService` derives the answer from that stream; otherwise it wraps `hasPermission(key)` on the selected checker in `from(...)`, which means a `UserService`-only fallback without the token is a cached one-shot result, not an updating permission stream.
 * `getPermissions(): Observable<string[] | undefined>`: returns the (cached) `UserService` permission stream, or `of(undefined)` when no `UserService` is present.
 
 The provider `link:{libs}/angular-utils/src/lib/providers/permission-service.providers.ts[providePermissionService()]` simply exposes `[PermissionService]`.
@@ -60,10 +60,10 @@ The build-on-miss logic is in `link:{libs}/angular-utils/src/lib/utils/has-permi
 
 * It receives the parent `Injector` and the (possibly absent) parent-provided checker.
 * If a parent checker exists, it is returned as-is.
-* Otherwise it creates a child `Injector` that binds `HAS_PERMISSION_CHECKER` with `useExisting: UserService`: i.e. the *default* checker is the `UserService` from `@onecx/angular-integration-interface`. If the parent injector cannot already resolve `UserService`, the factory adds it to the child injector's providers so the binding has something to point at.
+* Otherwise it creates a child `Injector` that binds `HAS_PERMISSION_CHECKER` with `useExisting: UserService`: i.e. the *default* checker is the `UserService` from `@onecx/angular-integration-interface`. `UserService` is `providedIn: 'root'`, so the parent injector resolves it.
 * It then resolves `HAS_PERMISSION_CHECKER` from that child injector and returns it.
 
-So resolution is: *explicit parent checker* → *`UserService` (default)* → *build `UserService` if needed*. There is no third built-in path; a custom checker is supplied by providing `HAS_PERMISSION_CHECKER` higher in the tree.
+So resolution is: *explicit parent checker* → *`UserService` (default)*. There is no third built-in path; a custom checker is supplied by providing `HAS_PERMISSION_CHECKER` higher in the tree.
 
 [source,mermaid]
 ----
@@ -71,10 +71,7 @@ flowchart TB
   Q[Inject HAS_PERMISSION_CHECKER] --> P{Parent injector already provides it?}
   P -- yes --> USE[use the parent checker unchanged]
   P -- no --> B[build child injector:<br/>HAS_PERMISSION_CHECKER useExisting UserService]
-  B --> U{UserService resolvable in parent?}
-  U -- yes --> RES
-  U -- no --> ADD[add UserService to child providers] --> RES
-  RES[resolve HAS_PERMISSION_CHECKER] --> OUT[default = UserService over the push Topic]
+  B --> RES[resolve HAS_PERMISSION_CHECKER] --> OUT[default = UserService over the push Topic]
 ----
 
 === Validating a specific action

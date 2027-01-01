@@ -15,20 +15,18 @@ export class PermissionService {
    * All observables are cached to avoid infinite re-rendering loops when using the permission service in templates.
    */
   private cachedPermissions = new Map<string, Observable<boolean>>()
-  private undefinedObservable = of(undefined)
-  private falseObservable = of(false)
-  private cachedUserPermissions: Observable<string[]> = of([])
+  private readonly userPermissions: Observable<string[] | undefined> = this.userService
+    ? this.userService.getPermissions()
+    : of(undefined)
 
-  private availableHasPermissionChecker: HasPermissionChecker | UserService | null =
-    this.hasPermissionChecker || this.userService
+  private readonly availableHasPermissionChecker: HasPermissionChecker | UserService
 
   constructor() {
-    if (!this.availableHasPermissionChecker) {
+    const permissionChecker = this.hasPermissionChecker || this.userService
+    if (!permissionChecker) {
       throw new Error('UserService or HasPermissionChecker have to be provided to check permissions!')
     }
-    if (this.userService) {
-      this.cachedUserPermissions = this.userService.getPermissions()
-    }
+    this.availableHasPermissionChecker = permissionChecker
   }
 
   /**
@@ -37,38 +35,31 @@ export class PermissionService {
    * @returns An observable that emits true if the user has the permission(s), false otherwise.
    */
   hasPermission(permissionKey: string | string[]): Observable<boolean> {
-    return this.lookupPermission(permissionKey)
+    const cacheKey = JSON.stringify(permissionKey)
+    let result = this.cachedPermissions.get(cacheKey)
+
+    if (!result) {
+      result = this.checkPermission(permissionKey)
+      this.cachedPermissions.set(cacheKey, result)
+    }
+
+    return result
   }
 
-  private lookupPermission(permissionKey: string | string[]): Observable<boolean> {
-    const permissionChecker = this.availableHasPermissionChecker
-
-    if (!permissionChecker) {
-      return this.falseObservable
+  private checkPermission(permissionKey: string | string[]): Observable<boolean> {
+    if (!this.hasPermissionChecker?.getPermissions) {
+      return from(this.availableHasPermissionChecker.hasPermission(permissionKey))
     }
 
-    const cacheKey = JSON.stringify(permissionKey)
+    return this.hasPermissionChecker.getPermissions().pipe(
+      map((permissions) => {
+        if (Array.isArray(permissionKey)) {
+          return permissionKey.every((key) => permissions?.includes(key))
+        }
 
-    if (!this.cachedPermissions.has(cacheKey)) {
-      let hasPermission: Observable<boolean>
-      if (this.hasPermissionChecker?.getPermissions) {
-        hasPermission = this.hasPermissionChecker.getPermissions().pipe(
-          map((permissions) => {
-            if (Array.isArray(permissionKey)) {
-              return permissionKey.every((key) => permissions?.includes(key))
-            }
-
-            return permissions.includes(permissionKey)
-          })
-        )
-      } else {
-        hasPermission = from(permissionChecker.hasPermission(permissionKey))
-      }
-
-      this.cachedPermissions.set(cacheKey, hasPermission)
-    }
-
-    return this.cachedPermissions.get(cacheKey) || this.falseObservable
+        return permissions.includes(permissionKey)
+      })
+    )
   }
 
   /**
@@ -76,9 +67,6 @@ export class PermissionService {
    * @returns An observable that emits an array of permission keys or undefined if the UserService is not available.
    */
   getPermissions(): Observable<string[] | undefined> {
-    if (this.userService) {
-      return this.cachedUserPermissions
-    }
-    return this.undefinedObservable
+    return this.userPermissions
   }
 }

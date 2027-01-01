@@ -1,52 +1,30 @@
+import { Injector } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { UserService } from '@onecx/angular-integration-interface'
-import { HAS_PERMISSION_CHECKER } from './has-permission-checker'
+import { UserServiceMock, provideUserServiceMock } from '@onecx/angular-integration-interface/mocks'
+import { HasPermissionChecker } from './has-permission-checker'
 import { hasPermissionCheckerFactory } from './has-permission-checker-factory'
-import { Injector } from '@angular/core'
 
 describe('hasPermissionCheckerFactory', () => {
-  let injector: Injector
-  const userServiceMock = {
-    hasPermission: vi.fn(),
-  }
+  it('given a custom checker, when the factory is called, then exactly that checker is returned', () => {
+    const checker: HasPermissionChecker = { hasPermission: vi.fn<HasPermissionChecker['hasPermission']>() }
 
-  const customPermissionChecker = {
-    hasPermission: vi.fn(),
-    someCustomMethod: vi.fn(),
-  }
+    const result = hasPermissionCheckerFactory(TestBed.inject(Injector), checker)
 
-  describe('withProviders', () => {
-    beforeEach(() => {
-      TestBed.configureTestingModule({
-        providers: [
-          { provide: UserService, useValue: userServiceMock },
-          { provide: HAS_PERMISSION_CHECKER, useValue: customPermissionChecker },
-        ],
-      })
-      injector = TestBed.inject(Injector)
-    })
-    it('should return the provided hasPermissionChecker when it exists', () => {
-      const result = hasPermissionCheckerFactory(injector, customPermissionChecker)
-      expect(result).toBe(customPermissionChecker)
-    })
-
-    it('should return a UserService instance when hasPermissionChecker is not provided but UserService exists', () => {
-      const result = hasPermissionCheckerFactory(injector, null)
-      expect(result).toBe(userServiceMock)
-    })
+    expect(result).toBe(checker)
   })
 
-  describe('withoutProviders', () => {
-    beforeEach(() => {
-      TestBed.configureTestingModule({})
-      injector = TestBed.inject(Injector)
-    })
-    it('should create a new UserService instance when neither hasPermissionChecker nor UserService exists', () => {
-      const result = hasPermissionCheckerFactory(injector, null)
-      const newUserService = injector.get(UserService, null)
+  it('given no checker is provided, when the factory is called, then the root UserService is returned', () => {
+    const result = hasPermissionCheckerFactory(TestBed.inject(Injector), null)
 
-      expect(result).toBe(newUserService)
-      expect(newUserService).toBeTruthy()
-    })
+    expect(result).toBe(TestBed.inject(UserService))
+  })
+
+  it('given no checker and a provided UserService, when the factory is called, then that UserService is returned', () => {
+    TestBed.configureTestingModule({ providers: [provideUserServiceMock()] })
+
+    const result = hasPermissionCheckerFactory(TestBed.inject(Injector), null)
+
+    expect(result).toBe(TestBed.inject(UserServiceMock))
   })
 })
