@@ -509,5 +509,12 @@
     "original": "[currentTheme$]",
     "mutated": "[]",
     "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "StringLiteral",
+    "original": "const defaultLogger = createLogger('ConfigurationProvider')",
+    "mutated": "const defaultLogger = createLogger(\"\")",
+    "reason": "createLogger throws for an empty location when the module loads, so every spec that imports it fails; Stryker reports RuntimeError, which the tools count as not detected."
   }
 ]
