@@ -1,49 +1,41 @@
 import { renderHook } from '@testing-library/react'
-import { type FC, type PropsWithChildren } from 'react'
+import { type PropsWithChildren } from 'react'
+import { of } from 'rxjs'
+import { RemoteComponentsTopic } from '@onecx/integration-interface'
 import { SlotContext } from '../contexts/slotContext'
+import type { SlotServiceInterface } from '../models'
 import { useSlot } from './useSlot'
 
-vi.mock('@onecx/react-integration-interface', () => ({
-  useTopic: (_valueTopic: unknown, TopicClass: new () => unknown) => new TopicClass(),
-}))
+const topics: RemoteComponentsTopic[] = []
 
-const mockSlotService = {
-  remoteComponents$: {} as any,
-  getComponentsForSlot: vi.fn(),
-  isSomeComponentDefinedForSlot: vi.fn(),
-  loadComponent: vi.fn(),
+function createSlotService(): SlotServiceInterface {
+  const remoteComponents$ = new RemoteComponentsTopic()
+  topics.push(remoteComponents$)
+  return {
+    remoteComponents$,
+    getComponentsForSlot: () => of([]),
+    isSomeComponentDefinedForSlot: () => of(false),
+    loadComponent: () => undefined,
+  }
 }
 
-const SlotProviderWrapper: FC<PropsWithChildren<{}>> = ({ children }) => (
-  <SlotContext.Provider value={mockSlotService}>{children}</SlotContext.Provider>
-)
-
 describe('useSlot', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
+  afterEach(() => {
+    topics.splice(0).forEach((topic) => topic.destroy())
   })
 
-  it('should throw when used outside SlotProvider', () => {
+  it('given no provider, when useSlot is rendered, then it throws a descriptive error', () => {
     expect(() => renderHook(() => useSlot())).toThrow('useSlot must be used within a SlotProvider')
   })
 
-  it('should return the slot service context value', () => {
-    const { result } = renderHook(() => useSlot(), { wrapper: SlotProviderWrapper })
-    expect(result.current).toBe(mockSlotService)
-  })
+  it('given a provider, when useSlot is rendered, then it returns the slot service of the provider', () => {
+    const slotService = createSlotService()
+    const wrapper = ({ children }: PropsWithChildren) => (
+      <SlotContext.Provider value={slotService}>{children}</SlotContext.Provider>
+    )
 
-  it('should expose getComponentsForSlot', () => {
-    const { result } = renderHook(() => useSlot(), { wrapper: SlotProviderWrapper })
-    expect(typeof result.current.getComponentsForSlot).toBe('function')
-  })
+    const { result } = renderHook(() => useSlot(), { wrapper })
 
-  it('should expose isSomeComponentDefinedForSlot', () => {
-    const { result } = renderHook(() => useSlot(), { wrapper: SlotProviderWrapper })
-    expect(typeof result.current.isSomeComponentDefinedForSlot).toBe('function')
-  })
-
-  it('should expose loadComponent', () => {
-    const { result } = renderHook(() => useSlot(), { wrapper: SlotProviderWrapper })
-    expect(typeof result.current.loadComponent).toBe('function')
+    expect(result.current).toBe(slotService)
   })
 })
