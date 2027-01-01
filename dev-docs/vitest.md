@@ -24,7 +24,7 @@ Statements marked **(not verified)** were not run. Everything else was run with 
 | ESM dependencies                             | No general inlining. Only `@angular/cdk` is inlined, so that it can be compiled down for `fakeAsync`.                                            |
 | Canvas mock                                  | `vitest-canvas-mock` replaces `jest-canvas-mock`.                                                                                                |
 | Linter rule tests                            | Keep `RuleTester.afterAll = afterAll`; it works with `globals: true`.                                                                            |
-| Coverage                                     | v8 provider, all source files of the lib, also files no test imports.                                                                            |
+| Coverage                                     | v8 provider, all production files of the lib (see the factory for the exclusions), also files no test imports.                                   |
 | lcov                                         | `['lcov', { projectRoot: '/' }]`; `normalize-lcov.sh` works unchanged.                                                                           |
 | Sonar test report                            | `vitest-sonar-reporter` writes `reports/<lib>/sonarqube_report.xml`, the same path as `jest-sonar`.                                              |
 
@@ -53,136 +53,11 @@ npx --yes npm@11.21.3 install --save-dev --save-exact \
 
 ## Shared files (workspace root)
 
-Create these four files exactly as shown.
+The factory and its spec are in the repository. The two setup files are shown below.
 
 ### `vitest-config-factory.ts`
 
-```ts
-import angular from '@analogjs/vite-plugin-angular'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { transformWithEsbuild, type Plugin } from 'vite'
-import type { ViteUserConfig } from 'vitest/config'
-
-const SOURCE_DIRS = '{src,testing,mocks,guards,cdk,style,theme,scripts}'
-const SUPPORT_FILES = [
-  '**/*.{spec,test}.{ts,tsx}',
-  '**/*.{spec-setup,setup,assertions}.ts',
-  '**/*.{spec-helpers,test-helpers}.ts',
-  '**/filter-view-spec-support/**',
-  '**/test-{setup,env-flags}.ts',
-]
-
-type TestOptions = NonNullable<ViteUserConfig['test']>
-
-export interface VitestProjectOptions {
-  projectName: string
-  projectRoot: string
-  environment: 'happy-dom' | 'jsdom' | 'node'
-  angular?: boolean
-  strictTemplates?: boolean
-  setupFiles?: string[]
-  include?: string[]
-  // false: the lib has no sonar-project.properties; write nothing into reports/.
-  sonar?: boolean
-}
-
-// zone.js cannot follow native async/await. The CDK harness code must be downlevelled for fakeAsync.
-function downlevelCdk(): Plugin {
-  return {
-    name: 'onecx-downlevel-cdk',
-    enforce: 'post',
-    async transform(code, id) {
-      if (!/@angular\/cdk\/fesm2022/.test(id) || !code.includes('async ')) return
-      return transformWithEsbuild(code, id, { loader: 'js', format: 'esm', target: 'es2016', sourcemap: true })
-    },
-  }
-}
-
-// A fixed, valid URL: the specs do not depend on where the module file lies.
-function replaceImportMetaUrl(): Plugin {
-  return {
-    name: 'onecx-import-meta-url',
-    enforce: 'post',
-    transform(code, id) {
-      if (id.includes('/node_modules/') || !code.includes('import.meta.url')) return
-      return { code: code.replaceAll('import.meta.url', "'https://www.url.com'"), map: null }
-    },
-  }
-}
-
-// Resolves the `@onecx/*` path aliases of tsconfig.base.json for every importing file.
-function createAliases() {
-  const { compilerOptions } = JSON.parse(readFileSync(resolve(import.meta.dirname, 'tsconfig.base.json'), 'utf8'))
-  return Object.entries(compilerOptions.paths as Record<string, string[]>).map(([name, [target]]) => ({
-    find: new RegExp(`^${name}$`),
-    replacement: resolve(import.meta.dirname, target),
-  }))
-}
-
-// Analog compiles only the files of the lib's tsconfig.spec.json. A source file outside it that no spec
-// imports fails to parse and drops out of coverage, so its `include` must list every source directory.
-function createPlugins(options: VitestProjectOptions, tsconfig: string) {
-  return options.angular ? [replaceImportMetaUrl(), angular({ tsconfig }), downlevelCdk()] : []
-}
-
-function createCoverage(reportsDirectory: string): TestOptions['coverage'] {
-  return {
-    enabled: true,
-    provider: 'v8' as const,
-    include: [`${SOURCE_DIRS}/**/*.{ts,tsx,js,jsx,cjs,mjs}`],
-    exclude: [...SUPPORT_FILES, '**/*.d.ts', '**/generated/**'],
-    reportsDirectory,
-    reporter: ['json', ['lcov', { projectRoot: '/' }], 'text', 'text-summary', 'html'],
-  }
-}
-
-function createReporters(reportsRoot: string): TestOptions['reporters'] {
-  const outputFile = `${reportsRoot}/sonarqube_report.xml`
-  const onWritePath = (path: string) => resolve(path)
-  return ['default', ['vitest-sonar-reporter', { outputFile, onWritePath }]]
-}
-
-function createSetupFiles(options: VitestProjectOptions) {
-  const flags = options.environment === 'happy-dom' ? ['vitest-setup-env-flags.ts'] : []
-  const shared = options.angular ? [...flags, 'vitest-setup-angular.ts'] : []
-  return [...shared.map((file) => resolve(import.meta.dirname, file)), ...(options.setupFiles ?? [])]
-}
-
-function createReportOptions({ projectName, sonar = true }: VitestProjectOptions) {
-  const root = import.meta.dirname
-  if (!sonar) return { coverage: createCoverage(resolve(root, 'coverage/libs', projectName)), reporters: ['default'] }
-  const reportsRoot = resolve(root, 'reports', projectName)
-  return { coverage: createCoverage(`${reportsRoot}/coverage`), reporters: createReporters(reportsRoot) }
-}
-
-function createTestOptions(options: VitestProjectOptions): TestOptions {
-  return {
-    name: options.projectName,
-    pool: 'forks',
-    maxWorkers: 2,
-    globals: true,
-    environment: options.environment,
-    env: { ONECX_STRICT_TEMPLATES: String(options.strictTemplates ?? false) },
-    setupFiles: createSetupFiles(options),
-    include: options.include ?? ['src/lib/**/*.spec.ts'],
-    // Every lib that uses this factory has specs: an `include` that matches nothing must fail.
-    passWithNoTests: false,
-    server: { deps: { inline: options.angular ? [/@angular\/cdk/] : [] } },
-    ...createReportOptions(options),
-  }
-}
-
-export function createVitestConfig(options: VitestProjectOptions): ViteUserConfig {
-  const tsconfig = resolve(options.projectRoot, 'tsconfig.spec.json')
-  return {
-    root: options.projectRoot,
-    plugins: createPlugins(options, tsconfig),
-    resolve: { alias: createAliases() },
-    test: createTestOptions(options),
-  }
-}
-```
+See [`vitest-config-factory.ts`](../vitest-config-factory.ts) in the repository root.
 
 ### `vitest-setup-env-flags.ts`
 
@@ -214,99 +89,13 @@ setupTestBed({
 
 ### `vitest-config-factory.spec.ts`
 
-```ts
-import { resolve } from 'node:path'
-import { createVitestConfig } from './vitest-config-factory'
-
-describe('createVitestConfig', () => {
-  const options = {
-    projectName: 'demo',
-    projectRoot: resolve(import.meta.dirname, 'libs/demo'),
-    environment: 'node' as const,
-  }
-  const config = createVitestConfig(options)
-  const coverage = config.test?.coverage as {
-    include: string[]
-    exclude: string[]
-    reportsDirectory: string
-    reporter: unknown[]
-  }
-
-  it('covers every source directory of the project', () => {
-    expect(coverage.include).toEqual([
-      '{src,testing,mocks,guards,cdk,style,theme,scripts}/**/*.{ts,tsx,js,jsx,cjs,mjs}',
-    ])
-  })
-
-  it('excludes no modules, harnesses, testing helpers or index files', () => {
-    expect(coverage.exclude.join(' ')).not.toMatch(/module|harness|testing|index/)
-  })
-
-  it('excludes the spec-only helpers', () => {
-    expect(coverage.exclude).toContain('**/*.{spec-helpers,test-helpers}.ts')
-    expect(coverage.exclude).toContain('**/filter-view-spec-support/**')
-  })
-
-  it('excludes declaration files and generated code', () => {
-    expect(coverage.exclude).toContain('**/*.d.ts')
-    expect(coverage.exclude).toContain('**/generated/**')
-  })
-
-  it('runs the specs of src/lib unless an include list is given', () => {
-    const include = ['src/**/*.spec.ts']
-    expect(config.test?.include).toEqual(['src/lib/**/*.spec.ts'])
-    expect(createVitestConfig({ ...options, include }).test?.include).toEqual(include)
-  })
-
-  it('fails when the include list matches no spec', () => {
-    expect(config.test?.passWithNoTests).toBe(false)
-  })
-
-  it('writes coverage into reports/<project>/coverage', () => {
-    expect(coverage.reportsDirectory).toBe(resolve(import.meta.dirname, 'reports/demo/coverage'))
-  })
-
-  it('writes all coverage formats', () => {
-    expect(coverage.reporter).toEqual(['json', ['lcov', { projectRoot: '/' }], 'text', 'text-summary', 'html'])
-  })
-
-  it('writes the Sonar test execution report into reports/<project>', () => {
-    const outputFile = resolve(import.meta.dirname, 'reports/demo/sonarqube_report.xml')
-    expect(config.test?.reporters).toEqual([
-      'default',
-      ['vitest-sonar-reporter', { outputFile, onWritePath: expect.any(Function) }],
-    ])
-  })
-
-  it('writes nothing into reports/ with sonar: false', () => {
-    const test = createVitestConfig({ ...options, sonar: false }).test
-    expect(test?.coverage).toMatchObject({ reportsDirectory: resolve(import.meta.dirname, 'coverage/libs/demo') })
-    expect(test?.reporters).toEqual(['default'])
-  })
-
-  it('loads the env flags, the Angular setup and then the own setup files', () => {
-    const setupFiles = ['own-setup.ts']
-    const angular = createVitestConfig({ ...options, environment: 'happy-dom', angular: true, setupFiles })
-    expect(angular.test?.setupFiles).toEqual([
-      resolve(import.meta.dirname, 'vitest-setup-env-flags.ts'),
-      resolve(import.meta.dirname, 'vitest-setup-angular.ts'),
-      'own-setup.ts',
-    ])
-  })
-
-  it('loads no shared setup file without Angular', () => {
-    expect(createVitestConfig({ ...options, environment: 'happy-dom' }).test?.setupFiles).toEqual([])
-  })
-})
-```
-
-Run it with:
+See [`vitest-config-factory.spec.ts`](../vitest-config-factory.spec.ts) in the repository root. Run it with:
 
 ```bash
 npx vitest run vitest-config-factory.spec.ts --globals
 ```
 
-It must print `Tests  12 passed (12)`. No CI job runs this spec. The issue that adds the factory (#1872) runs this command and pastes the output into its PR, and so does every later PR that changes the factory.
+All tests must pass. No CI job runs this spec, so every PR that changes the factory runs this command and pastes the output into the PR.
 
 Vite prints a warning about `configLoader: 'native'` and, for Angular libs, that `transformWithEsbuild` is deprecated. Both are warnings only; do not change the files because of them.
 
@@ -358,7 +147,7 @@ Add these entries to `targetDefaults.test.inputs`, and add a `targetDefaults["te
 
 `react-webcomponents` has only a `.test.ts` file, which its Jest `testMatch` does not match, so Jest runs no test there today. The `include` above makes Vitest run it.
 
-`sonar: false` is for libs without `sonar-project.properties`. The Sonar workflows start one scan per directory in `reports/`, so these libs must not write there.
+The Sonar workflows start one scan per directory in `reports/`, so every lib has a `sonar-project.properties`.
 
 Jest runs these files of `angular-utils` today:
 
@@ -683,7 +472,7 @@ In every batch, next convert the spec files your issue lists, as described in [C
    }
    ```
 
-   Replace `accelerator` with `<lib>` (two places). For a lib with `sonar: false`, the output is `{workspaceRoot}/coverage/libs/<lib>`. Add `"dependsOn": ["test-vitest"],` to the existing `test` target.
+   Replace `accelerator` with `<lib>` (two places). Add `"dependsOn": ["test-vitest"],` to the existing `test` target.
 
 3. In `jest.config.ts` (`build-utils`: `jest.config.cts`), exclude the converted specs. If `testPathIgnorePatterns` already exists, add this batch's specs to its list; do not add a second `testPathIgnorePatterns`. Otherwise put this line after `...createReportsConfig(...)` and list every converted spec:
 
@@ -822,7 +611,7 @@ Then do these steps:
    }
    ```
 
-   Replace `ngrx-accelerator` with `<lib>` (two places). For a lib with `sonar: false`, the output is `{workspaceRoot}/coverage/libs/<lib>`.
+   Replace `ngrx-accelerator` with `<lib>` (two places).
 
 2. In `vitest.config.mts`, use the `include` from the table (`angular-utils`: the switch `include` above). If the table gives none, remove `include`.
 3. Delete `jest.config.ts` (`build-utils`: `jest.config.cts`), `src/test-setup.ts` (not in `react-utils`) and `src/test-env-flags.ts`, where they exist.
@@ -1327,19 +1116,19 @@ The report paths (`reports/<lib>/coverage/lcov.info`, `reports/<lib>/sonarqube_r
 
 In `sonar-pr.yml`, which runs from `main` for pull requests to every base branch, the new values apply only when the base ref is `main` and every other base ref (`v6`, `v7` and `v8` still use Jest) keeps the old values; the command block below does not add this condition.
 
-The old values hide code that is not generated: `*.ts` and `src/*.ts` (`index.ts`, `version.ts`), `**/*.module.ts`, `**/*.harness.ts`, `**/*.stories.ts` and the logger files. The new `coverage.exclusions` is the `exclude` list of the factory, written without `{}`.
+The old values hide code that is not generated: `*.ts` and `src/*.ts` (`index.ts`, `version.ts`), `**/*.module.ts`, `**/*.harness.ts`, `**/*.stories.ts` and the logger files. The new `coverage.exclusions` is the `exclude` list of the factory, written without `{}` and with `testing/**` relative to the lib folder. So stories, Storybook files, harnesses, `testing/` and `angular-locales.ts` stay excluded.
 
-| Argument                    | Old value                                                                                                             | New value                                            |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `sonar.exclusions`          | `src/assets/**/*,src/migrations/**/*,src/mocks/**/*,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts`       | `src/assets/**/*,src/migrations/**/*,src/mocks/**/*` |
-| `sonar.cpd.exclusions`      | `src/**/*.ts,src/**/*.html`                                                                                           | `**/*.ts,**/*.html`                                  |
-| `sonar.coverage.exclusions` | the value of the default file in [step 3](#step-3-sonar-projectproperties-18-libs-and-defaultsonar-projectproperties) | `COVERAGE` in the command below                      |
-| `sonar.test.inclusions`     | `src/**/*.spec.ts,src/**/*.spec.tsx,src/**/*.test.ts,src/**/*.test.tsx`                                               | `TESTS` in the command below                         |
+| Argument                    | Old value                                                                                                             | New value                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `sonar.exclusions`          | `src/assets/**/*,src/migrations/**/*,src/mocks/**/*,**/logger.utils.ts,**/*logger.utils.ts,**/logger*.utils.ts`       | `src/assets/**/*,src/migrations/**/*` |
+| `sonar.cpd.exclusions`      | `src/**/*.ts,src/**/*.html`                                                                                           | `**/*.ts,**/*.html`                   |
+| `sonar.coverage.exclusions` | the value of the default file in [step 3](#step-3-sonar-projectproperties-21-libs-and-defaultsonar-projectproperties) | `COVERAGE` in the command below       |
+| `sonar.test.inclusions`     | `src/**/*.spec.ts,src/**/*.spec.tsx,src/**/*.test.ts,src/**/*.test.tsx`                                               | `TESTS` in the command below          |
 
 Run steps 2 and 3 as **one** command block, because step 3 uses `COVERAGE` and `TESTS`.
 
 ```bash
-COVERAGE='**/*.spec.ts,**/*.spec.tsx,**/*.test.ts,**/*.test.tsx,**/*.spec-setup.ts,**/*.setup.ts,**/*.assertions.ts,**/*.spec-helpers.ts,**/*.test-helpers.ts,**/filter-view-spec-support/**,**/test-setup.ts,**/test-env-flags.ts,**/*.d.ts,**/generated/**'
+COVERAGE='**/*.spec.ts,**/*.spec.tsx,**/*.test.ts,**/*.test.tsx,**/*.spec-setup.ts,**/*.setup.ts,**/*.assertions.ts,**/*.spec-helpers.ts,**/*.test-helpers.ts,**/filter-view-spec-support/**,**/test-setup.ts,**/test-env-flags.ts,**/*.d.ts,**/generated/**,**/angular-locales.ts,**/*.stories.ts,**/*.stories.tsx,**/storybook-*.ts,**/*.harness.ts,testing/**'
 TESTS='**/*.spec.ts,**/*.spec.tsx,**/*.test.ts,**/*.test.tsx'
 
 # step 2: workflows
@@ -1348,12 +1137,14 @@ sed -i \
   -e "s#\"-Dsonar.test.inclusions=[^\"]*\"#\"-Dsonar.test.inclusions=$TESTS\"#" \
   -e 's#,\*\*/logger\.utils\.ts,\*\*/\*logger\.utils\.ts,\*\*/logger\*\.utils\.ts"#"#' \
   -e 's#"-Dsonar.cpd.exclusions=[^"]*"#"-Dsonar.cpd.exclusions=**/*.ts,**/*.html"#' \
+  -e 's#,src/mocks/\*\*/\*"#"#' \
   .github/workflows/sonar.yml .github/workflows/sonar-pr.yml
 
 # step 3: properties files
 sed -i \
   -e "s#^sonar\.coverage\.exclusions=.*#sonar.coverage.exclusions=$COVERAGE#" \
   -e "s#^sonar\.test\.inclusions=.*#sonar.test.inclusions=$TESTS#" \
+  -e 's#,src/mocks/\*\*/\*##' \
   libs/*/sonar-project.properties default.sonar-project.properties
 for entry in angular-accelerator:src,testing angular-integration-interface:src,mocks angular-remote-components:src,mocks,testing angular-utils:src,cdk,guards,mocks,scripts,style,theme; do
   file="libs/${entry%%:*}/sonar-project.properties"
@@ -1365,11 +1156,11 @@ for entry in angular-accelerator:src,testing angular-integration-interface:src,m
 done
 ```
 
-### Step 3: `sonar-project.properties` (18 libs) and `default.sonar-project.properties`
+### Step 3: `sonar-project.properties` (21 libs) and `default.sonar-project.properties`
 
 The command block of step 2 makes these changes. `default.sonar-project.properties` is the template for new libs. Without this step, local scans (`npm run sonar:lib`, `npm run sonar:all`) still hide code, and folders outside `src` are not scanned in CI either, because the workflows do not set `sonar.sources`.
 
-`sonar.coverage.exclusions`, all 19 files, becomes `COVERAGE`. The old values are listed here; each comment line names the files that have the value below it:
+`sonar.coverage.exclusions`, all 22 files, becomes `COVERAGE`. The old values are listed here; each comment line names the files that have the value below it:
 
 ```text
 # accelerator, angular-auth, angular-integration-interface, angular-remote-components, angular-testing, angular-utils, build-utils, integration-interface, ngrx-accelerator, ngrx-integration-interface
@@ -1388,7 +1179,7 @@ The command block of step 2 makes these changes. `default.sonar-project.properti
 
 The value of `default.sonar-project.properties` is also the old value in `sonar.yml` and `sonar-pr.yml`.
 
-`sonar.test.inclusions`, all 19 files, becomes `TESTS`. The old values are:
+`sonar.test.inclusions`, all 22 files, becomes `TESTS`. The old values are:
 
 ```text
 # accelerator, angular-accelerator, angular-auth, angular-integration-interface, angular-remote-components, angular-testing, angular-utils, angular-webcomponents, build-utils, integration-interface, ngrx-accelerator, ngrx-integration-interface, shell-auth
@@ -1417,15 +1208,15 @@ grep -hE '^sonar\.(sources|tests)=' libs/*/sonar-project.properties | sort | uni
 for f in libs/*/sonar-project.properties; do for s in $(sed -n 's/^sonar\.sources=//p' "$f" | tr ',' ' '); do test -d "$(dirname "$f")/$s" || echo "NO DIR $f $s"; done; done
 ```
 
-The first command prints exactly two lines, both starting with the number `21`. The second and the fourth print nothing. The third prints:
+The first command prints exactly two lines, both starting with the number `24`. The second and the fourth print nothing. The third prints:
 
 ```text
-     14 sonar.sources=src
+     17 sonar.sources=src
       1 sonar.sources=src,cdk,guards,mocks,scripts,style,theme
       1 sonar.sources=src,mocks
       1 sonar.sources=src,mocks,testing
       1 sonar.sources=src,testing
-     14 sonar.tests=src
+     17 sonar.tests=src
       1 sonar.tests=src,cdk,guards,mocks,scripts,style,theme
       1 sonar.tests=src,mocks
       1 sonar.tests=src,mocks,testing
@@ -1442,7 +1233,7 @@ It prints:
 
 ```text
       6 sonar.cpd.exclusions=**/*.ts,**/*.html
-      9 sonar.cpd.exclusions=src/**/*.ts,src/**/*.html
+     12 sonar.cpd.exclusions=src/**/*.ts,src/**/*.html
       5 sonar.cpd.exclusions=src/**/*.ts,src/**/*.tsx,src/**/*.html
 ```
 
@@ -1565,7 +1356,7 @@ Not run: `angular-auth`, `angular-integration-interface`, `angular-remote-compon
 
 - **The spec file lists in the issues are incomplete.** Specs added after the issues were written are not listed. List the specs of a lib with `git ls-files libs/<lib> | grep -E '\.(spec|test)\.tsx?$'`. Before the switch of a lib, convert every file the command prints.
 - **Issues titled `switch spec-less libs to Vitest`:** the libs they name do have specs. Convert them as in any issue whose title has no `batch`. Do not add `passWithNoTests`.
-- "Same outputs as `test`": use `{workspaceRoot}/reports/<lib>` as shown above (`coverage/libs/<lib>` for a lib with `sonar: false`). The current `coverage/{projectRoot}` output does not match where the reports are written.
+- "Same outputs as `test`": use `{workspaceRoot}/reports/<lib>` as shown above. The current `coverage/{projectRoot}` output does not match where the reports are written.
 - "Add a `test-vitest` target": Only in an issue whose title contains `batch`. There, also add the `dependsOn`, the batch `include` and the Jest exclusion. In an issue without `batch` in the title, do not add `test-vitest`; go to [The switch](#the-switch-last-step-of-a-lib).
 - "Remove Jest types": keep the existing `target` value.
 - "Add the `vitest/globals` types to the spec tsconfig" together with the config: do not do this while Jest still runs in the lib. `@types/jest` and `vitest/globals` declare the same globals with different types (`TS6200` with `skipLibCheck: false`; the repository's `skipLibCheck: true` hides it). Change the types only in the switch.
