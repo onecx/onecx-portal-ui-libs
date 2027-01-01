@@ -8,7 +8,8 @@ import {
   dataIntermediateMfeElementKey,
   dataMfeElementKey,
 } from '@onecx/angular-utils'
-import { dataAppStylesKey, useStyleForMfe, useStyleForRc } from '../index'
+import { dataAppStylesKey } from '../api/constants'
+import { useStyleForMfe, useStyleForRc } from './app-styles-usage.utils'
 import { APP_ID } from '@angular/core'
 
 /**
@@ -86,8 +87,7 @@ export function getStyleDataFromInjector(object: any) {
   const appElementName = (appId as any)?.appElementName as string
   if (!appElementName) return null
 
-  const elements = document.getElementsByTagName(appElementName)
-  const appElement = elements.length > 0 ? (elements[0] as HTMLElement) : null
+  const appElement = document.getElementsByTagName(appElementName).item(0) as HTMLElement | null
   if (!appElement) return null
 
   return getStyleDataOrIntermediateStyleData(appElement)

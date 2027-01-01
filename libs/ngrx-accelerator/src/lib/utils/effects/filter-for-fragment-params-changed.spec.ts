@@ -1,160 +1,107 @@
-import { firstValueFrom, of } from 'rxjs'
-import { RoutesRecognized } from '@angular/router'
-import { z } from 'zod'
+import { TestBed } from '@angular/core/testing'
+import { NavigationEnd, provideRouter, Router } from '@angular/router'
+import { ROUTER_NAVIGATED, RouterNavigatedAction } from '@ngrx/router-store'
+import { Subject } from 'rxjs'
+import { z, ZodType } from 'zod'
 import { filterOutFragmentParamsHaveNotChanged } from './filter-for-fragment-params-changed'
 
-const MOCK_ROUTER_NAVIGATED = 'MOCK_ROUTER_NAVIGATED'
-const MOCK_ROUTE: any = {
-  events: of(new RoutesRecognized(0, '/', '/', {} as any)),
-  routerState: { snapshot: { root: { fragment: 'page?param1=1' } } },
+const values = z.union([z.string(), z.array(z.string())])
+const criteria = z.object({ name: values.optional(), q: values.optional() })
+const textOnly = z.object({ name: z.string().optional() })
+
+function navigatedAction(router: Router, url: string): RouterNavigatedAction {
+  const routerState = { root: router.routerState.snapshot.root, url: router.url }
+  const event = new NavigationEnd(1, url, router.url)
+  return { type: ROUTER_NAVIGATED, payload: { routerState, event } }
 }
 
-const MOCK_ROUTE2: any = {
-  events: of(new RoutesRecognized(0, '/', '/', {} as any)),
-  routerState: { snapshot: { root: { fragment: 'page?param1=2' } } },
+const emptyNotAllowed = (schema: ZodType) => (router: Router) => filterOutFragmentParamsHaveNotChanged(router, schema)
+const emptyAllowed = (router: Router) => filterOutFragmentParamsHaveNotChanged(router, criteria, true)
+
+async function setup(previousUrl: string, operator: ReturnType<typeof emptyNotAllowed>) {
+  TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', children: [] }])] })
+  const router = TestBed.inject(Router)
+  await router.navigateByUrl(previousUrl)
+  const actions = new Subject<RouterNavigatedAction>()
+  const passed: RouterNavigatedAction[] = []
+  actions.pipe(operator(router)).subscribe((action) => passed.push(action))
+
+  async function navigate(url: string) {
+    await router.navigateByUrl(url)
+    const action = navigatedAction(router, url)
+    actions.next(action)
+    return action
+  }
+  return { passed, navigate }
 }
 
-const MOCK_ACTION2: any = {
-  type: MOCK_ROUTER_NAVIGATED,
-  payload: { routerState: { root: { fragment: 'page?param1=2' } } },
-}
+describe('filterOutFragmentParamsHaveNotChanged', () => {
+  it.each([
+    ['another value', '/page#s?name=1', '/page#s?name=2'],
+    ['a first param', '/page', '/page#s?name=2'],
+    ['a further value of a repeated key', '/page#s?name=2', '/page#s?name=1&name=2'],
+    ['another value after a second "?"', '/page#s?q=a?b', '/page#s?q=a?c'],
+  ])('given %s, when the action arrives, then it passes', async (_given, previousUrl, url) => {
+    const { passed, navigate } = await setup(previousUrl, emptyNotAllowed(criteria))
 
-const MOCK_EMPTY_ACTION: any = {
-  type: MOCK_ROUTER_NAVIGATED,
-  payload: { routerState: { root: { fragment: '' } } },
-}
+    const action = await navigate(url)
 
-const MOCK_EMPTY_ROUTE: any = {
-  events: of(new RoutesRecognized(0, '/', '/', {} as any)),
-  routerState: { snapshot: { root: { fragment: '' } } },
-}
-
-const PARAM_SCHEMA = z.object({ param1: z.string().optional() })
-
-describe('filterOutFragmentParamsHaveNotChanged with changed params', () => {
-  it('should not filter when params changed', async () => {
-    const results = await firstValueFrom(
-      of(MOCK_ACTION2).pipe(filterOutFragmentParamsHaveNotChanged(MOCK_ROUTE, PARAM_SCHEMA))
-    )
-
-    expect(results).toEqual(MOCK_ACTION2)
+    expect(passed).toStrictEqual([action])
   })
 
-  it('should filter when params unchanged', async () => {
-    const emitted: any[] = []
+  it.each([
+    ['equal fragment params', '/page#s?name=1', '/other#s?name=1'],
+    ['a change only of params the schema ignores', '/page#s?x=1', '/page#s?x=2'],
+    ['no fragment params', '/page#s?name=1', '/page'],
+  ])('given %s, when the action arrives, then it is held back', async (_given, previousUrl, url) => {
+    const { passed, navigate } = await setup(previousUrl, emptyNotAllowed(criteria))
+    await navigate(url)
 
-    await of(MOCK_ACTION2)
-      .pipe(filterOutFragmentParamsHaveNotChanged(MOCK_ROUTE2, PARAM_SCHEMA))
-      .forEach((a) => emitted.push(a))
+    const change = await navigate('/last#s?name=9')
 
-    expect(emitted).toHaveLength(0)
+    expect(passed).toStrictEqual([change])
   })
 
-  it('should filter when validation fails', async () => {
-    const schema = z.object({ param: z.number() })
-    const emitted: any[] = []
+  it.each([
+    ['a repeated key', '/page#s?name=1', '/page#s?name=1&name=2'],
+    ['a previous repeated key', '/page#s?name=1&name=2', '/page#s?name=3'],
+  ])('given %s for a text-only schema, when the action arrives, then it is held back', async (_given, from, url) => {
+    const { passed, navigate } = await setup(from, emptyNotAllowed(textOnly))
 
-    await of(MOCK_ACTION2)
-      .pipe(filterOutFragmentParamsHaveNotChanged(MOCK_ROUTE, schema))
-      .forEach((a) => emitted.push(a))
+    await navigate(url)
 
-    expect(emitted).toHaveLength(0)
+    expect(passed).toEqual([])
   })
 
-  it('should filter when empty params', async () => {
-    const schema = z.object({ param: z.number() })
-    const emitted: any[] = []
-    const action: any = {
-      type: MOCK_ROUTER_NAVIGATED,
-      payload: { routerState: { root: { fragment: 'page?' } } },
-    }
-    await of(action)
-      .pipe(filterOutFragmentParamsHaveNotChanged(MOCK_ROUTE, schema))
-      .forEach((a) => emitted.push(a))
+  it('given params that fail the schema, when the action arrives, then it is held back', async () => {
+    const schema = z.object({ name: z.literal('1') })
+    const { passed, navigate } = await setup('/page#s?name=1', emptyNotAllowed(schema))
 
-    expect(emitted).toHaveLength(0)
+    await navigate('/page#s?name=2')
+
+    expect(passed).toEqual([])
   })
 })
 
-describe('filterOutFragmentParamsHaveNotChanged with empty params', () => {
-  it('should not filter when both empty and allowEmptyFragmentParamsList is true', async () => {
-    const schema = z.object({})
-    const emitted: any[] = []
+describe('filterOutFragmentParamsHaveNotChanged with an empty params list allowed', () => {
+  it.each([
+    ['no params before and after', '/page', '/other'],
+    ['only ignored params before and after', '/page#s?x=1', '/page#s?x=2'],
+    ['all params removed', '/page#s?name=1', '/page'],
+  ])('given %s, when the action arrives, then it passes', async (_given, previousUrl, url) => {
+    const { passed, navigate } = await setup(previousUrl, emptyAllowed)
 
-    await of(MOCK_EMPTY_ACTION)
-      .pipe(filterOutFragmentParamsHaveNotChanged(MOCK_EMPTY_ROUTE, schema, true))
-      .forEach((a) => emitted.push(a))
+    const action = await navigate(url)
 
-    expect(emitted).toHaveLength(1)
+    expect(passed).toStrictEqual([action])
   })
 
-  it('should filter when both empty and allowEmptyFragmentParamsList is false', async () => {
-    const schema = z.object({})
-    const emitted: any[] = []
+  it('given equal params, when the action arrives, then it is held back', async () => {
+    const { passed, navigate } = await setup('/page#s?name=1', emptyAllowed)
+    await navigate('/other#s?name=1')
 
-    await of(MOCK_EMPTY_ACTION)
-      .pipe(filterOutFragmentParamsHaveNotChanged(MOCK_EMPTY_ROUTE, schema, false))
-      .forEach((a) => emitted.push(a))
+    const change = await navigate('/other#s?name=2')
 
-    expect(emitted).toHaveLength(0)
-  })
-})
-
-describe('filterOutFragmentParamsHaveNotChanged with repeated keys', () => {
-  it('should not filter when a repeated key gained a value', async () => {
-    const schema = z.object({ param1: z.union([z.string(), z.array(z.string())]).optional() })
-    const route: any = {
-      events: of(new RoutesRecognized(0, '/', '/', {} as any)),
-      routerState: { snapshot: { root: { fragment: 'page?param1=2' } } },
-    }
-    const action: any = {
-      type: MOCK_ROUTER_NAVIGATED,
-      payload: { routerState: { root: { fragment: 'page?param1=1&param1=2' } } },
-    }
-    const emitted: any[] = []
-
-    await of(action)
-      .pipe(filterOutFragmentParamsHaveNotChanged(route, schema))
-      .forEach((a) => emitted.push(a))
-
-    expect(emitted).toHaveLength(1)
-  })
-
-  it('should not filter when the value after a second "?" changed', async () => {
-    const schema = z.object({ q: z.string().optional() })
-    const route: any = {
-      events: of(new RoutesRecognized(0, '/', '/', {} as any)),
-      routerState: { snapshot: { root: { fragment: 'page?q=a?b' } } },
-    }
-    const action: any = {
-      type: MOCK_ROUTER_NAVIGATED,
-      payload: { routerState: { root: { fragment: 'page?q=a?c' } } },
-    }
-    const emitted: any[] = []
-
-    await of(action)
-      .pipe(filterOutFragmentParamsHaveNotChanged(route, schema))
-      .forEach((a) => emitted.push(a))
-
-    expect(emitted).toHaveLength(1)
-  })
-
-  it('should filter when a string-only schema meets a repeated key', async () => {
-    const schema = z.object({ status: z.string() })
-    const route: any = {
-      events: of(new RoutesRecognized(0, '/', '/', {} as any)),
-      routerState: { snapshot: { root: { fragment: 'page?status=A' } } },
-    }
-    const action: any = {
-      type: MOCK_ROUTER_NAVIGATED,
-      payload: { routerState: { root: { fragment: 'page?status=A&status=B' } } },
-    }
-    const emitted: any[] = []
-
-    await of(action)
-      .pipe(filterOutFragmentParamsHaveNotChanged(route, schema))
-      .forEach((a) => emitted.push(a))
-
-    expect(emitted).toHaveLength(0)
+    expect(passed).toStrictEqual([change])
   })
 })
