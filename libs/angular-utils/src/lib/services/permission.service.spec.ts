@@ -1,108 +1,162 @@
+import { Injector } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
-import { PermissionService } from './permission.service'
+import { Topic } from '@onecx/accelerator'
 import { UserService } from '@onecx/angular-integration-interface'
-import { HAS_PERMISSION_CHECKER } from '../utils/has-permission-checker'
-import { of } from 'rxjs'
+import { PermissionsTopic } from '@onecx/integration-interface'
+import { firstValueFrom, of } from 'rxjs'
+import { HAS_PERMISSION_CHECKER, HasPermissionChecker } from '../utils/has-permission-checker'
+import { PermissionService } from './permission.service'
 
-describe('PermissionService', () => {
-  let userServiceMock: any
-  let permissionCheckerMock: any
+type UserServiceFake = Pick<UserService, 'hasPermission' | 'getPermissions'>
 
-  beforeEach(() => {
-    userServiceMock = {
-      getPermissions: vi.fn(),
-      hasPermission: vi.fn(),
-    }
-    permissionCheckerMock = {
-      hasPermission: vi.fn(),
-    }
-  })
-
-  function createServiceWithProviders({ userService, checker }: { userService?: any; checker?: any }) {
-    TestBed.configureTestingModule({
-      providers: [
-        // Without this, the root UserService is created, whose topic timers outlive the test environment
-        { provide: UserService, useValue: userService ?? null },
-        checker && { provide: HAS_PERMISSION_CHECKER, useValue: checker },
-        PermissionService,
-      ].filter(Boolean),
-    })
-    return TestBed.inject(PermissionService)
+function createUserService(permissions: string[] = []) {
+  return {
+    hasPermission: vi.fn<UserServiceFake['hasPermission']>().mockResolvedValue(true),
+    getPermissions: vi.fn<UserServiceFake['getPermissions']>().mockReturnValue(of(permissions)),
   }
+}
 
-  it('uses HasPermissionChecker if provided', () => {
-    permissionCheckerMock.hasPermission.mockReturnValue(Promise.resolve(true))
-    const service = createServiceWithProviders({ checker: permissionCheckerMock })
-    service.hasPermission('perm').subscribe((result) => {
-      expect(userServiceMock.getPermissions).not.toHaveBeenCalled()
-      expect(permissionCheckerMock.hasPermission).toHaveBeenCalledWith('perm')
-      expect(result).toBe(true)
+function createDelegatingChecker(answer: Promise<boolean>) {
+  return { hasPermission: vi.fn<HasPermissionChecker['hasPermission']>().mockReturnValue(answer) }
+}
+
+function createListingChecker(permissions: string[]) {
+  return {
+    ...createDelegatingChecker(Promise.resolve(false)),
+    getPermissions: vi.fn<() => ReturnType<UserServiceFake['getPermissions']>>().mockReturnValue(of(permissions)),
+  }
+}
+
+function injectService(userService: UserServiceFake | null, checker?: HasPermissionChecker): PermissionService {
+  TestBed.configureTestingModule({
+    providers: [
+      // null instead of no provider: the root UserService would be created otherwise
+      { provide: UserService, useValue: userService },
+      { provide: HAS_PERMISSION_CHECKER, useValue: checker ?? null },
+      PermissionService,
+    ],
+  })
+  return TestBed.inject(PermissionService)
+}
+
+describe('PermissionService with a checker that lists permissions', () => {
+  it.each([
+    ['a', true],
+    ['c', false],
+    [['a', 'b'], true],
+    [['a', 'c'], false],
+  ])('given the permissions a and b, when %s is checked, then the result is %s', async (key, expected) => {
+    const service = injectService(null, createListingChecker(['a', 'b']))
+
+    const result = await firstValueFrom(service.hasPermission(key))
+
+    expect(result).toBe(expected)
+  })
+})
+
+describe('PermissionService with a permission list from another application', () => {
+  const topics: { destroy(): void }[] = []
+
+  afterEach(() => {
+    topics.splice(0).forEach((topic) => topic.destroy())
+  })
+
+  it('given a list is missing, when several permissions are checked, then they are denied', async () => {
+    const permissions = new PermissionsTopic()
+    // A wire peer outside the typed contract: another application publishes no list.
+    const peer = new Topic<unknown>('permissions', 1)
+    topics.push(permissions, peer)
+    const checker = {
+      ...createDelegatingChecker(Promise.resolve(true)),
+      getPermissions: () => permissions.asObservable(),
+    }
+    const service = injectService(null, checker)
+    await peer.publish(null)
+
+    const result = await firstValueFrom(service.hasPermission(['a']))
+
+    expect(result).toBe(false)
+  })
+})
+
+describe('PermissionService delegating to a checker', () => {
+  it('given a checker denies, when a key is checked, then false is emitted for that key', async () => {
+    const checker = createDelegatingChecker(Promise.resolve(false))
+    const service = injectService(null, checker)
+
+    const result = await firstValueFrom(service.hasPermission('x'))
+
+    expect(result).toBe(false)
+    expect(checker.hasPermission).toHaveBeenCalledWith('x')
+  })
+
+  it('given a checker and a UserService, when a key is checked, then the checker decides', async () => {
+    const userService = createUserService()
+    const service = injectService(userService, createDelegatingChecker(Promise.resolve(false)))
+
+    const result = await firstValueFrom(service.hasPermission('x'))
+
+    expect(result).toBe(false)
+    expect(userService.hasPermission).not.toHaveBeenCalled()
+  })
+
+  it('given only a UserService, when a key is checked, then the UserService decides', async () => {
+    const userService = createUserService()
+    const service = injectService(userService)
+
+    const result = await firstValueFrom(service.hasPermission('x'))
+
+    expect(result).toBe(true)
+    expect(userService.hasPermission).toHaveBeenCalledWith('x')
+  })
+
+  it('given equal key arrays, when checked twice, then the same observable is reused and asked once', () => {
+    const checker = createDelegatingChecker(Promise.resolve(true))
+    const service = injectService(null, checker)
+
+    const first = service.hasPermission(['a', 'b'])
+    const second = service.hasPermission(['a', 'b'])
+
+    expect(second).toBe(first)
+    expect(checker.hasPermission).toHaveBeenCalledTimes(1)
+    expect(checker.hasPermission).toHaveBeenCalledWith(['a', 'b'])
+  })
+})
+
+describe('PermissionService providers and permission list', () => {
+  it('given an injector that cannot resolve a UserService, when a checker is provided, then it decides', async () => {
+    const checker = createDelegatingChecker(Promise.resolve(true))
+    const injector = Injector.create({
+      providers: [
+        { provide: HAS_PERMISSION_CHECKER, useValue: checker },
+        { provide: PermissionService, deps: [] },
+      ],
     })
+
+    const result = await firstValueFrom(injector.get(PermissionService).hasPermission('x'))
+
+    expect(result).toBe(true)
   })
 
-  it('uses UserService if HasPermissionChecker is not provided', () => {
-    userServiceMock.hasPermission.mockReturnValue(Promise.resolve(true))
-    userServiceMock.getPermissions.mockReturnValue(of(['perm']))
-    const service = createServiceWithProviders({ userService: userServiceMock })
-    service.hasPermission('perm').subscribe((result) => {
-      expect(permissionCheckerMock.hasPermission).not.toHaveBeenCalled()
-      expect(userServiceMock.hasPermission).toHaveBeenCalledWith('perm')
-      expect(result).toBe(true)
-    })
+  it('given neither a checker nor a UserService, when injected, then an error names both', () => {
+    expect(() => injectService(null)).toThrow(
+      'UserService or HasPermissionChecker have to be provided to check permissions!'
+    )
   })
 
-  it('caches permission observables for single permissions', () => {
-    permissionCheckerMock.hasPermission.mockReturnValue(Promise.resolve(true))
-    const service = createServiceWithProviders({ checker: permissionCheckerMock })
-    const obs1 = service.hasPermission('perm')
-    const obs2 = service.hasPermission('perm')
-    expect(userServiceMock.getPermissions).not.toHaveBeenCalled()
-    expect(permissionCheckerMock.hasPermission).toHaveBeenCalledWith('perm')
-    expect(permissionCheckerMock.hasPermission).toHaveBeenCalledTimes(1)
-    expect(obs1).toBe(obs2)
+  it('given no UserService, when the permissions are requested, then undefined is emitted', async () => {
+    const service = injectService(null, createDelegatingChecker(Promise.resolve(true)))
+
+    const result = await firstValueFrom(service.getPermissions())
+
+    expect(result).toBeUndefined()
   })
 
-  it('returns false observable if no checker available', () => {
-    // Simulate service with no checker
-    const service = Object.create(PermissionService.prototype)
-    service.availableHasPermissionChecker = null
-    service.falseObservable = of(false)
-    expect(service.hasPermission('perm')).toBe(service.falseObservable)
-  })
+  it('given a UserService with permissions, when they are requested, then they are emitted', async () => {
+    const service = injectService(createUserService(['p1', 'p2']))
 
-  it('getPermissions returns user permissions if UserService is available', () => {
-    userServiceMock.getPermissions.mockReturnValue(of(['perm1', 'perm2']))
-    const service = createServiceWithProviders({ userService: userServiceMock })
-    service.getPermissions().subscribe((perms) => {
-      expect(userServiceMock.getPermissions).toHaveBeenCalled()
-      expect(perms).toEqual(['perm1', 'perm2'])
-    })
-  })
+    const result = await firstValueFrom(service.getPermissions())
 
-  it('getPermissions returns undefined observable if UserService is not available', () => {
-    permissionCheckerMock.hasPermission.mockReturnValue(Promise.resolve(true))
-    const service = createServiceWithProviders({ checker: permissionCheckerMock })
-    service.getPermissions().subscribe((perms) => {
-      expect(perms).toBeUndefined()
-    })
-  })
-
-  it('supports array of permissions', () => {
-    permissionCheckerMock.hasPermission.mockReturnValue(Promise.resolve(true))
-    const service = createServiceWithProviders({ checker: permissionCheckerMock })
-    service.hasPermission(['perm1', 'perm2']).subscribe((result) => {
-      expect(result).toBe(true)
-    })
-  })
-
-  it('caches permission observables for arrays of permissions', () => {
-    permissionCheckerMock.hasPermission.mockReturnValue(Promise.resolve(true))
-    const service = createServiceWithProviders({ checker: permissionCheckerMock })
-    const obs1 = service.hasPermission(['perm1', 'perm2'])
-    const obs2 = service.hasPermission(['perm1', 'perm2'])
-    expect(userServiceMock.getPermissions).not.toHaveBeenCalled()
-    expect(permissionCheckerMock.hasPermission).toHaveBeenCalledWith(['perm1', 'perm2'])
-    expect(permissionCheckerMock.hasPermission).toHaveBeenCalledTimes(1)
-    expect(obs1).toBe(obs2)
+    expect(result).toEqual(['p1', 'p2'])
   })
 })

@@ -1,155 +1,154 @@
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
-import { ComponentFixture, fakeAsync, TestBed, tick, waitForAsync } from '@angular/core/testing'
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core'
+import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { AppStateServiceMock, provideAppStateServiceMock } from '@onecx/angular-integration-interface/mocks'
 import { provideTranslateTestingService } from '@onecx/angular-testing'
-import { provideAppStateServiceMock, provideUserServiceMock } from '@onecx/angular-integration-interface/mocks'
-import { provideAngularUtils } from '../../providers/angular-utils.providers'
-import { PortalPageComponent } from './portal-page.component'
-import { PermissionService } from '../../services/permission.service'
-import { of } from 'rxjs'
-import { ChangeDetectionStrategy, Component } from '@angular/core'
 import { TranslateService } from '@ngx-translate/core'
-import type { Mock } from 'vitest'
+import { Observable, of, Subject } from 'rxjs'
+import en from '../../../../assets/i18n/en.json'
+import { PermissionService } from '../../services/permission.service'
+import { PortalPageComponent } from './portal-page.component'
 
-describe('PortalPageComponent', () => {
-  let component: PortalPageComponent
-  let fixture: ComponentFixture<PortalPageComponent>
+const warnings = vi.hoisted(() => vi.fn<(location: string, message: string) => void>())
 
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      imports: [PortalPageComponent],
-      providers: [
-        provideAngularUtils(),
-        { provide: PermissionService, useValue: { hasPermission: vi.fn() } },
-        provideHttpClient(withInterceptorsFromDi()),
-        provideUserServiceMock(),
-        provideAppStateServiceMock(),
-        provideTranslateTestingService({
-          en: require('./../../../../assets/i18n/en.json'),
-          de: require('./../../../../assets/i18n/de.json'),
-        }),
-      ],
-    }).compileComponents()
-  }))
+vi.mock('../../utils/logger.utils', () => ({
+  createLogger: (location: string) => ({ warn: (message: string) => warnings(location, message) }),
+}))
 
-  beforeEach(() => {
-    fixture = TestBed.createComponent(PortalPageComponent)
-    component = fixture.componentInstance
-    fixture.detectChanges()
-  })
+const permissionService = { hasPermission: vi.fn<(key: string | string[]) => Observable<boolean>>() }
 
-  it('should create', () => {
-    expect(component).toBeTruthy()
-  })
+@Component({
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [PortalPageComponent],
+  template: `<ocx-portal-page [permission]="permission()"><div class="inner">Hello Content</div></ocx-portal-page>`,
+})
+class HostComponent {
+  permission = signal('')
+}
 
-  it('should show unauthorized message when access is denied', fakeAsync(() => {
-    const permissionService = TestBed.inject(PermissionService) as unknown as { hasPermission: Mock }
-    permissionService.hasPermission.mockReturnValue(of(false))
-    TestBed.inject(TranslateService).use('en')
+function render(permission: string): ComponentFixture<HostComponent> {
+  TestBed.inject(TranslateService).use('en')
+  const fixture = TestBed.createComponent(HostComponent)
+  fixture.componentInstance.permission.set(permission)
+  fixture.detectChanges()
+  return fixture
+}
 
-    fixture.componentRef.setInput('permission', 'TEST_PERMISSION')
-    fixture.detectChanges()
+function textOf(fixture: ComponentFixture<unknown>, selector: string): string | undefined {
+  const element: HTMLElement = fixture.nativeElement
+  return element.querySelector(selector)?.textContent?.trim()
+}
 
-    tick(10000)
-    fixture.detectChanges()
-
-    const h1 = fixture.nativeElement.querySelector('h1') as HTMLElement | null
-    expect(h1).not.toBeNull()
-
-    const span = fixture.nativeElement.querySelector('span') as HTMLElement | null
-    expect(span).not.toBeNull()
-    expect(span.textContent).toContain('TEST_PERMISSION')
-  }))
-
-  it('should not show unauthorized message when access is granted (immediate)', () => {
-    fixture.componentRef.setInput('permission', '')
-    fixture.detectChanges()
-    const unauthorizedHeader = fixture.nativeElement.querySelector('h1') as HTMLElement | null
-    expect(unauthorizedHeader).toBeNull()
+beforeEach(() => {
+  permissionService.hasPermission.mockReset()
+  warnings.mockClear()
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: PermissionService, useValue: permissionService },
+      provideAppStateServiceMock(),
+      provideTranslateTestingService({ en }),
+    ],
   })
 })
 
-describe('PortalPageComponent host projection', () => {
-  @Component({
-    standalone: true,
-    changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [PortalPageComponent],
-    template: `
-      <ocx-portal-page [permission]="permission">
-        <div class="inner-content">Hello Content</div>
-      </ocx-portal-page>
-    `,
-  })
-  class HostComponent {
-    permission = 'TEST_PERMISSION'
-  }
+describe('PortalPageComponent content', () => {
+  it('given no permission, when rendered, then the content is shown without asking for permissions', () => {
+    const fixture = render('')
 
-  let hostFixture: ComponentFixture<HostComponent>
-  let permissionService: { hasPermission: Mock }
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [PortalPageComponent, HostComponent],
-      providers: [
-        provideAngularUtils(),
-        provideHttpClient(withInterceptorsFromDi()),
-        provideUserServiceMock(),
-        provideAppStateServiceMock(),
-        { provide: PermissionService, useValue: { hasPermission: vi.fn() } },
-        provideTranslateTestingService({
-          en: require('./../../../../assets/i18n/en.json'),
-          de: require('./../../../../assets/i18n/de.json'),
-        }),
-      ],
-    }).compileComponents()
+    expect(textOf(fixture, '.inner')).toBe('Hello Content')
+    expect(textOf(fixture, 'h1')).toBeUndefined()
+    expect(permissionService.hasPermission).not.toHaveBeenCalled()
   })
 
-  beforeEach(() => {
-    permissionService = TestBed.inject(PermissionService) as unknown as { hasPermission: Mock }
-    hostFixture = TestBed.createComponent(HostComponent)
-  })
-
-  it('should render nothing until access is resolved (before debounce)', fakeAsync(() => {
+  it('given a granted permission, when rendered, then the content is shown', () => {
     permissionService.hasPermission.mockReturnValue(of(true))
-    hostFixture.detectChanges()
 
-    const portalEl = hostFixture.nativeElement.querySelector('ocx-portal-page') as HTMLElement
-    const wrappers = portalEl.querySelectorAll('.content-wrapper')
-    const delayedWrapper = wrappers.item(1) as HTMLElement | null
-    const unauthorizedHeaderBefore = delayedWrapper?.querySelector('h1') || null
-    expect(unauthorizedHeaderBefore).toBeNull()
+    const fixture = render('X')
 
-    tick(10000)
-    hostFixture.detectChanges()
-    const innerAfter = portalEl.querySelector('.inner-content') as HTMLElement | null
-    expect(innerAfter).not.toBeNull()
-  }))
+    expect(textOf(fixture, '.inner')).toBe('Hello Content')
+    expect(textOf(fixture, 'h1')).toBeUndefined()
+    expect(permissionService.hasPermission).toHaveBeenCalledWith('X')
+  })
 
-  it('should render projected content when access is granted (after debounce)', fakeAsync(() => {
-    permissionService.hasPermission.mockReturnValue(of(true))
-    hostFixture.detectChanges()
-
-    tick(10000)
-    hostFixture.detectChanges()
-
-    const portalEl = hostFixture.nativeElement.querySelector('ocx-portal-page') as HTMLElement
-    const inner = portalEl.querySelector('.inner-content') as HTMLElement | null
-    expect(inner).not.toBeNull()
-    expect(inner?.textContent).toContain('Hello Content')
-    const unauthorizedHeader = portalEl.querySelector('h1') as HTMLElement | null
-    expect(unauthorizedHeader).toBeNull()
-  }))
-
-  it('should show unauthorized when access is denied (after debounce)', fakeAsync(() => {
+  it('given a denied permission, when rendered, then the unauthorized message replaces the content', () => {
     permissionService.hasPermission.mockReturnValue(of(false))
-    hostFixture.detectChanges()
 
-    tick(10000)
-    hostFixture.detectChanges()
+    const fixture = render('TEST_PERMISSION')
 
-    const portalEl = hostFixture.nativeElement.querySelector('ocx-portal-page') as HTMLElement
-    const unauthorizedHeader = portalEl.querySelector('h1') as HTMLElement | null
-    expect(unauthorizedHeader).not.toBeNull()
-    const inner = portalEl.querySelector('.inner-content') as HTMLElement | null
-    expect(inner).toBeNull()
-  }))
+    expect(textOf(fixture, 'h1')).toBe(en.OCX_PORTAL_PAGE.UNAUTHORIZED_TITLE)
+    expect(textOf(fixture, 'span')).toBe('Missing permission key: TEST_PERMISSION')
+    expect(textOf(fixture, '.inner')).toBeUndefined()
+  })
+
+  it('given an unanswered permission check, when rendered, then neither content nor message is shown', () => {
+    permissionService.hasPermission.mockReturnValue(new Subject<boolean>())
+
+    const fixture = render('X')
+
+    expect(textOf(fixture, '.inner')).toBeUndefined()
+    expect(textOf(fixture, 'h1')).toBeUndefined()
+  })
+
+  it('given a granted permission, when it changes to a denied one, then the message replaces the content', () => {
+    permissionService.hasPermission.mockImplementation((key) => of(key === 'granted'))
+    const fixture = render('granted')
+    const before = textOf(fixture, '.inner')
+
+    fixture.componentInstance.permission.set('denied')
+    fixture.detectChanges()
+
+    expect(before).toBe('Hello Content')
+    expect(textOf(fixture, '.inner')).toBeUndefined()
+    expect(textOf(fixture, 'h1')).toBe(en.OCX_PORTAL_PAGE.UNAUTHORIZED_TITLE)
+  })
+})
+
+function initializePage(inputs: Record<string, string>) {
+  const fixture = TestBed.createComponent(PortalPageComponent)
+  Object.entries(inputs).forEach(([name, value]) => fixture.componentRef.setInput(name, value))
+  fixture.detectChanges()
+}
+
+function publishedPages(): unknown[] {
+  const pages: unknown[] = []
+  TestBed.inject(AppStateServiceMock)
+    .currentPage$.subscribe((page) => pages.push(page))
+    .unsubscribe()
+  return pages
+}
+
+describe('PortalPageComponent page information', () => {
+  it('given all inputs, when initialized, then the page is published with them and the document path', () => {
+    permissionService.hasPermission.mockReturnValue(of(true))
+    const inputs = { helpArticleId: 'help', pageName: 'page', applicationId: 'app', permission: 'X' }
+
+    initializePage(inputs)
+
+    expect(publishedPages()).toStrictEqual([{ ...inputs, path: document.location.pathname }])
+  })
+
+  it('given no inputs, when initialized, then the page is published with empty values', () => {
+    initializePage({})
+
+    expect(publishedPages()).toStrictEqual([
+      { path: document.location.pathname, helpArticleId: '', permission: '', pageName: '', applicationId: '' },
+    ])
+  })
+
+  it('given no helpArticleId, when initialized, then a warning names it and the url', () => {
+    initializePage({})
+
+    expect(warnings.mock.calls).toEqual([
+      [
+        'PortalPageComponent',
+        `ocx-portal-page on url ${location.pathname} does not have 'helpArticleId' set. Set to some unique string in order to support help management feature.`,
+      ],
+    ])
+  })
+
+  it('given a helpArticleId, when initialized, then no warning is logged', () => {
+    initializePage({ helpArticleId: 'help' })
+
+    expect(warnings).not.toHaveBeenCalled()
+  })
 })
