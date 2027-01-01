@@ -283,6 +283,69 @@ test('given an arrow function that does more than log, when a mutant replaces it
   arrows.forEach((arrow) => assert.equal(isLeftOut(source, arrow), false, arrow))
 })
 
+test('given a mutant with an optional chain, when split, then it is judged', () => {
+  const arrow = '(e) => this.logger?.warn(e)'
+  const source = inMethod(
+    "    this.logger.debug('a', m.data?.name)",
+    "    this.logger.warn('b', x?.y.z, list?.[0], run?.name)",
+    "    if (user?.name) this.logger.info('c')",
+    `    load().catch(${arrow})`
+  )
+
+  ;['m.data?.name', 'x?.y.z', 'list?.[0]', 'run?.name', 'user?.name', arrow].forEach((text) =>
+    assert.equal(isLeftOut(source, text), false, text)
+  )
+  assert.equal(isLeftOut(source, "'a'"), true)
+})
+
+test('given an if that protects a read in its log call, when split, then its condition is judged', () => {
+  const guards = [
+    ['user', "if (user) this.logger.info('a', user.profile.name)"],
+    ['host.logger', "if (host.logger) host.logger.info('b')"],
+    ['index >= 0', "if (index >= 0) this.logger.info('c', list[index].name)"],
+    ['this.user', "if (this.user) this.logger.info('d', this.user.name)"],
+    ['!user', "if (!user) this.logger.info('e'); else this.logger.info('f', user.name)"],
+  ]
+  const source = [
+    'type Host = { logger: ReturnType<typeof createLogger> }',
+    inMethod(...guards.map(([, line]) => `    ${line}`)).replace('value: number', 'host: Host'),
+  ].join('\n')
+
+  guards.forEach(([condition, line]) => assert.equal(isLeftOut(source, condition, line), false, line))
+})
+
+test('given an if that protects no read in its log call, when split, then its condition is left out', () => {
+  const source = inMethod("    if (this.count > value) this.logger.info('a', value, this.count, this.other.name)")
+
+  assert.equal(isLeftOut(source, 'this.count > value'), true)
+})
+
+test('given a guard in an argument that protects a read, when split, then its mutants are judged', () => {
+  const source = inMethod(
+    "    this.logger.warn('a', a && a.b.c)",
+    "    this.logger.warn('b', user ? user.name : 'none')",
+    "    if (item && item.size > 1) this.logger.warn('c')",
+    "    this.logger.warn('d', e && f.g, h ? i.j : k)"
+  )
+
+  assert.equal(isLeftOut(source, 'a && a.b.c'), false)
+  assert.equal(isLeftOut(source, 'a', 'a && a.b.c'), false)
+  assert.equal(isLeftOut(source, "user ? user.name : 'none'"), false)
+  assert.equal(isLeftOut(source, 'user', "'b'"), false)
+  assert.equal(isLeftOut(source, "'none'"), true)
+  assert.equal(isLeftOut(source, 'item && item.size > 1'), false)
+  assert.equal(isLeftOut(source, 'e && f.g'), true)
+  assert.equal(isLeftOut(source, 'h ? i.j : k'), true)
+})
+
+test('given a block that contains a log-only if, when a mutant replaces it, then it is left out', () => {
+  const block = "{\n      if (user) this.logger.info('a', user.name)\n    }"
+  const source = inMethod(`    for (const user of users) ${block}`)
+
+  assert.equal(isLeftOut(source, block), true)
+  assert.equal(isLeftOut(source, 'user', 'if ('), false)
+})
+
 test('given a handler that logs and returns, when split, then only its log call is left out', () => {
   const handler = "(e) => {\n      this.logger.error('a', e)\n      return of(value)\n    }"
   const source = inMethod(`    catchError(${handler})`)

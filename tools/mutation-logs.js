@@ -207,18 +207,92 @@ function silentPlaces(sourceFile) {
   return { inside, whole }
 }
 
+// The variables an expression reads, `this.x` as one of them.
+function namesIn(expression) {
+  const names = []
+  const visit = (node) => {
+    if (ts.isPropertyAccessExpression(node)) {
+      if (node.expression.kind === SyntaxKind.ThisKeyword) names.push(`this.${node.name.text}`)
+      else visit(node.expression)
+    } else if (ts.isIdentifier(node)) {
+      names.push(node.text)
+    } else {
+      ts.forEachChild(node, visit)
+    }
+  }
+  visit(expression)
+  return names
+}
+
+// Whether code reads a property or an element of something, other than of `this`, with one of the names.
+function dereferences(node, names) {
+  const isAccess = ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)
+  if (
+    isAccess &&
+    node.expression.kind !== SyntaxKind.ThisKeyword &&
+    namesIn(node).some((name) => names.includes(name))
+  ) {
+    return true
+  }
+  return ts.forEachChild(node, (child) => dereferences(child, names)) === true
+}
+
+const GUARDS = [SyntaxKind.AmpersandAmpersandToken, SyntaxKind.BarBarToken, SyntaxKind.QuestionQuestionToken]
+
+// What decides in `node` whether other code runs: the `test`, that code, and what a mutant of the operator replaces.
+function guardOf(node) {
+  if (ts.isIfStatement(node)) {
+    return { test: node.expression, guarded: [node.thenStatement, node.elseStatement].filter(Boolean) }
+  }
+  if (ts.isConditionalExpression(node)) {
+    return { test: node.condition, guarded: [node.whenTrue, node.whenFalse], operation: node }
+  }
+  const isGuard = ts.isBinaryExpression(node) && GUARDS.includes(node.operatorToken.kind)
+  return isGuard ? { test: node.left, guarded: [node.right], operation: node } : undefined
+}
+
+/**
+ * The places where a mutant may make the code throw: an optional chain `?.`, and a test that protects a read of a
+ * property or element of a name it tests.
+ */
+function crashPlaces(sourceFile) {
+  const chains = []
+  const tests = []
+  const operations = []
+  const range = (node) => ({ start: node.getStart(sourceFile), end: node.end })
+  const visit = (node) => {
+    if (node.questionDotToken) chains.push(range(node.questionDotToken))
+    const guard = guardOf(node)
+    if (guard && guard.guarded.some((code) => dereferences(code, namesIn(guard.test)))) {
+      tests.push(range(guard.test))
+      if (guard.operation) operations.push(range(guard.operation))
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sourceFile)
+  return { chains, tests, operations }
+}
+
+const isIn = (inner, outer) => outer.start <= inner.start && inner.end <= outer.end
+const isSame = (one, other) => one.start === other.start && one.end === other.end
+
 /** Returns whether a mutant at a location of a Stryker report (lines and columns from 1) can only change logs. */
 function logPlaces(file, source) {
   const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
   const { inside, whole } = silentPlaces(sourceFile)
+  const { chains, tests, operations } = crashPlaces(sourceFile)
+  const mayCrash = (mutant) =>
+    chains.some((chain) => isIn(chain, mutant)) ||
+    tests.some((test) => isIn(mutant, test)) ||
+    operations.some((operation) => isSame(mutant, operation))
   const offset = ({ line, column }) => sourceFile.getPositionOfLineAndCharacter(line - 1, column - 1)
   return (location) => {
     try {
-      const [start, end] = [offset(location.start), offset(location.end)]
-      return (
-        (start < end && inside.some((place) => place.start <= start && end <= place.end)) ||
-        whole.some((place) => place.start === start && place.end === end)
-      )
+      const mutant = { start: offset(location.start), end: offset(location.end) }
+      const isSilent =
+        (mutant.start < mutant.end && inside.some((place) => isIn(mutant, place))) ||
+        whole.some((place) => isSame(mutant, place))
+      return isSilent && !mayCrash(mutant)
     } catch {
       return false
     }
