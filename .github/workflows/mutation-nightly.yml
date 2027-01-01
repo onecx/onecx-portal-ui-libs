@@ -40,7 +40,9 @@ jobs:
           node-version: '24'
           cache: 'npm'
       - run: npm ci --ignore-scripts
-      - run: npx stryker run stryker.config.mjs
+      # Static mutants need a run of all specs each, which does not fit into the job timeout. The dry run of the largest
+      # lib takes longer than the default of 5 minutes.
+      - run: npx stryker run stryker.config.mjs --ignoreStatic --dryRunTimeoutMinutes 30
       - name: Summarise
         if: ${{ !cancelled() && hashFiles(format('reports/mutation/{0}/mutation.json', matrix.lib)) != '' }}
         run: node tools/mutation-summary.js "reports/mutation/$MUTATION_LIB/mutation.json" >> "$GITHUB_STEP_SUMMARY"

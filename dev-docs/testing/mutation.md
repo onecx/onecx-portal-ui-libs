@@ -90,4 +90,4 @@ for it. The exception is a static mutant that the run left out on an unchanged l
 The result can name changed files as "not checked" (a test file without a source of that name) or as "cannot judge" (a
 file that is not mutated). The check says nothing about these files: a pass proves nothing about them.
 
-The workflow Mutation Testing (nightly) mutates all sources of all libs every night and only reports the result.
+The workflow Mutation Testing (nightly) mutates all sources of all libs every night and only reports the result. It leaves static mutants out.
