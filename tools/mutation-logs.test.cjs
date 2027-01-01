@@ -292,9 +292,10 @@ test('given a mutant with an optional chain, when split, then it is judged', () 
     `    load().catch(${arrow})`
   )
 
-  ;['m.data?.name', 'x?.y.z', 'list?.[0]', 'run?.name', 'user?.name', arrow].forEach((text) =>
+  ;['m.data?.name', 'x?.y.z', 'list?.[0]', 'run?.name', 'user?.name'].forEach((text) =>
     assert.equal(isLeftOut(source, text), false, text)
   )
+  assert.equal(isLeftOut(source, arrow), true)
   assert.equal(isLeftOut(source, "'a'"), true)
 })
 
@@ -336,6 +337,31 @@ test('given a guard in an argument that protects a read, when split, then its mu
   assert.equal(isLeftOut(source, 'item && item.size > 1'), false)
   assert.equal(isLeftOut(source, 'e && f.g'), true)
   assert.equal(isLeftOut(source, 'h ? i.j : k'), true)
+})
+
+test('given a guard whose value is read from, when split, then its mutants are judged', () => {
+  const source = inMethod(
+    "    this.logger.warn('a', (err || {}).message)",
+    "    this.logger.warn('b', (user ?? fallback).name)",
+    "    this.logger.warn('c', (ok ? admin : other)['name'])",
+    "    this.logger.warn('d', ((first && second) as Item)!.id)",
+    "    this.logger.warn('e', (left || right), list[index || 0])"
+  )
+
+  ;['err || {}', 'user ?? fallback', 'ok ? admin : other', 'first && second'].forEach((text) =>
+    assert.equal(isLeftOut(source, text), false, text)
+  )
+  assert.equal(isLeftOut(source, 'ok'), false)
+  assert.equal(isLeftOut(source, 'left || right'), true)
+  assert.equal(isLeftOut(source, 'index || 0'), true)
+})
+
+test('given a block with an optional chain that only logs, when a mutant replaces it, then it is left out', () => {
+  const block = "{\n      this.logger?.debug('a', user?.name)\n    }"
+  const source = inMethod(`    if (value) ${block}`)
+
+  assert.equal(isLeftOut(source, block), true)
+  assert.equal(isLeftOut(source, 'user?.name'), false)
 })
 
 test('given a block that contains a log-only if, when a mutant replaces it, then it is left out', () => {

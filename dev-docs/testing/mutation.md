@@ -72,12 +72,16 @@ The words of these rules mean:
   `await`, `yield`, or a function or class expression. Reading a property (a getter) and turning a value into a string
   (`toString`, in a template string or with `+`) are assumed to have no effect.
 
-A mutant that may make the code throw is judged, even if rules 1 to 4 match it:
+A mutant that may make the code throw is judged, even if rule 1 or 2 matches it:
 
 - The mutant contains an optional chain `?.`.
 - The mutant changes a test that protects a read: the condition of an `if` or a ternary, or the left side of `&&`, `||`
   or `??`, where the code behind it reads a property or an element with a name that the test reads too, as in
   `if (user) logger.info(user.name)` or `a && a.b`. Reads of members of `this` itself do not count.
+- The mutant changes a ternary, `&&`, `||` or `??` whose value is read from, as in `(error || {}).message`.
+
+A mutant that removes a whole block or arrow function (rules 3 and 4) is left out also with these: code that only logs
+cannot throw when it is gone.
 
 The rules assume that a plain property read does not throw. They do not follow a value into another name, for example
 `const name = user`.

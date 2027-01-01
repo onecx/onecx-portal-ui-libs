@@ -251,9 +251,20 @@ function guardOf(node) {
   return isGuard ? { test: node.left, guarded: [node.right], operation: node } : undefined
 }
 
+const WRAPPERS = [SyntaxKind.ParenthesizedExpression, SyntaxKind.NonNullExpression, SyntaxKind.AsExpression]
+
+// Whether a property or an element of the value of `node` is read, as in `(a || b).c`.
+function isReadFrom(node) {
+  let value = node
+  while (WRAPPERS.includes(value.parent.kind)) value = value.parent
+  const { parent } = value
+  const isAccess = ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)
+  return isAccess && parent.expression === value
+}
+
 /**
- * The places where a mutant may make the code throw: an optional chain `?.`, and a test that protects a read of a
- * property or element of a name it tests.
+ * The places where a mutant may make the code throw: an optional chain `?.`, a test that protects a read of a
+ * property or element of a name it tests, and a ternary, `&&`, `||` or `??` whose value is read from.
  */
 function crashPlaces(sourceFile) {
   const chains = []
@@ -267,6 +278,7 @@ function crashPlaces(sourceFile) {
       tests.push(range(guard.test))
       if (guard.operation) operations.push(range(guard.operation))
     }
+    if (guard?.operation && isReadFrom(node)) tests.push(range(node))
     ts.forEachChild(node, visit)
   }
   visit(sourceFile)
@@ -281,6 +293,7 @@ function logPlaces(file, source) {
   const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
   const { inside, whole } = silentPlaces(sourceFile)
   const { chains, tests, operations } = crashPlaces(sourceFile)
+  // Not for a mutant that removes a whole block or arrow function: code that only logs cannot throw when it is gone.
   const mayCrash = (mutant) =>
     chains.some((chain) => isIn(chain, mutant)) ||
     tests.some((test) => isIn(mutant, test)) ||
@@ -289,10 +302,8 @@ function logPlaces(file, source) {
   return (location) => {
     try {
       const mutant = { start: offset(location.start), end: offset(location.end) }
-      const isSilent =
-        (mutant.start < mutant.end && inside.some((place) => isIn(mutant, place))) ||
-        whole.some((place) => isSame(mutant, place))
-      return isSilent && !mayCrash(mutant)
+      if (whole.some((place) => isSame(mutant, place))) return true
+      return mutant.start < mutant.end && inside.some((place) => isIn(mutant, place)) && !mayCrash(mutant)
     } catch {
       return false
     }
