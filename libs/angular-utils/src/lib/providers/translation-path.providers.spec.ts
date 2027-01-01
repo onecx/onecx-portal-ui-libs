@@ -1,7 +1,7 @@
 import { LOCALE_ID } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { UserService } from '@onecx/angular-integration-interface'
-import { UserServiceMock, provideUserServiceMock } from '@onecx/angular-integration-interface/mocks'
+import { UserServiceMock } from '@onecx/angular-integration-interface/mocks'
 import { LIB_VERSION } from '../../version'
 import { MULTI_LANGUAGE_IDENTIFIER } from '../injection-tokens/multi-language-identifier'
 import { TRANSLATION_PATH } from '../injection-tokens/translation-path'
@@ -11,7 +11,7 @@ function setup(language: string): UserServiceMock {
   const userService = new UserServiceMock()
   userService.lang$.next(language)
   TestBed.configureTestingModule({
-    providers: [provideUserServiceMock(), { provide: UserService, useValue: userService }, provideTranslationPaths()],
+    providers: [{ provide: UserService, useValue: userService }, provideTranslationPaths()],
   })
   return userService
 }

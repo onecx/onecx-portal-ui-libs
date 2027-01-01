@@ -119,6 +119,7 @@ describe('PermissionService delegating to a checker', () => {
 
     expect(second).toBe(first)
     expect(checker.hasPermission).toHaveBeenCalledTimes(1)
+    expect(checker.hasPermission).toHaveBeenCalledWith(['a', 'b'])
   })
 })
 

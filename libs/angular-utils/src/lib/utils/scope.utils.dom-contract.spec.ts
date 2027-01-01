@@ -11,6 +11,7 @@ describe('style scoping DOM contract', () => {
     [scope.dataIntermediateMfeElementKey, 'data-intermediate-mfe-element'],
     [scope.dataIntermediateStyleIsolationKey, 'data-intermediate-style-isolation'],
     [scope.dataIntermediateNoPortalLayoutStylesKey, 'data-intermediate-no-portal-layout-styles'],
+    [scope.dataPortalLayoutStylesKey, 'data-portal-layout-styles-styles'],
     [scope.dataDynamicPortalLayoutStylesKey, 'data-dynamic-content-portal-layout-styles'],
     [scope.dataOnecxDynamicContainerKey, 'data-onecx-dynamic-container'],
   ])('given the dataset key %s, when an element is marked with it, then it has the attribute %s', (key, name) => {

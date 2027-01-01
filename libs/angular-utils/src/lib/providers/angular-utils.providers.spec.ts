@@ -2,7 +2,7 @@ import { formatDate } from '@angular/common'
 import { ApplicationInitStatus, LOCALE_ID, ɵunregisterLocaleData } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { UserService } from '@onecx/angular-integration-interface'
-import { UserServiceMock, provideUserServiceMock } from '@onecx/angular-integration-interface/mocks'
+import { UserServiceMock } from '@onecx/angular-integration-interface/mocks'
 import { PermissionService } from '../services/permission.service'
 import { provideAngularUtils } from './angular-utils.providers'
 
@@ -22,7 +22,7 @@ async function initialize(language: string): Promise<UserServiceMock> {
   const userService = new UserServiceMock()
   userService.lang$.next(language)
   TestBed.configureTestingModule({
-    providers: [provideUserServiceMock(), { provide: UserService, useValue: userService }, provideAngularUtils()],
+    providers: [{ provide: UserService, useValue: userService }, provideAngularUtils()],
   })
   await TestBed.inject(ApplicationInitStatus).donePromise
   return userService

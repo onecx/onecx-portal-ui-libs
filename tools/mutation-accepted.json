@@ -215,12 +215,5 @@
     "original": "export const dataVariableOverrideIdKey = 'VariableOverrideId'",
     "mutated": "export const dataVariableOverrideIdKey = \"\"",
     "reason": "The key does not name its attribute data-variable-override-id in dataset, and nothing reads it. A test telling the values apart would have to assert that suspected defect."
-  },
-  {
-    "file": "libs/angular-utils/src/lib/utils/scope.utils.ts",
-    "mutator": "StringLiteral",
-    "original": "export const dataPortalLayoutStylesKey = 'portalLayoutStylesStyles'",
-    "mutated": "export const dataPortalLayoutStylesKey = \"\"",
-    "reason": "The key does not name its attribute data-portal-layout-styles in dataset, and nothing reads it. A test telling the values apart would have to assert that suspected defect."
   }
 ]
