@@ -383,5 +383,40 @@
     "original": "const logger = createLogger('fetch-app-css')",
     "mutated": "const logger = createLogger(\"\")",
     "reason": "The logger name only sets the debug namespace of the log messages, which tests do not assert."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-fragment-params-changed.ts",
+    "mutator": "StringLiteral",
+    "original": "const currentFragmentParams = getFragmentParams(previousRouterState.snapshot.root.fragment || '')",
+    "mutated": "const currentFragmentParams = getFragmentParams(previousRouterState.snapshot.root.fragment || \"Stryker was here!\")",
+    "reason": "The value only replaces a missing fragment, and the parser returns no params both for '' and for this text, which has no '?'."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-fragment-params-changed.ts",
+    "mutator": "StringLiteral",
+    "original": "const actionFragmentParams = getFragmentParams(action.payload.routerState.root.fragment || '')",
+    "mutated": "const actionFragmentParams = getFragmentParams(action.payload.routerState.root.fragment || \"Stryker was here!\")",
+    "reason": "The value only replaces a missing fragment, and the parser returns no params both for '' and for this text, which has no '?'."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-fragment-params-changed.ts",
+    "mutator": "ConditionalExpression",
+    "original": "Object.keys(actionParams as Record<string, unknown>).length === 0 &&",
+    "mutated": "true &&",
+    "reason": "The branch only changes the result when both sides have no params. If only one side has none, the sides are not equal, so the comparison below emits the action as well. This holds for schemas whose parsed results are plain data, such as the z.object schemas the operator is documented with."
+  },
+  {
+    "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-fragment-params-changed.ts",
+    "mutator": "ConditionalExpression",
+    "original": "Object.keys(currentParams as Record<string, unknown>).length === 0",
+    "mutated": "true",
+    "reason": "The branch only changes the result when both sides have no params. If only one side has none, the sides are not equal, so the comparison below emits the action as well. This holds for schemas whose parsed results are plain data, such as the z.object schemas the operator is documented with."
+  },
+  {
+    "file": "libs/accelerator/src/lib/utils/logs.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "const g = ensureProperty(acceleratorState, ['@onecx/accelerator','topic','statsEnabled'], false)",
+    "mutated": "const g = ensureProperty(acceleratorState, ['@onecx/accelerator','topic',\"\"], false)",
+    "reason": "The mutant writes the default false to topic[\"\"] instead of topic.statsEnabled. statsEnabled then stays missing, and it is only compared with true, so statistics stay disabled either way; nothing reads topic[\"\"]."
   }
 ]
