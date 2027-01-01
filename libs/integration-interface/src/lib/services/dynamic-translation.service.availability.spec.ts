@@ -20,6 +20,9 @@ describe('DynamicTranslationService capability checks and empty input', () => {
   let topic: DynamicTranslationsTopic
 
   beforeEach(() => {
+    vi.stubGlobal('onecx-shell-capabilities', undefined)
+    // Holds the translations cache.
+    vi.stubGlobal('@onecx/integration-interface', {})
     service = new DynamicTranslationService()
     topic = new DynamicTranslationsTopic()
   })
@@ -27,7 +30,7 @@ describe('DynamicTranslationService capability checks and empty input', () => {
   afterEach(() => {
     service.destroy()
     topic.destroy()
-    Reflect.deleteProperty(globalThis, 'onecx-shell-capabilities')
+    vi.unstubAllGlobals()
   })
 
   it('given a shell without dynamic translations, when requested, then each context gets an empty record', async () => {

@@ -3,7 +3,7 @@ import { getInlinedConfig, LoadRemoteConfig, resolveConfig, resolveConfigPayload
 const resolvers = [{ resolve: resolveConfig }, { resolve: resolveConfigPayload }]
 
 function inlineConfig(config: Record<string, string>) {
-  Reflect.set(globalThis, 'APP_CONFIG', config)
+  vi.stubGlobal('APP_CONFIG', config)
 }
 
 function createLoader(remoteConfig: Record<string, string> = {}) {
@@ -11,10 +11,10 @@ function createLoader(remoteConfig: Record<string, string> = {}) {
 }
 
 // An `env.json` with the content `null`.
-const loadNullConfig: LoadRemoteConfig = async () => JSON.parse('null')
+const loadNullConfig = async () => null
 
 afterEach(() => {
-  Reflect.deleteProperty(globalThis, 'APP_CONFIG')
+  vi.unstubAllGlobals()
 })
 
 describe('getInlinedConfig', () => {

@@ -26,7 +26,7 @@ describe('buildPortalMessagePayload', () => {
   it('given no summary and detail, when the payload is built, then both are undefined', () => {
     const result = buildPortalMessagePayload('info', {})
 
-    expect(result).toEqual({ severity: 'info', summary: undefined, detail: undefined })
+    expect(result).toStrictEqual({ severity: 'info', summary: undefined, detail: undefined })
   })
 })
 
@@ -41,6 +41,12 @@ describe('resolveTranslation', () => {
     const result = await resolveTranslation(() => 'Title', 'TITLE')
 
     expect(result).toBe('Title')
+  })
+
+  it('given a key without translation, when resolved, then undefined is returned', async () => {
+    const result = await resolveTranslation(() => undefined, 'TITLE')
+
+    expect(result).toBeUndefined()
   })
 
   it('given no key, when resolved, then undefined is returned without translating', async () => {
@@ -82,6 +88,6 @@ describe('buildTranslatedMessage', () => {
   it('given a message without keys, when built, then summary and detail are undefined', async () => {
     const result = await buildTranslatedMessage('info', { id: 'x' }, describeTranslation)
 
-    expect(result).toEqual({ id: 'x', severity: 'info', summary: undefined, detail: undefined })
+    expect(result).toStrictEqual({ id: 'x', severity: 'info', summary: undefined, detail: undefined })
   })
 })

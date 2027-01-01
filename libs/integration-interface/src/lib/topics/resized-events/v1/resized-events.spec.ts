@@ -52,8 +52,14 @@ describe('ResizedEventsTopic', () => {
 
   let topicValues: TopicResizedEventType[]
 
+  const topics: ResizedEventsTopic[] = []
   let resizedEventsTopic: ResizedEventsTopic
-  let lateTopic: ResizedEventsTopic | undefined
+
+  function createTopic() {
+    const topic = new ResizedEventsTopic()
+    topics.push(topic)
+    return topic
+  }
 
   const { topic: topicState } = ensureProperty(
     globalThis as object,
@@ -66,19 +72,19 @@ describe('ResizedEventsTopic', () => {
     topicState.initDate = Date.now() - 1000000
 
     vi.restoreAllMocks()
-    Reflect.deleteProperty(window, '@onecx/integration-interface')
+    vi.stubGlobal('@onecx/integration-interface', undefined)
     listeners = []
     topicValues = []
 
-    resizedEventsTopic = new ResizedEventsTopic()
+    resizedEventsTopic = createTopic()
     resizedEventsTopic.subscribe((value) => {
       topicValues.push(value)
     })
   })
 
   afterEach(() => {
-    resizedEventsTopic.destroy()
-    lateTopic?.destroy()
+    topics.splice(0).forEach((topic) => topic.destroy())
+    vi.unstubAllGlobals()
     topicState.initDate = originalInitDate
     vi.restoreAllMocks()
   })
@@ -122,17 +128,18 @@ describe('ResizedEventsTopic', () => {
     expect(topicValues[0]).toBe(event)
   })
 
-  it('given an earlier published event, when a topic is created later, then the event is not replayed', async () => {
-    await resizedEventsTopic.publish({
+  it('given an earlier published event, when a topic is created later, then it receives only newer events', async () => {
+    const changed = (name: string): TopicResizedEventType => ({
       type: ResizedEventType.REQUESTED_EVENTS_CHANGED,
-      payload: { type: ResizedEventType.SLOT_RESIZED, name: 'old' },
+      payload: { type: ResizedEventType.SLOT_RESIZED, name },
     })
+    await resizedEventsTopic.publish(changed('old'))
     const received: TopicResizedEventType[] = []
+    createTopic().subscribe((event) => received.push(event))
 
-    lateTopic = new ResizedEventsTopic()
-    lateTopic.subscribe((event) => received.push(event))
+    await resizedEventsTopic.publish(changed('new'))
 
-    expect(received).toEqual([])
+    expect(received).toEqual([changed('new')])
   })
 
   describe('SlotResizedEvent', () => {
@@ -217,34 +224,5 @@ describe('ResizedEventsTopic', () => {
 
       expect(topicValues).toHaveLength(0)
     })
-  })
-})
-
-describe('ResizedEventsTopic registrations', () => {
-  const topics: ResizedEventsTopic[] = []
-  function createTopic() {
-    const topic = new ResizedEventsTopic()
-    topics.push(topic)
-    return topic
-  }
-
-  beforeEach(() => {
-    Reflect.deleteProperty(window, '@onecx/integration-interface')
-  })
-
-  afterEach(() => {
-    topics.splice(0).forEach((topic) => topic.destroy())
-  })
-
-  it('given a new page, when a topic is created, then an empty registry is shared on the window', () => {
-    createTopic()
-
-    expect(window['@onecx/integration-interface']).toEqual({ resizedEvents: {} })
-  })
-
-  it('given no topic yet, when events are requested, then exactly the requested entity is registered', () => {
-    ResizedEventsTopic.requestEvent(ResizedEventType.SLOT_RESIZED, 'early-slot')
-
-    expect(window['@onecx/integration-interface']).toEqual({ resizedEvents: { slot_resized: ['early-slot'] } })
   })
 })

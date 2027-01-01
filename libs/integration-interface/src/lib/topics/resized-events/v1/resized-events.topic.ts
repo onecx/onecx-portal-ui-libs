@@ -31,7 +31,6 @@ function requestedEntities() {
 export class ResizedEventsTopic extends Topic<TopicResizedEventType> {
   constructor() {
     super('resizedEvents', 1, false)
-    requestedEntities()
   }
 
   /**

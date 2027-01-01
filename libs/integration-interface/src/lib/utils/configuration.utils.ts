@@ -4,6 +4,11 @@ type LoadRemoteConfig = (url: string) => Promise<Config>
 
 type ConfigSource = 'inlined' | 'default' | 'remote'
 
+// A remote `env.json` can consist of `null`. The exported types stay narrow for their consumers.
+type AcceptNullConfig<Options> = Omit<Options, 'loadRemoteConfig'> & {
+  loadRemoteConfig: (url: string) => Promise<Config | null>
+}
+
 interface ResolveConfigOptions {
   defaultConfig?: Config
   skipRemoteConfigLoad?: boolean
@@ -43,7 +48,7 @@ const resolveConfig = async ({
   skipRemoteConfigLoad,
   remoteConfigURL,
   loadRemoteConfig,
-}: ResolveConfigOptions): Promise<ResolveConfigResult> => {
+}: AcceptNullConfig<ResolveConfigOptions>): Promise<ResolveConfigResult> => {
   const inlinedConfig = getInlinedConfig()
   if (inlinedConfig) {
     return { config: inlinedConfig, source: 'inlined' }
@@ -72,7 +77,7 @@ const resolveConfigPayload = async ({
   skipRemoteConfigLoad,
   remoteConfigURL,
   loadRemoteConfig,
-}: ResolveConfigPayloadOptions): Promise<ResolveConfigResult> => {
+}: AcceptNullConfig<ResolveConfigPayloadOptions>): Promise<ResolveConfigResult> => {
   const inlinedConfig = getInlinedConfig()
   if (inlinedConfig) {
     return { config: inlinedConfig, source: 'inlined' }

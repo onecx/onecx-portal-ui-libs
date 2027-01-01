@@ -1,8 +1,12 @@
 import { ShellCapability } from '../models/shell-capability.model'
 import { getShellCapabilities, hasShellCapability, setShellCapabilities } from './shell-capability.utils'
 
+beforeEach(() => {
+  vi.stubGlobal('onecx-shell-capabilities', undefined)
+})
+
 afterEach(() => {
-  Reflect.deleteProperty(globalThis, 'onecx-shell-capabilities')
+  vi.unstubAllGlobals()
 })
 
 describe('shell capabilities', () => {
