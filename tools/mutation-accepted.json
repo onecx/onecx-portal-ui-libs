@@ -578,7 +578,7 @@
     "mutator": "ConditionalExpression",
     "original": "else if (typeof value1 === 'string' && typeof value2 === 'string')",
     "mutated": "else if (typeof value1 === 'string' && true)",
-    "reason": "The mutant differs only if the first value is a text and the second one is not, which needs a DATE column that mixes text and Date values. It then orders the pair by the text form of the date instead of leaving it unordered. The order of such a mixed column is not defined (reported as a bug), so no test asserts either order."
+    "reason": "The mutant only changes the order of a DATE column that mixes text and Date values: it orders a text before a Date by the text form of the date instead of leaving the pair unordered. That order is not intended behaviour (a defect, not filed yet), so a test telling the mutant apart would pin a defect."
   },
   {
     "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
