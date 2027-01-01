@@ -5,7 +5,6 @@ const config = createVitestConfig({
   projectName: 'ngrx-linter-rules',
   projectRoot: import.meta.dirname,
   environment: 'node',
-  sonar: false,
   include: ['src/**/*.spec.ts'],
 })
 

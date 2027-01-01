@@ -24,7 +24,7 @@
     },
     "test": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/coverage/libs/angular-linter-rules"],
+      "outputs": ["{workspaceRoot}/reports/angular-linter-rules"],
       "options": {
         "command": "vitest run -c libs/angular-linter-rules/vitest.config.mts",
         "forwardAllArgs": false

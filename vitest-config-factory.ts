@@ -1,7 +1,7 @@
 import angular from '@analogjs/vite-plugin-angular'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { transformWithEsbuild, type Plugin } from 'vite'
+import { normalizePath, transformWithEsbuild, type Plugin } from 'vite'
 import type { ViteUserConfig } from 'vitest/config'
 
 const SOURCE_DIRS = '{src,testing,mocks,guards,cdk,style,theme,scripts}'
@@ -13,6 +13,8 @@ const SUPPORT_FILES = [
   '**/test-{setup,env-flags}.ts',
 ]
 
+const NON_PRODUCTION_FILES = ['**/angular-locales.ts', '**/*.stories.{ts,tsx}', '**/storybook-*.ts', '**/*.harness.ts']
+
 type TestOptions = NonNullable<ViteUserConfig['test']>
 
 export interface VitestProjectOptions {
@@ -23,8 +25,6 @@ export interface VitestProjectOptions {
   strictTemplates?: boolean
   setupFiles?: string[]
   include?: string[]
-  // false: the lib has no sonar-project.properties; write nothing into reports/.
-  sonar?: boolean
 }
 
 // zone.js cannot follow native async/await. The CDK harness code must be downlevelled for fakeAsync.
@@ -66,12 +66,15 @@ function createPlugins(options: VitestProjectOptions, tsconfig: string) {
   return options.angular ? [replaceImportMetaUrl(), angular({ tsconfig }), downlevelCdk()] : []
 }
 
-function createCoverage(reportsDirectory: string): TestOptions['coverage'] {
+// Vitest matches the coverage globs anywhere in the absolute path: without the project root,
+// `testing/**` also matches every file of libs/angular-testing.
+function createCoverage(projectRoot: string, reportsDirectory: string): TestOptions['coverage'] {
+  const root = normalizePath(projectRoot)
   return {
     enabled: true,
     provider: 'v8' as const,
-    include: [`${SOURCE_DIRS}/**/*.{ts,tsx,js,jsx,cjs,mjs}`],
-    exclude: [...SUPPORT_FILES, '**/*.d.ts', '**/generated/**'],
+    include: [`${root}/${SOURCE_DIRS}/**/*.{ts,tsx,js,jsx,cjs,mjs}`],
+    exclude: [...SUPPORT_FILES, ...NON_PRODUCTION_FILES, `${root}/testing/**`, '**/*.d.ts', '**/generated/**'],
     reportsDirectory,
     reporter: ['json', ['lcov', { projectRoot: '/' }], 'text', 'text-summary', 'html'],
   }
@@ -89,11 +92,9 @@ function createSetupFiles(options: VitestProjectOptions) {
   return [...shared.map((file) => resolve(import.meta.dirname, file)), ...(options.setupFiles ?? [])]
 }
 
-function createReportOptions({ projectName, sonar = true }: VitestProjectOptions) {
-  const root = import.meta.dirname
-  if (!sonar) return { coverage: createCoverage(resolve(root, 'coverage/libs', projectName)), reporters: ['default'] }
-  const reportsRoot = resolve(root, 'reports', projectName)
-  return { coverage: createCoverage(`${reportsRoot}/coverage`), reporters: createReporters(reportsRoot) }
+function createReportOptions({ projectName, projectRoot }: VitestProjectOptions) {
+  const reportsRoot = resolve(import.meta.dirname, 'reports', projectName)
+  return { coverage: createCoverage(projectRoot, `${reportsRoot}/coverage`), reporters: createReporters(reportsRoot) }
 }
 
 function createTestOptions(options: VitestProjectOptions): TestOptions {
