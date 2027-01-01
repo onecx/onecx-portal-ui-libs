@@ -70,4 +70,34 @@ describe('normalizeKeys', () => {
       primitive: { base: { color: '#000' } },
     })
   })
+
+  it('given an excluded key in another case, when normalized, then the key is preserved', () => {
+    expect(normalizeKeys({ ColorScheme: '#fff' })).toEqual({ ColorScheme: '#fff' })
+  })
+
+  it.each(['darkMode', 'primaryLight'])(
+    'given the key %s that only starts or ends with an excluded word, when normalized, then it is split',
+    (key) => {
+      expect(normalizeKeys({ [key]: 'value' })).not.toHaveProperty([key])
+    }
+  )
+
+  it.each(['#fff', 42, null, undefined])(
+    'given the non-object %s, when normalized, then it is returned unchanged',
+    (input) => {
+      expect(normalizeKeys(input)).toBe(input)
+    }
+  )
+
+  it('given camelCase keys below an excluded key, when normalized, then they are still split', () => {
+    const result = normalizeKeys({ extend: { topbarColor: '#000' } })
+
+    expect(result).toEqual({ extend: { topbar: { color: '#000' } } })
+  })
+
+  it('given sibling keys with a shared prefix, when normalized, then they end up in one shared object', () => {
+    const result = normalizeKeys({ itemHoverColor: '#111', itemHoverBackground: '#222' })
+
+    expect(result).toEqual({ item: { hover: { color: '#111', background: '#222' } } })
+  })
 })
