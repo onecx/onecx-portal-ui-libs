@@ -1,0 +1,52 @@
+name: Mutation Testing (nightly)
+
+on:
+  schedule:
+    - cron: '37 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-nightly
+  cancel-in-progress: false
+
+jobs:
+  libs:
+    if: github.repository == 'onecx/onecx-portal-ui-libs'
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.libs.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: libs
+        run: echo "list=$(ls libs/*/vitest.config.mts | cut -d/ -f2 | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  mutation:
+    needs: libs
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        lib: ${{ fromJson(needs.libs.outputs.list) }}
+    env:
+      MUTATION_LIB: ${{ matrix.lib }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - run: npx stryker run stryker.config.mjs
+      - name: Summarise
+        if: ${{ !cancelled() && hashFiles(format('reports/mutation/{0}/mutation.json', matrix.lib)) != '' }}
+        run: node tools/mutation-summary.js "reports/mutation/$MUTATION_LIB/mutation.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report-${{ matrix.lib }}
+          path: reports/mutation
