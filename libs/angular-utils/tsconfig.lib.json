@@ -7,7 +7,7 @@
     "inlineSources": true,
     "types": ["node"]
   },
-  "exclude": ["src/**/*.spec.ts", "src/vitest.setup.ts", "src/**/*.test.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.test-helpers.ts", "src/vitest.setup.ts", "src/**/*.test.ts"],
   "include": ["src/**/*.ts"],
   "angularCompilerOptions": {
     "extendedDiagnostics": {

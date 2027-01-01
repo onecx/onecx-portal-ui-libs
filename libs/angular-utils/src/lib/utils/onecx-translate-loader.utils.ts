@@ -31,7 +31,7 @@ export class OnecxTranslateLoader implements TranslateLoader {
     }
     return this.translateLoader$.pipe(
       first(),
-      mergeMap((translateLoader) => translateLoader?.getTranslation(lang) ?? of({}))
+      mergeMap((translateLoader) => translateLoader.getTranslation(lang))
     )
   }
 

@@ -236,5 +236,40 @@
     "original": "if (pipeIdx === -1) return cleaned",
     "mutated": "if (pipeIdx === +1) return cleaned",
     "reason": "Only the ID \"-|\", an empty component name with an empty product name, gives another result. No PrimeReact style ID has this form."
+  },
+  {
+    "file": "libs/angular-utils/guards/src/utils/wrap-guards.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "logGuardsDebug('wrapGuards', route)",
+    "mutated": "logGuardsDebug(\"\", route)",
+    "reason": "Only changes the message of a debug log written through logGuardsDebug. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/angular-utils/guards/src/utils/wrap-guards.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "logGuardsDebug('Wrapping activate guards for route', route)",
+    "mutated": "logGuardsDebug(\"\", route)",
+    "reason": "Only changes the message of a debug log written through logGuardsDebug. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/angular-utils/guards/src/utils/wrap-guards.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "logGuardsDebug('Wrapping deactivate guards for route', route)",
+    "mutated": "logGuardsDebug(\"\", route)",
+    "reason": "Only changes the message of a debug log written through logGuardsDebug. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/angular-utils/guards/src/utils/wrap-guards.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "logGuardsDebug('Wrapping activate child guards for route', route)",
+    "mutated": "logGuardsDebug(\"\", route)",
+    "reason": "Only changes the message of a debug log written through logGuardsDebug. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/angular-utils/src/lib/utils/multi-language-missing-translation-handler.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "default: return undefined",
+    "mutated": "default:",
+    "reason": "The default branch is the last one of the switch and the function ends right after it, so returning undefined and falling out of the function give the same result for every input."
   }
 ]
