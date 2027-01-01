@@ -116,6 +116,27 @@ test('given a debug call on something that is no logger, when split, then its ar
   assert.equal(isLeftOut(otherMethod, "'i'"), false)
 })
 
+test('given a logger name with another meaning in the file, when split, then its debug calls are judged', () => {
+  const call = "    this.logger.debug('a')"
+  const others = ['  get logger() {\n    return store\n  }', '  set logger(value) {}', '  logger() {}']
+    .map((member) => inMethod(call).replace('  run(', `${member}\n  run(`))
+    .concat(['class logger {}', 'enum logger {}', 'namespace logger {}', "import { logger } from './b'"])
+    .concat(["import logger from './b'", "import * as logger from './b'"])
+    .map((line) => (line.includes(call) ? line : `${line}\n${inMethod(call)}`))
+  const targets = ['({ logger: this.logger } = other)', '[this.logger] = others', '({ logger } = other)']
+
+  others.forEach((source) => assert.equal(isLeftOut(source, "'a'"), false, source))
+  targets.forEach((target) => assert.equal(isLeftOut(inMethod(`    ${target}`, call), "'a'"), false, target))
+})
+
+test('given createLogger with an argument that has an effect, when split, then it gives no logger', () => {
+  const property = inMethod("    this.logger.debug('a')").replace("createLogger('A')", 'createLogger(register())')
+  const direct = [IMPORT, "export const f = () => createLogger(count++).debug('b')"].join('\n')
+
+  assert.equal(isLeftOut(property, "'a'"), false)
+  assert.equal(isLeftOut(direct, "'b'"), false)
+})
+
 test('given a mutant on the line of a debug call but not in its arguments, when split, then it is judged', () => {
   const source = inMethod("    if (value > 0) this.logger.debug('a'); else this.count = value + 1")
 

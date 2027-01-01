@@ -54,10 +54,14 @@ The words of this rule mean:
 - A debug call on a logger is `<logger>.debug(...)` or `<logger>?.debug(...)`. `<logger>` is `createLogger(...)`, or a
   name `x` or `this.x` that is a logger in the whole file: each declaration of `x` as a variable, parameter or property
   and each assignment to it has the value `createLogger(...)`, the type `ReturnType<typeof createLogger>` or
-  `ComponentLogger` without a value, or the value of another such name. The file must import `createLogger` and must
-  not declare that name itself. `console.debug(...)` is not a debug call on a logger.
+  `ComponentLogger` without a value, or the value of another such name. A name that the file also uses for a method,
+  accessor, function, class, enum, namespace or import, or in a destructuring pattern, is no logger. The arguments of
+  `createLogger(...)` must have no effect. The file must import `createLogger` and must not declare that name itself.
+  `console.debug(...)` is not a debug call on a logger.
 - An argument has an effect if it contains a function call, `new`, a tagged template, an assignment, `++`, `--`,
   `delete`, `await`, `yield`, or a function or class expression. A mutant in such an argument is judged like any other.
+  Reading a property (a getter) and turning a value into a string (`toString`, in a template string or with `+`) are
+  assumed to have no effect.
 
 Every other mutant is judged like any other. Examples: a mutant in the condition of an `if` around a debug call, a
 mutant that removes a block that also contains another statement, and a mutant in `this.logger.warn(...)`.

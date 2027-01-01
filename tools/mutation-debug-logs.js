@@ -9,6 +9,12 @@ const EFFECTS = [SyntaxKind.CallExpression, SyntaxKind.NewExpression, SyntaxKind
   [SyntaxKind.ArrowFunction, SyntaxKind.FunctionExpression, SyntaxKind.ClassExpression]
 )
 const STEPS = [SyntaxKind.PlusPlusToken, SyntaxKind.MinusMinusToken]
+// Other things that have a name. A name they have is no logger.
+const NAMED = [SyntaxKind.FunctionDeclaration, SyntaxKind.MethodDeclaration].concat(
+  [SyntaxKind.GetAccessor, SyntaxKind.SetAccessor, SyntaxKind.ClassDeclaration, SyntaxKind.ClassExpression],
+  [SyntaxKind.EnumDeclaration, SyntaxKind.ModuleDeclaration, SyntaxKind.ImportEqualsDeclaration],
+  [SyntaxKind.ImportSpecifier, SyntaxKind.ImportClause, SyntaxKind.NamespaceImport]
+)
 
 const isAssignment = (node) =>
   ts.isBinaryExpression(node) && node.operatorToken.kind >= ASSIGNMENT[0] && node.operatorToken.kind <= ASSIGNMENT[1]
@@ -18,11 +24,13 @@ const isStep = (node) =>
 const hasEffect = (node) =>
   EFFECTS.includes(node.kind) || isAssignment(node) || isStep(node) || ts.forEachChild(node, hasEffect) === true
 
+// `createLogger(...)` with arguments without effect.
 const isCreateLogger = (node) =>
   Boolean(node) &&
   ts.isCallExpression(node) &&
   ts.isIdentifier(node.expression) &&
-  node.expression.text === 'createLogger'
+  node.expression.text === 'createLogger' &&
+  !node.arguments.some(hasEffect)
 const isLoggerType = (type) =>
   Boolean(type) && /^(ReturnType<typeof createLogger>|ComponentLogger)$/.test(type.getText())
 // The name of `name` and of `this.name`.
@@ -32,7 +40,8 @@ const nameOf = (node) => {
   return isOwn ? node.name.text : undefined
 }
 
-// How the file gives a value to a name: as a variable, parameter or property, or by assigning to it.
+// How the file gives a value to a name: as a variable, parameter or property, or by assigning to it. `names` are
+// given another meaning: by a pattern, or as a function, method, accessor, class, enum, namespace or import.
 function binding(node) {
   const declares = ts.isVariableDeclaration(node) || ts.isParameter(node) || ts.isPropertyDeclaration(node)
   if (declares && (ts.isIdentifier(node.name) || ts.isPrivateIdentifier(node.name))) {
@@ -41,7 +50,12 @@ function binding(node) {
   if (declares || ts.isBindingElement(node)) {
     return { names: node.name.getText().match(/[\w$]+/g) ?? [] }
   }
-  const name = isAssignment(node) ? nameOf(node.left) : undefined
+  if (NAMED.includes(node.kind)) return { names: [node.name?.text] }
+  if (!isAssignment(node)) return undefined
+  if (ts.isObjectLiteralExpression(node.left) || ts.isArrayLiteralExpression(node.left)) {
+    return { names: node.left.getText().match(/[\w$]+/g) ?? [] }
+  }
+  const name = nameOf(node.left)
   return name && { name, value: node.right }
 }
 
@@ -56,8 +70,9 @@ function loggerNames(sourceFile) {
   let imported = false
   const add = (name, value) => values.set(name, [...(values.get(name) ?? []), value])
   const visit = (node) => {
-    imported ||= ts.isImportSpecifier(node) && node.name.text === 'createLogger'
-    const found = ts.isFunctionDeclaration(node) ? { names: [node.name?.text] } : binding(node)
+    const isImport = ts.isImportSpecifier(node) && node.name.text === 'createLogger'
+    imported ||= isImport
+    const found = isImport ? undefined : binding(node)
     found?.names?.forEach((name) => add(name, false))
     if (found?.name) {
       const isLogger = isCreateLogger(found.value) || (!found.value && isLoggerType(found.type))

@@ -94,6 +94,17 @@ test('given a suspect that the merge base misses too, when comparing, then it is
   assert.deepEqual(newlyUndetected(suspects, report(mutant('Survived', 2)), sources({ testsChanged: true })), [])
 })
 
+test('given a suspect that the merge base left out as a debug log, when comparing, then it is not listed', () => {
+  const head = ["import { createLogger } from './logger.utils'", 'const logger = other', "logger.debug('a')"]
+  const base = [head[0], "const logger = createLogger('a')", head[2]].join('\n')
+  const inCall = { location: { start: { line: 3, column: 14 }, end: { line: 3, column: 17 } } }
+  const suspects = [{ ...mutant('Survived', 3, inCall), file: FILE }]
+  const baseReport = { files: { [FILE]: { source: base, mutants: [mutant('Survived', 3, inCall)] } } }
+  const unchanged = new Map([[FILE, { before: FILE, testsChanged: true, lines: parseLines('') }]])
+
+  assert.deepEqual(newlyUndetected(suspects, baseReport, unchanged), [])
+})
+
 test('given an entry without a mutant, when judging, then it is listed as unused', () => {
   const { text } = result([mutant('Killed', 2)], { entries: [ENTRY] })
 
