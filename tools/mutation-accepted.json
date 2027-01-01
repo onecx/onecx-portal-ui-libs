@@ -312,7 +312,7 @@
     "mutator": "StringLiteral",
     "original": "const appStylesValue = styleEl.getAttribute(appAttrName) || ''",
     "mutated": "const appStylesValue = styleEl.getAttribute(appAttrName) || \"Stryker was here!\"",
-    "reason": "The mutant differs only if the app id is \"Stryker was here!\", which no app has."
+    "reason": "The mutant differs only if the app id is \"Stryker was here!\", which no app has, or the empty string, which is outside the contract of id (the unique id of the app), and then only for a style with an empty app attribute."
   },
   {
     "file": "libs/react-utils/src/lib/styling/primeReact/scopingFunctionality/index.ts",

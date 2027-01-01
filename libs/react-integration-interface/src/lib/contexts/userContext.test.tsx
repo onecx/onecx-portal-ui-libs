@@ -26,6 +26,37 @@ const browserLanguages = (languages: string[]) => {
   vi.spyOn(window.navigator, 'language', 'get').mockReturnValue(languages[0] ?? '')
 }
 
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+const nextMacrotask = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+const topics: (PermissionsTopic | UserProfileTopic)[] = []
+
+afterEach(async () => {
+  cleanup()
+  // The provider destroys its own topics in the next macrotask.
+  await nextMacrotask()
+  topics.splice(0).forEach((topic) => topic.destroy())
+})
+
+const createTopics = () => {
+  const permissions$ = new PermissionsTopic()
+  const profile$ = new UserProfileTopic()
+  topics.push(permissions$, profile$)
+  return { permissions$, profile$ }
+}
+
+const trackInitialization = () => {
+  const state = { initialized: false }
+  const { result } = renderUser()
+  const tracked = result.current.isInitialized.then(() => {
+    state.initialized = true
+  })
+  return { state, result, tracked }
+}
+
 describe('UserProvider permissions', () => {
   it('given a supplied permissions topic, when rendered, then it is provided', () => {
     const permissionsTopic$: PermissionsTopic = FakeTopic.create<string[]>()
@@ -70,10 +101,6 @@ describe('useUserService', () => {
   it('given no provider, when the hook is used, then it throws', () => {
     expect(() => renderHook(() => useUserService())).toThrow('useUserService must be used within a UserProvider')
   })
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
 })
 
 describe('UserProvider supplied values', () => {
@@ -147,31 +174,6 @@ describe('UserProvider language subscription', () => {
   })
 })
 
-const topics: (PermissionsTopic | UserProfileTopic)[] = []
-
-afterEach(async () => {
-  cleanup()
-  // The provider destroys its own topics in the next macrotask.
-  await new Promise((resolve) => setTimeout(resolve, 0))
-  topics.splice(0).forEach((topic) => topic.destroy())
-})
-
-const createTopics = () => {
-  const permissions$ = new PermissionsTopic()
-  const profile$ = new UserProfileTopic()
-  topics.push(permissions$, profile$)
-  return { permissions$, profile$ }
-}
-
-const trackInitialization = () => {
-  const state = { initialized: false }
-  const { result } = renderUser()
-  const tracked = result.current.isInitialized.then(() => {
-    state.initialized = true
-  })
-  return { state, result, tracked }
-}
-
 describe('UserProvider initialization', () => {
   it('given both topics get values, when awaited, then initialization resolves', async () => {
     const { permissions$, profile$ } = createTopics()
@@ -189,6 +191,7 @@ describe('UserProvider initialization', () => {
 
     await permissions$.publish(['a'])
     await result.current.hasPermission('a')
+    await nextMacrotask()
 
     expect(state.initialized).toBe(false)
   })
@@ -199,6 +202,7 @@ describe('UserProvider initialization', () => {
 
     await profile$.publish(profile(['de']))
     await vi.waitFor(() => expect(result.current.lang$.getValue()).toBe('de'))
+    await nextMacrotask()
 
     expect(state.initialized).toBe(false)
   })

@@ -14,7 +14,12 @@ import {
 const appTag = () => document.querySelector(`style[data-app-primereact-style="${APP_ID}"]`)
 
 describe('attachPrimeReactScoper app style tag', () => {
-  afterEach(resetScopers)
+  const target = document.createElement('div')
+
+  afterEach(() => {
+    resetScopers()
+    target.remove()
+  })
 
   it('given defaults, when attached, then a CSS style tag for the app is added to the head', () => {
     attach()
@@ -24,12 +29,11 @@ describe('attachPrimeReactScoper app style tag', () => {
   })
 
   it('given a target element, when attached, then the app style tag is placed in it', () => {
-    const target = document.body.appendChild(document.createElement('div'))
+    document.body.appendChild(target)
 
     attach({ target })
 
     expect(appTag()?.parentElement).toBe(target)
-    target.remove()
   })
 
   it('given another style name, when a style is copied, then the tag uses that name', () => {

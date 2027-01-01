@@ -42,12 +42,12 @@ describe('PortalMessageProvider topic', () => {
 })
 
 describe('PortalMessageProvider sending', () => {
-  // The warning severity is matched by its prefix: the expected value is "warn" or "warning".
+  // Pins the current value 'warning'. Angular's PortalMessageService publishes 'warn'; a bug issue is pending.
   it.each([
-    ['success', /^success$/],
-    ['info', /^info$/],
-    ['error', /^error$/],
-    ['warning', /^warn/],
+    ['success', 'success'],
+    ['info', 'info'],
+    ['error', 'error'],
+    ['warning', 'warning'],
   ] as const)('given a message, when sent as %s, then it is published with that severity', async (method, severity) => {
     const { result, message$ } = renderMessages()
 
@@ -58,7 +58,7 @@ describe('PortalMessageProvider sending', () => {
       life: 5,
       summary: 'title',
       detail: undefined,
-      severity: expect.stringMatching(severity),
+      severity,
     })
   })
 })
