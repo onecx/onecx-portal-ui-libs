@@ -1,41 +1,74 @@
+import { EnvironmentInjector, createEnvironmentInjector } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
-import { Store } from '@ngrx/store'
-import { CurrentWorkspaceStoreConnectorService } from './current-workspace-store-connector-service'
-import { OneCxActions } from '../onecx-actions'
-import { Workspace } from '@onecx/integration-interface'
+import { MockStore, provideMockStore } from '@ngrx/store/testing'
 import { AppStateServiceMock, provideAppStateServiceMock } from '@onecx/angular-integration-interface/mocks'
+import { Workspace } from '@onecx/integration-interface'
+import { OneCxActions } from '../onecx-actions'
+import {
+  CurrentWorkspaceStoreConnectorService,
+  provideCurrentWorkspaceStoreConnector,
+} from './current-workspace-store-connector-service'
+
+function createWorkspace(workspaceName: string): Workspace {
+  return { baseUrl: '/', workspaceName, portalName: workspaceName, microfrontendRegistrations: [] }
+}
 
 describe('CurrentWorkspaceStoreConnectorService', () => {
-  let store: Store
-  let appStateServiceMock: AppStateServiceMock
-  const mockWorkspace: Workspace = {
-    id: 'ws1',
-    baseUrl: 'http://localhost',
-    workspaceName: 'Workspace 1',
-    portalName: 'Portal',
-    microfrontendRegistrations: [],
-    i18n: {
-      displayName: { en: 'Workspace 1', de: 'Arbeitsbereich 1' },
-    },
+  const injectors: EnvironmentInjector[] = []
+
+  function setup() {
+    TestBed.configureTestingModule({ providers: [provideMockStore(), provideAppStateServiceMock()] })
+    const appStateService = TestBed.inject(AppStateServiceMock)
+    const dispatch = vi.spyOn(TestBed.inject(MockStore), 'dispatch')
+    return { appStateService, dispatch }
   }
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [
-        CurrentWorkspaceStoreConnectorService,
-        { provide: Store, useValue: { dispatch: vi.fn() } },
-        provideAppStateServiceMock(),
-      ],
-    })
-    store = TestBed.inject(Store)
-    appStateServiceMock = TestBed.inject(AppStateServiceMock)
-    vi.spyOn(store, 'dispatch')
+  function createApplication(): EnvironmentInjector {
+    const parent = TestBed.inject(EnvironmentInjector)
+    const injector = createEnvironmentInjector(provideCurrentWorkspaceStoreConnector(), parent)
+    injectors.push(injector)
+    return injector
+  }
+
+  function destroyApplications() {
+    injectors.splice(0).forEach((injector) => injector.destroy())
+  }
+
+  afterEach(() => {
+    destroyApplications()
   })
 
-  it('should subscribe and dispatch currentWorkspaceChanged', () => {
-    TestBed.inject(CurrentWorkspaceStoreConnectorService)
-    appStateServiceMock.currentWorkspace$.publish(mockWorkspace)
-    const expectedAction = OneCxActions.currentWorkspaceChanged({ currentWorkspace: mockWorkspace })
-    expect(store.dispatch).toHaveBeenCalledWith(expectedAction)
+  it('given the connector is created, when a current workspace is published, then currentWorkspaceChanged is dispatched for it', async () => {
+    const { appStateService, dispatch } = setup()
+    createApplication().get(CurrentWorkspaceStoreConnectorService)
+
+    await appStateService.currentWorkspace$.publish(createWorkspace('published'))
+
+    const currentWorkspace = createWorkspace('published')
+    expect(dispatch).toHaveBeenLastCalledWith(OneCxActions.currentWorkspaceChanged({ currentWorkspace }))
+  })
+
+  it('given the provider function, when the application starts, then the connector dispatches the current workspace', async () => {
+    const { appStateService, dispatch } = setup()
+    await appStateService.currentWorkspace$.publish(createWorkspace('initial'))
+
+    createApplication()
+
+    const currentWorkspace = createWorkspace('initial')
+    expect(dispatch).toHaveBeenCalledWith(OneCxActions.currentWorkspaceChanged({ currentWorkspace }))
+  })
+
+  it('given the connector is destroyed, when a current workspace is published, then nothing is dispatched for it', async () => {
+    const { appStateService, dispatch } = setup()
+    createApplication()
+    destroyApplications()
+    dispatch.mockClear()
+    const received: Workspace[] = []
+    appStateService.currentWorkspace$.subscribe((workspace) => received.push(workspace))
+
+    await appStateService.currentWorkspace$.publish(createWorkspace('late'))
+
+    expect(received).toContainEqual(createWorkspace('late'))
+    expect(dispatch).not.toHaveBeenCalled()
   })
 })
