@@ -1,64 +1,80 @@
+import { provideHttpClient } from '@angular/common/http'
 import { TestBed } from '@angular/core/testing'
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
-import { provideHttpClientTesting } from '@angular/common/http/testing'
-import { ConfigurationService } from './configuration.service'
 import { FakeTopic } from '@onecx/accelerator'
 import { Config } from '@onecx/integration-interface'
-import * as loggerUtils from '../utils/logger.utils'
+import { CONFIG_KEY } from '../model/config-key.model'
+import { ConfigurationService } from './configuration.service'
 
-describe('ConfigurationService setProperty', () => {
+const log = vi.hoisted(() => vi.fn())
+
+vi.mock('../utils/logger.utils', () => ({
+  createLogger: (name: string) => ({
+    error: (...args: unknown[]) => log(name, 'error', ...args),
+  }),
+}))
+
+// Models a caller built against a newer key list than the service knows: IS_SHELL is not listed.
+vi.mock('../model/config-key.model', async (importOriginal) => {
+  const { CONFIG_KEY } = await importOriginal<typeof import('../model/config-key.model')>()
+  return { CONFIG_KEY: Object.defineProperty({ ...CONFIG_KEY }, 'IS_SHELL', { enumerable: false }) }
+})
+
+describe('ConfigurationService properties', () => {
   let configuration: ConfigurationService
 
   beforeEach(async () => {
-    vi.spyOn(loggerUtils, 'createLogger').mockReturnValue({
-      debug: vi.fn() as any,
-      info: vi.fn() as any,
-      warn: vi.fn() as any,
-      error: vi.fn() as any,
-    })
-
-    await TestBed.configureTestingModule({
-      declarations: [],
-      imports: [],
-      providers: [ConfigurationService, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
-    }).compileComponents()
+    log.mockClear()
+    TestBed.configureTestingModule({ providers: [provideHttpClient()] })
     configuration = TestBed.inject(ConfigurationService)
-    ;(configuration as any).config$ = new FakeTopic<Config>()
-    ;(configuration as any).config$.publish({ a: '1' })
+    configuration.config$ = FakeTopic.create<Config>()
+    await configuration.config$.publish({ [CONFIG_KEY.APP_VERSION]: '1.0.0', [CONFIG_KEY.IS_SHELL]: 'stored' })
   })
 
-  afterEach(() => {
-    vi.restoreAllMocks()
+  it('given a known key, when getProperty is called, then the value is returned and nothing is logged', async () => {
+    const value = await configuration.getProperty(CONFIG_KEY.APP_VERSION)
+
+    expect(value).toBe('1.0.0')
+    expect(log).not.toHaveBeenCalled()
   })
 
-  it('given a consumer holding the published config, when setProperty adds a new key, then the held object is unchanged and the new config contains the new key', async () => {
+  it('given an unknown key, when getProperty is called, then the stored value is returned and an error is logged', async () => {
+    const value = await configuration.getProperty(CONFIG_KEY.IS_SHELL)
+
+    expect(value).toBe('stored')
+    expect(log).toHaveBeenCalledWith('ConfigurationService', 'error', 'Invalid config key ', 'IS_SHELL')
+  })
+
+  it('given a consumer holding the config, when setProperty adds a key, then the held object is unchanged', async () => {
     const held = await configuration.getConfig()
 
     await configuration.setProperty('b', '2')
 
-    expect(held).toEqual({ a: '1' })
-    expect(await configuration.getConfig()).toEqual({ a: '1', b: '2' })
+    expect(held).toEqual({ APP_VERSION: '1.0.0', [CONFIG_KEY.IS_SHELL]: 'stored' })
+    expect(await configuration.getConfig()).toEqual({ APP_VERSION: '1.0.0', [CONFIG_KEY.IS_SHELL]: 'stored', b: '2' })
   })
 
-  it('given the held config object is frozen, when setProperty adds a new key, then setProperty succeeds and getProperty returns the new value', async () => {
-    const held = await configuration.getConfig()
-    Object.freeze(held)
+  it('given an existing key, when setProperty is called, then getProperty returns the new value', async () => {
+    await configuration.setProperty(CONFIG_KEY.APP_VERSION, '2.0.0')
 
-    await configuration.setProperty('b', '2')
-
-    expect(await configuration.getProperty('b')).toBe('2')
+    expect(await configuration.getProperty(CONFIG_KEY.APP_VERSION)).toBe('2.0.0')
   })
 
-  it('given a published config, when setProperty updates an existing key, then getProperty returns the new value', async () => {
-    await configuration.setProperty('a', 'x')
+  it('given two setProperty calls at the same time, when both complete, then both keys are in the config', async () => {
+    await Promise.all([configuration.setProperty('b', '2'), configuration.setProperty('c', '3')])
 
-    expect(await configuration.getProperty('a')).toBe('x')
+    expect(await configuration.getConfig()).toEqual({
+      APP_VERSION: '1.0.0',
+      [CONFIG_KEY.IS_SHELL]: 'stored',
+      b: '2',
+      c: '3',
+    })
   })
 
-  it('given two sequential setProperty calls, when both have completed, then the published config contains both keys', async () => {
-    await configuration.setProperty('b', '2')
-    await configuration.setProperty('c', '3')
+  it('given a topic was set, when config$ is read, then it is the set topic', () => {
+    const own = FakeTopic.create<Config>()
 
-    expect(await configuration.getConfig()).toEqual({ a: '1', b: '2', c: '3' })
+    configuration.config$ = own
+
+    expect(configuration.config$).toBe(own)
   })
 })

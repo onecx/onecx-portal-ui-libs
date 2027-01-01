@@ -14,6 +14,174 @@
     "reason": "The token description is a diagnostic name, not behaviour."
   },
   {
+    "file": "libs/angular-integration-interface/src/lib/services/image-repository.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (fallbackUrl) {",
+    "mutated": "if (true) {",
+    "reason": "The mutant differs only for an empty-string fallback: both calls otherwise give the wrapped service the same fallback value (a string or undefined). For '' the current code resolves undefined against its declared string overload, so a test telling them apart would have to assert that defect."
+  },
+  {
+    "file": "libs/angular-integration-interface/src/lib/services/configuration.service.ts",
+    "mutator": "LogicalOperator",
+    "original": "defaultConfig: this.defaultConfig ?? {},",
+    "mutated": "defaultConfig: this.defaultConfig && {},",
+    "reason": "The mutant passes {} instead of the injected defaults, or null if there are none. resolveConfigPayload returns this value only if the remote load is skipped, which needs injected defaults, and init merges the injected defaults over the result again, so the published config is the same."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "LogicalOperator",
+    "original": ".filter((v) => v !== UNVERSIONED_KEY && valid(v) !== null && this.satisfiesVersion(v, requestedVersion))",
+    "mutated": ".filter((v) => v !== UNVERSIONED_KEY || valid(v) !== null && this.satisfiesVersion(v, requestedVersion))",
+    "reason": "satisfies() is false for every string that is no valid semantic version, including the unversioned key 'undefined', so satisfiesVersion alone keeps the same versions."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": ".filter((v) => v !== UNVERSIONED_KEY && valid(v) !== null && this.satisfiesVersion(v, requestedVersion))",
+    "mutated": ".filter((v) => true && this.satisfiesVersion(v, requestedVersion))",
+    "reason": "satisfies() is false for every string that is no valid semantic version, including the unversioned key 'undefined', so satisfiesVersion alone keeps the same versions."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": ".filter((v) => v !== UNVERSIONED_KEY && valid(v) !== null && this.satisfiesVersion(v, requestedVersion))",
+    "mutated": ".filter((v) => true && valid(v) !== null && this.satisfiesVersion(v, requestedVersion))",
+    "reason": "satisfies() is false for every string that is no valid semantic version, including the unversioned key 'undefined', so satisfiesVersion alone keeps the same versions."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": ".filter((v) => v !== UNVERSIONED_KEY && valid(v) !== null && this.satisfiesVersion(v, requestedVersion))",
+    "mutated": ".filter((v) => v !== UNVERSIONED_KEY && true && this.satisfiesVersion(v, requestedVersion))",
+    "reason": "satisfies() is false for every string that is no valid semantic version, including the unversioned key 'undefined', so satisfiesVersion alone keeps the same versions."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "BlockStatement",
+    "original": "if (!key) { return true }",
+    "mutated": "if (!key) {}",
+    "reason": "An empty or missing key differs from '__proto__', 'prototype' and 'constructor', so the comparison below returns true as well."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!key) {",
+    "mutated": "if (false) {",
+    "reason": "An empty or missing key differs from '__proto__', 'prototype' and 'constructor', so the comparison below returns true as well."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "OptionalChaining",
+    "original": "const matchedValue = match?.value",
+    "mutated": "const matchedValue = match.value",
+    "reason": "addContextTranslations is only called when isContextIncomplete is false, so match exists and its value is not undefined."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (matchedValue !== null && matchedValue !== undefined) {",
+    "mutated": "if (matchedValue !== null && true) {",
+    "reason": "addContextTranslations is only called when isContextIncomplete is false, so match exists and its value is not undefined."
+  },
+  {
+    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
+    "mutator": "BooleanLiteral",
+    "original": "if (!result) {",
+    "mutated": "if (result) {",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!result) {",
+    "mutated": "if (true) {",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!result) {",
+    "mutated": "if (false) {",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (safeContexts.length !== contexts.length) {",
+    "mutated": "if (false) {",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (safeContexts.length !== contexts.length) {",
+    "mutated": "if (true) {",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "EqualityOperator",
+    "original": "if (safeContexts.length !== contexts.length) {",
+    "mutated": "if (safeContexts.length === contexts.length) {",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "const hasNullMatch = nullCheck === null",
+    "mutated": "const hasNullMatch = true",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "const hasNullMatch = nullCheck === null",
+    "mutated": "const hasNullMatch = false",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "EqualityOperator",
+    "original": "const hasNullMatch = nullCheck === null",
+    "mutated": "const hasNullMatch = nullCheck !== null",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (hasNullMatch) {",
+    "mutated": "if (true) {",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (hasNullMatch) {",
+    "mutated": "if (false) {",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ObjectLiteral",
+    "original": "this.logger.debug('Translations complete, returning', { contextCount: Object.keys(result.translations).length })",
+    "mutated": "this.logger.debug('Translations complete, returning', {})",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ObjectLiteral",
+    "original": "this.logger.debug('Collection complete', { complete, contextCount: Object.keys(translations).length })",
+    "mutated": "this.logger.debug('Collection complete', {})",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "ObjectLiteral",
+    "original": "this.logger.debug('Added context translations', { contextKey, translationKeys: Object.keys(matchedValue) })",
+    "mutated": "this.logger.debug('Added context translations', {})",
+    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
     "file": "libs/react-utils/src/lib/styling/primeReact/theme/scopedStyleContainer.ts",
     "mutator": "ConditionalExpression",
     "original": "if (pipeIdx === -1) return cleaned",

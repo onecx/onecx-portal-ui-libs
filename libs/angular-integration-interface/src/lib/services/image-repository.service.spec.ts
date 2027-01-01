@@ -1,53 +1,60 @@
 import { TestBed } from '@angular/core/testing'
-import { ImageRepositoryService as ImageRepositoryInterface, ImageRepositoryInfo } from '@onecx/integration-interface'
-import { FakeTopic } from '@onecx/accelerator'
+import { ImageRepositoryInfo, ImageRepositoryTopic } from '@onecx/integration-interface'
 import { ImageRepositoryService } from './image-repository.service'
 
-const URL_NAME = 'logo1'
-const EXPECTED_URL = '/logo1-url'
-const FALLBACK_URL = '/fallback-url'
-const MOCK_URLS: ImageRepositoryInfo = { images: { [URL_NAME]: EXPECTED_URL, logo2: '/logo2-url' } }
+const IMAGES: ImageRepositoryInfo = { images: { logo: '/logo-url' } }
+
+const topics: ImageRepositoryTopic[] = []
+
+function createShellTopic() {
+  const topic = new ImageRepositoryTopic()
+  topics.push(topic)
+  const received: ImageRepositoryInfo[] = []
+  topic.subscribe((info) => received.push(info))
+  return { topic, received }
+}
 
 describe('ImageRepositoryService', () => {
   let service: ImageRepositoryService
-  let imageRepositoryInterface: ImageRepositoryInterface
 
   beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [ImageRepositoryService],
-    })
     service = TestBed.inject(ImageRepositoryService)
-    imageRepositoryInterface = (service as any).imageRepositoryInterface
-    imageRepositoryInterface.imageRepositoryTopic = FakeTopic.create<ImageRepositoryInfo>()
-    service.imageRepositoryTopic?.publish(MOCK_URLS)
   })
 
-  it('should call getUrl without fallback', async () => {
-    const expectedUrl = MOCK_URLS.images[URL_NAME]
-    const spyGetUrl = vi.spyOn(imageRepositoryInterface, 'getUrl').mockResolvedValue(expectedUrl)
-
-    const result = await service.getUrl([URL_NAME])
-
-    expect(result).toBe(expectedUrl)
-    expect(spyGetUrl).toHaveBeenCalledWith([URL_NAME])
-    expect(result).toEqual(EXPECTED_URL)
+  afterEach(() => {
+    topics.splice(0).forEach((topic) => topic.destroy())
   })
 
-  it('should call getUrl with fallback', async () => {
-    const NOT_FOUND_NAME = 'notfound'
-    const spyGetUrl = vi.spyOn(imageRepositoryInterface, 'getUrl').mockResolvedValue(FALLBACK_URL)
+  it('given published images, when the URL of a known image is requested, then its URL is returned', async () => {
+    await createShellTopic().topic.publish(IMAGES)
 
-    const result = await service.getUrl([NOT_FOUND_NAME], FALLBACK_URL)
-
-    expect(spyGetUrl).toHaveBeenCalledWith([NOT_FOUND_NAME], FALLBACK_URL)
-    expect(result).toBe(FALLBACK_URL)
+    await expect(service.getUrl(['unknown', 'logo'])).resolves.toBe('/logo-url')
   })
 
-  it('should call destroy on ngOnDestroy', () => {
-    const spyDestroy = vi.spyOn(imageRepositoryInterface, 'destroy')
+  it('given published images, when an unknown image is requested with a fallback, then the fallback is returned', async () => {
+    await createShellTopic().topic.publish(IMAGES)
+
+    await expect(service.getUrl(['unknown'], '/fallback-url')).resolves.toBe('/fallback-url')
+  })
+
+  it('given a subscriber of the repository topic, when the shell publishes images, then the subscriber receives them', async () => {
+    const received: ImageRepositoryInfo[] = []
+    service.imageRepositoryTopic.subscribe((info) => received.push(info))
+
+    await createShellTopic().topic.publish(IMAGES)
+
+    await vi.waitFor(() => expect(received).toEqual([IMAGES]))
+  })
+
+  it('given a destroyed service, when the shell publishes images, then its topic receives nothing', async () => {
+    const received: ImageRepositoryInfo[] = []
+    service.imageRepositoryTopic.subscribe((info) => received.push(info))
+    const shell = createShellTopic()
 
     service.ngOnDestroy()
+    await shell.topic.publish(IMAGES)
 
-    expect(spyDestroy).toHaveBeenCalled()
+    await vi.waitFor(() => expect(shell.received).toEqual([IMAGES]))
+    expect(received).toEqual([])
   })
 })
