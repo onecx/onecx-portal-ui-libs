@@ -1,134 +1,153 @@
-import { attachPrimeReactScoper } from './index'
+import {
+  APP_ID,
+  THEME_ID,
+  addPrimeStyle,
+  addStyle,
+  appCss,
+  attach,
+  banner,
+  flushMutations,
+  resetScopers,
+  scoped,
+} from './scoper.spec-setup'
 
-const originalConsoleError = console.error
+const appTag = () => document.querySelector(`style[data-app-primereact-style="${APP_ID}"]`)
 
-const flushMutations = async () => {
-  await Promise.resolve()
-  await new Promise((resolve) => setTimeout(resolve, 0))
-}
-
-describe('attachPrimeReactScoper', () => {
-  beforeEach(() => {
-    document.head.innerHTML = ''
-    vi.clearAllMocks()
-    vi.spyOn(console, 'log').mockImplementation(() => undefined)
-    vi.spyOn(console, 'error').mockImplementation((...args) => {
-      const [firstArg] = args
-      const message = firstArg instanceof Error ? firstArg.message : String(firstArg ?? '')
-
-      if (message.includes('Could not parse CSS stylesheet')) {
-        return
-      }
-
-      originalConsoleError(...args)
-    })
-  })
+describe('attachPrimeReactScoper app style tag', () => {
+  const target = document.createElement('div')
 
   afterEach(() => {
-    vi.restoreAllMocks()
+    resetScopers()
+    target.remove()
   })
 
-  it('creates scoped app style tag and processes existing PrimeReact styles', () => {
-    const sourceStyle = document.createElement('style')
-    sourceStyle.dataset.primereactStyleId = 'base'
-    sourceStyle.textContent = '.x { color: red; }'
-    document.head.appendChild(sourceStyle)
+  it('given defaults, when attached, then a CSS style tag for the app is added to the head', () => {
+    attach()
 
-    const detach = attachPrimeReactScoper({
-      id: 'app|app',
-      productName: 'app',
-      scopeRootSelector: '[data-style-id="app|app"]',
-      bootstrapExisting: true,
-    })
-
-    const targetStyle = document.head.querySelector('style[data-app-primereact-style="app|app"]')
-    expect(targetStyle).toBeTruthy()
-    expect(targetStyle?.textContent).toContain('primereact:base')
-    expect(targetStyle?.textContent).toContain('@scope([data-style-id="app|app"])')
-
-    detach()
+    expect(appTag()?.parentElement).toBe(document.head)
+    expect(appTag()?.getAttribute('type')).toBe('text/css')
   })
 
-  it('rewrites original PrimeReact source style when source scoping is enabled', () => {
-    const sourceStyle = document.createElement('style')
-    sourceStyle.dataset.primereactStyleId = 'base'
-    sourceStyle.textContent = '.x { color: red; }'
-    document.head.appendChild(sourceStyle)
+  it('given a target element, when attached, then the app style tag is placed in it', () => {
+    document.body.appendChild(target)
 
-    const detach = attachPrimeReactScoper({
-      id: 'app|app',
-      productName: 'app',
-      scopeRootSelector: '[data-style-id="app|app"]',
-      bootstrapExisting: true,
-      scopePrimeReactSourceStyles: true,
-    })
+    attach({ target })
 
-    expect(sourceStyle.dataset.appPrimeScoped).toBe('true')
-    expect(sourceStyle.textContent).toContain('@scope([data-style-id="app|app"]) to ([data-style-isolation])')
-
-    detach()
+    expect(appTag()?.parentElement).toBe(target)
   })
 
-  it('adjusts @scope selector for theme styles captured through data-app-styles', () => {
-    const themeStyle = document.createElement('style')
-    themeStyle.dataset.appStyles = 'app|app'
-    themeStyle.textContent = '@scope([data-style-id="legacy|legacy"]) { .theme { color: blue; } }'
-    document.head.appendChild(themeStyle)
+  it('given another style name, when a style is copied, then the tag uses that name', () => {
+    addPrimeStyle('base', '.a {}')
 
-    const detach = attachPrimeReactScoper({
-      id: 'app|app',
-      productName: 'app',
-      scopeRootSelector: '[data-style-id="app|app"]',
-      bootstrapExisting: true,
-    })
+    attach({ dataPrimereactStyleName: 'remote' })
 
-    const targetStyle = document.head.querySelector('style[data-app-primereact-style="app|app"]')
-    expect(targetStyle?.textContent).toContain('@scope([data-style-id="app|app"]) { .theme { color: blue; } }')
+    expect(appCss(APP_ID, 'remote')).toBe(banner('base') + scoped('.a {}'))
+  })
+})
 
-    detach()
+describe('attachPrimeReactScoper existing styles', () => {
+  afterEach(resetScopers)
+
+  it('given a PrimeReact style and default options, when attached, then a scoped copy is written', () => {
+    addPrimeStyle('base', ':root { --x: 1 }')
+
+    attach()
+
+    expect(appCss()).toBe(banner('base') + scoped(':scope { --x: 1 }'))
   })
 
-  it('captures existing theme styles matched by id prefix during bootstrap', () => {
-    const themeStyle = document.createElement('style')
-    themeStyle.id = 'app|app-theme'
-    themeStyle.textContent = '@scope([data-style-id="legacy|legacy"]) { .theme-id { color: purple; } }'
-    document.head.appendChild(themeStyle)
+  it('given a limit selector, when attached, then the copy is limited to it', () => {
+    addPrimeStyle('base', '.a {}')
 
-    const detach = attachPrimeReactScoper({
-      id: 'app|app',
-      productName: 'app',
-      scopeRootSelector: '[data-style-id="app|app"]',
-      bootstrapExisting: true,
-    })
+    attach({ scopeLimitSelector: '.stop' })
 
-    const targetStyle = document.head.querySelector('style[data-app-primereact-style="app|app"]')
-    expect(targetStyle?.textContent).toContain('primereact:app|app-theme')
-    expect(targetStyle?.textContent).toContain('@scope([data-style-id="app|app"]) { .theme-id { color: purple; } }')
-
-    detach()
+    expect(appCss()).toBe(banner('base') + '@scope(.root) to (.stop){\n.a {}\n}\n')
   })
 
-  it('does not update captured style when blockFurtherUpdatesForCapturedIds is enabled', async () => {
-    const sourceStyle = document.createElement('style')
-    sourceStyle.dataset.primereactStyleId = 'base'
-    sourceStyle.textContent = '.x { color: red; }'
-    document.head.appendChild(sourceStyle)
+  it('given bootstrapping is off, when attached, then an existing style is copied only after it changes', async () => {
+    const style = addPrimeStyle('base', '.a {}')
+    attach({ bootstrapExisting: false })
+    const before = appCss()
 
-    const detach = attachPrimeReactScoper({
-      id: 'app|app',
-      productName: 'app',
-      scopeRootSelector: '[data-style-id="app|app"]',
-      bootstrapExisting: true,
-      blockFurtherUpdatesForCapturedIds: true,
-    })
-
-    sourceStyle.textContent = '.x { color: green; }'
+    style.textContent = '.b {}'
     await flushMutations()
 
-    const targetStyle = document.head.querySelector('style[data-app-primereact-style="app|app"]')
-    expect(targetStyle?.textContent).toContain('color: red')
-    expect(targetStyle?.textContent).not.toContain('color: green')
+    expect([before, appCss()]).toEqual(['', banner('base') + scoped('.b {}')])
+  })
 
-    detach()
+  it('given an empty PrimeReact style, when attached, then nothing is copied', () => {
+    addPrimeStyle('base', '')
+
+    attach()
+
+    expect(appCss()).toBe('')
+  })
+})
+
+describe('attachPrimeReactScoper new and changed styles', () => {
+  afterEach(resetScopers)
+
+  it('given an attached scoper, when a PrimeReact style is added, then it is copied', async () => {
+    attach()
+
+    addPrimeStyle('button', '.b {}')
+    await flushMutations()
+
+    expect(appCss()).toBe(banner('button') + scoped('.b {}'))
+  })
+
+  it('given a style marked only by its element id, when added, then it is copied under that id', async () => {
+    attach()
+
+    addStyle({ id: 'primereact_1' }, '.b {}')
+    await flushMutations()
+
+    expect(appCss()).toBe(banner('primereact_1') + scoped('.b {}'))
+  })
+
+  it('given a PrimeReact style with an empty style id, when added, then it is copied as unknown', async () => {
+    attach()
+
+    addPrimeStyle('', '.b {}')
+    await flushMutations()
+
+    expect(appCss()).toBe(banner('unknown') + scoped('.b {}'))
+  })
+
+  it('given a captured style, when the data of its text node changes, then the copy follows', async () => {
+    const style = addPrimeStyle('base', '')
+    const text = style.appendChild(document.createTextNode('.a {}'))
+    attach()
+
+    text.data = '.changed {}'
+    await flushMutations()
+
+    expect(appCss()).toBe(banner('base') + scoped('.changed {}'))
+  })
+
+  it('given an unrelated text changes, when a PrimeReact style is added at once, then it is still copied', async () => {
+    const text = document.head.appendChild(document.createElement('title')).appendChild(document.createTextNode('a'))
+    attach()
+
+    text.data = 'b'
+    addPrimeStyle('base', '.a {}')
+    await flushMutations()
+
+    expect(appCss()).toBe(banner('base') + scoped('.a {}'))
+  })
+})
+
+describe('attachPrimeReactScoper disposer', () => {
+  afterEach(resetScopers)
+
+  it('given the disposer was called, when a style is added, then the kept app style tag does not change', async () => {
+    const dispose = attach()
+    attach({ id: 'witness' })
+
+    dispose()
+    addPrimeStyle(THEME_ID, '.b {}')
+    await flushMutations()
+
+    expect([appTag()?.textContent, appCss('witness')]).toEqual(['', banner(THEME_ID, 'witness') + scoped('.b {}')])
   })
 })
