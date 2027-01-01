@@ -66,3 +66,15 @@ Do not add an entry if the options object contains an inline function, for examp
 `{ transform: (value: string) => value.trim() }`. The entry would hide that no test of the function is checked.
 
 `// Stryker disable` comments are forbidden.
+
+## Pull request check
+
+The job `mutation-check` fails on a mutant that no test notices on a changed line, and on one that the tests noticed before the change. Run it locally with: node tools/mutation-gate.js origin/main
+
+The check compares `HEAD` with its merge base with `origin/main`, so commit first.
+
+An `Ignored` mutant fails the check on any line of a mutated file, unless `tools/mutation-accepted.json` has an entry
+for it. The exception is a static mutant that the run left out on an unchanged line: it is only counted.
+
+The result can name changed files as "not checked" (a test file without a source of that name) or as "cannot judge" (a
+file that is not mutated). The check says nothing about these files: a pass proves nothing about them.

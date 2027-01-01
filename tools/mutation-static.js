@@ -1,11 +1,7 @@
 // Judges static mutants, which a run with `--ignoreStatic` leaves out: code that runs when a module is loaded, in
 // `beforeAll` or in a `describe` body.
 const { identity, place } = require('./mutation-place.js')
-const { allMutants, isUndetected } = require('./mutation-summary.js')
-
-// `--ignoreStatic` also lists the covering tests, of which there are none. A comment that hides a static mutant leaves
-// the list out. `statusReason` proves nothing: a comment can contain any text.
-const isStatic = (mutant) => mutant.status === 'Ignored' && mutant.static === true && mutant.coveredBy !== undefined
+const { allMutants, isStatic, isUndetected } = require('./mutation-summary.js')
 
 // If tests also run the code themselves, only those tests had to notice the mutant, but others may.
 const needsAllTests = (mutant) =>
@@ -38,4 +34,4 @@ function judgeStatic(report, isRelevant, mutatePlaces) {
   return { ...report, files: Object.fromEntries(files) }
 }
 
-module.exports = { isStatic, judgeStatic }
+module.exports = { judgeStatic }

@@ -23,6 +23,24 @@ test('given no valid mutant, when summarised, then that is said', () => {
   assert.equal(mutationSummary(report()), '## Mutation testing\n\nNo mutants to test.\n')
 })
 
+test('given a static mutant that the run left out, when summarised, then it is only counted in a note', () => {
+  const ignored = { ...mutant('Ignored', 1), static: true, coveredBy: [] }
+
+  const summary = mutationSummary(report(ignored, mutant('Killed', 2)))
+
+  assert.match(summary, /\(1 of 1 mutants detected\)\n\nStatic mutants on unchanged lines ignored: 1\./)
+  assert.doesNotMatch(summary, /- Ignored/)
+})
+
+test('given only static mutants that the run left out, when summarised, then there is no score', () => {
+  const ignored = { ...mutant('Ignored', 1), static: true, coveredBy: [] }
+
+  assert.equal(
+    mutationSummary(report(ignored)),
+    '## Mutation testing\n\nNo mutants to test.\nStatic mutants on unchanged lines ignored: 1. The nightly run tests them.\n'
+  )
+})
+
 test('given a mutant that crashed the tests, when summarised, then it is undetected and its reason is shown', () => {
   const crashed = { ...mutant('RuntimeError', 1), statusReason: 'worker\n  exited' }
 

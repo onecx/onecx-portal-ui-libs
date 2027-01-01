@@ -2,8 +2,7 @@
 const { existsSync } = require('node:fs')
 const { applyAccepted, withText } = require('./mutation-accepted.js')
 const { identity } = require('./mutation-place.js')
-const { isStatic } = require('./mutation-static.js')
-const { allMutants, describe, isUndetected } = require('./mutation-summary.js')
+const { allMutants, describe, isStatic, isUndetected } = require('./mutation-summary.js')
 
 // A Stryker comment or setting ignores these. A person can accept them, for example the Angular options objects.
 const isHidden = ({ status }) => status === 'Ignored'
@@ -14,8 +13,9 @@ const isHidden = ({ status }) => status === 'Ignored'
  * them. Static mutants that the run left out do not count.
  */
 function sortMutants(report, sources, entries) {
-  const judged = allMutants(report).filter((mutant) => !isStatic(mutant))
-  const undetected = judged.map((mutant) => withText(report, mutant)).filter(isUndetected)
+  const undetected = allMutants(report)
+    .map((mutant) => withText(report, mutant))
+    .filter(isUndetected)
   const { accepted, open, unused } = applyAccepted(undetected, entries)
   const survived = open.filter((mutant) => !isHidden(mutant))
   const isChanged = ({ file, location: { start, end } }) => sources.get(file).lines.touches(start.line, end.line)

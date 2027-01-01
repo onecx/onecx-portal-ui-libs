@@ -53,3 +53,29 @@ test('given a deleted spec of a renamed source, when planning, then the source i
     { file: 'libs/a/src/new.pipe.ts', before: 'libs/a/src/old.pipe.ts', testsChanged: true },
   ])
 })
+
+test('given a changed spec in src/lib, when planning, then the source beside it is mutated', () => {
+  assert.deepEqual(mutated('libs/a/src/lib/x.spec.ts', 'libs/a/src/lib/x.ts'), ['libs/a/src/lib/x.ts'])
+})
+
+test('given a changed .test.tsx spec, when planning, then the tsx source is mutated', () => {
+  assert.deepEqual(mutated('libs/a/src/lib/view.test.tsx', 'libs/a/src/lib/view.tsx'), ['libs/a/src/lib/view.tsx'])
+})
+
+test('given a changed excluded file, when planning, then it is listed as not mutated', () => {
+  const generated = 'libs/a/src/lib/generated/api.ts'
+
+  assert.deepEqual(planned(generated, generated), { sources: [], unmatched: [], notMutated: [generated] })
+})
+
+test('given changed sources in two libs, when planning, then both are mutated', () => {
+  const changed = ['libs/b/src/lib/y.ts', 'libs/a/src/lib/x.ts']
+  const changes = changed.map((file) => ({ before: file, after: file }))
+
+  const plan = mutationPlan(changes, (file) => changed.includes(file))
+
+  assert.deepEqual(
+    plan.sources.map(({ file }) => file),
+    ['libs/a/src/lib/x.ts', 'libs/b/src/lib/y.ts']
+  )
+})

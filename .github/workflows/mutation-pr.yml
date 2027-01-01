@@ -1,0 +1,61 @@
+name: Mutation Testing (pull request)
+
+# Mutates the sources a pull request changes, or whose tests it changes. It fails on a mutant that no test notices on a
+# new or changed line, and on one that the tests noticed before the pull request changed them.
+# See dev-docs/testing/mutation.md. It has no `paths` filter: a required check must report on every pull request.
+on:
+  pull_request:
+    # `edited` runs it again when the base branch changes.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  BASE: origin/${{ github.base_ref }}
+
+jobs:
+  mutation:
+    name: mutation-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: List the files to mutate
+        id: files
+        run: |
+          files="$(node tools/mutation-files.js "$BASE")"
+          echo "list=$files" >> "$GITHUB_OUTPUT"
+          echo "Files to mutate: ${files:-none}"
+
+      # --ignore-scripts skips the root postinstall, which only creates the directory .nx.
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Test the tools
+        run: npm run test:tools
+
+      # Always runs, and lists the files again itself: without files it does not run Stryker.
+      - name: Check the mutants
+        run: node tools/mutation-gate.js "$BASE"
+
+      - name: Upload the reports
+        if: ${{ !cancelled() && steps.files.outputs.list != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report
+          path: |
+            reports/mutation
+            reports/mutation-first-run
