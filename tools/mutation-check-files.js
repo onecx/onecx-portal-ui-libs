@@ -3,6 +3,7 @@ const { spawnSync } = require('node:child_process')
 const { existsSync, readFileSync, rmSync } = require('node:fs')
 const { join, relative, resolve } = require('node:path')
 const { applyAccepted, parseAccepted, withText } = require('./mutation-accepted.js')
+const { splitDebugLogs } = require('./mutation-debug-logs.js')
 const { isSource } = require('./mutation-sources.js')
 
 const ROOT = join(__dirname, '..')
@@ -36,10 +37,10 @@ function isDeletedFile(path) {
   return [git(diff), git(['ls-files', '--deleted', '--', path])].some((out) => out.split('\n').includes(path))
 }
 
-function openMutants(report, entries) {
-  const mutants = Object.entries(report.files).flatMap(([file, content]) =>
-    content.mutants.map((mutant) => withText(report, { ...mutant, file }))
-  )
+function openMutants(report, entries, note) {
+  const { judged, leftOut } = splitDebugLogs(report)
+  if (leftOut.length > 0) note(`mutants in debug log calls left out: ${leftOut.length}`)
+  const mutants = judged.map((mutant) => withText(report, mutant))
   const undetected = mutants.filter(({ status }) => status !== 'Killed' && status !== 'Timeout')
   return applyAccepted(undetected, entries).open
 }
@@ -48,7 +49,7 @@ function openMutants(report, entries) {
 function checkLib(lib, files, { entries, run, print }) {
   try {
     const report = run(lib, files)
-    return report && openMutants(report, entries)
+    return report && openMutants(report, entries, (text) => print(`${lib}: ${text}`))
   } catch (error) {
     print(`error in ${lib}: ${error.message}`)
     return undefined

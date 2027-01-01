@@ -1,6 +1,7 @@
 // Decides which mutants of a pull request run block it, see dev-docs/testing/mutation.md.
 const { existsSync } = require('node:fs')
 const { applyAccepted, withText } = require('./mutation-accepted.js')
+const { splitDebugLogs } = require('./mutation-debug-logs.js')
 const { identity } = require('./mutation-place.js')
 const { allMutants, describe, isStatic, isUndetected } = require('./mutation-summary.js')
 
@@ -31,7 +32,9 @@ function sortMutants(report, sources, entries) {
 
 /** The suspects that are not undetected in the merge base too. Lines are matched through the diff. */
 function newlyUndetected(suspects, baseReport, sources) {
-  const known = allMutants(baseReport).filter(isUndetected)
+  // With the mutants in debug logs: the merge base may have left out what HEAD judges, if a logger changed.
+  const { judged, leftOut } = splitDebugLogs(baseReport)
+  const known = [...judged, ...leftOut].filter(isUndetected)
   const before = new Set(known.map((mutant) => identity(mutant.file, mutant)))
   return suspects.filter((mutant) => {
     const source = sources.get(mutant.file)
