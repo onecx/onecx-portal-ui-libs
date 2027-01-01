@@ -89,7 +89,6 @@ describe('createPalette', () => {
     const primaryColor = optimusCyanColorPalette[500]
     const palette = createPalette(primaryColor, standardColorAdjustment)
     paletteKeys.forEach((key: number) => {
-      console.log('###', key, colorDelta(palette[key], optimusCyanColorPalette[key]))
       expect(colorDelta(palette[key], optimusCyanColorPalette[key])).toBeLessThanOrEqual(maximumDifference)
     })
   })
@@ -147,7 +146,6 @@ describe('createPalette', () => {
     }, {} as ColorPalette)
 
     const palette = createPalette(primaryColor, adjustments)
-    console.log(palette)
     expect(palette).toEqual(exampleColorPalette)
   })
 
@@ -163,5 +161,13 @@ describe('createPalette', () => {
     const color2 = '#123457'
     const result = colorDelta(color1, color2)
     expect(result).toBeCloseTo(1, 2)
+  })
+
+  it('given two colours without a hash, when their distance is calculated, then it equals that of the hashed form', () => {
+    expect(colorDelta('ffffff', '000000')).toBeCloseTo(441.67, 2)
+  })
+
+  it('given one colour with and one without a hash, when their distance is calculated, then it equals that of two hashed colours', () => {
+    expect(colorDelta('#ffffff', '000000')).toBeCloseTo(441.67, 2)
   })
 })
