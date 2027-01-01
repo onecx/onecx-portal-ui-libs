@@ -38,7 +38,7 @@ describe('AuthServiceWrapper logout button', () => {
     await vi.waitFor(() => expect(logout).toHaveBeenCalledTimes(1))
   })
 
-  it('given an initialized wrapper, when another event is published, then the user stays logged in', async () => {
+  it('given an initialized wrapper, when another event precedes the logout click, then the service logs out only once', async () => {
     const { wrapper, keycloak } = await setupWrapper()
     const logout = vi.spyOn(keycloak, 'logout')
     await wrapper.init()

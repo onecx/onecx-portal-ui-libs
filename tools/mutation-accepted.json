@@ -536,6 +536,6 @@
     "mutator": "StringLiteral",
     "original": "private readonly logger = createLogger('AuthServiceProxy')",
     "mutated": "private readonly logger = createLogger(\"\")",
-    "reason": "The name only labels the log output of this class."
+    "reason": "Stryker reports this mutant as RuntimeError, which the mutation tools count as not detected: createLogger(\"\") throws while the module is loaded (location must be a non-empty string), so no test can run against it."
   }
 ]
