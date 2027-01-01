@@ -96,4 +96,28 @@ describe('ThemeConfigService contrast guard', () => {
 
     expect(guard).toHaveBeenCalledTimes(2)
   })
+
+  it('given a failing guard, when a theme is published, then it is still applied', async () => {
+    guard.mockImplementationOnce(() => {
+      throw new Error('guard broken')
+    })
+    const { publish } = setupThemeConfig({ isAdvancedTheming: true })
+
+    const config = await publish(failingTheme)
+
+    expect(config).toHaveProperty('theme.preset.semantic.primary.500', '#274b5f')
+  })
+
+  it('given a failed check, when another theme is published, then that one is checked', async () => {
+    guard.mockImplementationOnce(() => {
+      throw new Error('guard broken')
+    })
+    const { publish } = setupThemeConfig({ isAdvancedTheming: true })
+    await publish(failingTheme)
+    const other = lowContrast('other-low-contrast-theme', '#eeeeee')
+
+    await publish(other)
+
+    expect(guard).toHaveBeenLastCalledWith(other.properties, defaultThemeVariables)
+  })
 })

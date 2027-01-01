@@ -39,12 +39,12 @@ export class ThemeConfigService {
   private themeService = inject(ThemeService)
   private optimus = inject(Optimus)
   private readonly isAdvancedTheming = inject(IS_ADVANCED_THEMING)
-  /** Last theme the contrast guard warned about; an unchanged theme emission must not repeat the warning */
-  private lastWarnedThemeKey: string | undefined
+  /** Last theme the contrast guard checked; an unchanged theme emission is not checked, and so not warned, again */
+  private lastCheckedThemeKey: string | undefined
   /** The dev-mode contrast guard modules, loaded lazily so they never ship in production bundles */
   private contrastGuard:
     | Promise<{
-        warn: (variables: ThemeVariablesInput | undefined, defaults?: ThemeVariablesInput) => unknown[]
+        warn: (variables: ThemeVariablesInput | undefined) => unknown
       }>
     | undefined
 
@@ -55,10 +55,7 @@ export class ThemeConfigService {
   }
 
   private foldOverrides(overrides: ThemeOverride[]) {
-    return overrides.reduce((result, override) => {
-      if (!override.value) return result
-      return mergeDeep(result, override.value)
-    }, {})
+    return overrides.reduce((result, override) => mergeDeep(result, override.value), {})
   }
 
   private parseOptimusOverridesValue(overrides?: ThemeOverride[]) {
@@ -111,10 +108,9 @@ export class ThemeConfigService {
     }))
     const guard = await this.contrastGuard
     const themeKey = JSON.stringify(theme)
-    if (themeKey === this.lastWarnedThemeKey) return
-    const findings = guard.warn(theme.properties as ThemeVariablesInput)
-    // remember only warned themes; reset the key when a theme is clean so a theme that
-    // becomes failing again warns again
-    this.lastWarnedThemeKey = findings.length > 0 ? themeKey : undefined
+    if (themeKey === this.lastCheckedThemeKey) return
+    guard.warn(theme.properties as ThemeVariablesInput)
+    // set only after a completed check, so a theme whose check failed is checked again
+    this.lastCheckedThemeKey = themeKey
   }
 }

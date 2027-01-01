@@ -442,13 +442,6 @@
   },
   {
     "file": "libs/angular-utils/theme/optimus/src/services/custom-use-style.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (!styleRef.isConnected) {",
-    "mutated": "if (true) {",
-    "reason": "A connected element was found by its override id attribute, so setting that attribute again writes the same value."
-  },
-  {
-    "file": "libs/angular-utils/theme/optimus/src/services/custom-use-style.service.ts",
     "mutator": "BlockStatement",
     "original": "get() { logger.error('Unexpected read of CustomUseStyle.use return value name') return undefined },",
     "mutated": "get() {},",
@@ -484,31 +477,10 @@
   },
   {
     "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (!override.value) return result",
-    "mutated": "if (false) return result",
-    "reason": "A parsed override value is falsy only for the JSON texts 0, false, null or an empty string, and mergeDeep ignores such a source, so the result is the same."
-  },
-  {
-    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
     "mutator": "ArrayDeclaration",
     "original": "const parsedOverrides: any = []",
     "mutated": "const parsedOverrides: any = [\"Stryker was here\"]",
     "reason": "The added string entry has no value property, so foldOverrides skips it."
-  },
-  {
-    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "this.lastWarnedThemeKey = findings.length > 0 ? themeKey : undefined",
-    "mutated": "this.lastWarnedThemeKey = true ? themeKey : undefined",
-    "reason": "Remembering a theme without findings only skips a later check of the same theme, which reports nothing either."
-  },
-  {
-    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
-    "mutator": "EqualityOperator",
-    "original": "this.lastWarnedThemeKey = findings.length > 0 ? themeKey : undefined",
-    "mutated": "this.lastWarnedThemeKey = findings.length >= 0 ? themeKey : undefined",
-    "reason": "Remembering a theme without findings only skips a later check of the same theme, which reports nothing either."
   },
   {
     "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
@@ -565,5 +537,26 @@
     "original": "if (!overrides?.length) return []",
     "mutated": "if (!overrides?.length) return [\"Stryker was here\"]",
     "reason": "The added string entry has no value property, so foldOverrides skips it."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
+    "mutator": "BlockStatement",
+    "original": "private handleGuardFailure(error: unknown): void { this.contrastGuard = undefined // dev-mode diagnostic like the guard itself, so it warns visibly without an enabled debug namespace console.warn('Theme contrast guard failed, the theme is applied anyway:', error) }",
+    "mutated": "private handleGuardFailure(error: unknown): void {}",
+    "reason": "The handler logs and drops the cached guard. The reset only matters when the lazy import of the guard module rejects, which the Vitest config (static import) does not let a test cause; otherwise only console output differs."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
+    "mutator": "StringLiteral",
+    "original": "console.warn('Theme contrast guard failed, the theme is applied anyway:', error)",
+    "mutated": "console.warn(\"\", error)",
+    "reason": "Only the text of the console warning differs; log output is not asserted."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
+    "mutator": "ArrowFunction",
+    "original": "void this.warnOnLowContrast(oldTheme).catch((error) => this.handleGuardFailure(error))",
+    "mutated": "void this.warnOnLowContrast(oldTheme).catch(() => undefined)",
+    "reason": "Same as the handler body: dropping the call differs only in console output, unless the lazy import of the guard module rejects, which no test can cause under the static import of the Vitest config."
   }
 ]

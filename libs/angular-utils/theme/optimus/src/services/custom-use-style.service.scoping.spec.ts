@@ -91,6 +91,20 @@ describe('CustomUseStyle scoping', () => {
     expect(styleElements()[0].dataset['optimusStyleId']).toBe('')
   })
 
+  it.each([shellCase, mfeCase])(
+    'given $scope, when styles are used without options, then the scoped styles are written',
+    async (scopeCase) => {
+      const service = await createUseStyle(scopeCase)
+
+      service.use(componentCss)
+      await settle()
+
+      expect(compact(styleElements()[0].textContent)).toBe(
+        scopedCss(scopeCase.styleId, `.p-button{color:var(${scopeCase.prefix}button-primary-color)}`)
+      )
+    }
+  )
+
   it('given used styles, when the same name is used with new css, then the style element is updated', async () => {
     const service = await createUseStyle(mfeCase)
     service.use(variablesCss, { name: 'semantic-variables' })

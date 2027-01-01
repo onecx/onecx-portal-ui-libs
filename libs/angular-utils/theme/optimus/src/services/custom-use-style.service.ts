@@ -77,9 +77,7 @@ export class CustomUseStyle extends UseStyle {
     const styleRef =
       this.document.querySelector(`style[${dataVariableOverrideIdAttribute}="${overrideId}"]`) ||
       this.document.createElement('style')
-    if (!styleRef.isConnected) {
-      styleRef.setAttribute(`${dataVariableOverrideIdAttribute}`, overrideId)
-    }
+    styleRef.setAttribute(dataVariableOverrideIdAttribute, overrideId)
     return styleRef
   }
 

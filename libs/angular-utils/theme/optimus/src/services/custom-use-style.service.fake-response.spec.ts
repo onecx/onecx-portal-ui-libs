@@ -27,6 +27,15 @@ describe('CustomUseStyle use response', () => {
     expect(response.css).toBe(variablesCss)
   })
 
+  it('given no options, when styles are used, then the response holds the unscoped css and no id', async () => {
+    const service = await createUseStyle(mfeCase)
+
+    const response = service.use(variablesCss)
+
+    expect(response.css).toBe(variablesCss)
+    expect(response.id).toBeUndefined()
+  })
+
   it.each(['name', 'el'] as const)(
     'given used styles, when %s of the response is read, then it is undefined',
     async (property) => {
