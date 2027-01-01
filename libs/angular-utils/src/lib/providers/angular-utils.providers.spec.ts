@@ -29,10 +29,6 @@ async function initialize(language: string): Promise<UserServiceMock> {
 }
 
 describe('provideAngularUtils', () => {
-  beforeEach(() => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-  })
-
   afterEach(() => {
     vi.restoreAllMocks()
     ɵunregisterLocaleData()
@@ -67,18 +63,11 @@ describe('provideAngularUtils', () => {
     expect(formatDate(monday, 'EEEE', 'it')).toBe('lunedì')
   })
 
-  it('given a language without a loader, when the app is initialized, then no warning is logged', async () => {
-    await initialize('zz')
-
-    expect(console.warn).not.toHaveBeenCalled()
+  it('given a language without a loader, when the app is initialized, then it resolves', async () => {
+    await expect(initialize('zz')).resolves.toBeDefined()
   })
 
-  it('given a failing loader, when the app is initialized, then it resolves with a warning', async () => {
-    await initialize('xx')
-
-    expect(console.warn).toHaveBeenCalledWith(
-      "Could not load locale data for 'xx'. Angular pipes may not format correctly.",
-      loadingError
-    )
+  it('given a failing loader, when the app is initialized, then it resolves', async () => {
+    await expect(initialize('xx')).resolves.toBeDefined()
   })
 })

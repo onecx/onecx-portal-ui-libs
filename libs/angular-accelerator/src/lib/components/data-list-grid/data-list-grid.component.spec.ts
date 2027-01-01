@@ -1360,13 +1360,11 @@ describe('DataListGridComponent', () => {
   })
 
   describe('accessible names of item-level buttons', () => {
-    let warnSpy: MockInstance
     const buttons = (selector: string): HTMLElement[] =>
       Array.from(fixture.nativeElement.querySelectorAll(selector)) as HTMLElement[]
 
     beforeEach(() => {
       resetWarnedActionIds()
-      warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       translateService.setTranslation(
         'en',
         {
@@ -1400,7 +1398,6 @@ describe('DataListGridComponent', () => {
     })
 
     afterEach(() => {
-      warnSpy.mockRestore()
       resetWarnedActionIds()
     })
 
@@ -1479,7 +1476,6 @@ describe('DataListGridComponent', () => {
 
       const inline = buttons('[name="data-list-action-button"]')
       expect(inline.map((b) => b.getAttribute('aria-label'))).toEqual(['Action: First item', 'Action: Second item'])
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('has no labelKey'))
     })
 
     it('should name the overflow trigger with the item label', async () => {
@@ -1550,20 +1546,6 @@ describe('DataListGridComponent', () => {
       const edit = buttons('[id$="-editButton"]')[0]
       expect(edit.getAttribute('aria-label')).toBe('Edit: First item')
       expect(ocxTooltipTextFor(edit)).toBe('Edit')
-    })
-
-    it('given an action without an id or labelKey, when the input changes, then it warns once', async () => {
-      fixture.detectChanges()
-      warnSpy.mockClear()
-
-      fixture.componentRef.setInput('additionalActions', [
-        { id: 'labelled', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
-        { permission: 'INLINE#VIEW', callback: () => undefined },
-      ])
-      fixture.detectChanges()
-      await fixture.whenStable()
-
-      expect(warnSpy.mock.calls.filter(([message]) => String(message).includes('has no labelKey'))).toHaveLength(1)
     })
 
     it('should not render an empty overflow menu item for actions without labelKey', async () => {

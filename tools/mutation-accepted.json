@@ -126,34 +126,6 @@
     "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
   },
   {
-    "file": "libs/angular-utils/src/lib/components/portal-page/portal-page.component.ts",
-    "mutator": "ArrowFunction",
-    "original": "tap((permission) => console.debug('Checking access for permission:', permission)),",
-    "mutated": "tap(() => undefined),",
-    "reason": "The mutant only changes what console.debug writes; debug output is not behaviour."
-  },
-  {
-    "file": "libs/angular-utils/src/lib/components/portal-page/portal-page.component.ts",
-    "mutator": "StringLiteral",
-    "original": "tap((permission) => console.debug('Checking access for permission:', permission)),",
-    "mutated": "tap((permission) => console.debug(\"\", permission)),",
-    "reason": "The mutant only changes what console.debug writes; debug output is not behaviour."
-  },
-  {
-    "file": "libs/angular-utils/src/lib/components/portal-page/portal-page.component.ts",
-    "mutator": "ArrowFunction",
-    "original": "tap((hasAccess) => console.debug('Access result:', hasAccess))",
-    "mutated": "tap(() => undefined)",
-    "reason": "The mutant only changes what console.debug writes; debug output is not behaviour."
-  },
-  {
-    "file": "libs/angular-utils/src/lib/components/portal-page/portal-page.component.ts",
-    "mutator": "StringLiteral",
-    "original": "tap((hasAccess) => console.debug('Access result:', hasAccess))",
-    "mutated": "tap((hasAccess) => console.debug(\"\", hasAccess))",
-    "reason": "The mutant only changes what console.debug writes; debug output is not behaviour."
-  },
-  {
     "file": "libs/angular-utils/src/lib/utils/scope.utils.ts",
     "mutator": "StringLiteral",
     "original": "export const dataVariableOverrideIdKey = 'VariableOverrideId'",
@@ -644,10 +616,234 @@
     "reason": "The added string entry has no value property, so foldOverrides skips it."
   },
   {
-    "file": "libs/angular-utils/theme/optimus/src/services/theme-config.service.ts",
+    "file": "libs/angular-accelerator/src/lib/utils/locale-data-initializer.utils.ts",
+    "mutator": "OptionalChaining",
+    "original": "await localeLoaders[lang]?.().then((data) => registerLocaleData(data.default ?? data))",
+    "mutated": "await localeLoaders[lang]().then((data) => registerLocaleData(data.default ?? data))",
+    "reason": "For a language without a loader, the mutant throws inside the try block and only the warning in the catch block is logged. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "BlockStatement",
+    "original": "export function warnOnActionsWithoutLabelKey(actions: DataAction[]): void { if (!isDevMode() || !Array.isArray(actions)) return actions .filter((action) => !action.labelKey) .forEach((action) => { if (action.id != null) { if (warnedActionIds.has(action.id)) return warnedActionIds.add(action.id) } const actionName = action.id != null ? ` \"${action.id}\"` : '' logger.warn( `Row action${actionName} has no labelKey. A generic fallback label is used for its accessible name; please provide a labelKey.` ) }) }",
+    "mutated": "export function warnOnActionsWithoutLabelKey(actions: DataAction[]): void {}",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!isDevMode() || !Array.isArray(actions)) return",
+    "mutated": "if (true) return",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "BlockStatement",
+    "original": ".forEach((action) => { if (action.id != null) { if (warnedActionIds.has(action.id)) return warnedActionIds.add(action.id) } const actionName = action.id != null ? ` \"${action.id}\"` : '' logger.warn( `Row action${actionName} has no labelKey. A generic fallback label is used for its accessible name; please provide a labelKey.` ) })",
+    "mutated": ".forEach((action) => {})",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "BooleanLiteral",
+    "original": ".filter((action) => !action.labelKey)",
+    "mutated": ".filter((action) => action.labelKey)",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (action.id != null) {",
+    "mutated": "if (true) {",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (action.id != null) {",
+    "mutated": "if (false) {",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "EqualityOperator",
+    "original": "if (action.id != null) {",
+    "mutated": "if (action.id == null) {",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "BlockStatement",
+    "original": "if (action.id != null) { if (warnedActionIds.has(action.id)) return warnedActionIds.add(action.id) }",
+    "mutated": "if (action.id != null) {}",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (warnedActionIds.has(action.id)) return",
+    "mutated": "if (false) return",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (warnedActionIds.has(action.id)) return",
+    "mutated": "if (true) return",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "CallExpression",
+    "original": "warnedActionIds.add(action.id)",
+    "mutated": ";",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
     "mutator": "StringLiteral",
-    "original": "console.warn('Theme contrast guard failed, the theme is applied anyway:', error)",
-    "mutated": "console.warn(\"\", error)",
-    "reason": "Only the text of the console warning differs; log output is not asserted."
+    "original": "const actionName = action.id != null ? ` \"${action.id}\"` : ''",
+    "mutated": "const actionName = action.id != null ? `` : ''",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "const actionName = action.id != null ? ` \"${action.id}\"` : ''",
+    "mutated": "const actionName = false ? ` \"${action.id}\"` : ''",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts",
+    "mutator": "EqualityOperator",
+    "original": "const actionName = action.id != null ? ` \"${action.id}\"` : ''",
+    "mutated": "const actionName = action.id == null ? ` \"${action.id}\"` : ''",
+    "reason": "The mutant only changes whether, how often or with which text the warning about a missing labelKey is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/services/data-view-state.service.ts",
+    "mutator": "BlockStatement",
+    "original": "constructor() { // Single place for the dev-mode warning, so it is logged once per change even if several views share this state effect(() => warnOnActionsWithoutLabelKey(this.additionalActions())) }",
+    "mutated": "constructor() {}",
+    "reason": "The effect only writes the warning about a missing labelKey to the log, so the mutant only removes that log message. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/services/data-view-state.service.ts",
+    "mutator": "ArrowFunction",
+    "original": "effect(() => warnOnActionsWithoutLabelKey(this.additionalActions()))",
+    "mutated": "effect(() => undefined)",
+    "reason": "The effect only writes the warning about a missing labelKey to the log, so the mutant only removes that log message. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/page-header/page-header.component.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (isDevMode() && !this.warnedItems.has(item.label)) {",
+    "mutated": "if (true) {",
+    "reason": "The guard only controls whether and how often the warning about a missing action item label is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/page-header/page-header.component.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (isDevMode() && !this.warnedItems.has(item.label)) {",
+    "mutated": "if (false) {",
+    "reason": "The guard only controls whether and how often the warning about a missing action item label is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/page-header/page-header.component.ts",
+    "mutator": "LogicalOperator",
+    "original": "if (isDevMode() && !this.warnedItems.has(item.label)) {",
+    "mutated": "if (isDevMode() || !this.warnedItems.has(item.label)) {",
+    "reason": "The guard only controls whether and how often the warning about a missing action item label is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/page-header/page-header.component.ts",
+    "mutator": "BooleanLiteral",
+    "original": "if (isDevMode() && !this.warnedItems.has(item.label)) {",
+    "mutated": "if (isDevMode() && this.warnedItems.has(item.label)) {",
+    "reason": "The guard only controls whether and how often the warning about a missing action item label is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/page-header/page-header.component.ts",
+    "mutator": "CallExpression",
+    "original": "this.warnedItems.add(item.label)",
+    "mutated": ";",
+    "reason": "The guard only controls whether and how often the warning about a missing action item label is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/page-header/page-header.component.ts",
+    "mutator": "BlockStatement",
+    "original": "if (isDevMode() && !this.warnedItems.has(item.label)) { this.warnedItems.add(item.label) warnMissingActionItemLabel(item.label) }",
+    "mutated": "if (isDevMode() && !this.warnedItems.has(item.label)) {}",
+    "reason": "The guard only controls whether and how often the warning about a missing action item label is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/page-header/page-header.component.ts",
+    "mutator": "CallExpression",
+    "original": "warnMissingActionItemLabel(item.label)",
+    "mutated": ";",
+    "reason": "The guard only controls whether and how often the warning about a missing action item label is written to the log. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/theme-contrast.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (findings.length > 0) {",
+    "mutated": "if (true) {",
+    "reason": "The mutant only changes whether the contrast warning is written to the log or its text, the returned findings stay the same. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/theme-contrast.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (findings.length > 0) {",
+    "mutated": "if (false) {",
+    "reason": "The mutant only changes whether the contrast warning is written to the log or its text, the returned findings stay the same. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/theme-contrast.ts",
+    "mutator": "EqualityOperator",
+    "original": "if (findings.length > 0) {",
+    "mutated": "if (findings.length >= 0) {",
+    "reason": "The mutant only changes whether the contrast warning is written to the log or its text, the returned findings stay the same. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/theme-contrast.ts",
+    "mutator": "StringLiteral",
+    "original": "`Theme contrast below WCAG 2.2 AA (1.4.3 text 4.5:1, 1.4.11 icons 3:1), the theme is applied anyway:\\n${findings .map(formatContrastFinding) .join('\\n')}`",
+    "mutated": "``",
+    "reason": "The mutant only changes whether the contrast warning is written to the log or its text, the returned findings stay the same. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/theme-contrast.ts",
+    "mutator": "BlockStatement",
+    "original": "if (findings.length > 0) { logger.warn( `Theme contrast below WCAG 2.2 AA (1.4.3 text 4.5:1, 1.4.11 icons 3:1), the theme is applied anyway:\\n${findings .map(formatContrastFinding) .join('\\n')}` ) }",
+    "mutated": "if (findings.length > 0) {}",
+    "reason": "The mutant only changes whether the contrast warning is written to the log or its text, the returned findings stay the same. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/theme-contrast.ts",
+    "mutator": "EqualityOperator",
+    "original": "if (findings.length > 0) {",
+    "mutated": "if (findings.length <= 0) {",
+    "reason": "The mutant only changes whether the contrast warning is written to the log or its text, the returned findings stay the same. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-utils/src/lib/providers/angular-utils.providers.ts",
+    "mutator": "OptionalChaining",
+    "original": "await localeLoaders[lang]?.().then((data) => registerLocaleData(data.default ?? data))",
+    "mutated": "await localeLoaders[lang]().then((data) => registerLocaleData(data.default ?? data))",
+    "reason": "For a language without a loader, the mutant throws inside the try block and only the warning in the catch block is logged. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/react-remote-components/src/lib/components/slot.tsx",
+    "mutator": "ConditionalExpression",
+    "original": "if (!slotService) {",
+    "mutated": "if (false) {",
+    "reason": "Without a slot service components$ is undefined, so the effect returns at the next guard anyway. The mutant only removes the log message. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/react-remote-components/src/lib/components/slot.tsx",
+    "mutator": "BlockStatement",
+    "original": "if (!slotService) { logger.error(`SLOT_SERVICE token was not provided. ${name} slot will not be filled with data.`) return }",
+    "mutated": "if (!slotService) {}",
+    "reason": "Without a slot service components$ is undefined, so the effect returns at the next guard anyway. The mutant only removes the log message. Tests do not assert log messages."
   }
 ]

@@ -3,6 +3,7 @@ import { ColumnType } from '../model/column-type.model'
 import { DataAction } from '../model/data-action'
 import { DataTableColumn } from '../model/data-table-column.model'
 import { ObjectUtils } from './objectutils'
+import { createLogger } from './logger.utils'
 
 function toLabel(value: unknown): string {
   if (typeof value === 'string' || typeof value === 'number') {
@@ -61,6 +62,7 @@ export function truncateLabel(label: string, maxLength = MAX_ROW_LABEL_LENGTH): 
   return `${normalized.slice(0, maxLength - 1).trimEnd()}\u2026`
 }
 
+const logger = createLogger('RowActionLabel')
 const warnedActionIds = new Set<unknown>()
 
 /**
@@ -82,7 +84,7 @@ export function warnOnActionsWithoutLabelKey(actions: DataAction[]): void {
         warnedActionIds.add(action.id)
       }
       const actionName = action.id != null ? ` "${action.id}"` : ''
-      console.warn(
+      logger.warn(
         `Row action${actionName} has no labelKey. A generic fallback label is used for its accessible name; please provide a labelKey.`
       )
     })

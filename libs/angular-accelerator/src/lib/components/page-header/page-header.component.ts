@@ -27,6 +27,7 @@ import { toObservable } from '@angular/core/rxjs-interop'
 import { Router } from '@angular/router'
 import { RouterLink } from '../../model/data-action'
 import { handleAction, handleActionSync } from '../../utils/action-router.utils'
+import { warnMissingActionItemLabel } from '../../utils/page-header-warnings.utils'
 
 /**
  * Action definition.
@@ -300,9 +301,7 @@ export class PageHeaderComponent implements OnInit {
     if (name) return name
     if (isDevMode() && !this.warnedItems.has(item.label)) {
       this.warnedItems.add(item.label)
-      console.warn(
-        `ocx-page-header: object detail "${item.label}" has an action button without actionItemAriaLabelKey, actionItemAriaLabel or actionItemTooltipKey. Falling back to the detail label.`
-      )
+      warnMissingActionItemLabel(item.label)
     }
     return { text: item.label }
   }

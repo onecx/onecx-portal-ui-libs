@@ -1,5 +1,5 @@
-import { CommonModule, registerLocaleData } from '@angular/common'
-import { APP_INITIALIZER, LOCALE_ID, NgModule} from '@angular/core'
+import { CommonModule } from '@angular/common'
+import { APP_INITIALIZER, LOCALE_ID, NgModule } from '@angular/core'
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'
 import { RouterModule } from '@angular/router'
 import { TranslateModule } from '@ngx-translate/core'
@@ -7,7 +7,6 @@ import { TranslateModule } from '@ngx-translate/core'
 import { AppConfigService, UserService } from '@onecx/angular-integration-interface'
 import { AngularRemoteComponentsModule } from '@onecx/angular-remote-components'
 
-import { firstValueFrom, skip } from 'rxjs'
 import { AngularAcceleratorOptimusModule } from './angular-accelerator-optimus.module'
 import { ColumnGroupSelectionComponent } from './components/column-group-selection/column-group-selection.component'
 import { CustomGroupColumnSelectorComponent } from './components/custom-group-column-selector/custom-group-column-selector.component'
@@ -31,7 +30,6 @@ import {
   MultiLanguageMissingTranslationHandler,
   provideMultiLanguageIdentifier,
   DynamicLocaleId,
-  localeLoaders
 } from '@onecx/angular-utils'
 import { SrcDirective } from './directives/src.directive'
 import { OcxTooltipDirective } from './directives/tooltip.directive'
@@ -62,19 +60,9 @@ import { OcxFormFieldDirective } from './components/form-field/form-field.direct
 import { FormFieldErrorComponent } from './components/form-field/form-field-error.component'
 import { FormErrorSummaryComponent } from './components/form-field/form-error-summary.component'
 import { providePortalDialogService } from './services/portal-dialog.service'
+import { appInitializer } from './utils/locale-data-initializer.utils'
 
 export class AngularAcceleratorMissingTranslationHandler extends MultiLanguageMissingTranslationHandler {}
-
-function appInitializer(userService: UserService) {
-  return async () => {
-    const lang = await firstValueFrom(userService.lang$.pipe(skip(1)));
-    try{
-      await localeLoaders[lang]?.().then(data => registerLocaleData(data.default ?? data))
-    }catch (error) {
-      console.warn(`Could not load locale data for '${lang}'. Angular pipes may not format correctly.`, error)
-    }
-  }
-}
 
 @NgModule({
   imports: [

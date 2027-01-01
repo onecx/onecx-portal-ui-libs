@@ -93,7 +93,7 @@ The profile carries a timezone (`accountSettings.localeAndTimeSettings.timezone`
 == Debugging
 
 * The language every formatter uses is `UserService.lang$` (Angular) / `useUserService().lang$` (React): the same stream documented in link:./profile-and-language.adoc[Profile load & language decision]. Log it to confirm the locale in use.
-* To see whether locale data was registered, watch the console for the `Could not load locale data for '<lang>'` warning from the app initializers: note that this warning indicates a loader or import failed; an absent mapping by itself is skipped without a warning. By contrast, Angular's missing-locale-data runtime errors (when they occur) indicate an internal lookup failed and must be addressed by ensuring the correct `@angular/common/locales` data are registered.
+* To see whether locale data was registered, enable the logger warnings in `localStorage.debug` and watch the console for the `Could not load locale data for '<lang>'` warning from the app initializers: note that this warning indicates a loader or import failed; an absent mapping by itself is skipped without a warning. By contrast, Angular's missing-locale-data runtime errors (when they occur) indicate an internal lookup failed and must be addressed by ensuring the correct `@angular/common/locales` data are registered.
 * To confirm the timezone actually applied, log `new Intl.DateTimeFormat(<locale>).resolvedOptions().timeZone`: it will be the browser's zone unless an App overrides it.
 * General Topic / `window` tooling lives in link:../diagnostics/tracing-communication.adoc[13. Diagnostics].
 

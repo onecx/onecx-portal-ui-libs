@@ -1,6 +1,9 @@
 import { Endpoint } from '../topics/current-workspace/v1/endpoint.model'
 import { Route } from '../topics/current-workspace/v1/route.model'
 import type { Workspace } from '../topics/current-workspace/v1/workspace.model'
+import { createLogger } from './logger.utils'
+
+const logger = createLogger('WorkspaceUtils')
 
 type EndpointParameters = Record<string, unknown>
 type WarnHandler = (message: string) => void
@@ -156,7 +159,7 @@ const constructEndpointUrl = (
   route: Route,
   endpointName: string,
   endpointParameters: EndpointParameters | undefined,
-  warn: WarnHandler = console.warn
+  warn: WarnHandler = logger.warn
 ): string => {
   if (!route.endpoints) {
     return ''
@@ -192,7 +195,7 @@ const constructRouteUrl = (
   productName: string,
   endpointName?: string,
   endpointParameters?: EndpointParameters,
-  warn: WarnHandler = console.warn
+  warn: WarnHandler = logger.warn
 ): string => {
   const route = filterRouteFromList(workspace.routes, appId, productName, warn)
   let url = constructBaseUrlFromWorkspace(workspace, warn)
@@ -231,7 +234,7 @@ const doesUrlExistForWorkspace = (
   productName: string,
   appId: string,
   endpointName?: string,
-  warn: WarnHandler = console.warn
+  warn: WarnHandler = logger.warn
 ): boolean => {
   const checkEndpoint = endpointName !== undefined && endpointName.length > 0
 
