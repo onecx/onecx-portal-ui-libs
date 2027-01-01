@@ -357,6 +357,34 @@
     "reason": "If one parsed value has no own keys and the other has some, the following !equal(...) also returns true for plain parameter objects. The mutant differs only for a schema that turns the params into objects that fast-deep-equal treats as equal (by valueOf or toString) although only one of them has own keys."
   },
   {
+    "file": "libs/angular-utils/style/src/utils/dom-style.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!appElementName) return null",
+    "mutated": "if (false) return null",
+    "reason": "Without an element name the tag lookup asks for <undefined> or <null>, which no document contains, so the result is null too."
+  },
+  {
+    "file": "libs/angular-utils/style/src/utils/dom-style.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!appElement) return null",
+    "mutated": "if (false) return null",
+    "reason": "Without an app element getStyleDataOrIntermediateStyleData receives null, which is no HTMLElement, and returns null too."
+  },
+  {
+    "file": "libs/angular-utils/theme/optimus/src/utils/application-config.ts",
+    "mutator": "StringLiteral",
+    "original": "export const THEME_OVERRIDES = new InjectionToken<ThemeOverrides>('THEME_OVERRIDES')",
+    "mutated": "export const THEME_OVERRIDES = new InjectionToken<ThemeOverrides>(\"\")",
+    "reason": "The token description is a diagnostic name, not behaviour."
+  },
+  {
+    "file": "libs/angular-utils/style/src/utils/fetch-app-css.util.ts",
+    "mutator": "StringLiteral",
+    "original": "const logger = createLogger('fetch-app-css')",
+    "mutated": "const logger = createLogger(\"\")",
+    "reason": "The logger name only sets the debug namespace of the log messages, which tests do not assert."
+  },
+  {
     "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-fragment-params-changed.ts",
     "mutator": "StringLiteral",
     "original": "const currentFragmentParams = getFragmentParams(previousRouterState.snapshot.root.fragment || '')",
