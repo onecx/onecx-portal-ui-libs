@@ -13,43 +13,14 @@ import { LIB_NAME } from '../../version'
 import { createLogger } from '../utils/logger.utils'
 import { ShellCapability } from '../models/shell-capability.model'
 import { hasShellCapability } from '../utils/shell-capability.utils'
+import type { CachedVersion, DynamicTranslationsCache, TranslationContext } from '../models/dynamic-translation.model'
+
+export type { DynamicTranslationsCache, TranslationContext }
 
 /**
  * Cache key used for translation contexts without an explicit version.
  */
 export const UNVERSIONED_KEY = 'undefined'
-
-/**
- * Describes a translation namespace that should be resolved for a locale.
- */
-export interface TranslationContext {
-  /** Translation namespace (for example `common` or `app`). */
-  name: string
-  /**
-   * Optional concrete semantic version.
-   *
-   * Example: `1.2.3`.
-   */
-  version?: string
-}
-
-interface CachedVersion {
-  value: Record<string, unknown> | null | undefined
-  version: string
-}
-
-/**
- * Global cache shape for dynamic translations.
- *
- * Keys are organized as locale -> context name -> version.
- */
-export interface DynamicTranslationsCache {
-  [locale: string]: {
-    [contextName: string]: {
-      [version: string]: Record<string, unknown> | null | undefined
-    }
-  }
-}
 
 /**
  * Returns the shared dynamic translations cache stored on `globalThis`.
@@ -191,6 +162,10 @@ export class DynamicTranslationService {
   }
 
   private getContextCache(locale: string, contextName: string) {
+    if (!this.isSafeCacheKey(locale) || !this.isSafeCacheKey(contextName)) {
+      return undefined
+    }
+
     const cache = getDynamicTranslationsCache()
     const localeCache = cache[locale]
     if (!localeCache || !Object.hasOwn(localeCache, contextName)) {
@@ -269,6 +244,11 @@ export class DynamicTranslationService {
   private markContextsAsRequested(cache: DynamicTranslationsCache, locale: string, contexts: TranslationContext[]) {
     this.logger.debug('Marking contexts as requested', { locale, contexts })
     for (const context of contexts) {
+      if (!this.isSafeContext(context)) {
+        this.logger.debug('Skipping unsafe context key while marking as requested', { locale, context })
+        continue
+      }
+
       ensureProperty(cache, [locale, context.name], {})
       cache[locale][context.name][context.version ?? UNVERSIONED_KEY] = undefined
       this.logger.debug('Marked context as requested', { locale, context })
@@ -294,7 +274,7 @@ export class DynamicTranslationService {
       contexts: contexts.map(({ name, version }) => ({ name, version })),
     }
     this.logger.debug('Publishing translation request message', { message })
-    this.dynamicTranslationsTopic$.publish(message)
+    void this.dynamicTranslationsTopic$.publish(message)
   }
 
   private hasIncompleteContexts(missing: TranslationContext[], pending: TranslationContext[]): boolean {

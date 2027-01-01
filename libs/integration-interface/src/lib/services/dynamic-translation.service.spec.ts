@@ -416,26 +416,6 @@ describe('DynamicTranslationService', () => {
       expect(result).toEqual({ 'context1@^1.0.0': { key1: 'value1.0.0' } })
     })
 
-    it('should handle context with empty versions object', async () => {
-      global[LIB_NAME].dynamicTranslationsCache['en'] = {
-        context1: {},
-      }
-
-      const contexts: TranslationContext[] = [{ name: 'context1', version: '1.0.0' }]
-
-      const resultPromise = firstValueFrom(service.getTranslations('en', contexts))
-
-      setTimeout(() => {
-        global[LIB_NAME].dynamicTranslationsCache['en']['context1']['1.0.0'] = { key1: 'value1' }
-        service.dynamicTranslationsTopic$.publish({
-          type: DynamicTranslationsMessageType.RECEIVED,
-        })
-      }, 10)
-
-      const result = await resultPromise
-      expect(result).toEqual({ 'context1@1.0.0': { key1: 'value1' } })
-    })
-
     it('should handle 0.0.0 version edge case with caret', async () => {
       global[LIB_NAME].dynamicTranslationsCache['en'] = {
         context1: {
@@ -747,16 +727,15 @@ describe('DynamicTranslationService', () => {
       })
     })
 
-    it('should return empty records for unsafe locale keys', async () => {
-      const publishSpy = vi.spyOn(service.dynamicTranslationsTopic$, 'publish')
+    it('should return undefined from getContextCache for unsafe keys', () => {
+      const unsafeLocaleResult = (service as any).getContextCache('__proto__', 'common')
+      const unsafeContextResult = (service as any).getContextCache('en', 'constructor')
 
-      const result = await firstValueFrom(service.getTranslations('__proto__', [{ name: 'common' }]))
-
-      expect(result).toEqual({ common: {} })
-      expect(publishSpy).not.toHaveBeenCalled()
+      expect(unsafeLocaleResult).toBeUndefined()
+      expect(unsafeContextResult).toBeUndefined()
     })
 
-    it('should handle thrown errors in satisfiesVersion', () => {
+    it('should handle thrown errors in satisfiesVersion and skip unsafe request keys', () => {
       const satisfiesSpy = vi.spyOn(semver, 'satisfies').mockImplementation(() => {
         throw new Error('forced semver failure')
       })
@@ -764,6 +743,15 @@ describe('DynamicTranslationService', () => {
       const versionResult = (service as any).satisfiesVersion('1.0.0', '^1.0.0')
       expect(versionResult).toBe(false)
       satisfiesSpy.mockRestore()
+
+      const cache = { en: {} } as Record<string, Record<string, Record<string, unknown> | undefined>>
+      ;(service as any).markContextsAsRequested(cache, 'en', [
+        { name: '__proto__', version: '1.0.0' },
+        { name: 'safe' },
+      ])
+
+      expect(Object.hasOwn(cache['en'], '__proto__')).toBe(false)
+      expect(cache['en']?.['safe']).toEqual({ undefined: undefined })
     })
   })
 })

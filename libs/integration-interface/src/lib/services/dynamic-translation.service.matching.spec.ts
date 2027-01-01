@@ -19,6 +19,17 @@ const received: DynamicTranslationsMessage = { type: DynamicTranslationsMessageT
 const value = { title: 'App' }
 const unsafeKeys = ['__proto__', 'prototype', 'constructor']
 
+// Models a caller outside the typed contract: the name changes after the first check.
+function turningInto(name: string) {
+  let reads = 0
+  return {
+    get name() {
+      return reads++ ? name : 'app'
+    },
+    version: '1.0.0',
+  }
+}
+
 describe('DynamicTranslationService cache matching', () => {
   const topics: DynamicTranslationsTopic[] = []
   let service: DynamicTranslationService
@@ -53,6 +64,8 @@ describe('DynamicTranslationService cache matching', () => {
   })
 
   afterEach(() => {
+    // Only present if a guard against prototype pollution failed.
+    Reflect.deleteProperty(Object.prototype, '1.0.0')
     service.destroy()
     topics.splice(0).forEach((topic) => topic.destroy())
     vi.unstubAllGlobals()
@@ -135,6 +148,20 @@ describe('DynamicTranslationService cache matching', () => {
     await createTopic().publish(received)
 
     await vi.waitFor(() => expect(results).toEqual([{ app: value }]))
+  })
+
+  it('given a name that turns into "__proto__", when requested, then the object prototype stays clean', () => {
+    request([turningInto('__proto__')])
+
+    expect(Object.hasOwn(Object.prototype, '1.0.0')).toBe(false)
+  })
+
+  it('given a name that turns into "constructor", when such an entry is cached, then it is not used', () => {
+    cache({ constructor: { '1.0.0': value } })
+
+    const results = request([turningInto('constructor')])
+
+    expect(results).toEqual([])
   })
 
   it.each(unsafeKeys)('given the context name "%s", when requested, then the context is skipped', (name) => {

@@ -92,6 +92,24 @@ describe('DynamicTranslationService debug log', () => {
     expect(logged()).toContainEqual([message, details])
   })
 
+  // Models a caller outside the typed contract: the name changes after the first check.
+  it('given a name that turns unsafe, when requested, then marking it as requested is skipped and logged', () => {
+    let reads = 0
+    const context = {
+      get name() {
+        return reads++ ? '__proto__' : 'app'
+      },
+      version: '1.0.0',
+    }
+
+    request('en', [context])
+
+    expect(logged()).toContainEqual([
+      'Skipping unsafe context key while marking as requested',
+      { locale: 'en', context },
+    ])
+  })
+
   it('given a context requested before, when requested again, then it is logged as pending', () => {
     request('en', [exact])
 
