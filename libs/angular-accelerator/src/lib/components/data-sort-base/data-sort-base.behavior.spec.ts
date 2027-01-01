@@ -14,9 +14,7 @@ const ids = (rows: { id: string | number }[]) => rows.map((row) => row.id)
 
 describe('DataSortBase', () => {
   let translateService: TranslateService
-
   const createSorter = (locale = 'en') => new DataSortBase(locale, translateService)
-
   interface SortOptions {
     type?: ColumnType
     direction?: DataSortDirection
@@ -44,11 +42,8 @@ describe('DataSortBase', () => {
   })
 
   describe('translating the values of translation key columns', () => {
-    const columns = [
-      column('status', ColumnType.TRANSLATION_KEY),
-      column('name', ColumnType.STRING),
-      column('kind', ColumnType.TRANSLATION_KEY),
-    ]
+    const keyColumn = (id: string) => column(id, ColumnType.TRANSLATION_KEY)
+    const columns = [keyColumn('status'), column('name', ColumnType.STRING), keyColumn('kind')]
     const rows: Row[] = [
       { id: 1, status: 'A.KEY', name: 'B.KEY', kind: 'C.KEY' },
       { id: 2, status: 'B.KEY', name: 'x' },
@@ -125,12 +120,11 @@ describe('DataSortBase', () => {
       expect(filteredIds([equals('status', 'open'), equals('owner', 'ann'), equals('owner', 'none')])).toEqual([1])
     })
 
-    it('given an is-not-empty filter set to true, when rows are filtered, then rows with a value stay', () => {
-      expect(filteredIds([{ columnId: 'count', filterType: FilterType.IS_NOT_EMPTY, value: true }])).toEqual([1, 2])
-    })
-
-    it('given an is-not-empty filter set to false, when rows are filtered, then rows without a value stay', () => {
-      expect(filteredIds([{ columnId: 'status', filterType: FilterType.IS_NOT_EMPTY, value: false }])).toEqual([4])
+    it.each([
+      [true, 'count', [1, 2]],
+      [false, 'status', [4]],
+    ])('given is-not-empty %s on column %s, when rows are filtered, then rows %j stay', (value, columnId, expected) => {
+      expect(filteredIds([{ columnId, filterType: FilterType.IS_NOT_EMPTY, value }])).toEqual(expected)
     })
 
     it('given a filter type that client-side filtering does not support, when rows are filtered, then all rows stay', () => {
@@ -188,6 +182,13 @@ describe('DataSortBase', () => {
       expect(sortedIds(dates, 'd', { type: ColumnType.DATE, direction })).toEqual([2, 0, 1])
     })
 
+    it.each([
+      ['a text before a date', ['2024-01-01', new Date('2024-03-01')]],
+      ['a date before a text', [new Date('2024-03-01'), '2024-01-01']],
+    ])('given a date column with %s, when sorted, then both rows are returned', (_name, values) => {
+      expect(sortedIds(rowsWith('d', values), 'd', { type: ColumnType.DATE })).toHaveLength(2)
+    })
+
     it.each([DataSortDirection.ASCENDING, DataSortDirection.DESCENDING])(
       'given two rows with the same date, when sorted %s, then they keep their order',
       (direction) => {
@@ -223,12 +224,11 @@ describe('DataSortBase', () => {
       expect(sortedIds(names, 'name', { direction: DataSortDirection.NONE })).toEqual([0, 1, 2])
     })
 
-    it('given server-side sorting, when sorted, then the given rows are returned unchanged', () => {
-      expect(sortRows(names, 'name', { serverSide: true })).toBe(names)
-    })
-
-    it('given no sort column, when sorted, then the given rows are returned unchanged', () => {
-      expect(sortRows(names, '')).toBe(names)
+    it.each([
+      ['server-side sorting', 'name', true],
+      ['no sort column', '', false],
+    ])('given %s, when sorted, then the given rows are returned unchanged', (_name, sortColumn, serverSide) => {
+      expect(sortRows(names, sortColumn, { serverSide })).toBe(names)
     })
 
     it('given a sort column that is not among the columns, when sorted, then the rows are sorted as text', () => {

@@ -27,12 +27,8 @@ const rows = [
   { id: '1', imagePath: '', name: 'Alice', city: 'Berlin' },
   { id: '2', imagePath: '', name: 'Bob', city: 'Paris' },
 ]
-const fourFilters: Filter[] = [
-  { columnId: 'name', value: 'first' },
-  { columnId: 'name', value: 'second' },
-  { columnId: 'city', value: 'third' },
-  { columnId: 'city', value: 'fourth' },
-]
+const filters = (columnId: string, ...values: string[]): Filter[] => values.map((value) => ({ columnId, value }))
+const fourFilters = [...filters('name', 'first', 'second'), ...filters('city', 'third', 'fourth')]
 @Component({
   imports: [AngularAcceleratorModule],
   template: `
@@ -82,14 +78,21 @@ class CustomChipSelectionHostComponent {
   readonly firstFilterOnly = (filters: Filter[]) => filters.slice(0, 1)
 }
 
+const unboundView = (bindings: string) =>
+  `<ocx-interactive-data-view [columns]="columns" [filters]="filters" ${bindings}></ocx-interactive-data-view>`
+@Component({ imports: [AngularAcceleratorModule], template: unboundView('') })
+class UnboundFilterViewHostComponent {
+  readonly columns = columns
+  readonly filters = fourFilters
+}
+
 describe('InteractiveDataViewComponent layout and header', () => {
   let fixture: ComponentFixture<HostComponent>
 
   async function render(inputs: Partial<HostComponent> = {}): Promise<InteractiveDataViewHarness> {
     fixture = TestBed.createComponent(HostComponent)
     Object.assign(fixture.componentInstance, inputs)
-    const loader = TestbedHarnessEnvironment.loader(fixture)
-    return await loader.getHarness(InteractiveDataViewHarness)
+    return await TestbedHarnessEnvironment.loader(fixture).getHarness(InteractiveDataViewHarness)
   }
 
   const element = (): HTMLElement => fixture.nativeElement
@@ -109,7 +112,7 @@ describe('InteractiveDataViewComponent layout and header', () => {
       isSomeComponentDefinedForSlot: () => new BehaviorSubject<boolean>(false).asObservable(),
     }
     await TestBed.configureTestingModule({
-      imports: [HostComponent, CustomChipSelectionHostComponent],
+      imports: [HostComponent, CustomChipSelectionHostComponent, UnboundFilterViewHostComponent],
       providers: [
         provideTranslateTestingService({ en: {} }),
         provideUserServiceMock(),
@@ -200,17 +203,20 @@ describe('InteractiveDataViewComponent layout and header', () => {
   })
 
   describe('filter view', () => {
-    it('given disableFilterView is not set by the host, when the header renders, then no filter view is shown next to the layout selector', async () => {
-      await render({ filters: fourFilters })
+    it('given the host does not bind disableFilterView, when the header renders, then no filter view is shown next to the layout selector', async () => {
+      const unbound = TestBed.createComponent(UnboundFilterViewHostComponent)
+      await TestbedHarnessEnvironment.loader(unbound).getHarness(InteractiveDataViewHarness)
+      const view: HTMLElement = unbound.nativeElement
 
-      expect(offeredLayouts()).toHaveLength(3)
-      expect(element().querySelector('ocx-filter-view')).toBeNull()
+      expect(view.querySelectorAll('ocx-data-layout-selection p-togglebutton')).toHaveLength(3)
+      expect(view.querySelector('ocx-filter-view')).toBeNull()
     })
 
-    it('given the filter view is enabled in the default display mode, when the header renders, then the manage filters button is shown', async () => {
-      await render({ disableFilterView: false, filters: fourFilters })
+    it('given the filter view is enabled and the host does not bind filterViewDisplayMode, when the header renders, then the manage filters button is shown', async () => {
+      TestBed.overrideTemplate(UnboundFilterViewHostComponent, unboundView('[disableFilterView]="false"'))
+      const unbound = TestBed.createComponent(UnboundFilterViewHostComponent)
 
-      const filterView = await TestbedHarnessEnvironment.loader(fixture).getHarness(FilterViewHarness)
+      const filterView = await TestbedHarnessEnvironment.loader(unbound).getHarness(FilterViewHarness)
 
       expect(await filterView.getFiltersButton()).not.toBeNull()
     })

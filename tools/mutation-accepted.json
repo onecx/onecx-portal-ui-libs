@@ -554,17 +554,10 @@
   },
   {
     "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
-    "mutator": "LogicalOperator",
-    "original": "else if (typeof value1 === 'string' && typeof value2 === 'string')",
-    "mutated": "else if (typeof value1 === 'string' || typeof value2 === 'string')",
-    "reason": "The mutant differs only if one value is a text and the other is not, which needs a DATE column that mixes text and Date values. The current code compares such a pair as equal, so the order of these rows is arbitrary; a test telling the mutant apart would have to assert that defect."
-  },
-  {
-    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
     "mutator": "ConditionalExpression",
     "original": "else if (typeof value1 === 'string' && typeof value2 === 'string')",
     "mutated": "else if (typeof value1 === 'string' && true)",
-    "reason": "The mutant differs only if one value is a text and the other is not, which needs a DATE column that mixes text and Date values. The current code compares such a pair as equal, so the order of these rows is arbitrary; a test telling the mutant apart would have to assert that defect."
+    "reason": "The mutant differs only if the first value is a text and the second one is not, which needs a DATE column that mixes text and Date values. It then orders the pair by the text form of the date instead of leaving it unordered. The order of such a mixed column is not defined (reported as a bug), so no test asserts either order."
   },
   {
     "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
@@ -600,13 +593,6 @@
     "original": "else if (value1 == null && value2 == null) result = 0",
     "mutated": "else if (true && value2 == null) result = 0",
     "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. So a missing second value means that the first one is missing too."
-  },
-  {
-    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
-    "mutator": "ConditionalExpression",
-    "original": "else if (typeof value1 === 'string' && typeof value2 === 'string')",
-    "mutated": "else if (true && typeof value2 === 'string')",
-    "reason": "The mutant differs only if one value is a text and the other is not, which needs a DATE column that mixes text and Date values. The current code compares such a pair as equal, so the order of these rows is arbitrary; a test telling the mutant apart would have to assert that defect."
   },
   {
     "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",

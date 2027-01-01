@@ -164,6 +164,12 @@ describe('DataLayoutSelectionComponent behavior', () => {
       await vi.waitFor(() => expect(document.querySelector('.p-tooltip-text')?.textContent).toBe(tooltip))
     })
 
+    it('given the select button, when it is rendered, then its accessible name is the translated label', async () => {
+      const { element } = await render(ALL_LAYOUTS)
+
+      expect(element.querySelector('p-selectbutton')?.ariaLabel).toBe('Select layout')
+    })
+
     it('given the select button, when it is rendered, then it does not take the focus', async () => {
       const { element } = await render(ALL_LAYOUTS)
 
