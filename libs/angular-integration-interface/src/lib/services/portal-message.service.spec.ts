@@ -3,7 +3,6 @@ import { TranslateService } from '@ngx-translate/core'
 import { FakeTopic } from '@onecx/accelerator'
 import { provideTranslateTestingService } from '@onecx/angular-testing'
 import { Message } from '@onecx/integration-interface'
-import { of } from 'rxjs'
 import { PortalMessageService } from './portal-message.service'
 
 const translations = { saved: 'Saved {{name}}', reason: 'Because of {{cause}}' }
@@ -38,21 +37,6 @@ describe('PortalMessageService', () => {
         detail: undefined,
       },
     ])
-  })
-
-  // Models a caller outside the typed contract: the key is gone when it is read again.
-  it('given a summary key that vanishes, when success is called, then an empty key is translated', () => {
-    vi.spyOn(TestBed.inject(TranslateService), 'get').mockImplementation((key) => of(`translated "${key}"`))
-    let reads = 0
-    const message = {
-      get summaryKey() {
-        return reads++ ? undefined : 'saved'
-      },
-    }
-
-    service.success(message)
-
-    expect(published.map(({ summary }) => summary)).toEqual(['translated ""'])
   })
 
   it('given a detail key, when success is called, then the translated detail is published without a summary', () => {

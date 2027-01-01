@@ -50,7 +50,7 @@ export class ConfigurationService implements OnDestroy {
             )
           }
 
-          await this.config$.publish({ ...this.defaultConfig, ...(config ?? {}) }).then(() => {
+          await this.config$.publish({ ...this.defaultConfig, ...config }).then(() => {
             resolve(true)
           })
         })
@@ -65,9 +65,8 @@ export class ConfigurationService implements OnDestroy {
     return this.config$.isInitialized
   }
 
-  /** Resolves any key of the configuration. A key that is no `CONFIG_KEY` is logged as an error. */
-  public async getProperty(key: string): Promise<string | undefined> {
-    if (!Object.values<string>(CONFIG_KEY).includes(key)) {
+  public async getProperty(key: CONFIG_KEY): Promise<string | undefined> {
+    if (!Object.values(CONFIG_KEY).includes(key)) {
       this.logger.error('Invalid config key ', key)
     }
     return await firstValueFrom(this.config$.pipe(map((config) => config[key])))

@@ -137,6 +137,16 @@ describe('DynamicTranslationService cache matching', () => {
     await vi.waitFor(() => expect(results).toEqual([{ 'app@^1.0.0': value }]))
   })
 
+  it('given a context without translations and a pending one, when answered, then it completes without it', async () => {
+    cache({ none: { '1.0.0': null } })
+    const results = request([{ name: 'none', version: '2.0.0' }, { name: 'app' }])
+    getDynamicTranslationsCache()['en']['app'] = { undefined: value }
+
+    await createTopic().publish(received)
+
+    await vi.waitFor(() => expect(results).toEqual([{ app: value }]))
+  })
+
   // Models a publisher outside the typed contract: the cache is shared with other apps, which can reset it.
   it('given a pending request, when the cache was reset before an answer, then the result keeps waiting', async () => {
     const results = request([{ name: 'app' }])

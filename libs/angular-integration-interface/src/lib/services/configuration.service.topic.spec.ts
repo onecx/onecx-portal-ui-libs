@@ -1,13 +1,12 @@
 import { provideHttpClient } from '@angular/common/http'
 import { TestBed } from '@angular/core/testing'
-import { Config, ConfigurationTopic } from '@onecx/integration-interface'
+import { Config, ConfigurationTopic, GlobalErrorTopic } from '@onecx/integration-interface'
 import { APP_CONFIG } from '../api/injection-tokens'
 import { ConfigurationService } from './configuration.service'
 
-const topics: ConfigurationTopic[] = []
+const topics: (ConfigurationTopic | GlobalErrorTopic)[] = []
 
-function createTopic(): ConfigurationTopic {
-  const topic = new ConfigurationTopic()
+function createTopic<T extends ConfigurationTopic | GlobalErrorTopic>(topic: T): T {
   topics.push(topic)
   return topic
 }
@@ -28,7 +27,12 @@ describe('ConfigurationService configuration topic', () => {
 
   it('given an uninitialised service, when init runs, then isInitialized resolves', async () => {
     const resolved = vi.fn()
+    const control: string[] = []
     configuration.isInitialized.then(resolved)
+    createTopic(new GlobalErrorTopic()).subscribe((error) => control.push(error))
+    // A delivered message proves that a resolved isInitialized would have been noticed by now.
+    await createTopic(new GlobalErrorTopic()).publish('delivered')
+    await vi.waitFor(() => expect(control).toEqual(['delivered']))
     const before = resolved.mock.calls.length
 
     await configuration.init()
@@ -41,10 +45,10 @@ describe('ConfigurationService configuration topic', () => {
     const received: Config[] = []
     const control: Config[] = []
     configuration.config$.subscribe((config) => received.push(config))
-    createTopic().subscribe((config) => control.push(config))
+    createTopic(new ConfigurationTopic()).subscribe((config) => control.push(config))
 
     configuration.ngOnDestroy()
-    await createTopic().publish({ a: 'late' })
+    await createTopic(new ConfigurationTopic()).publish({ a: 'late' })
 
     await vi.waitFor(() => expect(control).toContainEqual({ a: 'late' }))
     expect(received).toEqual([])

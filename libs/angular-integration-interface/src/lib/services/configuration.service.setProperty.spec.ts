@@ -13,6 +13,12 @@ vi.mock('../utils/logger.utils', () => ({
   }),
 }))
 
+// Models a caller built against a newer key list than the service knows: IS_SHELL is not listed.
+vi.mock('../model/config-key.model', async (importOriginal) => {
+  const { CONFIG_KEY } = await importOriginal<typeof import('../model/config-key.model')>()
+  return { CONFIG_KEY: Object.defineProperty({ ...CONFIG_KEY }, 'IS_SHELL', { enumerable: false }) }
+})
+
 describe('ConfigurationService properties', () => {
   let configuration: ConfigurationService
 
@@ -21,7 +27,7 @@ describe('ConfigurationService properties', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient()] })
     configuration = TestBed.inject(ConfigurationService)
     configuration.config$ = FakeTopic.create<Config>()
-    await configuration.config$.publish({ [CONFIG_KEY.APP_VERSION]: '1.0.0', unknownKey: 'stored' })
+    await configuration.config$.publish({ [CONFIG_KEY.APP_VERSION]: '1.0.0', [CONFIG_KEY.IS_SHELL]: 'stored' })
   })
 
   it('given a known key, when getProperty is called, then the value is returned and nothing is logged', async () => {
@@ -32,10 +38,10 @@ describe('ConfigurationService properties', () => {
   })
 
   it('given an unknown key, when getProperty is called, then the stored value is returned and an error is logged', async () => {
-    const value = await configuration.getProperty('unknownKey')
+    const value = await configuration.getProperty(CONFIG_KEY.IS_SHELL)
 
     expect(value).toBe('stored')
-    expect(log).toHaveBeenCalledWith('ConfigurationService', 'error', 'Invalid config key ', 'unknownKey')
+    expect(log).toHaveBeenCalledWith('ConfigurationService', 'error', 'Invalid config key ', 'IS_SHELL')
   })
 
   it('given a consumer holding the config, when setProperty adds a key, then the held object is unchanged', async () => {
@@ -43,8 +49,8 @@ describe('ConfigurationService properties', () => {
 
     await configuration.setProperty('b', '2')
 
-    expect(held).toEqual({ APP_VERSION: '1.0.0', unknownKey: 'stored' })
-    expect(await configuration.getConfig()).toEqual({ APP_VERSION: '1.0.0', unknownKey: 'stored', b: '2' })
+    expect(held).toEqual({ APP_VERSION: '1.0.0', [CONFIG_KEY.IS_SHELL]: 'stored' })
+    expect(await configuration.getConfig()).toEqual({ APP_VERSION: '1.0.0', [CONFIG_KEY.IS_SHELL]: 'stored', b: '2' })
   })
 
   it('given an existing key, when setProperty is called, then getProperty returns the new value', async () => {
@@ -56,7 +62,12 @@ describe('ConfigurationService properties', () => {
   it('given two setProperty calls at the same time, when both complete, then both keys are in the config', async () => {
     await Promise.all([configuration.setProperty('b', '2'), configuration.setProperty('c', '3')])
 
-    expect(await configuration.getConfig()).toEqual({ APP_VERSION: '1.0.0', unknownKey: 'stored', b: '2', c: '3' })
+    expect(await configuration.getConfig()).toEqual({
+      APP_VERSION: '1.0.0',
+      [CONFIG_KEY.IS_SHELL]: 'stored',
+      b: '2',
+      c: '3',
+    })
   })
 
   it('given a topic was set, when config$ is read, then it is the set topic', () => {
