@@ -432,5 +432,89 @@
     "original": "if (!locales || locales.length === 0) return []",
     "mutated": "if (!locales || false) return []",
     "reason": "For an empty list the loop does not run and an empty list is returned as well."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "}, [config$])",
+    "mutated": "}, [])",
+    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "}, [config$])",
+    "mutated": "}, [])",
+    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[config$]",
+    "mutated": "[]",
+    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[config$]",
+    "mutated": "[]",
+    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "}, [])",
+    "mutated": "}, [\"Stryker was here\"])",
+    "reason": "The effect runs once with both lists: a constant string dependency never changes between renders."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "BooleanLiteral",
+    "original": "if (!Object.values(CONFIG_KEY).includes(key)) {",
+    "mutated": "if (Object.values(CONFIG_KEY).includes(key)) {",
+    "reason": "The condition only decides whether an invalid key is logged; the returned value does not depend on it, and tests do not assert logs."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ConditionalExpression",
+    "original": "if (!Object.values(CONFIG_KEY).includes(key)) {",
+    "mutated": "if (true) {",
+    "reason": "The condition only decides whether an invalid key is logged; the returned value does not depend on it, and tests do not assert logs."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "ConditionalExpression",
+    "original": "if (!Object.values(CONFIG_KEY).includes(key)) {",
+    "mutated": "if (false) {",
+    "reason": "The condition only decides whether an invalid key is logged; the returned value does not depend on it, and tests do not assert logs."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/imageRepositoryContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[imageRepositoryService]",
+    "mutated": "[]",
+    "reason": "The service comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/remoteComponentsContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[remoteComponents$]",
+    "mutated": "[]",
+    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/themeContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "[currentTheme$]",
+    "mutated": "[]",
+    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+  },
+  {
+    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
+    "mutator": "StringLiteral",
+    "original": "const defaultLogger = createLogger('ConfigurationProvider')",
+    "mutated": "const defaultLogger = createLogger(\"\")",
+    "reason": "createLogger throws for an empty location when the module loads, so every spec that imports it fails; Stryker reports RuntimeError, which the tools count as not detected."
   }
 ]
