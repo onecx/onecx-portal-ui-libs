@@ -413,18 +413,11 @@
     "reason": "The condition only decides whether an invalid key is logged; the returned value does not depend on it, and tests do not assert logs."
   },
   {
-    "file": "libs/react-integration-interface/src/lib/contexts/configurationContext.tsx",
-    "mutator": "StringLiteral",
-    "original": "const defaultLogger = createLogger('ConfigurationProvider')",
-    "mutated": "const defaultLogger = createLogger(\"\")",
-    "reason": "The name only labels log output, and tests do not assert logs."
-  },
-  {
     "file": "libs/react-integration-interface/src/lib/contexts/imageRepositoryContext.tsx",
     "mutator": "ArrayDeclaration",
     "original": "[imageRepositoryService]",
     "mutated": "[]",
-    "reason": "The topic comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
+    "reason": "The service comes from a useState initialiser in useTopic and never changes, so the hook runs the same with an empty dependency list."
   },
   {
     "file": "libs/react-integration-interface/src/lib/contexts/remoteComponentsContext.tsx",

@@ -48,6 +48,16 @@ describe('useConfiguration', () => {
     await expect(result.current.isInitialized).resolves.toBeUndefined()
   })
 
+  it('given a published configuration, when config$ is subscribed, then it emits that configuration', async () => {
+    const result = await renderPublished()
+    const received: Config[] = []
+
+    const subscription = result.current.config$.subscribe((config) => received.push(config))
+
+    await vi.waitFor(() => expect(received).toEqual([result.current.config]))
+    subscription.unsubscribe()
+  })
+
   it('given a published configuration, when getConfig is called, then it returns the configuration', async () => {
     const result = await renderPublished()
 
@@ -56,7 +66,7 @@ describe('useConfiguration', () => {
 })
 
 describe('ConfigurationProvider with an empty configuration of another application', () => {
-  // An application that does not use this library can publish the configuration topic without any data.
+  // Out of contract, source: another application that publishes the configuration topic without data.
   const foreign: Topic<undefined>[] = []
 
   async function publishEmptyConfiguration() {
@@ -109,7 +119,7 @@ describe('useConfiguration properties', () => {
 
   it('given a key outside CONFIG_KEY, when getProperty is called, then undefined is returned', async () => {
     const result = await renderPublished()
-    // A JavaScript application can pass any string, for example a key of a newer library version.
+    // Out of contract, source: a JavaScript application passing a key of a newer library version.
     const javaScriptCaller: { getProperty(key: string): Promise<string | undefined> } = result.current
 
     await expect(javaScriptCaller.getProperty('KEY_OF_A_NEWER_VERSION')).resolves.toBeUndefined()

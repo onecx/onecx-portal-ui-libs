@@ -45,6 +45,12 @@ describe('ConfigurationProvider without remote load', () => {
     await vi.waitFor(() => expect(result.current.config).toEqual({ ...published, skipRemoteConfigLoad: 'true' }))
   })
 
+  it('given skipRemoteConfigLoad, when init is called, then it resolves true', async () => {
+    const result = renderProvider(localOnly)
+
+    await expect(result.current.init()).resolves.toBe(true)
+  })
+
   it('given skipRemoteConfigLoad, when init finishes, then no remote configuration was fetched', async () => {
     const fetchConfig = respondWith({})
     vi.stubGlobal('fetch', fetchConfig)
