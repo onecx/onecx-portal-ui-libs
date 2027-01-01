@@ -375,20 +375,20 @@
     "mutator": "ConditionalExpression",
     "original": "Object.keys(actionParams as Record<string, unknown>).length === 0 &&",
     "mutated": "true &&",
-    "reason": "The branch only changes the result when both sides have no params. If only one side has none, the sides are not equal, so the comparison below emits the action as well."
+    "reason": "The branch only changes the result when both sides have no params. If only one side has none, the sides are not equal, so the comparison below emits the action as well. This holds for schemas whose parsed results are plain data, such as the z.object schemas the operator is documented with."
   },
   {
     "file": "libs/ngrx-accelerator/src/lib/utils/effects/filter-for-fragment-params-changed.ts",
     "mutator": "ConditionalExpression",
     "original": "Object.keys(currentParams as Record<string, unknown>).length === 0",
     "mutated": "true",
-    "reason": "The branch only changes the result when both sides have no params. If only one side has none, the sides are not equal, so the comparison below emits the action as well."
+    "reason": "The branch only changes the result when both sides have no params. If only one side has none, the sides are not equal, so the comparison below emits the action as well. This holds for schemas whose parsed results are plain data, such as the z.object schemas the operator is documented with."
   },
   {
     "file": "libs/accelerator/src/lib/utils/logs.utils.ts",
     "mutator": "StringLiteral",
     "original": "const g = ensureProperty(acceleratorState, ['@onecx/accelerator','topic','statsEnabled'], false)",
     "mutated": "const g = ensureProperty(acceleratorState, ['@onecx/accelerator','topic',\"\"], false)",
-    "reason": "The mutant only stops writing the default false for statsEnabled. The flag is then missing, and it is only compared with true, so statistics stay disabled either way."
+    "reason": "The mutant writes the default false to topic[\"\"] instead of topic.statsEnabled. statsEnabled then stays missing, and it is only compared with true, so statistics stay disabled either way; nothing reads topic[\"\"]."
   }
 ]

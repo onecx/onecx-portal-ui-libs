@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing'
-import { ActivatedRoute, Router } from '@angular/router'
+import { ActivatedRoute, provideRouter, Router } from '@angular/router'
 import { Actions, getEffectsMetadata } from '@ngrx/effects'
 import { Action, createAction } from '@ngrx/store'
-import { of, Subject } from 'rxjs'
+import { Subject } from 'rxjs'
 import { createFragmentParamsEffect } from './create-fragment-params-effect'
 
 type Params = Record<string, unknown>
@@ -11,18 +11,15 @@ const save = createAction('[Search] save')
 const reset = createAction('[Search] reset')
 const keep = (params: Params) => params
 
-function setup(fragment: string | null, write: (params: Params) => Params = keep) {
-  const navigate = vi.fn<Router['navigate']>().mockResolvedValue(true)
-  TestBed.configureTestingModule({
-    providers: [
-      { provide: Router, useValue: { navigate } },
-      { provide: ActivatedRoute, useValue: { fragment: of(fragment) } },
-    ],
-  })
+async function setup(fragment: string | null, write: (params: Params) => Params = keep) {
+  TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', children: [] }])] })
+  const router = TestBed.inject(Router)
+  await router.navigateByUrl(fragment === null ? '/page' : `/page#${fragment}`)
+  const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true)
   const route = TestBed.inject(ActivatedRoute)
   const reducer = vi.fn(write)
   const actions = new Subject<Action>()
-  const save$ = createFragmentParamsEffect(new Actions(actions), save, TestBed.inject(Router), route, reducer)
+  const save$ = createFragmentParamsEffect(new Actions(actions), save, router, route, reducer)
   save$.subscribe()
   return { navigate, reducer, route, save$, dispatch: (action: Action = save()) => actions.next(action) }
 }
@@ -32,16 +29,16 @@ function navigationTo(fragment: string) {
 }
 
 describe('createFragmentParamsEffect', () => {
-  it('given the effect, when it is registered, then it dispatches no actions', () => {
-    const { save$ } = setup('search')
+  it('given the effect, when it is registered, then it dispatches no actions', async () => {
+    const { save$ } = await setup('search')
 
     const metadata = getEffectsMetadata({ save$ })
 
     expect(metadata).toMatchObject({ save$: { dispatch: false } })
   })
 
-  it('given an action of the type, when it arrives, then the route is replaced and reloaded', () => {
-    const { navigate, route, dispatch } = setup('search?param=1', () => ({ page: 2 }))
+  it('given an action of the type, when it arrives, then the route is replaced and reloaded', async () => {
+    const { navigate, route, dispatch } = await setup('search?param=1', () => ({ page: 2 }))
 
     dispatch()
 
@@ -49,8 +46,8 @@ describe('createFragmentParamsEffect', () => {
     expect(navigate.mock.calls).toStrictEqual([[[], options]])
   })
 
-  it('given an action of another type, when it arrives, then nothing is navigated', () => {
-    const { navigate, dispatch } = setup('search?param=1')
+  it('given an action of another type, when it arrives, then only the action of the type navigates', async () => {
+    const { navigate, dispatch } = await setup('search?param=1')
 
     dispatch(reset())
     dispatch()
@@ -58,8 +55,8 @@ describe('createFragmentParamsEffect', () => {
     expect(navigate).toHaveBeenCalledTimes(1)
   })
 
-  it('given no fragment, when the action arrives, then the reducer is not asked and nothing is navigated', () => {
-    const { navigate, reducer, dispatch } = setup(null)
+  it('given no fragment, when the action arrives, then the reducer is not asked and nothing is navigated', async () => {
+    const { navigate, reducer, dispatch } = await setup(null)
 
     dispatch()
 
@@ -74,8 +71,8 @@ describe('createFragmentParamsEffect reducer input', () => {
     ['?a=1', { a: '1' }],
     ['search?q=a?b', { q: 'a?b' }],
     ['list?ids=1&ids=2&x=1', { ids: ['1', '2'], x: '1' }],
-  ])('given the fragment "%s", when the action arrives, then the reducer gets its params', (fragment, params) => {
-    const { reducer, dispatch } = setup(fragment)
+  ])('given the fragment "%s", when the action arrives, then the reducer gets its params', async (fragment, params) => {
+    const { reducer, dispatch } = await setup(fragment)
 
     dispatch()
 
@@ -91,8 +88,8 @@ describe('createFragmentParamsEffect written fragment', () => {
     ['search?q=a?b', {}, 'search?q=a%3Fb'],
     ['list?ids=1&ids=2&x=1', {}, 'list?ids=1&ids=2&x=1'],
     ['search?status=A&status=B', { page: 1 }, 'search?status=A&status=B&page=1'],
-  ])('given "%s", when the reducer adds %j to the params, then "%s" is written', (fragment, added, written) => {
-    const { navigate, dispatch } = setup(fragment, (params) => ({ ...params, ...added }))
+  ])('given "%s", when the reducer adds %j to the params, then "%s" is written', async (fragment, added, written) => {
+    const { navigate, dispatch } = await setup(fragment, (params) => ({ ...params, ...added }))
 
     dispatch()
 
@@ -105,11 +102,14 @@ describe('createFragmentParamsEffect written fragment', () => {
     ['an array value', { ids: [1, 2] }, 'search?ids=1&ids=2'],
     ['null elements in an array', { ids: ['a', null, undefined, 'b'] }, 'search?ids=a&ids=b'],
     ['an array of only null elements', { name: 'x', ids: [null, undefined] }, 'search?name=x'],
-  ])('given a reducer returning %s, when the action arrives, then it is written so', (_given, params, written) => {
-    const { navigate, dispatch } = setup('search?x=1', () => params)
+  ])(
+    'given a reducer returning %s, when the action arrives, then it is written so',
+    async (_given, params, written) => {
+      const { navigate, dispatch } = await setup('search?x=1', () => params)
 
-    dispatch()
+      dispatch()
 
-    expect(navigate.mock.calls).toEqual(navigationTo(written))
-  })
+      expect(navigate.mock.calls).toEqual(navigationTo(written))
+    }
+  )
 })
