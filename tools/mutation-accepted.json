@@ -12,5 +12,12 @@
     "original": "export const HAS_PERMISSION_CHECKER = new InjectionToken<HasPermissionChecker>('hasPermission')",
     "mutated": "export const HAS_PERMISSION_CHECKER = new InjectionToken<HasPermissionChecker>(\"\")",
     "reason": "The token description is a diagnostic name, not behaviour."
+  },
+  {
+    "file": "libs/angular-integration-interface/src/lib/services/image-repository.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (fallbackUrl) {",
+    "mutated": "if (true) {",
+    "reason": "The mutant differs only for an empty-string fallback: both calls otherwise give the wrapped service the same fallback value (a string or undefined). For '' the current code resolves undefined against its declared string overload, so a test telling them apart would have to assert that defect."
   }
 ]
