@@ -182,6 +182,41 @@
     "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
   },
   {
+    "file": "libs/angular-utils/src/lib/components/portal-page/portal-page.component.ts",
+    "mutator": "ArrowFunction",
+    "original": "tap((permission) => console.debug('Checking access for permission:', permission)),",
+    "mutated": "tap(() => undefined),",
+    "reason": "The mutant only changes what console.debug writes; debug output is not behaviour."
+  },
+  {
+    "file": "libs/angular-utils/src/lib/components/portal-page/portal-page.component.ts",
+    "mutator": "StringLiteral",
+    "original": "tap((permission) => console.debug('Checking access for permission:', permission)),",
+    "mutated": "tap((permission) => console.debug(\"\", permission)),",
+    "reason": "The mutant only changes what console.debug writes; debug output is not behaviour."
+  },
+  {
+    "file": "libs/angular-utils/src/lib/components/portal-page/portal-page.component.ts",
+    "mutator": "ArrowFunction",
+    "original": "tap((hasAccess) => console.debug('Access result:', hasAccess))",
+    "mutated": "tap(() => undefined)",
+    "reason": "The mutant only changes what console.debug writes; debug output is not behaviour."
+  },
+  {
+    "file": "libs/angular-utils/src/lib/components/portal-page/portal-page.component.ts",
+    "mutator": "StringLiteral",
+    "original": "tap((hasAccess) => console.debug('Access result:', hasAccess))",
+    "mutated": "tap((hasAccess) => console.debug(\"\", hasAccess))",
+    "reason": "The mutant only changes what console.debug writes; debug output is not behaviour."
+  },
+  {
+    "file": "libs/angular-utils/src/lib/utils/scope.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "export const dataVariableOverrideIdKey = 'VariableOverrideId'",
+    "mutated": "export const dataVariableOverrideIdKey = \"\"",
+    "reason": "The key does not name its attribute data-variable-override-id in dataset, and nothing reads it. A test telling the values apart would have to assert that suspected defect."
+  },
+  {
     "file": "libs/react-utils/src/lib/styling/primeReact/theme/scopedStyleContainer.ts",
     "mutator": "ConditionalExpression",
     "original": "if (pipeIdx === -1) return cleaned",
