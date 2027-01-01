@@ -1,89 +1,68 @@
-import { FakeTopic, Topic } from '@onecx/accelerator'
+import { TestBed } from '@angular/core/testing'
+import { FakeTopic } from '@onecx/accelerator'
 import {
   provideAppStateServiceMock,
   provideShellCapabilityServiceMock,
   ShellCapabilityServiceMock,
 } from '@onecx/angular-integration-interface/mocks'
+import { ParametersTopicPayload } from '@onecx/integration-interface'
 import { ParametersService } from './parameters.service'
 import { Capability } from './shell-capability.service'
-import { ParametersTopicPayload } from '@onecx/integration-interface'
-import { TestBed } from '@angular/core/testing'
 
-describe('ParametersService', () => {
-  let parametersService: ParametersService
-  let parametersTopic: Topic<ParametersTopicPayload>
+// The app state mock runs the current MFE as product "test" with app "test".
+const parameters: ParametersTopicPayload['parameters'] = [
+  { productName: 'test', appId: 'test', parameters: { key: 'own', flag: false } },
+  { productName: 'product', appId: 'app', parameters: { key: 'other' } },
+]
 
-  beforeEach(() => {
+describe('ParametersService get', () => {
+  let service: ParametersService
+
+  beforeEach(async () => {
+    ShellCapabilityServiceMock.setCapabilities([Capability.PARAMETERS_TOPIC])
     TestBed.configureTestingModule({
       providers: [provideShellCapabilityServiceMock(), provideAppStateServiceMock()],
     })
-    parametersService = TestBed.inject(ParametersService)
-    parametersTopic = FakeTopic.create<ParametersTopicPayload>()
-    parametersService.parameters$ = parametersTopic
+    service = TestBed.inject(ParametersService)
+    service.parameters$ = FakeTopic.create<ParametersTopicPayload>()
+    await service.parameters$.publish({ parameters })
   })
 
-  it('should be created', () => {
-    expect(parametersService).toBeTruthy()
+  afterEach(() => {
+    ShellCapabilityServiceMock.setCapabilities([])
   })
 
-  it('should return the default value if capability is not available', async () => {
+  it('given a shell without parameters, when get is called, then the default is returned', async () => {
     ShellCapabilityServiceMock.setCapabilities([])
 
-    const defaultValue = 'default'
-    const result = await parametersService.get('key', defaultValue)
-
-    expect(result).toBe(defaultValue)
+    await expect(service.get('key', 'default')).resolves.toBe('default')
   })
 
-  it('should return the parameter value if capability is available', async () => {
-    ShellCapabilityServiceMock.setCapabilities([Capability.PARAMETERS_TOPIC])
-
-    const key = 'key'
-    const value = 'value'
-    await parametersTopic.publish({
-      parameters: [{ productName: 'test', appId: 'test', parameters: { [key]: value } }],
-    })
-
-    const result = await parametersService.get(key, 'default')
-
-    expect(result).toBe(value)
+  it('given a parameter of the current MFE, when get is called, then its value is returned', async () => {
+    await expect(service.get('key', 'default')).resolves.toBe('own')
   })
 
-  it('should return the default value if parameter value is undefined', async () => {
-    ShellCapabilityServiceMock.setCapabilities([Capability.PARAMETERS_TOPIC])
-
-    const key = 'key'
-    await parametersTopic.publish({ parameters: [{ productName: 'test', appId: 'test', parameters: {} }] })
-
-    const defaultValue = 'default'
-    const result = await parametersService.get(key, defaultValue)
-
-    expect(result).toBe(defaultValue)
+  it('given a parameter of another app, when get is called for that app, then its value is returned', async () => {
+    await expect(service.get('key', 'default', 'product', 'app')).resolves.toBe('other')
   })
 
-  it('should return the default value if no parameters for the app are in payload', async () => {
-    ShellCapabilityServiceMock.setCapabilities([Capability.PARAMETERS_TOPIC])
-
-    const key = 'key'
-    await parametersTopic.publish({
-      parameters: [{ productName: 'test', appId: 'test2', parameters: { [key]: 'test' } }],
-    })
-
-    const defaultValue = 'default'
-    const result = await parametersService.get(key, defaultValue)
-
-    expect(result).toBe(defaultValue)
+  it('given a parameter set to false, when get is called, then false is returned', async () => {
+    await expect(service.get('flag', true)).resolves.toBe(false)
   })
 
-  it('should return the value of the promise provided as default value if parameter value is undefined', async () => {
-    ShellCapabilityServiceMock.setCapabilities([Capability.PARAMETERS_TOPIC])
+  it('given no value for the name, when get is called, then the default is returned', async () => {
+    await expect(service.get('missing', 'default')).resolves.toBe('default')
+  })
 
-    const key = 'key'
-    await parametersTopic.publish({ parameters: [] })
+  it('given no parameters for the app, when get is called with a promised default, then its value is returned', async () => {
+    await expect(service.get('key', Promise.resolve('default'), 'product', 'unknown')).resolves.toBe('default')
+  })
 
-    const defaultValue = 'default'
-    const result = await parametersService.get(key, Promise.resolve(defaultValue))
+  it('given a topic was set, when parameters$ is read, then it is the set topic', () => {
+    const own = FakeTopic.create<ParametersTopicPayload>()
 
-    expect(result).toBe(defaultValue)
+    service.parameters$ = own
+
+    expect(service.parameters$).toBe(own)
   })
 })

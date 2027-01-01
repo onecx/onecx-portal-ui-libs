@@ -1,113 +1,177 @@
+import { TestBed } from '@angular/core/testing'
+import {
+  CurrentLocationTopic,
+  CurrentLocationTopicPayload,
+  CurrentMfeTopic,
+  CurrentPageTopic,
+  CurrentWorkspaceTopic,
+  GlobalErrorTopic,
+  GlobalLoadingTopic,
+  IsAuthenticatedTopic,
+  MfeInfo,
+  PageInfo,
+  Workspace,
+} from '@onecx/integration-interface'
 import { AppStateService } from './app-state.service'
 
-const createTopic = () => ({ destroy: vi.fn() })
+interface Channel<T> {
+  subscribe(next: (value: T) => void): unknown
+  publish(value: T): Promise<void>
+  destroy(): void
+}
 
-vi.mock('@onecx/integration-interface', () => ({
-  GlobalErrorTopic: vi.fn(function () {
-    return createTopic()
+const topics: { destroy(): void }[] = []
+
+function createTopic<T>(topic: Channel<T>): Channel<T> {
+  topics.push(topic)
+  return topic
+}
+
+interface ChannelOptions<T, C extends Channel<T>> {
+  name: string
+  read(service: AppStateService): C
+  replace(service: AppStateService, topic: C): void
+  create(): C
+  value: T
+}
+
+function collect<T>(source: Channel<T>): T[] {
+  const received: T[] = []
+  source.subscribe((next) => received.push(next))
+  return received
+}
+
+// Connects one topic of the service with a topic of another app on the same channel.
+function channel<T, C extends Channel<T>>(options: ChannelOptions<T, C>) {
+  const { name, read, replace, create, value } = options
+  return {
+    name,
+    read,
+    value,
+    override(service: AppStateService) {
+      const own = create()
+      topics.push(own)
+      replace(service, own)
+      return own
+    },
+    listenToService: (service: AppStateService) => collect(read(service)),
+    listenToChannel: () => collect(createTopic(create())),
+    publish: () => createTopic(create()).publish(value),
+  }
+}
+
+const mfe: MfeInfo = {
+  mountPath: '/',
+  remoteBaseUrl: '.',
+  baseHref: '/',
+  shellName: 'shell',
+  appId: 'a',
+  productName: 'p',
+}
+const workspace: Workspace = { baseUrl: '/', workspaceName: 'w', portalName: 'w', microfrontendRegistrations: [] }
+
+const location: CurrentLocationTopicPayload = { url: '/x', isFirst: true }
+
+const currentPage = (): PageInfo | undefined => ({ path: document.location.pathname })
+
+const authenticated = (): void => undefined
+
+const channels = [
+  channel({
+    name: 'globalError$',
+    read: (service) => service.globalError$,
+    replace: (service, topic: GlobalErrorTopic) => (service.globalError$ = topic),
+    create: () => new GlobalErrorTopic(),
+    value: 'failed',
   }),
-  GlobalLoadingTopic: vi.fn(function () {
-    return createTopic()
+  channel({
+    name: 'globalLoading$',
+    read: (service) => service.globalLoading$,
+    replace: (service, topic: GlobalLoadingTopic) => (service.globalLoading$ = topic),
+    create: () => new GlobalLoadingTopic(),
+    value: true,
   }),
-  CurrentMfeTopic: vi.fn(function () {
-    return createTopic()
+  channel({
+    name: 'currentMfe$',
+    read: (service) => service.currentMfe$,
+    replace: (service, topic: CurrentMfeTopic) => (service.currentMfe$ = topic),
+    create: () => new CurrentMfeTopic(),
+    value: mfe,
   }),
-  CurrentPageTopic: vi.fn(function () {
-    return createTopic()
+  channel({
+    name: 'currentLocation$',
+    read: (service) => service.currentLocation$,
+    replace: (service, topic: CurrentLocationTopic) => (service.currentLocation$ = topic),
+    create: () => new CurrentLocationTopic(),
+    value: location,
   }),
-  CurrentWorkspaceTopic: vi.fn(function () {
-    return createTopic()
+  channel({
+    name: 'currentPage$',
+    read: (service) => service.currentPage$,
+    replace: (service, topic: CurrentPageTopic) => (service.currentPage$ = topic),
+    create: () => new CurrentPageTopic(),
+    value: currentPage(),
   }),
-  IsAuthenticatedTopic: vi.fn(function () {
-    return createTopic()
+  channel({
+    name: 'currentWorkspace$',
+    read: (service) => service.currentWorkspace$,
+    replace: (service, topic: CurrentWorkspaceTopic) => (service.currentWorkspace$ = topic),
+    create: () => new CurrentWorkspaceTopic(),
+    value: workspace,
   }),
-  CurrentLocationTopic: vi.fn(function () {
-    return createTopic()
+  channel({
+    name: 'isAuthenticated$',
+    read: (service) => service.isAuthenticated$,
+    replace: (service, topic: IsAuthenticatedTopic) => (service.isAuthenticated$ = topic),
+    create: () => new IsAuthenticatedTopic(),
+    value: authenticated(),
   }),
-}))
+]
 
 describe('AppStateService', () => {
   let service: AppStateService
 
   beforeEach(() => {
-    service = new AppStateService()
+    service = TestBed.inject(AppStateService)
   })
 
-  it('should lazily initialize all topic getters', () => {
-    expect(service.globalError$).toBeTruthy()
-    expect(service.globalLoading$).toBeTruthy()
-    expect(service.currentMfe$).toBeTruthy()
-    expect(service.currentLocation$).toBeTruthy()
-    expect(service.currentPage$).toBeTruthy()
-    expect(service.currentWorkspace$).toBeTruthy()
-    expect(service.isAuthenticated$).toBeTruthy()
+  afterEach(() => {
+    topics.splice(0).forEach((topic) => topic.destroy())
   })
 
-  it('should return the same instance for repeated getter access', () => {
-    expect(service.globalError$).toBe(service.globalError$)
-    expect(service.globalLoading$).toBe(service.globalLoading$)
-    expect(service.currentMfe$).toBe(service.currentMfe$)
-    expect(service.currentLocation$).toBe(service.currentLocation$)
-    expect(service.currentPage$).toBe(service.currentPage$)
-    expect(service.currentWorkspace$).toBe(service.currentWorkspace$)
-    expect(service.isAuthenticated$).toBe(service.isAuthenticated$)
+  it.each(channels)('given a value published by another app, when $name is read, then it is received', async (row) => {
+    const received = row.listenToService(service)
+
+    await row.publish()
+
+    await vi.waitFor(() => expect(received).toStrictEqual([row.value]))
   })
 
-  it('should allow overriding topics through setters', () => {
-    const globalError = createTopic() as any
-    const globalLoading = createTopic() as any
-    const currentMfe = createTopic() as any
-    const currentLocation = createTopic() as any
-    const currentPage = createTopic() as any
-    const currentWorkspace = createTopic() as any
-    const isAuthenticated = createTopic() as any
-
-    service.globalError$ = globalError
-    service.globalLoading$ = globalLoading
-    service.currentMfe$ = currentMfe
-    service.currentLocation$ = currentLocation
-    service.currentPage$ = currentPage
-    service.currentWorkspace$ = currentWorkspace
-    service.isAuthenticated$ = isAuthenticated
-
-    expect(service.globalError$).toBe(globalError)
-    expect(service.globalLoading$).toBe(globalLoading)
-    expect(service.currentMfe$).toBe(currentMfe)
-    expect(service.currentLocation$).toBe(currentLocation)
-    expect(service.currentPage$).toBe(currentPage)
-    expect(service.currentWorkspace$).toBe(currentWorkspace)
-    expect(service.isAuthenticated$).toBe(isAuthenticated)
+  it.each(channels)('given $name was read before, when it is read again, then it is the same topic', (row) => {
+    expect(row.read(service)).toBe(row.read(service))
   })
 
-  it('should destroy all initialized topics on destroy', () => {
-    const globalError = createTopic() as any
-    const globalLoading = createTopic() as any
-    const currentMfe = createTopic() as any
-    const currentLocation = createTopic() as any
-    const currentPage = createTopic() as any
-    const currentWorkspace = createTopic() as any
-    const isAuthenticated = createTopic() as any
+  it.each(channels)('given a topic was set as $name, when it is read, then the set topic is returned', (row) => {
+    const own = row.override(service)
 
-    service.globalError$ = globalError
-    service.globalLoading$ = globalLoading
-    service.currentMfe$ = currentMfe
-    service.currentLocation$ = currentLocation
-    service.currentPage$ = currentPage
-    service.currentWorkspace$ = currentWorkspace
-    service.isAuthenticated$ = isAuthenticated
-
-    service.ngOnDestroy()
-
-    expect(globalError.destroy).toHaveBeenCalledTimes(1)
-    expect(globalLoading.destroy).toHaveBeenCalledTimes(1)
-    expect(currentMfe.destroy).toHaveBeenCalledTimes(1)
-    expect(currentLocation.destroy).toHaveBeenCalledTimes(1)
-    expect(currentPage.destroy).toHaveBeenCalledTimes(1)
-    expect(currentWorkspace.destroy).toHaveBeenCalledTimes(1)
-    expect(isAuthenticated.destroy).toHaveBeenCalledTimes(1)
+    expect(row.read(service)).toBe(own)
   })
 
-  it('should not fail when destroy is called before initialization', () => {
+  it.each(channels)(
+    'given $name and a destroyed service, when a value is published, then it is not received',
+    async (row) => {
+      const received = row.listenToService(service)
+      const control = row.listenToChannel()
+
+      service.ngOnDestroy()
+      await row.publish()
+
+      await vi.waitFor(() => expect(control).toStrictEqual([row.value]))
+      expect(received).toEqual([])
+    }
+  )
+
+  it('given no topic was used, when the service is destroyed, then nothing fails', () => {
     expect(() => service.ngOnDestroy()).not.toThrow()
   })
 })

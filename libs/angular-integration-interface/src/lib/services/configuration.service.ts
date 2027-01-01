@@ -50,7 +50,7 @@ export class ConfigurationService implements OnDestroy {
             )
           }
 
-          await this.config$.publish({ ...this.defaultConfig, ...(config ?? {}) }).then(() => {
+          await this.config$.publish({ ...this.defaultConfig, ...config }).then(() => {
             resolve(true)
           })
         })
@@ -69,7 +69,7 @@ export class ConfigurationService implements OnDestroy {
     if (!Object.values(CONFIG_KEY).includes(key)) {
       this.logger.error('Invalid config key ', key)
     }
-    return firstValueFrom(this.config$.pipe(map((config) => config[key])))
+    return await firstValueFrom(this.config$.pipe(map((config) => config[key])))
   }
 
   public async setProperty(key: string, val: string) {
