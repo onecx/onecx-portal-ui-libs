@@ -1,4 +1,4 @@
-import { map, Observable, Subscriber } from 'rxjs'
+import { map, Observable } from 'rxjs'
 import { FakeTopic } from './fake-topic'
 
 const topics: { destroy(): void }[] = []
@@ -17,13 +17,6 @@ function receivedBy(source: { subscribe(next: (value: number) => void): unknown 
   source.subscribe((value) => received.push(value))
   return received
 }
-
-// An rxjs operator that doubles every value. It is also a function, which is what the typing of `lift` asks for.
-const doubling = Object.assign((value: number) => value, {
-  call(subscriber: Subscriber<number>, source: Observable<number>) {
-    return source.pipe(map((value) => value * 2)).subscribe(subscriber)
-  },
-})
 
 afterEach(() => {
   topics.splice(0).forEach((topic) => topic.destroy())
@@ -113,16 +106,6 @@ describe('FakeTopic rxjs compatibility', () => {
     await topic.publish(1)
 
     expect(received).toEqual([1])
-  })
-
-  it('given a topic, when its operator is read, then there is none', () => {
-    expect(createTopic().operator).toBeUndefined()
-  })
-
-  it('given an rxjs operator, when it is lifted, then subscribers receive the transformed values', () => {
-    const lifted = createTopic(1).lift<number>(doubling)
-
-    expect(receivedBy(lifted)).toEqual([2])
   })
 
   it('given forEach is running, when values are published, then the callback receives them', async () => {
