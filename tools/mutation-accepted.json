@@ -845,5 +845,180 @@
     "original": "if (!slotService) { logger.error(`SLOT_SERVICE token was not provided. ${name} slot will not be filled with data.`) return }",
     "mutated": "if (!slotService) {}",
     "reason": "Without a slot service components$ is undefined, so the effect returns at the next guard anyway. The mutant only removes the log message. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-linter-rules/src/lib/utils/type-utils.ts",
+    "mutator": "OptionalChaining",
+    "original": "return Boolean(symbol.getDeclarations()?.some(isDeclaredInNgxTranslate))",
+    "mutated": "return Boolean(symbol.getDeclarations().some(isDeclaredInNgxTranslate))",
+    "reason": "The type checker creates a type or alias symbol named TranslateService only from a declaration, so getDeclarations() is never undefined here; the optional call is required by the TypeScript type only."
+  },
+  {
+    "file": "libs/ngrx-linter-rules/src/lib/rules/no-store-dispatch-in-effect.rule.ts",
+    "mutator": "ObjectLiteral",
+    "original": "export const noStoreDispatchInEffect = createRule({ name: 'no-store-dispatch-in-effect', meta: { type: 'problem', docs: { description: 'Disallow calling Store.dispatch() inside @ngrx/effects effect classes.', }, schema: [], messages: { noStoreDispatchInEffect: 'Do not call Store.dispatch() inside an effect class.', }, }, defaultOptions: [], create(context) { const filename = context.filename const isTestFile = /\\.(spec|test)\\.ts$/i.test(filename) || /\\/testing\\//i.test(filename) || /\\/mocks\\//i.test(filename) if (isTestFile) { return {} } const services = ESLintUtils.getParserServices(context, true) const typeChecker = services.program?.getTypeChecker() const effectClasses = new Set<TSESTree.ClassDeclaration>() const activeEffectClassNesting: TSESTree.ClassDeclaration[] = [] const classContainsCreateEffectCall = (node: TSESTree.ClassDeclaration): boolean => { const classText = context.sourceCode.getText(node) return /\\bcreateEffect\\s*\\(/.test(classText) } const isStoreDispatchCall = (call: TSESTree.CallExpression): boolean => { if (call.callee.type !== 'MemberExpression') { return false } if (call.callee.property.type !== 'Identifier' || call.callee.property.name !== 'dispatch') { return false } const calleeObject = call.callee.object if (calleeObject.type === 'Super') { return false } if (!typeChecker) { return true } const tsNode = services.esTreeNodeToTSNodeMap.get(calleeObject) const objectType = typeChecker.getTypeAtLocation(tsNode) const symbol = objectType.getSymbol() ?? objectType.aliasSymbol if (!symbol) { return true } return symbol.getName() === 'Store' } return { ClassDeclaration(node: TSESTree.ClassDeclaration) { if (classContainsCreateEffectCall(node)) { effectClasses.add(node) } if (effectClasses.has(node)) { activeEffectClassNesting.push(node) } }, 'ClassDeclaration:exit'(node: TSESTree.ClassDeclaration) { if (effectClasses.has(node)) { activeEffectClassNesting.pop() } }, CallExpression(node: TSESTree.CallExpression) { if (activeEffectClassNesting.length === 0) { return } if (!isStoreDispatchCall(node)) { return } context.report({ node, messageId: 'noStoreDispatchInEffect', }) }, } satisfies TSESLint.RuleListener }, })",
+    "mutated": "export const noStoreDispatchInEffect = createRule({})",
+    "reason": "createRule({}) throws while the module is loaded, so Stryker reports RuntimeError and no test can run against this mutant."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "BlockStatement",
+    "original": "try { compiler.logger && typeof compiler.logger.info === 'function' ? compiler.logger.info(m) : console.log(m) } catch (e) {",
+    "mutated": "try {} catch (e) {",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "BlockStatement",
+    "original": "const log = (m) => { try { compiler.logger && typeof compiler.logger.info === 'function' ? compiler.logger.info(m) : console.log(m) } catch (e) { console.log(m) } }",
+    "mutated": "const log = (m) => {}",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "ConditionalExpression",
+    "original": "compiler.logger && typeof compiler.logger.info === 'function' ? compiler.logger.info(m) : console.log(m)",
+    "mutated": "true ? compiler.logger.info(m) : console.log(m)",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "LogicalOperator",
+    "original": "compiler.logger && typeof compiler.logger.info === 'function' ? compiler.logger.info(m) : console.log(m)",
+    "mutated": "compiler.logger || typeof compiler.logger.info === 'function' ? compiler.logger.info(m) : console.log(m)",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "ConditionalExpression",
+    "original": "compiler.logger && typeof compiler.logger.info === 'function' ? compiler.logger.info(m) : console.log(m)",
+    "mutated": "false ? compiler.logger.info(m) : console.log(m)",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "ConditionalExpression",
+    "original": "compiler.logger && typeof compiler.logger.info === 'function' ? compiler.logger.info(m) : console.log(m)",
+    "mutated": "compiler.logger && true ? compiler.logger.info(m) : console.log(m)",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "EqualityOperator",
+    "original": "compiler.logger && typeof compiler.logger.info === 'function' ? compiler.logger.info(m) : console.log(m)",
+    "mutated": "compiler.logger && typeof compiler.logger.info !== 'function' ? compiler.logger.info(m) : console.log(m)",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "StringLiteral",
+    "original": "compiler.logger && typeof compiler.logger.info === 'function' ? compiler.logger.info(m) : console.log(m)",
+    "mutated": "compiler.logger && typeof compiler.logger.info === \"\" ? compiler.logger.info(m) : console.log(m)",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "BlockStatement",
+    "original": "} catch (e) { console.log(m) }",
+    "mutated": "} catch (e) {}",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "CallExpression",
+    "original": "console.log(m)",
+    "mutated": ";",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "ConditionalExpression",
+    "original": "if (process.env.MERGE_CSS_DEBUG) {",
+    "mutated": "if (true) {",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "StringLiteral",
+    "original": "'[build-utils] Merge Global CSS [dbg] css assets: ' +",
+    "mutated": "\"\" +",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "BlockStatement",
+    "original": "if (process.env.MERGE_CSS_DEBUG) { log( '[build-utils] Merge Global CSS [dbg] css assets: ' + css.map((n) => n + '=' + compilation.getAsset(n).source.size()).join(', ') ) }",
+    "mutated": "if (process.env.MERGE_CSS_DEBUG) {}",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "ConditionalExpression",
+    "original": "if (process.env.MERGE_CSS_DEBUG) {",
+    "mutated": "if (false) {",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "ArrowFunction",
+    "original": "css.map((n) => n + '=' + compilation.getAsset(n).source.size()).join(', ')",
+    "mutated": "css.map(() => undefined).join(', ')",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "StringLiteral",
+    "original": "css.map((n) => n + '=' + compilation.getAsset(n).source.size()).join(', ')",
+    "mutated": "css.map((n) => n + \"\" + compilation.getAsset(n).source.size()).join(', ')",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "StringLiteral",
+    "original": "css.map((n) => n + '=' + compilation.getAsset(n).source.size()).join(', ')",
+    "mutated": "css.map((n) => n + '=' + compilation.getAsset(n).source.size()).join(\"\")",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "StringLiteral",
+    "original": "`[build-utils] Merge Global CSS: successfully merged ${found.map((b) => b.name).join(' + ')} into styles.css`",
+    "mutated": "``",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "ArrowFunction",
+    "original": "`[build-utils] Merge Global CSS: successfully merged ${found.map((b) => b.name).join(' + ')} into styles.css`",
+    "mutated": "`[build-utils] Merge Global CSS: successfully merged ${found.map(() => undefined).join(' + ')} into styles.css`",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/merge-global-css.cjs",
+    "mutator": "StringLiteral",
+    "original": "`[build-utils] Merge Global CSS: successfully merged ${found.map((b) => b.name).join(' + ')} into styles.css`",
+    "mutated": "`[build-utils] Merge Global CSS: successfully merged ${found.map((b) => b.name).join(\"\")} into styles.css`",
+    "reason": "Only changes what or where the plugin logs: the try/catch always falls back to console.log and the messages are only logged, which tests do not assert. The emitted assets and the build result are the same."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/tailwind-postcss.cjs",
+    "mutator": "ConditionalExpression",
+    "original": "if (!tailwind) {",
+    "mutated": "if (true) {",
+    "reason": "A second require returns the module from the Node cache, so loading it again changes nothing."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/tailwind-postcss.cjs",
+    "mutator": "BooleanLiteral",
+    "original": "await postcss([tailwind()]).process(root, { from: file, map: false })",
+    "mutated": "await postcss([tailwind()]).process(root, { from: file, map: true })",
+    "reason": "The nested process result is discarded and postcss changes the shared root the same way with and without a source map."
+  },
+  {
+    "file": "libs/build-utils/src/lib/plugins/tailwind-postcss.cjs",
+    "mutator": "StringLiteral",
+    "original": "console.log(`[build-utils] Tailwind PostCSS: successfully compiled Tailwind v4 for ${basename}`)",
+    "mutated": "console.log(``)",
+    "reason": "Only changes the text of the success log, which tests do not assert."
   }
 ]

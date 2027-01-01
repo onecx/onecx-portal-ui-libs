@@ -23,10 +23,12 @@
 const DEFAULT_BUNDLES = ['styles', 'tailwind']
 
 function readAsset(compilation, name) {
-  const asset = compilation.getAsset(name)
-  if (!asset) return null
-  const s = asset.source.source()
-  return typeof s === 'string' ? s : s.toString()
+  return compilation.getAsset(name).source.source().toString()
+}
+
+// The emitted css asset of each listed bundle, in the order of the list.
+function findBundleNames(css, bundles) {
+  return bundles.map((p) => css.find((n) => new RegExp(`^${p}(\\.|$)`).test(n))).filter(Boolean)
 }
 
 class MergeGlobalCssPlugin {
@@ -60,17 +62,15 @@ class MergeGlobalCssPlugin {
             )
           }
 
-          const found = []
-          for (const p of this.bundles) {
-            const name = css.find((n) => new RegExp(`^${p}(\\.|$)`).test(n))
-            if (name) found.push({ name, css: readAsset(compilation, name) })
-          }
+          const found = findBundleNames(css, this.bundles).map((name) => ({ name, css: readAsset(compilation, name) }))
           if (!found.length) return
           const merged = found.map((b) => b.css).join('\n')
           if (compilation.getAsset('styles.css')) compilation.updateAsset('styles.css', new RawSource(merged))
           else compilation.emitAsset('styles.css', new RawSource(merged))
           // Observable signal that the merge ran and produced styles.css.
-          log(`[build-utils] Merge Global CSS: successfully merged ${found.map((b) => b.name).join(' + ')} into styles.css`)
+          log(
+            `[build-utils] Merge Global CSS: successfully merged ${found.map((b) => b.name).join(' + ')} into styles.css`
+          )
         }
       )
     })
