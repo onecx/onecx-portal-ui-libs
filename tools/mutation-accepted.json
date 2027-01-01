@@ -7,6 +7,13 @@
     "reason": "The mutant only adds a request for the name \"Stryker was here\", which no slot or slot group has, so no subscriber can see a difference."
   },
   {
+    "file": "libs/angular-utils/src/lib/utils/has-permission-checker.ts",
+    "mutator": "StringLiteral",
+    "original": "export const HAS_PERMISSION_CHECKER = new InjectionToken<HasPermissionChecker>('hasPermission')",
+    "mutated": "export const HAS_PERMISSION_CHECKER = new InjectionToken<HasPermissionChecker>(\"\")",
+    "reason": "The token description is a diagnostic name, not behaviour."
+  },
+  {
     "file": "libs/angular-integration-interface/src/lib/services/configuration.service.ts",
     "mutator": "LogicalOperator",
     "original": "defaultConfig: this.defaultConfig ?? {},",
@@ -71,13 +78,6 @@
   },
   {
     "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
-    "mutator": "BlockStatement",
-    "original": "if (!result) { logger.debug(`No permission for: ${permissionKey}`) }",
-    "mutated": "if (!result) {}",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
     "mutator": "BooleanLiteral",
     "original": "if (!result) {",
     "mutated": "if (result) {",
@@ -87,84 +87,14 @@
     "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
     "mutator": "ConditionalExpression",
     "original": "if (!result) {",
-    "mutated": "if (false) {",
+    "mutated": "if (true) {",
     "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
   },
   {
     "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
     "mutator": "ConditionalExpression",
     "original": "if (!result) {",
-    "mutated": "if (true) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/angular-integration-interface/src/lib/services/user.service.ts",
-    "mutator": "StringLiteral",
-    "original": "logger.debug(`No permission for: ${permissionKey}`)",
-    "mutated": "logger.debug(``)",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/ai-agent.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('getAgents', request)",
-    "mutated": "this.logger.debug(\"\", request)",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/ai-agent.service.ts",
-    "mutator": "BlockStatement",
-    "original": "} else { this.logger.debug('getAgents resolved', agents.size) }",
-    "mutated": "} else {}",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/ai-agent.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('getAgents resolved', agents.size)",
-    "mutated": "this.logger.debug(\"\", agents.size)",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/ai-completion.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('getCompletion', request)",
-    "mutated": "this.logger.debug(\"\", request)",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/ai-completion.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('getCompletion resolved', response)",
-    "mutated": "this.logger.debug(\"\", response)",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('getTranslations', { locale, contexts })",
-    "mutated": "this.logger.debug(\"\", { locale, contexts })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('getTranslations', { locale, contexts })",
-    "mutated": "this.logger.debug('getTranslations', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "BlockStatement",
-    "original": "if (safeContexts.length !== contexts.length) { this.logger.debug('Skipping unsafe translation contexts', { locale, contexts }) }",
-    "mutated": "if (safeContexts.length !== contexts.length) {}",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ConditionalExpression",
-    "original": "if (safeContexts.length !== contexts.length) {",
-    "mutated": "if (true) {",
+    "mutated": "if (false) {",
     "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
   },
   {
@@ -176,9 +106,9 @@
   },
   {
     "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Skipping unsafe translation contexts', { locale, contexts })",
-    "mutated": "this.logger.debug(\"\", { locale, contexts })",
+    "mutator": "ConditionalExpression",
+    "original": "if (safeContexts.length !== contexts.length) {",
+    "mutated": "if (true) {",
     "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
   },
   {
@@ -186,167 +116,6 @@
     "mutator": "EqualityOperator",
     "original": "if (safeContexts.length !== contexts.length) {",
     "mutated": "if (safeContexts.length === contexts.length) {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Skipping unsafe translation contexts', { locale, contexts })",
-    "mutated": "this.logger.debug('Skipping unsafe translation contexts', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Skipping dynamic translation resolution for unsafe locale key', { locale })",
-    "mutated": "this.logger.debug(\"\", { locale })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Skipping dynamic translation resolution for unsafe locale key', { locale })",
-    "mutated": "this.logger.debug('Skipping dynamic translation resolution for unsafe locale key', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Shell does not support dynamic translations, returning empty records')",
-    "mutated": "this.logger.debug(\"\")",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Categorized contexts', { missing, pending })",
-    "mutated": "this.logger.debug(\"\", { missing, pending })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Categorized contexts', { missing, pending })",
-    "mutated": "this.logger.debug('Categorized contexts', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Marking contexts as requested and publishing request', { missing })",
-    "mutated": "this.logger.debug(\"\", { missing })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Marking contexts as requested and publishing request', { missing })",
-    "mutated": "this.logger.debug('Marking contexts as requested and publishing request', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Waiting for translations', { missing, pending })",
-    "mutated": "this.logger.debug(\"\", { missing, pending })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Waiting for translations', { missing, pending })",
-    "mutated": "this.logger.debug('Waiting for translations', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Collected translations', { translations: result.translations })",
-    "mutated": "this.logger.debug(\"\", { translations: result.translations })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Collected translations', { translations: result.translations })",
-    "mutated": "this.logger.debug('Collected translations', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Context version match result', { context, cachedVersion })",
-    "mutated": "this.logger.debug(\"\", { context, cachedVersion })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Context version match result', { context, cachedVersion })",
-    "mutated": "this.logger.debug('Context version match result', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Context marked as null (no translations)', { context })",
-    "mutated": "this.logger.debug(\"\", { context })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Context marked as null (no translations)', { context })",
-    "mutated": "this.logger.debug('Context marked as null (no translations)', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Context missing in cache', { context })",
-    "mutated": "this.logger.debug(\"\", { context })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Context missing in cache', { context })",
-    "mutated": "this.logger.debug('Context missing in cache', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Context pending (requested but not received)', { context })",
-    "mutated": "this.logger.debug(\"\", { context })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Context pending (requested but not received)', { context })",
-    "mutated": "this.logger.debug('Context pending (requested but not received)', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Exact version match found in cache', { requestedVersion })",
-    "mutated": "this.logger.debug(\"\", { requestedVersion })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Exact version match found in cache', { requestedVersion })",
-    "mutated": "this.logger.debug('Exact version match found in cache', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Semantic version match found', { requestedVersion, matchedVersion: semanticMatch.version })",
-    "mutated": "this.logger.debug(\"\", { requestedVersion, matchedVersion: semanticMatch.version })",
     "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
   },
   {
@@ -361,13 +130,6 @@
     "mutator": "ConditionalExpression",
     "original": "const hasNullMatch = nullCheck === null",
     "mutated": "const hasNullMatch = false",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Semantic version match found', { requestedVersion, matchedVersion: semanticMatch.version })",
-    "mutated": "this.logger.debug('Semantic version match found', {})",
     "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
   },
   {
@@ -393,153 +155,6 @@
   },
   {
     "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "BlockStatement",
-    "original": "if (hasNullMatch) { this.logger.debug('Found null translations check result', { requestedVersion }) } else {",
-    "mutated": "if (hasNullMatch) {} else {",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Found null translations check result', { requestedVersion })",
-    "mutated": "this.logger.debug(\"\", { requestedVersion })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Found null translations check result', { requestedVersion })",
-    "mutated": "this.logger.debug('Found null translations check result', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "BlockStatement",
-    "original": "} else { this.logger.debug('No match found', { requestedVersion }) }",
-    "mutated": "} else {}",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('No match found', { requestedVersion })",
-    "mutated": "this.logger.debug(\"\", { requestedVersion })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('No match found', { requestedVersion })",
-    "mutated": "this.logger.debug('No match found', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Marking contexts as requested', { locale, contexts })",
-    "mutated": "this.logger.debug(\"\", { locale, contexts })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Marking contexts as requested', { locale, contexts })",
-    "mutated": "this.logger.debug('Marking contexts as requested', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Skipping unsafe context key while marking as requested', { locale, context })",
-    "mutated": "this.logger.debug(\"\", { locale, context })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Skipping unsafe context key while marking as requested', { locale, context })",
-    "mutated": "this.logger.debug('Skipping unsafe context key while marking as requested', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Marked context as requested', { locale, context })",
-    "mutated": "this.logger.debug(\"\", { locale, context })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Marked context as requested', { locale, context })",
-    "mutated": "this.logger.debug('Marked context as requested', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Publishing translation request message', { message })",
-    "mutated": "this.logger.debug(\"\", { message })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Publishing translation request message', { message })",
-    "mutated": "this.logger.debug('Publishing translation request message', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Starting to wait for translations', { locale, contexts })",
-    "mutated": "this.logger.debug(\"\", { locale, contexts })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Starting to wait for translations', { locale, contexts })",
-    "mutated": "this.logger.debug('Starting to wait for translations', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Received message', { type: msg.type, isReceived })",
-    "mutated": "this.logger.debug(\"\", { type: msg.type, isReceived })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Received message', { type: msg.type, isReceived })",
-    "mutated": "this.logger.debug('Received message', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Collected after message', { complete: result.complete })",
-    "mutated": "this.logger.debug(\"\", { complete: result.complete })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Collected after message', { complete: result.complete })",
-    "mutated": "this.logger.debug('Collected after message', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Translations complete, returning', { contextCount: Object.keys(result.translations).length })",
-    "mutated": "this.logger.debug(\"\", { contextCount: Object.keys(result.translations).length })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
     "mutator": "ObjectLiteral",
     "original": "this.logger.debug('Translations complete, returning', { contextCount: Object.keys(result.translations).length })",
     "mutated": "this.logger.debug('Translations complete, returning', {})",
@@ -547,51 +162,9 @@
   },
   {
     "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Skipping context (null)', { context })",
-    "mutated": "this.logger.debug(\"\", { context })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Skipping context (null)', { context })",
-    "mutated": "this.logger.debug('Skipping context (null)', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Context incomplete', { context })",
-    "mutated": "this.logger.debug(\"\", { context })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "ObjectLiteral",
-    "original": "this.logger.debug('Context incomplete', { context })",
-    "mutated": "this.logger.debug('Context incomplete', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Collection complete', { complete, contextCount: Object.keys(translations).length })",
-    "mutated": "this.logger.debug(\"\", { complete, contextCount: Object.keys(translations).length })",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
     "mutator": "ObjectLiteral",
     "original": "this.logger.debug('Collection complete', { complete, contextCount: Object.keys(translations).length })",
     "mutated": "this.logger.debug('Collection complete', {})",
-    "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
-  },
-  {
-    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
-    "mutator": "StringLiteral",
-    "original": "this.logger.debug('Added context translations', { contextKey, translationKeys: Object.keys(matchedValue) })",
-    "mutated": "this.logger.debug(\"\", { contextKey, translationKeys: Object.keys(matchedValue) })",
     "reason": "Only changes a debug log message. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
   },
   {
