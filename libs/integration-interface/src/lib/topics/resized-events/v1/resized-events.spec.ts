@@ -53,6 +53,7 @@ describe('ResizedEventsTopic', () => {
   let topicValues: TopicResizedEventType[]
 
   let resizedEventsTopic: ResizedEventsTopic
+  let lateTopic: ResizedEventsTopic | undefined
 
   const { topic: topicState } = ensureProperty(
     globalThis as object,
@@ -65,6 +66,7 @@ describe('ResizedEventsTopic', () => {
     topicState.initDate = Date.now() - 1000000
 
     vi.restoreAllMocks()
+    Reflect.deleteProperty(window, '@onecx/integration-interface')
     listeners = []
     topicValues = []
 
@@ -75,13 +77,21 @@ describe('ResizedEventsTopic', () => {
   })
 
   afterEach(() => {
+    resizedEventsTopic.destroy()
+    lateTopic?.destroy()
     topicState.initDate = originalInitDate
     vi.restoreAllMocks()
   })
 
-  it('should initialize window properties', () => {
-    expect(window['@onecx/integration-interface']).toBeDefined()
-    expect(window['@onecx/integration-interface']['resizedEvents']).toBeDefined()
+  it('given a subscriber, when slot group events are requested, then it receives the changed request', () => {
+    ResizedEventsTopic.requestEvent(ResizedEventType.SLOT_GROUP_RESIZED, 'test-group')
+
+    expect(topicValues).toEqual([
+      {
+        type: ResizedEventType.REQUESTED_EVENTS_CHANGED,
+        payload: { type: ResizedEventType.SLOT_GROUP_RESIZED, name: 'test-group' },
+      },
+    ])
   })
 
   it('should request resized event for an entity', () => {
@@ -110,6 +120,19 @@ describe('ResizedEventsTopic', () => {
 
     expect(topicValues).toHaveLength(1)
     expect(topicValues[0]).toBe(event)
+  })
+
+  it('given an earlier published event, when a topic is created later, then the event is not replayed', async () => {
+    await resizedEventsTopic.publish({
+      type: ResizedEventType.REQUESTED_EVENTS_CHANGED,
+      payload: { type: ResizedEventType.SLOT_RESIZED, name: 'old' },
+    })
+    const received: TopicResizedEventType[] = []
+
+    lateTopic = new ResizedEventsTopic()
+    lateTopic.subscribe((event) => received.push(event))
+
+    expect(received).toEqual([])
   })
 
   describe('SlotResizedEvent', () => {
@@ -194,5 +217,34 @@ describe('ResizedEventsTopic', () => {
 
       expect(topicValues).toHaveLength(0)
     })
+  })
+})
+
+describe('ResizedEventsTopic registrations', () => {
+  const topics: ResizedEventsTopic[] = []
+  function createTopic() {
+    const topic = new ResizedEventsTopic()
+    topics.push(topic)
+    return topic
+  }
+
+  beforeEach(() => {
+    Reflect.deleteProperty(window, '@onecx/integration-interface')
+  })
+
+  afterEach(() => {
+    topics.splice(0).forEach((topic) => topic.destroy())
+  })
+
+  it('given a new page, when a topic is created, then an empty registry is shared on the window', () => {
+    createTopic()
+
+    expect(window['@onecx/integration-interface']).toEqual({ resizedEvents: {} })
+  })
+
+  it('given no topic yet, when events are requested, then exactly the requested entity is registered', () => {
+    ResizedEventsTopic.requestEvent(ResizedEventType.SLOT_RESIZED, 'early-slot')
+
+    expect(window['@onecx/integration-interface']).toEqual({ resizedEvents: { slot_resized: ['early-slot'] } })
   })
 })
