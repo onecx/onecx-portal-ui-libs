@@ -1,5 +1,5 @@
 import { RedirectCommand, UrlTree, ActivatedRouteSnapshot } from '@angular/router'
-import { of } from 'rxjs'
+import { BehaviorSubject, EMPTY, of } from 'rxjs'
 
 vi.mock('./logger.utils', () => ({
   createLogger: vi.fn(),
@@ -154,6 +154,23 @@ describe('resolveToPromise', () => {
     const mockValue = true
     const result = await resolveToPromise(mockValue)
     expect(result).toBe(true)
+  })
+
+  it('given an observable that never completes, when resolved, then its value is returned', async () => {
+    const neverCompleting = new BehaviorSubject(true)
+
+    await expect(resolveToPromise(neverCompleting)).resolves.toBe(true)
+  })
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])('given an observable emitting %s then %s, when resolved, then the first value decides', async (first, second) => {
+    await expect(resolveToPromise(of(first, second))).resolves.toBe(first)
+  })
+
+  it('given an observable that completes without a value, when resolved, then the promise rejects', async () => {
+    await expect(resolveToPromise(EMPTY)).rejects.toThrow()
   })
 })
 

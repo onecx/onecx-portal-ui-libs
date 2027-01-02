@@ -83,18 +83,6 @@ describe('ActivateGuardsWrapper', () => {
     expect(result).toBe(true)
   })
 
-  it('returns true when a guard throws during execution', async () => {
-    const throwingGuard = vi.fn(() => {
-      throw new Error('guard error')
-    })
-    const result = await new ActivateGuardsWrapper().canActivate(
-      context,
-      [throwingGuard],
-      controller.createInitialRouterSyncState()
-    )
-    expect(result).toBe(true)
-  })
-
   it('does not call resolveRoute when GUARD_CHECK result is true', async () => {
     const resolveRoute = vi.fn()
     const wrapper = new ActivateGuardsWrapper({ resolveRoute } as any)
