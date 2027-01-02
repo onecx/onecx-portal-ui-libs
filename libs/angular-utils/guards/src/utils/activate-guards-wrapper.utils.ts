@@ -19,7 +19,7 @@ import {
   logGuardsDebug,
   resolveToPromise,
 } from './guards-utils.utils'
-import { callerInjector, guardCheckOrAllow } from './guard-run.utils'
+import { allowUnimplemented, callerInjector, denyOnFailure, guardCheckOrAllow, isClass } from './guard-run.utils'
 import { createLogger } from './logger.utils'
 
 /** What one run of the guards needs besides the guards and their arguments. */
@@ -106,16 +106,10 @@ export class ActivateGuardsWrapper {
       return Promise.resolve(true as T)
     }
 
-    const guardRuns = guards.map((guard) => this.mapActivateGuardToFunctionReturningPromise(guard, scope.injector))
-
     const canActivateResults = Promise.all(
-      guardRuns.map((fn) => {
-        try {
-          return fn(route, state)
-        } catch {
-          scope.logger.warn('Guard does not implement canActivate:', fn)
-          return Promise.resolve(true) // Default to true if guard does not implement canActivate
-        }
+      guards.map((guard) => {
+        const run = () => this.mapActivateGuardToFunctionReturningPromise(guard, scope.injector)(route, state)
+        return denyOnFailure(run, scope.logger, 'canActivate')
       })
     )
     return canActivateResults.then((results) => combineFn(results))
@@ -129,6 +123,10 @@ export class ActivateGuardsWrapper {
       const guardInstance = this.injector.get(guard)
       return (route, state) =>
         resolveToPromise(runInInjectionContext(injector, () => guardInstance.canActivate(route, state)))
+    }
+
+    if (isClass(guard)) {
+      return allowUnimplemented(guard, 'ActivateGuardsWrapper', 'canActivate')
     }
 
     return (route, state) => resolveToPromise(runInInjectionContext(injector, () => guard(route, state)))

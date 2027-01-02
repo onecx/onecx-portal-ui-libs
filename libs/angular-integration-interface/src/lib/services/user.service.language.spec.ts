@@ -43,12 +43,12 @@ describe('UserService language', () => {
     await expectLanguage(service, 'fr')
   })
 
-  it('given locales without a general language, when the profile is published, then the default language is used', async () => {
+  it('given only region locales, when the profile is published, then the language of the first one is used', async () => {
     const service = createService(['de'])
 
-    await service.profile$.publish(createProfile({ settings: { locales: ['fr-FR'] } }))
+    await service.profile$.publish(createProfile({ settings: { locales: ['fr-FR', 'de-DE'] } }))
 
-    await expectLanguage(service, DEFAULT_LANG)
+    await expectLanguage(service, 'fr')
   })
 
   it('given empty profile locales, when the profile is published, then the browser locales are used', async () => {
