@@ -35,16 +35,11 @@ export class DynamicPipe implements PipeTransform {
   }
 
   transform2(value: any, pipeToken: any, ...pipeArgs: any[]): any {
-    if (!pipeToken) {
-      return value
-    } else {
-      // eslint-disable-next-line no-prototype-builtins
-      if (pipeToken && this.knownPipes.hasOwnProperty(pipeToken)) {
-        const pipe = this.knownPipes[pipeToken]
-        return pipe.transform(value, ...pipeArgs)
-      } else {
-        return value
-      }
+    // eslint-disable-next-line no-prototype-builtins
+    if (this.knownPipes.hasOwnProperty(pipeToken)) {
+      const pipe = this.knownPipes[pipeToken]
+      return pipe.transform(value, ...pipeArgs)
     }
+    return value
   }
 }

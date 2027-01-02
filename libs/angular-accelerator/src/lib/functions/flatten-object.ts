@@ -16,8 +16,8 @@ type Filter<TObj extends object, TKey = keyof TObj> = TKey extends keyof TObj
   ? TObj[TKey] extends Array<any>
     ? TObj
     : TObj[TKey] extends object
-    ? Filter<TObj[TKey]>
-    : Pick<TObj, NonObjectKeysOf<TObj>> | Filter<Pick<TObj, ObjectKeysOf<TObj>>>
+      ? Filter<TObj[TKey]>
+      : Pick<TObj, NonObjectKeysOf<TObj>> | Filter<Pick<TObj, ObjectKeysOf<TObj>>>
   : never
 
 type UnionToIntersection<U> = (U extends any ? (k: U) => void : never) extends (k: infer I) => void ? I : never
@@ -33,8 +33,6 @@ export function flattenObject<O extends Record<string, unknown>>(ob: O): Result<
     if (!!ob[i] && typeof ob[i] == 'object' && !(ob[i] instanceof Date) && !Array.isArray(ob[i])) {
       const flatObject = flattenObject(ob[i] as Record<string, unknown>)
       for (const x in flatObject) {
-        if (!Object.prototype.hasOwnProperty.call(flatObject, x)) continue
-
         toReturn[i + '.' + x] = (flatObject as any)[x]
       }
     } else {

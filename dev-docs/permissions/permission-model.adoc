@@ -104,7 +104,6 @@ A standalone (no-Shell) Angular app has no Shell to answer anything. The `link:{
 * `PermissionsTopic` is a shared current value; its meaning is "the current micro frontend's permissions". It is not a list of *all* the user's permissions across apps. For a different application you must use `PermissionsRpcTopic`.
 * The request/response contract on `PermissionsRpcTopic` is a convention, not enforced by the Topic. A consumer must filter on `appId`, `productName` *and* `Array.isArray(permissions)`, otherwise it will pick up unrelated messages (or its own requests, which also travel on the topic).
 * `PermissionsRpcTopic` sends no `TopicGet` on init. There is no replay of a "current" answer; a client only receives answers it has triggered itself.
-* Deprecated entry points: `link:{libs}/angular-accelerator/src/lib/injection-tokens/has-permission-checker.ts[`@onecx/angular-accelerator` re-exports of `HAS_PERMISSION_CHECKER`, `HasPermissionChecker` and `AlwaysGrantPermissionChecker`] are `@deprecated`: import them from `@onecx/angular-utils` instead.
 
 == Debugging
 

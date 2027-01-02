@@ -92,7 +92,6 @@ Both read the current-micro-frontend list the Shell pushes over the `permissions
 * `link:{libs}/angular-utils/src/lib/services/permission.service.ts[permission.service.ts]`: the caching `PermissionService` for code; `link:{libs}/angular-utils/src/lib/providers/permission-service.providers.ts[permission-service.providers.ts]` exports it.
 * `link:{libs}/angular-integration-interface/src/lib/services/user.service.ts[UserService]`: the *default* checker. `providedIn: 'root'`, it keeps a lazily-created `PermissionsTopic`, exposes `getPermissions()` (`permissionsTopic$.asObservable()`, i.e. `Observable<string[]>`) and `hasPermission(key | key[])` (a `firstValueFrom` over the topic; an array means *all* keys must be present; an empty/`undefined` key resolves `true`).
 * `link:{libs}/angular-accelerator/src/lib/directives/if-permission.directive.ts[IfPermissionDirective]`: the Angular template check that consumes the resolved checker, plus `link:{libs}/angular-accelerator/src/lib/model/permission.model.ts[permission.model.ts]` and `link:{libs}/angular-accelerator/src/lib/angular-accelerator.module.ts[AngularAcceleratorModule]`.
-* Deprecated re-exports: `link:{libs}/angular-accelerator/src/lib/injection-tokens/has-permission-checker.ts[@onecx/angular-accelerator]` re-exports `HasPermissionChecker`, `AlwaysGrantPermissionChecker` and `HAS_PERMISSION_CHECKER`: all marked `@deprecated`; import them from `@onecx/angular-utils` instead.
 
 === Shell side
 
@@ -141,7 +140,6 @@ Code::
 * link:{libs}/angular-accelerator/src/lib/directives/if-permission.directive.ts[`IfPermissionDirective` (`ocxIfPermission` / `ocxIfNotPermission`)]
 * link:{libs}/angular-accelerator/src/lib/model/permission.model.ts[`PermissionInput`, `OnMissingPermission`]
 * link:{libs}/angular-accelerator/src/lib/angular-accelerator.module.ts[`AngularAcceleratorModule` (declares/exports the directive, `providePermissionChecker()`)]
-* link:{libs}/angular-accelerator/src/lib/injection-tokens/has-permission-checker.ts[deprecated re-exports (`@onecx/angular-accelerator`)]
 * link:{libs}/react-integration-interface/src/lib/contexts/userContext.tsx[React `UserProvider` / `useUserService`]
 * link:{libs}/angular-standalone-shell/src/lib/utils/expose-standalone.utils.ts[`provideStandaloneProviders()` (standalone `PermissionsTopic` publish + `provideAlwaysGrantPermissionChecker()`)]
 * link:{shell}/src/app/shell/services/routes.service.ts[`RoutesService` (Shell, push publisher)]
