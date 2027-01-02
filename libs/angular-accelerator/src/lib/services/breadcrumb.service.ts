@@ -11,6 +11,12 @@ interface ManualBreadcrumbs {
   menuItems: MenuItem[]
 }
 
+/** A breadcrumb generated from the router state. Its label is never empty. */
+interface GeneratedBreadcrumb {
+  label: string
+  routerLink: string
+}
+
 // This topic is defined here and not in integration-interface, because
 // it is not used as framework independent integration but for improving
 // angular specific things
@@ -40,9 +46,6 @@ export class BreadcrumbService implements OnDestroy {
     this._itemSource$ ??= new ManualBreadcrumbsTopic()
     return this._itemSource$
   }
-  private set itemsSource$(source: ManualBreadcrumbsTopic) {
-    this._itemSource$ = source
-  }
   generatedItemsSource = new BehaviorSubject<MenuItem[]>([])
 
   _itemsHandler: Observable<MenuItem[]> | undefined
@@ -51,7 +54,7 @@ export class BreadcrumbService implements OnDestroy {
     return this._itemsHandler
   }
 
-  private readonly pendingBreadcrumbs$ = new Subject<MenuItem[]>()
+  private readonly pendingBreadcrumbs$ = new Subject<GeneratedBreadcrumb[]>()
 
   constructor() {
     // switchMap drops results of outdated navigations while translations are still loading
@@ -84,22 +87,24 @@ export class BreadcrumbService implements OnDestroy {
 
   private generateBreadcrumbs(route: ActivatedRouteSnapshot | null) {
     if (route?.data['mfeInfo']) {
-      const breadcrumbs: MenuItem[] = []
+      const breadcrumbs: GeneratedBreadcrumb[] = []
       const mfeInfo = route.data['mfeInfo']
       const productLabel = this.toLabel(mfeInfo.displayName || mfeInfo.productName)
       if (productLabel) {
         breadcrumbs.push({ label: productLabel, routerLink: route.data['mfeInfo'].baseHref })
       }
-      const baseUrl: string[] = (route.data['mfeInfo'].baseHref as string).split('/').filter((value) => value)
+      // The base href starts with a slash, so its parts contain the empty string. This way the empty last
+      // segment of a URL that ends with a slash counts as a part of the base href, not as a segment outside it.
+      const baseUrl = new Set((route.data['mfeInfo'].baseHref as string).split('/'))
       const parentUrl: string[] = route.url.map((url) => url.path)
-      const isUsingMatcher = !parentUrl.every((item) => baseUrl.includes(item))
+      const isUsingMatcher = !parentUrl.every((item) => baseUrl.has(item))
       if (isUsingMatcher) {
         this.createBreadcrumb(route, parentUrl, breadcrumbs)
       }
       this.addBreadcrumb(route.firstChild, parentUrl, breadcrumbs)
       this.pendingBreadcrumbs$.next(breadcrumbs)
     } else if (route?.data['breadcrumb']) {
-      const breadcrumbs: MenuItem[] = []
+      const breadcrumbs: GeneratedBreadcrumb[] = []
       this.addBreadcrumb(route, [], breadcrumbs)
       this.pendingBreadcrumbs$.next(breadcrumbs)
     } else if (route) {
@@ -107,7 +112,7 @@ export class BreadcrumbService implements OnDestroy {
     }
   }
 
-  private addBreadcrumb(route: ActivatedRouteSnapshot | null, parentUrl: string[], breadcrumbs: MenuItem[]) {
+  private addBreadcrumb(route: ActivatedRouteSnapshot | null, parentUrl: string[], breadcrumbs: GeneratedBreadcrumb[]) {
     if (route?.url) {
       const routeUrl = parentUrl.concat(route.url.map((url) => url.path))
       if (route.routeConfig?.path) {
@@ -118,7 +123,7 @@ export class BreadcrumbService implements OnDestroy {
     }
   }
 
-  private createBreadcrumb(route: ActivatedRouteSnapshot, routeUrl: string[], breadcrumbs: MenuItem[]) {
+  private createBreadcrumb(route: ActivatedRouteSnapshot, routeUrl: string[], breadcrumbs: GeneratedBreadcrumb[]) {
     // A crumb with no resolvable name (no breadcrumb data, or a label that resolves to empty or a non-string) is
     // left out rather than rendered as a link with no text and no accessible name (WCAG 4.1.2)
     if (route.data['breadcrumb']) {
@@ -136,15 +141,13 @@ export class BreadcrumbService implements OnDestroy {
     return typeof label === 'string' && label ? label : undefined
   }
 
-  private translateLabels(breadcrumbs: MenuItem[]): Observable<MenuItem[]> {
-    const keys = breadcrumbs.map((b) => b.label).filter((l): l is string => !!l)
-    const untranslated = breadcrumbs
-    if (!keys.length) return of(untranslated)
-    return this.translateService.get(keys).pipe(
+  private translateLabels(breadcrumbs: GeneratedBreadcrumb[]): Observable<GeneratedBreadcrumb[]> {
+    if (!breadcrumbs.length) return of(breadcrumbs)
+    return this.translateService.get(breadcrumbs.map((b) => b.label)).pipe(
       take(1),
       map((translations: Record<string, unknown>) =>
         breadcrumbs.map((b) => {
-          const translated = b.label ? translations[b.label] : undefined
+          const translated = translations[b.label]
           return { ...b, label: typeof translated === 'string' ? translated : b.label }
         })
       ),
@@ -152,7 +155,7 @@ export class BreadcrumbService implements OnDestroy {
       // subscription, which has no error handler: the error would terminate it and generatedItemsSource
       // would stop updating for the life of the service, including after later navigations or language
       // changes. Fall back to the untranslated crumbs so the stream survives.
-      catchError(() => of(untranslated))
+      catchError(() => of(breadcrumbs))
     )
   }
 
@@ -168,18 +171,14 @@ export class BreadcrumbService implements OnDestroy {
    * aria-current="page" is only set on a routerLink crumb whose routerLink matches the current URL.
    */
   setItems(items: BreadCrumbMenuItem[]) {
-    const translationKeys = [
-      ...items.map((i) => i.labelKey ?? '').filter((l) => !!l),
-      ...items.map((i) => i.titleKey ?? '').filter((l) => !!l),
-    ]
+    const translationKeys = [...items.map((i) => i.labelKey), ...items.map((i) => i.titleKey)].filter(
+      (key): key is string => !!key
+    )
     if (translationKeys.length) {
-      this.translateService.get(translationKeys).subscribe((translations: any) => {
+      this.translateService.get(translationKeys).subscribe((translations: Record<string, string>) => {
+        const translated = (key = '') => translations[key]
         this.itemsSource$.publish({
-          menuItems: items.map((i) => ({
-            ...i,
-            label: translations[i.labelKey ?? ''],
-            title: translations[i.titleKey ?? ''],
-          })),
+          menuItems: items.map((i) => ({ ...i, label: translated(i.labelKey), title: translated(i.titleKey) })),
         })
       })
     } else {

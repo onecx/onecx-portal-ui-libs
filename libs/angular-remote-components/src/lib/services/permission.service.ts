@@ -1,5 +1,5 @@
 import { Injectable, OnDestroy } from '@angular/core'
-import { PermissionsRpcTopic } from '@onecx/integration-interface'
+import { PermissionsRpc, PermissionsRpcTopic } from '@onecx/integration-interface'
 import { filter, firstValueFrom, map } from 'rxjs'
 
 @Injectable({ providedIn: 'root' })
@@ -27,10 +27,10 @@ export class PermissionService implements OnDestroy {
     const permissions = firstValueFrom(
       this.permissionsTopic$.pipe(
         filter(
-          (message) =>
+          (message): message is PermissionsRpc & { permissions: string[] } =>
             message.appId === appId && message.productName === productName && Array.isArray(message.permissions)
         ),
-        map((message) => message.permissions ?? [])
+        map((message) => message.permissions)
       )
     )
     this.permissionCache.set(cacheKey, permissions)

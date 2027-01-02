@@ -1141,6 +1141,111 @@
     "reason": "The added key names no property of a node, so the value read is undefined, which is filtered out like no key."
   },
   {
+    "file": "libs/angular-accelerator/src/lib/services/breadcrumb.service.ts",
+    "mutator": "OptionalChaining",
+    "original": "if (route.routeConfig?.path) {",
+    "mutated": "if (route.routeConfig.path) {",
+    "reason": "Only the root route of the router state has no routeConfig, and the root never reaches addBreadcrumb: its data is always empty, so generateBreadcrumbs only walks on to its first child."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/services/breadcrumb.service.ts",
+    "mutator": "StringLiteral",
+    "original": "const translated = (key = '') => translations[key]",
+    "mutated": "const translated = (key = \"Stryker was here!\") => translations[key]",
+    "reason": "The default only stands for a missing key. TranslateService.get returns only the requested keys and the empty string is never requested, so both defaults look up undefined. Only a test that uses the literal of the mutant, \"Stryker was here!\", as a translation key could tell them apart."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/search-header/search-header.component.ts",
+    "mutator": "ObjectLiteral",
+    "original": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: true })",
+    "mutated": "visibleFormControls = contentChildren<FormControlName>(FormControlName, {})",
+    "reason": "Angular signal query options object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/search-header/search-header.component.ts",
+    "mutator": "BooleanLiteral",
+    "original": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: true })",
+    "mutated": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: false })",
+    "reason": "Angular signal query options object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/objectutils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "} else if (field.indexOf('.') == -1) {",
+    "mutated": "} else if (false) {",
+    "reason": "Splitting a field without a dot gives one segment, so the dotted path branch returns the same data[field]: data is truthy at this point, so the null check of the loop cannot apply."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/objectutils.ts",
+    "mutator": "StringLiteral",
+    "original": "} else if (field.indexOf('.') == -1) {",
+    "mutated": "} else if (field.indexOf(\"\") == -1) {",
+    "reason": "indexOf(\"\") is never -1, so every field takes the dotted path branch. Splitting a field without a dot gives one segment, so the dotted path branch returns the same data[field]: data is truthy at this point, so the null check of the loop cannot apply."
+  },
+  {
+    "file": "libs/angular-auth/src/lib/token.interceptor.ts",
+    "mutator": "MethodExpression",
+    "original": "const skip = WHITELIST.some((str) => request.url.includes(str))",
+    "mutated": "const skip = WHITELIST.every(str => request.url.includes(str))",
+    "reason": "WHITELIST is a module constant with exactly one entry, so some and every return the same for every URL."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "BlockStatement",
+    "original": "async init(): Promise<void> { return Promise.resolve() }",
+    "mutated": "async init(): Promise<void> {}",
+    "reason": "An async method with an empty body returns a promise which resolves with undefined, exactly like the original."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "ArrayDeclaration",
+    "original": "(remoteComponentsInfo.slots?.find((slotMapping) => slotMapping.name === slotName)?.components ?? [])",
+    "mutated": "(remoteComponentsInfo.slots?.find((slotMapping) => slotMapping.name === slotName)?.components ?? [\"Stryker was here\"])",
+    "reason": "The mutant only adds the name \"Stryker was here\" for an unknown slot. No component has that name, so it is filtered out and the slot stays empty."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "BlockStatement",
+    "original": "if (!shellMfInstance) { this.logger.error( 'Failed to find shell module federation instance', component.exposedModule, component.remoteEntryUrl ) return undefined }",
+    "mutated": "if (!shellMfInstance) {}",
+    "reason": "Without an instance, registerAndLoadRemote fails on the missing instance and the catch block returns undefined too. Only the logged message differs. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!shellMfInstance) {",
+    "mutated": "if (false) {",
+    "reason": "Without an instance, registerAndLoadRemote fails on the missing instance and the catch block returns undefined too. Only the logged message differs. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "BlockStatement",
+    "original": "} catch (e) { this.logger.error('Failed to load remote module ', component.exposedModule, component.remoteEntryUrl, e) return undefined }",
+    "mutated": "} catch (e) {}",
+    "reason": "An empty catch block lets the async method resolve with undefined, exactly like the original. Only the log message is gone. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "StringLiteral",
+    "original": "export const SLOT_SERVICE: InjectionToken<SlotService> = new InjectionToken('SLOT_SERVICE')",
+    "mutated": "export const SLOT_SERVICE: InjectionToken<SlotService> = new InjectionToken(\"\")",
+    "reason": "The description of an InjectionToken only appears in dependency injection error texts. It does not change how the token resolves."
+  },
+  {
+    "file": "libs/angular-webcomponents/src/lib/utils/get-dynamic-container.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "export const DYNAMIC_CONTAINER_PROXY = new InjectionToken<DynamicContainerProxy>('DYNAMIC_CONTAINER_PROXY')",
+    "mutated": "export const DYNAMIC_CONTAINER_PROXY = new InjectionToken<DynamicContainerProxy>(\"\")",
+    "reason": "The description of an InjectionToken only appears in dependency injection error texts. It does not change how the token resolves."
+  },
+  {
+    "file": "libs/angular-webcomponents/src/lib/utils/webcomponent-router.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "const logger = createLogger('webcomponent-router')",
+    "mutated": "const logger = createLogger(\"\")",
+    "reason": "Stryker reports this mutant as RuntimeError, which the mutation tools count as not detected: createLogger(\"\") throws while the module is loaded (location must be a non-empty string), so no test can run against it."
+  },
+  {
     "file": "libs/angular-accelerator/src/lib/components/interactive-data-view/interactive-data-view.component.ts",
     "mutator": "ObjectLiteral",
     "original": "readonly displayedColumnKeysInput = input<string[]>([], { alias: 'displayedColumnKeys' })",
