@@ -35,7 +35,8 @@ function thisPropertyName(node: TSESTree.Expression): string | undefined {
 
 interface MethodCall {
   readonly receiver: TSESTree.Expression
-  readonly method: string
+  /** Undefined for a computed call like `client['get']()`. */
+  readonly method: string | undefined
 }
 
 function isHttpCall(
@@ -45,12 +46,14 @@ function isHttpCall(
 ): boolean {
   const thisProperty = thisPropertyName(receiver)
   const isHttpClientProperty = /^http$|HttpClient$/i.test(String(thisProperty))
-  if (isHttpClientProperty && httpClientMethods.has(method)) return true
+  if (isHttpClientProperty && httpClientMethods.has(String(method))) return true
 
   const name = receiver.type === AST_NODE_TYPES.Identifier ? receiver.name : thisProperty
   if (!injectedProps.has(name)) return false
 
-  return httpLikeMethodName.test(method) || /ApiService$/i.test(String(name)) || generatedImportNames.has(String(name))
+  if (generatedImportNames.has(String(name))) return true
+
+  return !!method && (httpLikeMethodName.test(method) || /ApiService$/i.test(String(name)))
 }
 
 export const httpCallsOnlyInEffects = createRule<Options, MessageIds>({
@@ -86,9 +89,9 @@ export const httpCallsOnlyInEffects = createRule<Options, MessageIds>({
 
         const { callee } = node
         if (callee.type !== AST_NODE_TYPES.MemberExpression) return
-        if (callee.property.type !== AST_NODE_TYPES.Identifier) return
 
-        const call = { receiver: callee.object, method: callee.property.name }
+        const method = callee.property.type === AST_NODE_TYPES.Identifier ? callee.property.name : undefined
+        const call = { receiver: callee.object, method }
         if (isHttpCall(call, current, generatedImportNames)) {
           context.report({ node, messageId: 'httpCallsOnlyInEffects' })
         }

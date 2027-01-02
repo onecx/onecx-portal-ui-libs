@@ -18,6 +18,7 @@ const generatedVerbs = ['getUser', 'post_user', 'putUser', 'patchUser', 'deleteU
 ruleTester.run('http-calls-only-in-effects receivers', httpCallsOnlyInEffects, {
   valid: [
     { code: withClient('HttpClient', 'this.client.subscribe()') },
+    { code: inComponent('userApiService = inject(UserApiService); f() { this.userApiService["find"]() }') },
     { code: inComponent('#client; client = inject(HttpClient); f() { this.#client.get() }') },
     { code: inComponent('#get() {} f() { this.http.#get() }') },
     { code: inComponent('f() { this.myhttp.get() }') },
@@ -69,6 +70,14 @@ ruleTester.run('http-calls-only-in-effects receivers', httpCallsOnlyInEffects, {
     { code: inComponent('f() { this.myHttpClient.get() }'), errors },
     { code: withImport('{ User }', 'User'), errors },
     { code: withImport('User', 'User'), errors },
+    {
+      code: `import { Gen } from './generated/api'; ${inComponent('Gen = inject(Gen); f() { this.Gen["get"]() }')}`,
+      errors,
+    },
+    {
+      code: `import { Gen } from './generated/api'; ${inComponent('constructor(private Gen: Gen) { Gen["get"]() }')}`,
+      errors,
+    },
     { code: inComponent('userApiService = inject(UserApiService); f() { this.userApiService.find() }'), errors },
     {
       code: `import { Client } from './generated/api'; ${inComponent(
@@ -83,6 +92,8 @@ ruleTester.run('http-calls-only-in-effects receivers', httpCallsOnlyInEffects, {
 
 describe('http-calls-only-in-effects metadata', () => {
   it('given the rule, when its metadata is read, then it describes the problem and links the documentation', () => {
+    expect(httpCallsOnlyInEffects).toHaveProperty('name', 'http-calls-only-in-effects')
+    expect(httpCallsOnlyInEffects.defaultOptions).toEqual([])
     expect(httpCallsOnlyInEffects.meta).toEqual({
       type: 'problem',
       docs: {

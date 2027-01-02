@@ -44,9 +44,24 @@ function isNode(value: unknown): value is TSESTree.Node {
   return typeof value === 'object' && value !== null && 'type' in value
 }
 
+type TypeWrapper =
+  TSESTree.TSNonNullExpression | TSESTree.TSAsExpression | TSESTree.TSSatisfiesExpression | TSESTree.TSTypeAssertion
+
+const typeWrappers = new Set([
+  AST_NODE_TYPES.TSNonNullExpression,
+  AST_NODE_TYPES.TSAsExpression,
+  AST_NODE_TYPES.TSSatisfiesExpression,
+  AST_NODE_TYPES.TSTypeAssertion,
+])
+
+function isTypeWrapper(node: TSESTree.Node): node is TypeWrapper {
+  return typeWrappers.has(node.type)
+}
+
 type AssignmentTarget = TSESTree.Identifier | TSESTree.MemberExpression
 
-// the patterns inside a destructuring, or the expression inside a TypeScript wrapper like `value!`
+// the patterns inside a destructuring, or the expression inside a TypeScript wrapper like `value!`.
+// Other left sides, like a call, write no variable or property.
 function getInnerPatterns(pattern: TSESTree.Node): TSESTree.Node[] {
   if (pattern.type === AST_NODE_TYPES.ArrayPattern) return pattern.elements.filter((element) => element !== null)
   if (pattern.type === AST_NODE_TYPES.ObjectPattern) {
@@ -54,7 +69,8 @@ function getInnerPatterns(pattern: TSESTree.Node): TSESTree.Node[] {
   }
   if (pattern.type === AST_NODE_TYPES.RestElement) return [pattern.argument]
   if (pattern.type === AST_NODE_TYPES.AssignmentPattern) return [pattern.left]
-  return [(pattern as TSESTree.TSNonNullExpression).expression]
+  if (isTypeWrapper(pattern)) return [pattern.expression]
+  return []
 }
 
 // the variables and properties which are written if the given left side is assigned
@@ -81,7 +97,7 @@ function isDeclaredIn(context: RuleContext, callback: CallbackFunction, identifi
 
 const rootOf = (node: TSESTree.Expression): TSESTree.Expression => {
   if (node.type === AST_NODE_TYPES.MemberExpression) return rootOf(node.object)
-  if (node.type === AST_NODE_TYPES.TSNonNullExpression) return rootOf(node.expression)
+  if (isTypeWrapper(node)) return rootOf(node.expression)
   return node
 }
 
@@ -90,13 +106,15 @@ function checkTargets(context: RuleContext, callback: CallbackFunction, written:
   for (const target of getAssignmentTargets(written)) {
     const root = rootOf(target)
     const isThis = root.type === AST_NODE_TYPES.ThisExpression
-    const isOuter = root.type === AST_NODE_TYPES.Identifier && !isDeclaredIn(context, callback, root)
+    // `arguments` is no declared variable, so writing to one of its entries is not reported
+    const isOuter =
+      root.type === AST_NODE_TYPES.Identifier && root.name !== 'arguments' && !isDeclaredIn(context, callback, root)
     if (isThis || isOuter) context.report({ node: target, messageId: 'assignmentOutside' })
   }
 }
 
 function getChildNodes(context: RuleContext, node: TSESTree.Node): TSESTree.Node[] {
-  return context.sourceCode.visitorKeys[node.type]
+  return (context.sourceCode.visitorKeys[node.type] ?? [])
     .flatMap((key): unknown[] => [node[key as keyof TSESTree.Node]].flat())
     .filter(isNode)
 }

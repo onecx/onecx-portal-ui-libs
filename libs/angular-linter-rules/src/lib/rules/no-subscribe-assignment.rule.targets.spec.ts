@@ -9,11 +9,29 @@ const messageId = 'assignmentOutside'
 const error = { messageId } as const
 const assigning = 'o.subscribe(v => { outer = v })'
 
+const parserWithoutLiteralKeys = {
+  parseForESLint(code: string, options: object) {
+    const result = require('@typescript-eslint/parser').parseForESLint(code, options)
+    const visitorKeys = { ...result.visitorKeys }
+    delete visitorKeys.Literal
+    return { ...result, visitorKeys }
+  },
+}
+
 ruleTester.run('no-subscribe-assignment assignment targets', noSubscribeAssignment, {
   valid: [
     { code: 'o.subscribe(v => { const [a, , ...b] = v; let c, d; [c = 1, ...d] = v; ({ c, ...d } = v) })' },
     { code: 'o.subscribe(v => v = v + 1)' },
     { code: 'o.subscribe(v => { createTarget()!.value = v })' },
+    { code: 'o.subscribe(v => { f() = v })' },
+    { code: 'o.subscribe(v => { (a, b) = v })' },
+    { code: 'o.subscribe(v => { (a ? b : c) = v })' },
+    { code: 'o.subscribe(v => { [f()] = v })' },
+    { code: 'o.subscribe(v => { ({ a: f() } = v) })' },
+    { code: 'o.subscribe(v => { [...f()] = v })' },
+    { code: 'o.subscribe(function () { arguments[0] = 1 })' },
+    { code: 'o.subscribe(() => { arguments[0]++ })' },
+    { code: 'o.subscribe(() => { x; 1 })', languageOptions: { parser: parserWithoutLiteralKeys } },
     { code: 'other(v => { this.x = v })' },
     { code: 'o.other(v => { this.x = v })' },
     { code: 'class A { #subscribe(f) {} run() { this.#subscribe(v => { this.x = v }) } }' },
@@ -26,6 +44,10 @@ ruleTester.run('no-subscribe-assignment assignment targets', noSubscribeAssignme
     { code: 'o.subscribe(v => { [this.a, outer.b] = v })', errors: [error, error] },
     { code: 'o.subscribe(v => { outer! = v })', errors: [error] },
     { code: 'o.subscribe(v => { (outer as number) = v })', errors: [error] },
+    { code: 'o.subscribe(v => { (this as any).x = v })', errors: [error] },
+    { code: 'o.subscribe(v => { (outer as any).a.x = v })', errors: [error] },
+    { code: 'o.subscribe(v => { (outer satisfies object).x = v })', errors: [error] },
+    { code: 'o.subscribe(v => { (<any>outer).x = v })', errors: [error] },
     { code: 'o.subscribe(v => { (outer satisfies number) = v })', errors: [error] },
     { code: 'o.subscribe(v => { (<number>outer) = v })', errors: [error] },
     { code: 'o.subscribe(() => { outer!++ })', errors: [error] },
@@ -50,6 +72,8 @@ ruleTester.run('no-subscribe-assignment test files', noSubscribeAssignment, {
 
 describe('no-subscribe-assignment metadata', () => {
   it('given the rule, when its metadata is read, then it describes the problem and links the documentation', () => {
+    expect(noSubscribeAssignment).toHaveProperty('name', 'no-subscribe-assignment')
+    expect(noSubscribeAssignment.defaultOptions).toEqual([])
     expect(noSubscribeAssignment.meta).toEqual({
       type: 'problem',
       docs: {

@@ -855,13 +855,6 @@
   },
   {
     "file": "libs/angular-linter-rules/src/lib/rules/no-subscribe-assignment.rule.ts",
-    "mutator": "ArrayDeclaration",
-    "original": "defaultOptions: [],",
-    "mutated": "defaultOptions: [\"Stryker was here\"],",
-    "reason": "The rule has an empty options schema and never reads its options."
-  },
-  {
-    "file": "libs/angular-linter-rules/src/lib/rules/no-subscribe-assignment.rule.ts",
     "mutator": "ObjectLiteral",
     "original": "export const noSubscribeAssignment = createRule<Options, MessageIds>({ name: 'no-subscribe-assignment', meta: { type: 'problem', docs: { description: 'Warn when assigning inside an Observable subscribe callback to variables declared outside the callback (including class members).', }, schema: [], messages: { assignmentOutside: 'Avoid assigning to outer-scope variables inside `subscribe`. Prefer `map/tap` + `async` pipe or return the value.', }, }, defaultOptions: [], create(context) { if (isAllowedTestFile(context.filename)) return {} return { CallExpression(node) { if (!isSubscribeCall(node)) return for (const callback of getCallbackFunctions(node)) { checkNode(context, callback, callback.body) } }, } }, })",
     "mutated": "export const noSubscribeAssignment = createRule<Options, MessageIds>({})",
@@ -870,22 +863,15 @@
   {
     "file": "libs/ngrx-linter-rules/src/lib/rules/http-calls-only-in-effects.rule.ts",
     "mutator": "ObjectLiteral",
-    "original": "export const httpCallsOnlyInEffects = createRule<Options, MessageIds>({ name: 'http-calls-only-in-effects', meta: { type: 'problem', docs: { description: 'Enforce that HTTP calls are performed in NgRx effects and not in Angular components.', }, schema: [], messages: { httpCallsOnlyInEffects: 'Perform HTTP calls in NgRx effects (classes using createEffect), not in components.', }, }, defaultOptions: [], create(context) { if (ignoredFilePatterns.some((pattern) => pattern.test(context.filename))) return {} const generatedImportNames = collectGeneratedImportNames(context.sourceCode.ast) const classes = createClassTracker( context.sourceCode, (type) => httpServiceTypeNames.some((pattern) => pattern.test(type)) || generatedImportNames.has(type) ) return { ClassDeclaration: classes.enter, 'ClassDeclaration:exit': classes.exit, ClassExpression: classes.enter, 'ClassExpression:exit': classes.exit, CallExpression(node) { const current = classes.current() if (!current?.isComponent || current.isEffect) return const { callee } = node if (callee.type !== AST_NODE_TYPES.MemberExpression) return if (callee.property.type !== AST_NODE_TYPES.Identifier) return const call = { receiver: callee.object, method: callee.property.name } if (isHttpCall(call, current, generatedImportNames)) { context.report({ node, messageId: 'httpCallsOnlyInEffects' }) } }, } }, })",
+    "original": "export const httpCallsOnlyInEffects = createRule<Options, MessageIds>({ name: 'http-calls-only-in-effects', meta: { type: 'problem', docs: { description: 'Enforce that HTTP calls are performed in NgRx effects and not in Angular components.', }, schema: [], messages: { httpCallsOnlyInEffects: 'Perform HTTP calls in NgRx effects (classes using createEffect), not in components.', }, }, defaultOptions: [], create(context) { if (ignoredFilePatterns.some((pattern) => pattern.test(context.filename))) return {} const generatedImportNames = collectGeneratedImportNames(context.sourceCode.ast) const classes = createClassTracker( context.sourceCode, (type) => httpServiceTypeNames.some((pattern) => pattern.test(type)) || generatedImportNames.has(type) ) return { ClassDeclaration: classes.enter, 'ClassDeclaration:exit': classes.exit, ClassExpression: classes.enter, 'ClassExpression:exit': classes.exit, CallExpression(node) { const current = classes.current() if (!current?.isComponent || current.isEffect) return const { callee } = node if (callee.type !== AST_NODE_TYPES.MemberExpression) return const method = callee.property.type === AST_NODE_TYPES.Identifier ? callee.property.name : undefined const call = { receiver: callee.object, method } if (isHttpCall(call, current, generatedImportNames)) { context.report({ node, messageId: 'httpCallsOnlyInEffects' }) } }, } }, })",
     "mutated": "export const httpCallsOnlyInEffects = createRule<Options, MessageIds>({})",
     "reason": "createRule throws for an empty rule object while the module is loaded, so every spec that imports the rule fails. Stryker reports RuntimeError, which the tools count as not detected."
   },
   {
-    "file": "libs/ngrx-linter-rules/src/lib/rules/http-calls-only-in-effects.rule.ts",
-    "mutator": "StringLiteral",
-    "original": "name: 'http-calls-only-in-effects',",
-    "mutated": "name: \"\",",
-    "reason": "RuleCreator only passes the name to the URL builder, which ignores it, and does not put it on the rule."
-  },
-  {
-    "file": "libs/ngrx-linter-rules/src/lib/rules/http-calls-only-in-effects.rule.ts",
+    "file": "libs/angular-linter-rules/src/lib/rules/no-subscribe-assignment.rule.ts",
     "mutator": "ArrayDeclaration",
-    "original": "defaultOptions: [],",
-    "mutated": "defaultOptions: [\"Stryker was here\"],",
-    "reason": "The rule has an empty options schema and never reads its options."
+    "original": "return (context.sourceCode.visitorKeys[node.type] ?? [])",
+    "mutated": "return (context.sourceCode.visitorKeys[node.type] ?? [\"Stryker was here\"])",
+    "reason": "The added key names no property of a node, so the value read is undefined, which is filtered out like no key."
   }
 ]
