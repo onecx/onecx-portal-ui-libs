@@ -1853,5 +1853,96 @@
     "original": "return denyOnFailure(run, scope.logger, 'canDeactivate')",
     "mutated": "return denyOnFailure(run, scope.logger, \"\")",
     "reason": "The value only names the guard method in the error log message of denyOnFailure, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/consent/consent.component.ts",
+    "mutator": "UpdateOperator",
+    "original": "protected readonly titleId = `ocx-consent-title-${++nextConsentComponentId}`",
+    "mutated": "protected readonly titleId = `ocx-consent-title-${--nextConsentComponentId}`",
+    "reason": "The counter only makes the element ids unique per instance; counting down does that too."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/consent/consent.component.ts",
+    "mutator": "BlockStatement",
+    "original": "} catch { return undefined }",
+    "mutated": "} catch {}",
+    "reason": "A catch block without return also returns undefined."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/consent/consent.component.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!raw) return []",
+    "mutated": "if (false) return []",
+    "reason": "Without the early return, null or \"\" is parsed to a value which is not an array (or fails to parse), and the result is [] as well."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/consent/consent.component.ts",
+    "mutator": "ConditionalExpression",
+    "original": "const purpose = parts.length > 1 ? parts.slice(1).join('::') : undefined",
+    "mutated": "const purpose = true ? parts.slice(1).join('::') : undefined",
+    "reason": "Differs only for purpose \"\": the current code then asks again although consent was stored without purpose. That is a defect, which a test must not pin."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/consent/consent.component.ts",
+    "mutator": "EqualityOperator",
+    "original": "const purpose = parts.length > 1 ? parts.slice(1).join('::') : undefined",
+    "mutated": "const purpose = parts.length >= 1 ? parts.slice(1).join('::') : undefined",
+    "reason": "Differs only for purpose \"\": the current code then asks again although consent was stored without purpose. That is a defect, which a test must not pin."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/consent/consent.component.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!trimmed) return ''",
+    "mutated": "if (false) return ''",
+    "reason": "An empty string is not a URL, so the catch branch returns \"\" as well."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/error-component/global-error.component.ts",
+    "mutator": "BlockStatement",
+    "original": "effect(() => { const errCode = this.errCode() if (errCode) { this.errCode.set(errCode) } })",
+    "mutated": "effect(() => {})",
+    "reason": "The effect only sets errCode to the value it already has; a signal ignores an equal value, so no caller can see a difference."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/error-component/global-error.component.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (errCode) {",
+    "mutated": "if (true) {",
+    "reason": "The effect only sets errCode to the value it already has; a signal ignores an equal value, so no caller can see a difference."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/error-component/global-error.component.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (errCode) {",
+    "mutated": "if (false) {",
+    "reason": "The effect only sets errCode to the value it already has; a signal ignores an equal value, so no caller can see a difference."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/error-component/global-error.component.ts",
+    "mutator": "BlockStatement",
+    "original": "if (errCode) { this.errCode.set(errCode) }",
+    "mutated": "if (errCode) {}",
+    "reason": "The effect only sets errCode to the value it already has; a signal ignores an equal value, so no caller can see a difference."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/error-component/global-error.component.ts",
+    "mutator": "CallExpression",
+    "original": "this.errCode.set(errCode)",
+    "mutated": ";",
+    "reason": "The effect only sets errCode to the value it already has; a signal ignores an equal value, so no caller can see a difference."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/dialog/dialog-content/dialog-content.component.ts",
+    "mutator": "ObjectLiteral",
+    "original": "dialogHost = viewChild('container', { read: ViewContainerRef })",
+    "mutated": "dialogHost = viewChild('container', {})",
+    "reason": "Angular signal query options object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/dialog/dialog-content/dialog-content.component.ts",
+    "mutator": "BooleanLiteral",
+    "original": "scrollable = signal(false)",
+    "mutated": "scrollable = signal(true)",
+    "reason": "ngAfterViewInit sets the signal from the real sizes within the first change detection, so the rendered DOM never shows the initial value."
   }
 ]

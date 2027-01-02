@@ -197,7 +197,7 @@ export class ConsentComponent {
 
   private fromStorageEntry(entry: string): { url: string; purpose?: string } {
     const parts = entry.split('::')
-    const url = parts[0] ?? ''
+    const url = parts[0]
     const purpose = parts.length > 1 ? parts.slice(1).join('::') : undefined
     return { url, purpose }
   }
