@@ -182,5 +182,19 @@ ruleTester.run('http-calls-only-in-effects', httpCallsOnlyInEffects, {
       `,
       errors: [{ messageId }],
     },
+    {
+      filename: `${process.cwd()}/libs/ngrx-linter-rules/src/app/component6.ts`,
+      code: `
+        import { Component, inject } from '@angular/core'
+        import { HttpClient } from '@angular/common/http'
+        export const Cmp = @Component({ selector: 'x', template: '' }) class {
+          private readonly client = inject(HttpClient)
+          ngOnInit() {
+            return this.client.get('/api')
+          }
+        }
+      `,
+      errors: [{ messageId }],
+    },
   ],
 })
