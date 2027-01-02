@@ -866,5 +866,19 @@
     "original": "const translated = (key = '') => translations[key]",
     "mutated": "const translated = (key = \"Stryker was here!\") => translations[key]",
     "reason": "The default only stands for a missing key. TranslateService.get returns only the requested keys: the empty string is never requested, and \"Stryker was here!\" only if an item used it as its key, so both look up undefined."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/search-header/search-header.component.ts",
+    "mutator": "ObjectLiteral",
+    "original": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: true })",
+    "mutated": "visibleFormControls = contentChildren<FormControlName>(FormControlName, {})",
+    "reason": "Angular signal query options object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/search-header/search-header.component.ts",
+    "mutator": "BooleanLiteral",
+    "original": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: true })",
+    "mutated": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: false })",
+    "reason": "Angular signal query options object cannot be mutated as that causes issues with the Angular compiler."
   }
 ]
