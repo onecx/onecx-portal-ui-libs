@@ -79,32 +79,35 @@ const filterRouteFromList = (
 }
 
 /**
+ * Reads the endpoint name out of an alias path.
+ *
+ * @param path - Path containing an alias.
+ * @returns Alias name or undefined if the alias is malformed.
+ */
+const parseAliasName = (path: string): string | undefined => {
+  const startIdx = path.indexOf(aliasStart) + aliasStart.length
+  const endIdx = path.lastIndexOf(aliasEnd)
+  return endIdx > startIdx ? path.substring(startIdx, endIdx) : undefined
+}
+
+/**
  * Resolves endpoint aliases to the final endpoint definition.
  *
  * @param endpointName - Endpoint name or alias.
  * @param endpoints - Available endpoint definitions.
- * @returns Resolved endpoint or undefined.
+ * @returns Resolved endpoint, or undefined if it is missing or the aliases form a cycle.
  */
 const dissolveEndpoint = (endpointName: string, endpoints: Array<Endpoint>): Endpoint | undefined => {
   let endpoint = endpoints.find((ep) => ep.name === endpointName)
+  const visitedNames = new Set<string>()
 
-  if (!endpoint) {
-    return undefined
-  }
-
-  while (endpoint.path?.includes(aliasStart)) {
-    const path: string = endpoint.path
-    const startIdx = path.indexOf(aliasStart) + aliasStart.length
-    const endIdx = path.lastIndexOf(aliasEnd)
-    if (endIdx <= startIdx) {
+  while (endpoint?.path?.includes(aliasStart)) {
+    const aliasName = parseAliasName(endpoint.path)
+    if (aliasName === undefined || visitedNames.has(aliasName)) {
       return undefined
     }
-    const aliasName = path.substring(startIdx, endIdx)
+    visitedNames.add(aliasName)
     endpoint = endpoints.find((ep) => ep.name === aliasName)
-
-    if (!endpoint) {
-      return undefined
-    }
   }
 
   return endpoint
