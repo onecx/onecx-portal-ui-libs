@@ -1370,5 +1370,89 @@
     "original": "const baseHref = document.querySelector('base')?.getAttribute('href') ?? '/'",
     "mutated": "const baseHref = document.querySelector('base')?.getAttribute('href') ?? \"\"",
     "reason": "An empty default gets the trailing slash appended in the next statement, so the normalized base href is '/' in both cases."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/content-container.directive.ts",
+    "mutator": "StringLiteral",
+    "original": "breakpoint = input<'sm' | 'md' | 'lg' | 'xl'>('md')",
+    "mutated": "breakpoint = input<'sm' | 'md' | 'lg' | 'xl'>(\"\")",
+    "reason": "An empty breakpoint is falsy, and addContainerStyles replaces a falsy breakpoint with \"md\", so the classes are the same."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/content-container.directive.ts",
+    "mutator": "StringLiteral",
+    "original": "layout = input<'horizontal' | 'vertical'>('horizontal')",
+    "mutated": "layout = input<'horizontal' | 'vertical'>(\"\")",
+    "reason": "The layout is only compared with \"vertical\", and the empty string differs from it just like \"horizontal\"."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/content-container.directive.ts",
+    "mutator": "CallExpression",
+    "original": "this.addContainerStyles()",
+    "mutated": ";",
+    "reason": "The effect of the constructor runs the same method with the same inputs in the change detection that calls ngOnInit, so the classes are the same."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/content-container.directive.ts",
+    "mutator": "CallExpression",
+    "original": "this.layout()",
+    "mutated": ";",
+    "reason": "addContainerStyles runs inside the same effect and reads this input itself whenever its value is used, so the effect keeps the dependency."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/content-container.directive.ts",
+    "mutator": "CallExpression",
+    "original": "this.breakpoint()",
+    "mutated": ";",
+    "reason": "addContainerStyles runs inside the same effect and reads this input itself whenever its value is used, so the effect keeps the dependency."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/content-container.directive.ts",
+    "mutator": "Regex",
+    "original": "const regexPattern = /\\w+:flex-row$/",
+    "mutated": "const regexPattern = /\\w:flex-row$/",
+    "reason": "The pattern has no start anchor, so \"one word character before the colon\" matches the same class names as \"one or more\"."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/content-container.directive.ts",
+    "mutator": "MethodExpression",
+    "original": "styleClasses = styleClasses.filter((cls) => !cls.startsWith('gap-3'))",
+    "mutated": "styleClasses = styleClasses.filter((cls) => !cls.endsWith('gap-3'))",
+    "reason": "The filtered list is only added back to the element, which still has every class except the three removed defaults, so filtering other class names from the list changes nothing."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/data-operation-strategy.ts",
+    "mutator": "StringLiteral",
+    "original": "const logger = createLogger('DataOperationStrategy')",
+    "mutated": "const logger = createLogger(\"\")",
+    "reason": "Stryker reports this mutant as RuntimeError, which the mutation tools count as not detected: createLogger(\"\") throws while the module is loaded (location must be a non-empty string), so no test can run against it."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/optimus-autofocus-patch.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!this.focused) {",
+    "mutated": "if (false) {",
+    "reason": "Optimus calls autoFocus() under the same condition in onAfterViewChecked, which Angular runs right after this hook, so the element is focused all the same."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/optimus-autofocus-patch.utils.ts",
+    "mutator": "BlockStatement",
+    "original": "if (!this.focused) { this.autoFocus() }",
+    "mutated": "if (!this.focused) {}",
+    "reason": "Optimus calls autoFocus() under the same condition in onAfterViewChecked, which Angular runs right after this hook, so the element is focused all the same."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/optimus-autofocus-patch.utils.ts",
+    "mutator": "CallExpression",
+    "original": "this.autoFocus()",
+    "mutated": ";",
+    "reason": "Optimus calls autoFocus() under the same condition in onAfterViewChecked, which Angular runs right after this hook, so the element is focused all the same."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/optimus-autofocus-patch.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "const logger = createLogger('OptimusAutoFocusPatch')",
+    "mutated": "const logger = createLogger(\"\")",
+    "reason": "Stryker reports this mutant as RuntimeError, which the mutation tools count as not detected: createLogger(\"\") throws while the module is loaded (location must be a non-empty string), so no test can run against it."
   }
 ]
