@@ -1,47 +1,74 @@
-import { buildSearchCriteria } from './criteria.utils'
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type DatePickerLike = any
+import { DatePicker } from '@openng/optimus-ui/datepicker'
+import { BuildSearchCriteriaParameters, buildSearchCriteria } from './criteria.utils'
 
-const datePicker = (name: string, showTime?: boolean): DatePickerLike => ({
-  name: () => name,
-  showTime,
-})
+// buildSearchCriteria reads only name() and showTime of a DatePicker
+const datePicker = (name: string, showTime?: boolean) => ({ name: () => name, showTime }) as unknown as DatePicker
+
+const keepNull: BuildSearchCriteriaParameters = { removeNullValues: false }
+const dropNull: BuildSearchCriteriaParameters = { removeNullValues: true }
 
 describe('buildSearchCriteria', () => {
-  const day = new Date('2024-03-10T12:30:00Z')
+  const day = new Date(2024, 0, 2, 12, 30)
+  const utcDay = new Date('2024-01-02T00:00:00.000Z')
 
-  it('should keep null values by default', () => {
-    expect(buildSearchCriteria({ a: 1, b: null }, [], {})).toEqual({ a: 1, b: null })
+  it('given a null value and removeNullValues, when building, then the entry is left out', () => {
+    const result = buildSearchCriteria({ name: 'a', note: null }, [], dropNull)
+
+    expect(result).toStrictEqual({ name: 'a' })
   })
 
-  it('should drop null values when removeNullValues is set', () => {
-    expect(buildSearchCriteria({ a: 1, b: null }, [], { removeNullValues: true })).toEqual({ a: 1 })
+  it('given an undefined value and removeNullValues, when building, then the entry is left out', () => {
+    const result = buildSearchCriteria({ name: 'a', note: undefined }, [], dropNull)
+
+    expect(result).toStrictEqual({ name: 'a' })
   })
 
-  it('should keep undefined values when removeNullValues is set', () => {
-    expect(buildSearchCriteria({ a: undefined }, [], { removeNullValues: true })).toEqual({})
+  it('given a null value without removeNullValues, when building, then the entry is kept', () => {
+    const result = buildSearchCriteria({ name: 'a', note: null }, [], keepNull)
+
+    expect(result).toStrictEqual({ name: 'a', note: null })
   })
 
-  it('should normalise a plain date to UTC midnight without timezone drift', () => {
-    expect(buildSearchCriteria({ when: day }, [], {})).toEqual({ when: new Date('2024-03-10T00:00:00.000Z') })
+  it('given parameters without removeNullValues, when building, then null entries are kept', () => {
+    // outside the typed contract: an untyped caller can omit the flag
+    const parameters = {} as BuildSearchCriteriaParameters
+
+    const result = buildSearchCriteria({ note: null }, [], parameters)
+
+    expect(result).toStrictEqual({ note: null })
   })
 
-  it('should leave the date untouched when the picker shows the time', () => {
-    const result = buildSearchCriteria({ when: day }, [datePicker('when', true)], {})
-    expect(result).toEqual({ when: day })
+  it('given a date of a picker without time, when building, then the same calendar day in UTC is returned', () => {
+    const result = buildSearchCriteria({ day }, [datePicker('day')], keepNull)
+
+    expect(result).toStrictEqual({ day: utcDay })
   })
 
-  it('should look up the picker by the form key', () => {
-    const pickers = [datePicker('other', true), datePicker('when', true)]
-    expect(buildSearchCriteria({ when: day }, pickers, {})).toEqual({ when: day })
+  it('given a date of a picker with time, when building, then the date is unchanged', () => {
+    const pickers = [datePicker('other'), datePicker('day', true)]
+
+    const result = buildSearchCriteria({ day }, pickers, keepNull)
+
+    expect(result).toStrictEqual({ day })
   })
 
-  it('should normalise the date when no picker matches the key', () => {
-    const result = buildSearchCriteria({ when: day }, [datePicker('unrelated')], {})
-    expect(result).toEqual({ when: new Date('2024-03-10T00:00:00.000Z') })
+  it('given only another picker shows the time, when building, then the date loses its time', () => {
+    const pickers = [datePicker('other', true), datePicker('day', false)]
+
+    const result = buildSearchCriteria({ day }, pickers, keepNull)
+
+    expect(result).toStrictEqual({ day: utcDay })
   })
 
-  it('should pass non-date values through untouched', () => {
-    expect(buildSearchCriteria({ text: 'abc', n: 5 }, [], {})).toEqual({ text: 'abc', n: 5 })
+  it('given a date without any picker, when building, then the date loses its time', () => {
+    const result = buildSearchCriteria({ day }, [], keepNull)
+
+    expect(result).toStrictEqual({ day: utcDay })
+  })
+
+  it('given values which are not dates, when building, then they are unchanged', () => {
+    const result = buildSearchCriteria({ text: 'abc', count: 0, flag: false }, [], dropNull)
+
+    expect(result).toStrictEqual({ text: 'abc', count: 0, flag: false })
   })
 })

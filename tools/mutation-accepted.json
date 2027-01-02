@@ -1167,5 +1167,19 @@
     "original": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: true })",
     "mutated": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: false })",
     "reason": "Angular signal query options object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/objectutils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "} else if (field.indexOf('.') == -1) {",
+    "mutated": "} else if (false) {",
+    "reason": "Splitting a field without a dot gives one segment, so the dotted path branch returns the same data[field]: data is truthy at this point, so the null check of the loop cannot apply."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/objectutils.ts",
+    "mutator": "StringLiteral",
+    "original": "} else if (field.indexOf('.') == -1) {",
+    "mutated": "} else if (field.indexOf(\"\") == -1) {",
+    "reason": "indexOf(\"\") is never -1, so every field takes the dotted path branch. Splitting a field without a dot gives one segment, so the dotted path branch returns the same data[field]: data is truthy at this point, so the null check of the loop cannot apply."
   }
 ]
