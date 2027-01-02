@@ -1713,5 +1713,131 @@
     "original": "((m.data.id && !this.data.value.id) || (!m.data.id && this.data.value.id))",
     "mutated": "((m.data.id && this.data.value.id) || (!m.data.id && this.data.value.id))",
     "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/react-utils/src/lib/guards/services/guards-gatherer.ts",
+    "mutator": "CallExpression",
+    "original": "this.guardsChecks.delete(url)",
+    "mutated": ";",
+    "reason": "The resolver of an answered check stays in the map without effect: a promise settles only once, so a later resolveRoute or deactivate of the same URL changes nothing. The deletion only frees memory."
+  },
+  {
+    "file": "libs/react-utils/src/lib/guards/services/guards-gatherer.ts",
+    "mutator": "StringLiteral",
+    "original": "logGuardsDebug('Executing callback for request:', request)",
+    "mutated": "logGuardsDebug(\"\", request)",
+    "reason": "Only changes the message of a debug log written through logGuardsDebug. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/react-utils/src/lib/guards/services/guards-gatherer.ts",
+    "mutator": "AssignmentOperator",
+    "original": "this.guardCheckCounter += 1",
+    "mutated": "this.guardCheckCounter -= 1",
+    "reason": "The key only has to differ from the earlier ones of this gatherer; counting down gives distinct keys as well."
+  },
+  {
+    "file": "libs/react-utils/src/lib/guards/utils/activate-guards-wrapper.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "logGuardsDebug('GuardCheck - Route is guarded for activation, resolving false.')",
+    "mutated": "logGuardsDebug(\"\")",
+    "reason": "Only changes the message of a debug log written through logGuardsDebug. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/react-utils/src/lib/guards/utils/activate-guards-wrapper.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!checkStartPromise) {",
+    "mutated": "if (false) {",
+    "reason": "Without the fallback the missing promise is awaited as undefined, which is not false, so the guards run as before; only the warning is missing, and tests do not assert logs."
+  },
+  {
+    "file": "libs/react-utils/src/lib/guards/utils/activate-guards-wrapper.utils.ts",
+    "mutator": "BlockStatement",
+    "original": "if (!checkStartPromise) { logger.warn('No guard check promise found in guards navigation state, returning true.') checkStartPromise = Promise.resolve(true) }",
+    "mutated": "if (!checkStartPromise) {}",
+    "reason": "Without the fallback the missing promise is awaited as undefined, which is not false, so the guards run as before; only the warning is missing, and tests do not assert logs."
+  },
+  {
+    "file": "libs/react-utils/src/lib/guards/utils/deactivate-guards-wrapper.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "logGuardsDebug('GuardCheck - Route is guarded for deactivation, resolving false.')",
+    "mutated": "logGuardsDebug(\"\")",
+    "reason": "Only changes the message of a debug log written through logGuardsDebug. Debug output is diagnostic and not part of the behaviour, so tests do not assert it."
+  },
+  {
+    "file": "libs/react-utils/src/lib/guards/utils/deactivate-guards-wrapper.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!checkStartPromise) {",
+    "mutated": "if (false) {",
+    "reason": "Without the fallback the missing promise is awaited as undefined, which is not false, so the guards run as before; only the warning is missing, and tests do not assert logs."
+  },
+  {
+    "file": "libs/react-utils/src/lib/guards/utils/deactivate-guards-wrapper.utils.ts",
+    "mutator": "BlockStatement",
+    "original": "if (!checkStartPromise) { logger.warn('No guard check promise found in guards navigation state, returning true.') checkStartPromise = Promise.resolve(true) }",
+    "mutated": "if (!checkStartPromise) {}",
+    "reason": "Without the fallback the missing promise is awaited as undefined, which is not false, so the guards run as before; only the warning is missing, and tests do not assert logs."
+  },
+  {
+    "file": "libs/react-webcomponents/src/lib/contexts/syncedLocationContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "}, [currentLocation$])",
+    "mutated": "}, [])",
+    "reason": "The topic comes from useTopic without an external value, so it is the same instance for the life of the component and the effect runs once with either dependency list."
+  },
+  {
+    "file": "libs/react-webcomponents/src/lib/contexts/syncedLocationContext.tsx",
+    "mutator": "StringLiteral",
+    "original": "const logger = createLogger('RouterSync')",
+    "mutated": "const logger = createLogger(\"\")",
+    "reason": "createLogger throws for an empty location when the module loads, so every spec that imports it fails; Stryker reports RuntimeError, which the tools count as not detected."
+  },
+  {
+    "file": "libs/react-remote-components/src/lib/contexts/permissionContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "const permissionCache = useMemo(() => new Map<string, Promise<string[]>>(), [])",
+    "mutated": "const permissionCache = useMemo(() => new Map<string, Promise<string[]>>(), [\"Stryker was here\"])",
+    "reason": "A constant dependency never changes, so the cache is created once with either dependency list."
+  },
+  {
+    "file": "libs/react-remote-components/src/lib/contexts/permissionContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "const contextValue = useMemo(() => ({ getPermissions }), [permissionCache, topic$])",
+    "mutated": "const contextValue = useMemo(() => ({ getPermissions }), [])",
+    "reason": "The cache and the internal topic are the same instances for the life of the provider, so the context value is created once with either dependency list."
+  },
+  {
+    "file": "libs/react-remote-components/src/lib/contexts/slotContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "const componentNames = remoteComponentsInfo.slots?.find((s) => s.name === slotName)?.components ?? []",
+    "mutated": "const componentNames = remoteComponentsInfo.slots?.find((s) => s.name === slotName)?.components ?? [\"Stryker was here\"]",
+    "reason": "The fallback names are only looked up among the published components; it differs only for a component literally named 'Stryker was here'."
+  },
+  {
+    "file": "libs/react-remote-components/src/lib/contexts/slotContext.tsx",
+    "mutator": "BlockStatement",
+    "original": "if (!shellMfInstance) { logger.error('Failed to find shell module federation instance') return undefined }",
+    "mutated": "if (!shellMfInstance) {}",
+    "reason": "Only in loadComponent: without the early return the call on the missing shell instance throws, is caught and resolves undefined as well; only the log message differs."
+  },
+  {
+    "file": "libs/react-remote-components/src/lib/contexts/slotContext.tsx",
+    "mutator": "ConditionalExpression",
+    "original": "if (!shellMfInstance) {",
+    "mutated": "if (false) {",
+    "reason": "Only in loadComponent: without the early return the call on the missing shell instance throws, is caught and resolves undefined as well; only the log message differs."
+  },
+  {
+    "file": "libs/react-remote-components/src/lib/contexts/slotContext.tsx",
+    "mutator": "BlockStatement",
+    "original": "} catch (e) { logger.error('Failed to load remote module', component.exposedModule, component.remoteEntryUrl, e) return undefined }",
+    "mutated": "} catch (e) {}",
+    "reason": "The emptied catch block only logs and returns undefined; without it the async function resolves undefined as well, and tests do not assert logs."
+  },
+  {
+    "file": "libs/react-remote-components/src/lib/contexts/slotContext.tsx",
+    "mutator": "StringLiteral",
+    "original": "const logger = createLogger('SlotProvider')",
+    "mutated": "const logger = createLogger(\"\")",
+    "reason": "createLogger throws for an empty location when the module loads, so every spec that imports it fails; Stryker reports RuntimeError, which the tools count as not detected."
   }
 ]

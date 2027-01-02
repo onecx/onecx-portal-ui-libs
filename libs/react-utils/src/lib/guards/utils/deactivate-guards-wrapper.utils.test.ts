@@ -1,101 +1,66 @@
 import { GuardsNavigationStateController } from '../services/guards-navigation-controller'
-import type { GuardDeactivationContext } from './guard-types.utils'
 import { DeactivateGuardsWrapper } from './deactivate-guards-wrapper.utils'
+import { deactivationContext } from './guard-wrappers.spec-setup'
+import type { CanDeactivateGuard } from './guard-types.utils'
 
-vi.mock('./logger.utils', () => ({
-  createLogger: () => ({ warn: vi.fn(), debug: vi.fn() }),
-}))
+const controller = new GuardsNavigationStateController()
+const allowing: CanDeactivateGuard = () => true
+const denying: CanDeactivateGuard = () => false
+const routerSync = { isRouterSync: true }
 
-describe('DeactivateGuardsWrapper', () => {
-  const controller = new GuardsNavigationStateController()
+function check(guards: CanDeactivateGuard[], state = {}) {
+  return new DeactivateGuardsWrapper().canDeactivate(deactivationContext, guards, state)
+}
 
-  const context: GuardDeactivationContext = {
-    location: {
-      pathname: '/current',
-      search: '',
-      hash: '',
-      state: null,
-      key: 'current',
-    },
-    nextLocation: {
-      pathname: '/next',
-      search: '',
-      hash: '',
-      state: null,
-      key: 'next',
-    },
-    params: {},
-    matches: [],
-  }
-
-  it('returns true when no guards', async () => {
-    const wrapper = new DeactivateGuardsWrapper()
-    await expect(wrapper.canDeactivate(context, [])).resolves.toBe(true)
+describe('DeactivateGuardsWrapper in the router sync', () => {
+  it('given the initial sync, when a guard denies, then the deactivation is denied', async () => {
+    await expect(check([denying], controller.createInitialRouterSyncState())).resolves.toBe(false)
   })
 
-  it('resolves false and reports during guard check', async () => {
-    const resolveRoute = vi.fn()
-    const wrapper = new DeactivateGuardsWrapper({ resolveRoute } as any)
-    const guards = [vi.fn(async () => false)]
-
-    const result = await wrapper.canDeactivate(context, guards, controller.createGuardCheckState())
-
-    expect(result).toBe(false)
-    expect(resolveRoute).toHaveBeenCalledWith('/next', false)
+  it('given the initial sync, when every guard allows, then the deactivation is allowed', async () => {
+    await expect(check([allowing], controller.createInitialRouterSyncState())).resolves.toBe(true)
   })
 
-  it('blocks when navigation requested guard promise resolves false', async () => {
-    const guards = [vi.fn(async () => true)]
-    const result = await new DeactivateGuardsWrapper().canDeactivate(
-      context,
-      guards,
-      controller.createNavigationRequestedState(Promise.resolve(false))
-    )
+  it('given a later sync, when a guard denies, then the deactivation is still allowed', async () => {
+    const guard = vi.fn(denying)
 
-    expect(result).toBe(false)
+    await expect(check([guard], routerSync)).resolves.toBe(true)
+    expect(guard).toHaveBeenCalledWith(deactivationContext)
+  })
+})
+
+describe('DeactivateGuardsWrapper in a requested navigation', () => {
+  it('given denying guard checks, when asked, then the deactivation is denied without running the guards', async () => {
+    const guard = vi.fn(allowing)
+    const state = controller.createNavigationRequestedState(Promise.resolve(false))
+
+    await expect(check([guard], state)).resolves.toBe(false)
+    expect(guard).not.toHaveBeenCalled()
   })
 
-  it('passes through guard checks when navigation request resolves true', async () => {
-    const guards = [vi.fn(async () => true)]
-    const result = await new DeactivateGuardsWrapper().canDeactivate(
-      context,
-      guards,
-      controller.createNavigationRequestedState(Promise.resolve(true))
-    )
+  it('given passing guard checks, when a guard denies, then the deactivation is denied', async () => {
+    const state = controller.createNavigationRequestedState(Promise.resolve(true))
 
-    expect(result).toBe(true)
+    await expect(check([allowing, denying], state)).resolves.toBe(false)
   })
 
-  it('returns true in INITIAL_ROUTER_SYNC mode', async () => {
-    const guards = [vi.fn(async () => true)]
-    const result = await new DeactivateGuardsWrapper().canDeactivate(
-      context,
-      guards,
-      controller.createInitialRouterSyncState()
-    )
-    expect(result).toBe(true)
+  it('given passing guard checks, when every guard allows, then the deactivation is allowed', async () => {
+    const state = controller.createNavigationRequestedState(Promise.resolve(true))
+
+    await expect(check([allowing, () => Promise.resolve(true)], state)).resolves.toBe(true)
   })
 
-  it('returns true in ROUTER_SYNC mode (always allow through)', async () => {
-    const guards = [vi.fn(async () => false)]
-    const state = controller.createInitialRouterSyncState()
-    state['isInitialRouterSync'] = false
-    const result = await new DeactivateGuardsWrapper().canDeactivate(context, guards, state)
-    expect(result).toBe(true)
+  it('given no guard checks, when a guard denies, then the deactivation is denied', async () => {
+    await expect(check([denying])).resolves.toBe(false)
   })
 
-  it('returns true when NAVIGATION_REQUESTED has no guard check promise', async () => {
-    const guards = [vi.fn(async () => true)]
-    const result = await new DeactivateGuardsWrapper().canDeactivate(context, guards, {})
-    expect(result).toBe(true)
+  it('given no guard checks, when every guard allows, then the deactivation is allowed', async () => {
+    await expect(check([allowing])).resolves.toBe(true)
   })
 
-  it('does not call resolveRoute when GUARD_CHECK result is true', async () => {
-    const resolveRoute = vi.fn()
-    const wrapper = new DeactivateGuardsWrapper({ resolveRoute } as any)
-    const guards = [vi.fn(async () => true)]
+  it('given no guards, when the guard checks deny, then the deactivation is allowed', async () => {
+    const state = controller.createNavigationRequestedState(Promise.resolve(false))
 
-    await wrapper.canDeactivate(context, guards, controller.createGuardCheckState())
-    expect(resolveRoute).not.toHaveBeenCalled()
+    await expect(check([], state)).resolves.toBe(true)
   })
 })
