@@ -77,8 +77,11 @@ export class GuardsGatherer {
    */
   activate(): void {
     this.guardsGatherer?.destroy()
-    this.guardsGatherer = new Gatherer(GUARDS_GATHERER_NAME, 1, (request) => this.executeGuardsCallback(request))
-    this.guardsChecks = new Map()
+    const guardsChecks = new Map<string, (value: GuardResultResponse) => void>()
+    this.guardsChecks = guardsChecks
+    this.guardsGatherer = new Gatherer(GUARDS_GATHERER_NAME, 1, (request) =>
+      this.executeGuardsCallback(request, guardsChecks)
+    )
   }
 
   /**
@@ -91,24 +94,22 @@ export class GuardsGatherer {
     this.guardsGatherer = undefined
   }
 
-  private executeGuardsCallback(request: GuardResultRequest): Promise<GuardResultResponse> {
+  private executeGuardsCallback(
+    request: GuardResultRequest,
+    guardsChecks: Map<string, (value: GuardResultResponse) => void>
+  ): Promise<GuardResultResponse> {
     logGuardsDebug('Executing callback for request:', request)
     const routeUrl = this.normalizeUrl(request.url)
     const guardCheckKey = this.getNextGuardCheckKey()
+    // registered before navigating, so that a deactivation during the navigation settles this check too
+    const check = new Promise<GuardResultResponse>((resolve) => guardsChecks.set(routeUrl, resolve))
 
     this.navigate(routeUrl, {
       state: this.guardsNavigationStateController.createGuardCheckState(undefined, guardCheckKey),
       replace: true,
     })
 
-    let resolve: (value: GuardResultResponse) => void
-    return new Promise<GuardResultResponse>((r) => {
-      resolve = r
-      if (this.guardsChecks === undefined) {
-        this.throwNotActiveError()
-      }
-      this.guardsChecks.set(routeUrl, resolve)
-    })
+    return check
   }
 
   private getNextGuardCheckKey(): string {

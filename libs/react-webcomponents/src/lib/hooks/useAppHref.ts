@@ -7,8 +7,8 @@ import { createLogger } from '../utils/logger.utils'
 
 const logger = createLogger('useAppHref')
 
-const readValue = async <T>(source$: Observable<T> | undefined, pick: (data: T) => string | undefined) =>
-  source$ ? await firstValueFrom(source$.pipe(map((data) => pick(data) || ''))) : ''
+const readValue = <T>(source$: Observable<T>, pick: (data: T) => string | undefined) =>
+  firstValueFrom(source$.pipe(map((data) => pick(data) || '')))
 
 const useHrefs = () => {
   const { currentMfe$, currentWorkspace$ } = useAppState()

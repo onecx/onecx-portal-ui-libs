@@ -2,12 +2,10 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "../../dist/out-tsc",
-    "types": [
-      "node",
-      "vite/client"
-    ]
+    "types": ["node", "vite/client"]
   },
   "exclude": [
+    "**/*.spec-setup.ts",
     "**/*.spec.ts",
     "**/*.test.ts",
     "**/*.spec.tsx",
