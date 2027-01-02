@@ -106,10 +106,11 @@ export class ActivateGuardsWrapper {
       return Promise.resolve(true as T)
     }
 
-    const guardRuns = guards.map((guard) => this.mapActivateGuardToFunctionReturningPromise(guard, scope.injector))
-
     const canActivateResults = Promise.all(
-      guardRuns.map((fn) => denyOnFailure(() => fn(route, state), scope.logger, 'canActivate'))
+      guards.map((guard) => {
+        const run = () => this.mapActivateGuardToFunctionReturningPromise(guard, scope.injector)(route, state)
+        return denyOnFailure(run, scope.logger, 'canActivate')
+      })
     )
     return canActivateResults.then((results) => combineFn(results))
   }

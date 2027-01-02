@@ -1,28 +1,14 @@
-import { inject, Injectable } from '@angular/core'
-import { CanDeactivate, CanDeactivateFn, Router } from '@angular/router'
-import { of, throwError } from 'rxjs'
+import { inject } from '@angular/core'
+import { CanDeactivateFn, Router } from '@angular/router'
+import { of } from 'rxjs'
 import { GUARD_MODE } from '../model/guard-navigation.model'
-import { FakeAuth, navigateInMode, setupWrappedRouter } from './guards-injection.test-helpers'
-
-const failure = new Error('guard failed')
-
-const failingGuards: Array<[string, CanDeactivateFn<object>]> = [
-  [
-    'throws',
-    () => {
-      throw failure
-    },
-  ],
-  ['rejects', () => Promise.reject(failure)],
-  ['returns a failing observable', () => throwError(() => failure)],
-]
-
-@Injectable({ providedIn: 'root' })
-class ThrowingClassGuard implements CanDeactivate<object> {
-  canDeactivate(): boolean {
-    throw failure
-  }
-}
+import {
+  FakeAuth,
+  navigateInMode,
+  setupWrappedRouter,
+  FAILING_GUARDS,
+  METHOD_GUARDS,
+} from './guards-injection.test-helpers'
 
 class NoCanDeactivateGuard {}
 
@@ -36,7 +22,7 @@ async function enterGuardedRoute(...canDeactivate: unknown[]): Promise<Router> {
   return router
 }
 
-describe.each(failingGuards)('wrapped canDeactivate guard that %s', (_, failingGuard) => {
+describe.each(FAILING_GUARDS)('wrapped canDeactivate guard that %s', (_, failingGuard) => {
   it.each(DENYING_MODES)('given mode %s, when navigating away, then the navigation is denied', async (mode) => {
     const router = await enterGuardedRoute(() => of(true), failingGuard)
 
@@ -51,8 +37,8 @@ describe.each(failingGuards)('wrapped canDeactivate guard that %s', (_, failingG
 })
 
 describe('wrapped class based canDeactivate guards', () => {
-  it('given a class guard that throws, when navigating away, then the navigation is denied', async () => {
-    const router = await enterGuardedRoute(ThrowingClassGuard)
+  it('given a functional guard named like a class, when it denies, then the navigation is denied', async () => {
+    const router = await enterGuardedRoute(METHOD_GUARDS.classRoute)
 
     await expect(router.navigateByUrl('/other')).resolves.toBe(false)
   })

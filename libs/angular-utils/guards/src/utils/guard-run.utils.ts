@@ -47,7 +47,7 @@ export async function denyOnFailure(
 
 /** Whether the guard is a class. Calling it as a functional guard would throw. */
 export function isClass(guard: object): boolean {
-  return Function.prototype.toString.call(guard).startsWith('class')
+  return /^class[\s{]/.test(Function.prototype.toString.call(guard))
 }
 
 /** The run of a guard class which does not implement its guard method: it allows the navigation. */

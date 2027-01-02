@@ -130,14 +130,19 @@ export class DeactivateGuardsWrapper {
       return Promise.resolve(true as T)
     }
 
-    const guardRuns = guards.map((guard) => this.mapDeactivateGuardToFunctionReturningPromise(guard, scope.injector))
-
     const canDeactivateResults = Promise.all(
-      guardRuns.map((fn) =>
-        denyOnFailure(() => fn(component, currentRoute, currentState, nextState), scope.logger, 'canDeactivate')
-      )
+      guards.map((guard) => this.runDeactivateGuard(guard, scope, [component, currentRoute, currentState, nextState]))
     )
     return canDeactivateResults.then((results) => combineFn(results))
+  }
+
+  private runDeactivateGuard(
+    guard: Type<CanDeactivate<any>> | CanDeactivateFn<any>,
+    scope: GuardRunScope,
+    args: Parameters<CanDeactivateFn<any>>
+  ): Promise<GuardResult> {
+    const run = () => this.mapDeactivateGuardToFunctionReturningPromise(guard, scope.injector)(...args)
+    return denyOnFailure(run, scope.logger, 'canDeactivate')
   }
 
   private mapDeactivateGuardToFunctionReturningPromise(
