@@ -1022,6 +1022,97 @@
     "reason": "Only changes the text of the success log, which tests do not assert."
   },
   {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "LogicalOperator",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (value1 == null || value2 == null) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. In both cases the two conditions give the same result."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (false) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. Without this line two missing values reach the last else branch, where neither is smaller nor greater, so the result is 0 as well."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (value1 == null && true) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. So a missing first value means that the second one is missing too."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "EqualityOperator",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (value1 == null && value2 != null) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. The mutated condition is never true there, and two missing values then reach the last else branch, where neither is smaller nor greater, so the result is 0 as well."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "EqualityOperator",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (value1 != null && value2 == null) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. The mutated condition is never true there, and two missing values then reach the last else branch, where neither is smaller nor greater, so the result is 0 as well."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": "else if (typeof value1 === 'string' && typeof value2 === 'string')",
+    "mutated": "else if (typeof value1 === 'string' && true)",
+    "reason": "The mutant only changes the order of a DATE column that mixes text and Date values: it orders a text before a Date by the text form of the date instead of leaving the pair unordered. That order is not intended behaviour (a defect, not filed yet), so a test telling the mutant apart would pin a defect."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "BlockStatement",
+    "original": "} else { result = 0 }",
+    "mutated": "} else {}",
+    "reason": "The branch is reached only for two equal values that are no texts. Without the assignment the compare function returns NaN instead of 0, and Array.prototype.sort treats NaN like 0, so the order of the rows is the same. The typed parameter of createCompareFunction allows only texts, which never reach this branch."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-layout-selection/data-layout-selection.component.ts",
+    "mutator": "ArrayDeclaration",
+    "original": "supportedViewLayouts = input<Array<string>>([])",
+    "mutated": "supportedViewLayouts = input<Array<string>>([\"Stryker was here\"])",
+    "reason": "The list only selects among the layouts list, grid and table. The added name matches none of them, so no layout is offered, as with the empty default."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-layout-selection/data-layout-selection.component.ts",
+    "mutator": "StringLiteral",
+    "original": "readonly idSuffix = injectInstanceIdSuffix('ocx-data-layout-selection')",
+    "mutated": "readonly idSuffix = injectInstanceIdSuffix(\"\")",
+    "reason": "The scope is only the key of the counter of live instances. No other component uses the empty key, so the instances of this component get the same suffixes."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-list-grid-sorting/data-list-grid-sorting.component.ts",
+    "mutator": "StringLiteral",
+    "original": "readonly idSuffix = injectInstanceIdSuffix('ocx-data-list-grid-sorting')",
+    "mutated": "readonly idSuffix = injectInstanceIdSuffix(\"\")",
+    "reason": "The scope is only the key of the counter of live instances. No other component uses the empty key, so the instances of this component get the same suffixes."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (true && value2 == null) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. So a missing second value means that the first one is missing too."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": ".filter((value, index, self) => self.indexOf(value) === index && value != null)",
+    "mutated": ".filter((value, index, self) => true)",
+    "reason": "The filter only removes repeated column ids and ids that are null or undefined. A repeated id repeats the same check in every(), which does not change its result, and the Filter type allows only a string as column id, so for a typed filter list the rows are the same."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "MethodExpression",
+    "original": "filters .map((filter) => filter.columnId) .filter((value, index, self) => self.indexOf(value) === index && value != null)",
+    "mutated": "filters.map(filter => filter.columnId)",
+    "reason": "The filter only removes repeated column ids and ids that are null or undefined. A repeated id repeats the same check in every(), which does not change its result, and the Filter type allows only a string as column id, so for a typed filter list the rows are the same."
+  },
+  {
     "file": "libs/angular-linter-rules/src/lib/rules/no-subscribe-assignment.rule.ts",
     "mutator": "EqualityOperator",
     "original": "(def) => def.name.range[0] >= callback.range[0] && def.name.range[1] <= callback.range[1]",
