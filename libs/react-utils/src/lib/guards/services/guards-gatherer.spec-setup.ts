@@ -20,7 +20,7 @@ export function createActiveGatherer(navigate = vi.fn()) {
 }
 
 /** Another application taking part in the guard checks. */
-export function createParticipant(answer = vi.fn(async (_request: GuardResultRequest) => true)) {
+export function createParticipant(answer = vi.fn((_request: GuardResultRequest) => Promise.resolve(true))) {
   const participant: Participant = new Gatherer('GuardGatherer', 1, answer)
   participants.push(participant)
   return { participant, answer }
