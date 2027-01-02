@@ -848,13 +848,6 @@
   },
   {
     "file": "libs/angular-accelerator/src/lib/services/breadcrumb.service.ts",
-    "mutator": "MethodExpression",
-    "original": "const baseUrl: string[] = (route.data['mfeInfo'].baseHref as string).split('/').filter((value) => value)",
-    "mutated": "const baseUrl: string[] = (route.data['mfeInfo'].baseHref as string).split('/')",
-    "reason": "The mutant keeps the empty strings of the split base href. They only match an empty URL segment, which the router creates for a URL with a trailing slash under a matcher route. For such a URL the current code lists a product route with breadcrumb data a second time, so a test telling them apart would have to assert that defect."
-  },
-  {
-    "file": "libs/angular-accelerator/src/lib/services/breadcrumb.service.ts",
     "mutator": "OptionalChaining",
     "original": "if (route.routeConfig?.path) {",
     "mutated": "if (route.routeConfig.path) {",
@@ -865,7 +858,7 @@
     "mutator": "StringLiteral",
     "original": "const translated = (key = '') => translations[key]",
     "mutated": "const translated = (key = \"Stryker was here!\") => translations[key]",
-    "reason": "The default only stands for a missing key. TranslateService.get returns only the requested keys: the empty string is never requested, and \"Stryker was here!\" only if an item used it as its key, so both look up undefined."
+    "reason": "The default only stands for a missing key. TranslateService.get returns only the requested keys and the empty string is never requested, so both defaults look up undefined. Only a test that uses the literal of the mutant, \"Stryker was here!\", as a translation key could tell them apart."
   },
   {
     "file": "libs/angular-accelerator/src/lib/components/search-header/search-header.component.ts",

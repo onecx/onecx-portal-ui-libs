@@ -81,6 +81,17 @@ describe('BreadcrumbService generated breadcrumbs', () => {
         { label: 'Orders', routerLink: '/shop/archive/orders' },
       ])
     })
+    it('given a matched product route with own breadcrumb data, when its URL ends with a slash, then the product is listed once', async () => {
+      const matchedRoute: Route = {
+        matcher: (segments: UrlSegment[]) => ({ consumed: segments }),
+        component: PageComponent,
+        data: { mfeInfo: { productName: 'Shop', baseHref: '/shop' }, breadcrumb: 'Shop home' },
+      }
+
+      const service = await createBreadcrumbService({ routes: [matchedRoute], url: '/shop/' })
+
+      expect(service.generatedItemsSource.value).toEqual([{ label: 'Shop', routerLink: '/shop' }])
+    })
   })
 
   describe('page breadcrumbs', () => {

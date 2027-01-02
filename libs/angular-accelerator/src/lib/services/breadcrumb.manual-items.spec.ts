@@ -53,7 +53,14 @@ describe('BreadcrumbService manual breadcrumbs', () => {
 
     service.setItems([{ labelKey: 'HOME' }, { labelKey: 'ORDERS' }])
 
-    await vi.waitFor(() => expect(delivered.at(-1)?.map((item) => item.label)).toEqual(['Home', 'Orders']))
+    await vi.waitFor(() =>
+      expect(delivered).toEqual([
+        [
+          { labelKey: 'HOME', label: 'Home' },
+          { labelKey: 'ORDERS', label: 'Orders' },
+        ],
+      ])
+    )
   })
 
   it('given an item with a label key, a link and an icon, when the items are set, then the link and the icon are kept', async () => {
@@ -105,7 +112,9 @@ describe('BreadcrumbService manual breadcrumbs', () => {
 
     service.setItems([{ routerLink: '/orders' }])
 
-    await vi.waitFor(() => expect(delivered.at(-1)).toEqual([{ routerLink: '/orders' }]))
+    await vi.waitFor(() =>
+      expect(delivered).toEqual([[{ labelKey: 'HOME', label: 'Home' }], [{ routerLink: '/orders' }]])
+    )
   })
 
   it('given another application that listens to the manual breadcrumbs topic, when the items are set, then it receives them', async () => {
