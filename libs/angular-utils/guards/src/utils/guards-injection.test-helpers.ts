@@ -1,11 +1,15 @@
-import { Injectable } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
-import { provideRouter, Router } from '@angular/router'
+import { provideRouter, Router, Routes } from '@angular/router'
 import { provideGuardsGathererMock } from '@onecx/angular-utils/mocks'
-import { GUARD_MODE } from '../model/guard-navigation.model'
-import { GuardsNavigationStateController } from '../services/guards-navigation-controller.service'
+import {
+  GUARD_CHECK,
+  GUARD_MODE,
+  GuardsNavigationState,
+  IS_INITIAL_ROUTER_SYNC,
+  IS_ROUTER_SYNC,
+} from '../model/guard-navigation.model'
+import { wrapGuards } from './wrap-guards.utils'
 
-@Injectable()
 export class FakeAuth {
   loggedIn = false
 
@@ -14,20 +18,23 @@ export class FakeAuth {
   }
 }
 
-/** Navigates to a real route and returns its snapshots, as the router would hand them to a guard. */
-export async function navigateToProtectedRoute() {
-  TestBed.configureTestingModule({
-    providers: [provideRouter([{ path: 'protected', children: [] }]), provideGuardsGathererMock(), FakeAuth],
-  })
-  const router = TestBed.inject(Router)
-  await router.navigateByUrl('/protected')
-  const state = router.routerState.snapshot
-  return { state, route: state.root.children[0] }
+/** The navigation state that puts a navigation into each mode. */
+export const NAVIGATION_STATES: Record<GUARD_MODE, GuardsNavigationState> = {
+  [GUARD_MODE.NAVIGATION_REQUESTED]: {},
+  [GUARD_MODE.INITIAL_ROUTER_SYNC]: { [IS_INITIAL_ROUTER_SYNC]: true, [IS_ROUTER_SYNC]: true },
+  [GUARD_MODE.ROUTER_SYNC]: { [IS_ROUTER_SYNC]: true },
+  [GUARD_MODE.GUARD_CHECK]: { [GUARD_CHECK]: true },
 }
 
-/** Puts the wrappers into the given mode, with all other apps already agreeing to the navigation. */
-export function useGuardMode(mode: GUARD_MODE): void {
-  const controller = TestBed.inject(GuardsNavigationStateController)
-  vi.spyOn(controller, 'getMode').mockReturnValue(mode)
-  vi.spyOn(controller, 'getGuardCheckPromise').mockReturnValue(Promise.resolve(true))
+/** Sets up the real router with the guards of the routes wrapped, as the webcomponent connector does. */
+export function setupWrappedRouter(routes: Routes): Router {
+  routes.forEach((route) => wrapGuards(route))
+  TestBed.configureTestingModule({
+    providers: [provideRouter([...routes, { path: '**', children: [] }]), provideGuardsGathererMock()],
+  })
+  return TestBed.inject(Router)
+}
+
+export function navigateInMode(router: Router, url: string, mode: GUARD_MODE): Promise<boolean> {
+  return router.navigateByUrl(url, { state: { ...NAVIGATION_STATES[mode] } })
 }

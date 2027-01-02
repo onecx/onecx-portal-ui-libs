@@ -1,9 +1,9 @@
 import { inject, Injectable } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
-import { ActivatedRouteSnapshot, CanActivate, CanActivateFn, Router, RouterStateSnapshot } from '@angular/router'
+import { CanActivate, CanActivateFn, Route, Router } from '@angular/router'
 import { GUARD_MODE } from '../model/guard-navigation.model'
 import { ActivateGuardsWrapper } from './activate-guards-wrapper.utils'
-import { FakeAuth, navigateToProtectedRoute, useGuardMode } from './guards-injection.test-helpers'
+import { FakeAuth, navigateInMode, setupWrappedRouter } from './guards-injection.test-helpers'
 
 @Injectable({ providedIn: 'root' })
 class InjectingClassGuard implements CanActivate {
@@ -13,55 +13,77 @@ class InjectingClassGuard implements CanActivate {
 }
 
 const injectingGuard: CanActivateFn = () => inject(FakeAuth).isLoggedIn()
+const redirectingGuard: CanActivateFn = () => {
+  inject(FakeAuth)
+  return inject(Router).parseUrl('/login')
+}
 
-describe('ActivateGuardsWrapper with guards using inject()', () => {
-  let route: ActivatedRouteSnapshot
-  let state: RouterStateSnapshot
+const DENYING_MODES = [GUARD_MODE.NAVIGATION_REQUESTED, GUARD_MODE.INITIAL_ROUTER_SYNC, GUARD_MODE.GUARD_CHECK]
 
-  beforeEach(async () => {
-    ;({ route, state } = await navigateToProtectedRoute())
+type RouteFactory = (guard: CanActivateFn | typeof InjectingClassGuard, auth: FakeAuth) => Route
+
+const ownRoute: RouteFactory = (guard, auth) => ({
+  path: 'protected',
+  providers: [{ provide: FakeAuth, useValue: auth }],
+  canActivate: [guard],
+  children: [],
+})
+
+const parentRoute: RouteFactory = (guard, auth) => ({
+  path: 'protected',
+  providers: [{ provide: FakeAuth, useValue: auth }],
+  canActivateChild: [guard],
+  children: [{ path: '', children: [] }],
+})
+
+describe.each([
+  ['canActivate', ownRoute],
+  ['canActivateChild', parentRoute],
+])('wrapped %s guards injecting a route provider', (_, createRoute) => {
+  let auth: FakeAuth
+
+  beforeEach(() => {
+    auth = new FakeAuth()
   })
 
-  afterEach(() => {
-    vi.restoreAllMocks()
+  it.each(DENYING_MODES)('given mode %s, when the service denies, then the navigation is denied', async (mode) => {
+    const router = setupWrappedRouter([createRoute(injectingGuard, auth)])
+
+    await expect(navigateInMode(router, '/protected', mode)).resolves.toBe(false)
   })
 
-  it.each([GUARD_MODE.NAVIGATION_REQUESTED, GUARD_MODE.INITIAL_ROUTER_SYNC, GUARD_MODE.GUARD_CHECK])(
-    'given mode %s, when the injected service denies, then the activation is denied',
-    async (mode) => {
-      useGuardMode(mode)
+  it.each(DENYING_MODES)('given mode %s, when the service allows, then the navigation succeeds', async (mode) => {
+    const router = setupWrappedRouter([createRoute(injectingGuard, auth)])
+    auth.loggedIn = true
 
-      const result = await TestBed.inject(ActivateGuardsWrapper).canActivate(route, state, [injectingGuard])
-
-      expect(result).toBe(false)
-    }
-  )
-
-  it.each([GUARD_MODE.NAVIGATION_REQUESTED, GUARD_MODE.INITIAL_ROUTER_SYNC, GUARD_MODE.GUARD_CHECK])(
-    'given mode %s, when the injected service allows, then the activation is allowed',
-    async (mode) => {
-      useGuardMode(mode)
-      TestBed.inject(FakeAuth).loggedIn = true
-
-      const result = await TestBed.inject(ActivateGuardsWrapper).canActivate(route, state, [injectingGuard])
-
-      expect(result).toBe(true)
-    }
-  )
-
-  it('given mode ROUTER_SYNC, when a guard redirects using an injected service, then the redirect is returned', async () => {
-    useGuardMode(GUARD_MODE.ROUTER_SYNC)
-    const redirectingGuard: CanActivateFn = () => inject(Router).parseUrl('/login')
-
-    const result = await TestBed.inject(ActivateGuardsWrapper).canActivate(route, state, [redirectingGuard])
-
-    expect(result).toEqual(TestBed.inject(Router).parseUrl('/login'))
+    await expect(navigateInMode(router, '/protected', mode)).resolves.toBe(true)
   })
 
-  it('given a class guard injecting in canActivate, when the service denies, then the activation is denied', async () => {
-    useGuardMode(GUARD_MODE.NAVIGATION_REQUESTED)
+  it('given mode routerSync, when the guard redirects, then the redirect is followed', async () => {
+    const router = setupWrappedRouter([createRoute(redirectingGuard, auth)])
 
-    const result = await TestBed.inject(ActivateGuardsWrapper).canActivate(route, state, [InjectingClassGuard])
+    await navigateInMode(router, '/protected', GUARD_MODE.ROUTER_SYNC)
+
+    expect(router.url).toBe('/login')
+  })
+
+  it.each(DENYING_MODES)('given mode %s, when a class guard is denied, then the navigation is denied', async (mode) => {
+    const router = setupWrappedRouter([createRoute(InjectingClassGuard, auth)])
+
+    await expect(navigateInMode(router, '/protected', mode)).resolves.toBe(false)
+  })
+})
+
+describe('ActivateGuardsWrapper called outside an injection context', () => {
+  it('given a guard injecting an application service, when it denies, then the activation is denied', async () => {
+    TestBed.configureTestingModule({ providers: [FakeAuth] })
+    const router = setupWrappedRouter([])
+    await router.navigateByUrl('/protected')
+    const state = router.routerState.snapshot
+
+    const result = await TestBed.inject(ActivateGuardsWrapper).canActivate(state.root.children[0], state, [
+      injectingGuard,
+    ])
 
     expect(result).toBe(false)
   })

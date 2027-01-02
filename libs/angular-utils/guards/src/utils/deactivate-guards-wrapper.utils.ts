@@ -18,7 +18,14 @@ import {
   logGuardsDebug,
   resolveToPromise,
 } from './guards-utils.utils'
+import { callerInjector, guardCheckOrAllow } from './guard-run.utils'
 import { createLogger } from './logger.utils'
+
+/** What one run of the guards needs besides the guards and their arguments. */
+interface GuardRunScope {
+  readonly logger: ReturnType<typeof createLogger>
+  readonly injector: Injector
+}
 
 /**
  * Wrapper for canDeactivate guards that handles the navigation state and executes guards accordingly.
@@ -40,13 +47,14 @@ export class DeactivateGuardsWrapper {
     guards: Array<CanDeactivateFn<any> | Type<CanDeactivate<any>>>
   ): MaybeAsync<GuardResult> {
     const logger = createLogger('DeactivateGuardsWrapper')
+    const scope = { logger, injector: callerInjector(this.injector) }
     const guardsNavigationState = (this.router.getCurrentNavigation()?.extras.state ?? {}) as GuardsNavigationState
     const futureUrl = nextState.url
 
     switch (this.guardsNavigationStateController.getMode(guardsNavigationState)) {
       case GUARD_MODE.INITIAL_ROUTER_SYNC:
         return this.executeDeactivateGuards(
-          logger,
+          scope,
           component,
           currentRoute,
           currentState,
@@ -56,7 +64,7 @@ export class DeactivateGuardsWrapper {
         )
       case GUARD_MODE.ROUTER_SYNC:
         return this.executeDeactivateGuards(
-          logger,
+          scope,
           component,
           currentRoute,
           currentState,
@@ -66,7 +74,7 @@ export class DeactivateGuardsWrapper {
         ).then(() => executeRouterSyncGuard())
       case GUARD_MODE.GUARD_CHECK:
         return this.executeDeactivateGuards(
-          logger,
+          scope,
           component,
           currentRoute,
           currentState,
@@ -83,11 +91,10 @@ export class DeactivateGuardsWrapper {
         })
       case GUARD_MODE.NAVIGATION_REQUESTED: {
         //Wait until we received info from others
-        let checkStartPromise = this.guardsNavigationStateController.getGuardCheckPromise(guardsNavigationState)
-        if (!checkStartPromise) {
-          logger.warn('No guard check promise found in guards navigation state, returning true.')
-          checkStartPromise = Promise.resolve(true)
-        }
+        const checkStartPromise = guardCheckOrAllow(
+          this.guardsNavigationStateController.getGuardCheckPromise(guardsNavigationState),
+          logger
+        )
         return checkStartPromise.then((result) => {
           if (result === false) {
             logger.warn(
@@ -96,7 +103,7 @@ export class DeactivateGuardsWrapper {
             return false
           }
           return this.executeDeactivateGuards(
-            logger,
+            scope,
             component,
             currentRoute,
             currentState,
@@ -110,7 +117,7 @@ export class DeactivateGuardsWrapper {
   }
 
   private executeDeactivateGuards<T extends boolean | GuardResult>(
-    logger: ReturnType<typeof createLogger>,
+    scope: GuardRunScope,
     component: any,
     currentRoute: ActivatedRouteSnapshot,
     currentState: RouterStateSnapshot,
@@ -123,14 +130,14 @@ export class DeactivateGuardsWrapper {
       return Promise.resolve(true as T)
     }
 
-    const canDeactivateFunctions = guards.map((guard) => this.mapDeactivateGuardToFunctionReturningPromise(guard))
+    const guardRuns = guards.map((guard) => this.mapDeactivateGuardToFunctionReturningPromise(guard, scope.injector))
 
     const canDeactivateResults = Promise.all(
-      canDeactivateFunctions.map((fn) => {
+      guardRuns.map((fn) => {
         try {
           return fn(component, currentRoute, currentState, nextState)
         } catch {
-          logger.warn('Guard does not implement canDeactivate:', fn)
+          scope.logger.warn('Guard does not implement canDeactivate:', fn)
           return Promise.resolve(true) // Default to true if guard does not implement canDeactivate
         }
       })
@@ -139,7 +146,8 @@ export class DeactivateGuardsWrapper {
   }
 
   private mapDeactivateGuardToFunctionReturningPromise(
-    guard: Type<CanDeactivate<any>> | CanDeactivateFn<any>
+    guard: Type<CanDeactivate<any>> | CanDeactivateFn<any>,
+    injector: Injector
   ): (
     component: any,
     currentRoute: ActivatedRouteSnapshot,
@@ -151,16 +159,14 @@ export class DeactivateGuardsWrapper {
       const guardInstance = this.injector.get(guard)
       return (component, currentRoute, currentState, nextState) =>
         resolveToPromise(
-          runInInjectionContext(this.injector, () =>
+          runInInjectionContext(injector, () =>
             guardInstance.canDeactivate(component, currentRoute, currentState, nextState)
           )
         )
     }
 
     return (component, currentRoute, currentState, nextState) =>
-      resolveToPromise(
-        runInInjectionContext(this.injector, () => guard(component, currentRoute, currentState, nextState))
-      )
+      resolveToPromise(runInInjectionContext(injector, () => guard(component, currentRoute, currentState, nextState)))
   }
 
   private isCanDeactivateClassBasedGuard(

@@ -1,9 +1,9 @@
 import { inject, Injectable } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
-import { ActivatedRouteSnapshot, CanDeactivate, CanDeactivateFn, RouterStateSnapshot } from '@angular/router'
+import { CanDeactivate, CanDeactivateFn, Route, Router } from '@angular/router'
 import { GUARD_MODE } from '../model/guard-navigation.model'
 import { DeactivateGuardsWrapper } from './deactivate-guards-wrapper.utils'
-import { FakeAuth, navigateToProtectedRoute, useGuardMode } from './guards-injection.test-helpers'
+import { FakeAuth, navigateInMode, setupWrappedRouter } from './guards-injection.test-helpers'
 
 @Injectable({ providedIn: 'root' })
 class InjectingClassGuard implements CanDeactivate<object> {
@@ -14,48 +14,58 @@ class InjectingClassGuard implements CanDeactivate<object> {
 
 const injectingGuard: CanDeactivateFn<object> = () => inject(FakeAuth).isLoggedIn()
 
-describe('DeactivateGuardsWrapper with guards using inject()', () => {
-  let route: ActivatedRouteSnapshot
-  let state: RouterStateSnapshot
+const DENYING_MODES = [GUARD_MODE.NAVIGATION_REQUESTED, GUARD_MODE.INITIAL_ROUTER_SYNC, GUARD_MODE.GUARD_CHECK]
 
-  beforeEach(async () => {
-    ;({ route, state } = await navigateToProtectedRoute())
+const guardedRoute = (guard: CanDeactivateFn<object> | typeof InjectingClassGuard, auth: FakeAuth): Route => ({
+  path: 'protected',
+  providers: [{ provide: FakeAuth, useValue: auth }],
+  canDeactivate: [guard],
+  children: [],
+})
+
+async function enterGuardedRoute(route: Route): Promise<Router> {
+  const router = setupWrappedRouter([route])
+  await router.navigateByUrl('/protected')
+  return router
+}
+
+describe.each([
+  ['functional', injectingGuard],
+  ['class', InjectingClassGuard],
+])('wrapped %s canDeactivate guards injecting a route provider', (_, guard) => {
+  let auth: FakeAuth
+
+  beforeEach(() => {
+    auth = new FakeAuth()
   })
 
-  afterEach(() => {
-    vi.restoreAllMocks()
+  it.each(DENYING_MODES)('given mode %s, when the service denies, then the navigation is denied', async (mode) => {
+    const router = await enterGuardedRoute(guardedRoute(guard, auth))
+
+    await expect(navigateInMode(router, '/other', mode)).resolves.toBe(false)
   })
 
-  it.each([GUARD_MODE.NAVIGATION_REQUESTED, GUARD_MODE.INITIAL_ROUTER_SYNC, GUARD_MODE.GUARD_CHECK])(
-    'given mode %s, when the injected service denies, then the deactivation is denied',
-    async (mode) => {
-      useGuardMode(mode)
+  it.each(DENYING_MODES)('given mode %s, when the service allows, then the navigation succeeds', async (mode) => {
+    const router = await enterGuardedRoute(guardedRoute(guard, auth))
+    auth.loggedIn = true
 
-      const result = await TestBed.inject(DeactivateGuardsWrapper).canDeactivate({}, route, state, state, [
-        injectingGuard,
-      ])
-
-      expect(result).toBe(false)
-    }
-  )
-
-  it('given mode NAVIGATION_REQUESTED, when the injected service allows, then the deactivation is allowed', async () => {
-    useGuardMode(GUARD_MODE.NAVIGATION_REQUESTED)
-    TestBed.inject(FakeAuth).loggedIn = true
-
-    const result = await TestBed.inject(DeactivateGuardsWrapper).canDeactivate({}, route, state, state, [
-      injectingGuard,
-    ])
-
-    expect(result).toBe(true)
+    await expect(navigateInMode(router, '/other', mode)).resolves.toBe(true)
   })
+})
 
-  it('given a class guard injecting in canDeactivate, when the service denies, then the deactivation is denied', async () => {
-    useGuardMode(GUARD_MODE.NAVIGATION_REQUESTED)
+describe('DeactivateGuardsWrapper called outside an injection context', () => {
+  it('given a guard injecting an application service, when it denies, then the deactivation is denied', async () => {
+    TestBed.configureTestingModule({ providers: [FakeAuth] })
+    const router = await enterGuardedRoute({ path: 'protected', children: [] })
+    const state = router.routerState.snapshot
 
-    const result = await TestBed.inject(DeactivateGuardsWrapper).canDeactivate({}, route, state, state, [
-      InjectingClassGuard,
-    ])
+    const result = await TestBed.inject(DeactivateGuardsWrapper).canDeactivate(
+      {},
+      state.root.children[0],
+      state,
+      state,
+      [injectingGuard]
+    )
 
     expect(result).toBe(false)
   })
