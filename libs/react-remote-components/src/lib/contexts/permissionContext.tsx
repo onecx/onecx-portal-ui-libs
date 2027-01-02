@@ -26,10 +26,10 @@ const requestPermissions = (topic$: PermissionsTopic, appId: string, productName
   const reply = firstValueFrom(
     topic$.pipe(
       filter(
-        (message) =>
+        (message): message is typeof message & { permissions: string[] } =>
           message.appId === appId && message.productName === productName && Array.isArray(message.permissions)
       ),
-      map((message) => message.permissions ?? [])
+      map((message) => message.permissions)
     )
   )
   const failedPublish = new Promise<never>((_resolve, reject) => {

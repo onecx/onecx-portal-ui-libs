@@ -1253,13 +1253,6 @@
     "reason": "createLogger throws for an empty location when the module loads, so every spec that imports it fails; Stryker reports RuntimeError, which the tools count as not detected."
   },
   {
-    "file": "libs/react-remote-components/src/lib/contexts/permissionContext.tsx",
-    "mutator": "ArrayDeclaration",
-    "original": "map((message) => message.permissions ?? [])",
-    "mutated": "map((message) => message.permissions ?? [\"Stryker was here\"])",
-    "reason": "The preceding filter only lets messages with an array of permissions through, so the fallback is never used."
-  },
-  {
     "file": "libs/react-remote-components/src/lib/contexts/slotContext.tsx",
     "mutator": "StringLiteral",
     "original": "throw new Error(`Remote component \"${remoteComponent.name}\" cannot be loaded in React.`)",
