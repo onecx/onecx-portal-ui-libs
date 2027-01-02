@@ -29,7 +29,12 @@ function element(fixture: ComponentFixture<HostComponent>, id: string): HTMLButt
 }
 
 describe('patchOptimusAutoFocus', () => {
-  beforeAll(() => patchOptimusAutoFocus())
+  let patchedHook: typeof originalHook
+
+  beforeAll(() => {
+    patchOptimusAutoFocus()
+    patchedHook = AutoFocus.prototype.onAfterContentChecked
+  })
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -37,6 +42,7 @@ describe('patchOptimusAutoFocus', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    AutoFocus.prototype.onAfterContentChecked = patchedHook
   })
 
   afterAll(() => {
@@ -79,9 +85,8 @@ describe('patchOptimusAutoFocus', () => {
   })
 
   it('given a hook wrapped after patching when patched again then the wrapper stays effective', async () => {
-    const patched = AutoFocus.prototype.onAfterContentChecked
     AutoFocus.prototype.onAfterContentChecked = function (this: AutoFocus) {
-      patched.call(this)
+      patchedHook.call(this)
       this.host.nativeElement.setAttribute('data-wrapped', 'yes')
     }
 
@@ -90,6 +95,5 @@ describe('patchOptimusAutoFocus', () => {
 
     expect(element(fixture, 'target').getAttribute('data-wrapped')).toBe('yes')
     expect(element(fixture, 'target').hasAttribute('autofocus')).toBe(false)
-    AutoFocus.prototype.onAfterContentChecked = patched
   })
 })

@@ -99,13 +99,12 @@ describe('OcxContentContainerDirective', () => {
     expect(classes(render(), 'ownBreakpoint')).toContain('lg:flex-row-reverse')
   })
 
-  it('given bound styles when they change then they are kept and the row class stays', () => {
+  it('given bound styles with a gap when they are applied then the gap replaces the default', () => {
     const fixture = render()
 
     fixture.componentInstance.styles.set('gap-8')
     fixture.detectChanges()
 
-    expect(classes(fixture, 'styled')).toContain('gap-8')
-    expect(classes(fixture, 'styled')).toContain('md:flex-row')
+    expect(classes(fixture, 'styled')).toStrictEqual(['flex', 'flex-col', 'gap-8', 'md:flex-row'])
   })
 })
