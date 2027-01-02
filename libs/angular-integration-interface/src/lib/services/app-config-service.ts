@@ -19,11 +19,12 @@ export class AppConfigService {
       )
 
       loadConfigPromise
-        .then(async (config) => {
-          if (config) {
-            this.config$.next(config)
-            resolve()
+        .then((config) => {
+          if (!config) {
+            throw new Error('Empty env configuration in assets/env.json')
           }
+          this.config$.next(config)
+          resolve()
         })
         .catch((e) => {
           this.logger.error('Failed to load env configuration', e)
