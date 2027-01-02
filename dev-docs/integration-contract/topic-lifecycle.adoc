@@ -45,13 +45,13 @@ RPC Topics and `Gatherer` build request/response on the same `publish` (link:gat
 
 `Topic.destroy()` (link:{libs}/accelerator/src/lib/topic/topic.ts[`topic.ts`], `destroy`):
 
-* Tries to remove the `window` `message` listener, but a capture-flag mismatch leaves it attached (see <<known-issues>>).
+* Removes the `window` `message` listener.
 * Closes the v1 and v2 *read* `BroadcastChannel` handles.
 * Closes the v1 and v2 *publish* `BroadcastChannel` handles.
 
 `Gatherer.destroy()` also unsubscribes its internal topic subscription, calls `topic.destroy()`, and deletes its pending request ids from the shared `acceleratorState.gatherer.promises` map (link:{libs}/accelerator/src/lib/utils/gatherer.ts[`gatherer.ts`]).
 
-`destroy` does *not* clear `publishPromiseResolver`, complete the internal `data` `BehaviorSubject`, unsubscribe external subscribers, or reset `isInit`. The channels close, but the leaked `window` listener can still deliver messages to the Topic.
+`destroy` does *not* clear `publishPromiseResolver`, complete the internal `data` `BehaviorSubject`, unsubscribe external subscribers, or reset `isInit`. Because the `window` listener is removed and the channels are closed, no further messages reach the Topic.
 
 === Where destroy is called
 
@@ -93,17 +93,13 @@ Only the destroy *point* differs. Both trigger the same `Topic.destroy`.
 * *Calling `destroy` twice is safe.* The `BroadcastChannel` handles are optional-chained, and `removeEventListener` and closing an already-closed channel are no-ops, so double-destroy does not throw.
 * *The `useTopic` hook does not clean up external React topics.* The caller must destroy a `Topic` it passes in. Forgetting this on route change leaks the topic.
 * *Destroy does not stop in-flight `publish` promises.* `destroy` does not clear `publishPromiseResolver`, so a pending publish still resolves when its `TopicResolve` message is processed.
-* *Destroy does not complete external subscriptions.* `asObservable()` subscriptions stay active, and the leaked `window` listener may still deliver messages. Consumers must unsubscribe themselves.
-* *Leak watch-point.* The `window` message listener is the only real leak in the current code (see <<known-issues>>). `destroy` releases all four `BroadcastChannel` handles.
+* *Destroy does not complete external subscriptions.* `asObservable()` subscriptions stay active. Consumers must unsubscribe themselves.
+* *Leak watch-point.* `destroy` releases the `window` listener and all four `BroadcastChannel` handles. A `Topic` that is never destroyed keeps them.
 
 == Debugging
 
 * *Count instances.* With stats enabled, `globalThis['@onecx/accelerator'].topic.stats.instancesCreated` shows the `Topic` instances created per topic name (link:{libs}/accelerator/src/lib/utils/logs.utils.ts[`logs.utils.ts`]). A growing count for a topic that should be a singleton per tab is the first sign of a leak.
 * *Watch the lifecycle logs.* `Topic` and `TopicPublisher` log at `@onecx/accelerator:Topic:<name>` / `:TopicPublisher:<name>`. `Gatherer` logs at `@onecx/accelerator:Gatherer:<name>`, including its `created`/`destroyed` milestones. For `localStorage.debug` patterns, see the Area's link:README.adoc#debugging-conventions[Debugging conventions].
-
-== Known issues
-
-* *`destroy` does not actually remove the `window` message listener.* The constructor registers the listener with default options (link:{libs}/accelerator/src/lib/topic/topic.ts[`topic.ts`], constructor), but `destroy` calls `removeEventListener('message', this.windowEventListener, true)`. Per the DOM spec, removal must use the same capture value as registration (`false`), so the call with `true` removes nothing. A destroyed `Topic` therefore keeps a live listener that can still call `handleTopicNextMessage` and apply values. The repository's spec (link:{libs}/accelerator/src/lib/topic/topic.spec.ts[`topic.spec.ts`]) pins the `true` argument, recording the current behaviour rather than flagging a bug. _Follow-up:_ call `removeEventListener` without a capture argument, matching the constructor, so `destroy` detaches the listener.
 
 == Related Units
 
@@ -123,7 +119,6 @@ Code::
 * link:{libs}/accelerator/src/lib/topic/syncable-topic.ts[`accelerator/src/lib/topic/syncable-topic.ts`]
 * link:{libs}/accelerator/src/lib/utils/gatherer.ts[`accelerator/src/lib/utils/gatherer.ts`]
 * link:{libs}/accelerator/src/lib/utils/logs.utils.ts[`accelerator/src/lib/utils/logs.utils.ts`]
-* link:{libs}/accelerator/src/lib/topic/topic.spec.ts[`accelerator/src/lib/topic/topic.spec.ts`]
 * link:{libs}/integration-interface/src/lib/topics/resized-events/v1/resized-events.topic.ts[`integration-interface/.../resized-events.topic.ts`]
 * link:{libs}/angular-integration-interface/src/lib/services/configuration.service.ts[`angular-integration-interface/.../configuration.service.ts`]
 * link:{libs}/react-integration-interface/src/lib/utils/use-topic.utils.ts[`react-integration-interface/.../use-topic.utils.ts`]

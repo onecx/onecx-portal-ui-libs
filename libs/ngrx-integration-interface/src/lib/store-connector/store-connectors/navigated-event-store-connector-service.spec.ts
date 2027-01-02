@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing'
-import { Store } from '@ngrx/store'
-import { NavigatedEventStoreConnectorService } from './navigated-event-store-connector-service'
-import { OneCxActions } from '../onecx-actions'
-import { EventType, CurrentLocationTopicPayload, EventsTopic } from '@onecx/integration-interface'
+import { Action } from '@ngrx/store'
+import { MockStore, provideMockStore } from '@ngrx/store/testing'
+import { FakeTopic } from '@onecx/accelerator'
 import { Capability } from '@onecx/angular-integration-interface'
 import {
   AppStateServiceMock,
@@ -10,90 +9,130 @@ import {
   provideShellCapabilityServiceMock,
   ShellCapabilityServiceMock,
 } from '@onecx/angular-integration-interface/mocks'
-import { FakeTopic } from '@onecx/accelerator'
+import { CurrentLocationTopicPayload, EventType, TopicEventType } from '@onecx/integration-interface'
+import { OneCxActions } from '../onecx-actions'
+import {
+  NavigatedEventStoreConnectorService,
+  provideNavigatedEventStoreConnector,
+} from './navigated-event-store-connector-service'
 
 vi.mock('@onecx/integration-interface', async () => {
   const actual = await vi.importActual<typeof import('@onecx/integration-interface')>('@onecx/integration-interface')
   return {
     ...actual,
     EventsTopic: vi.fn().mockImplementation(function () {
-      return new FakeTopic<any>()
+      return new FakeTopic()
     }),
   }
 })
 
-const providers = [
-  NavigatedEventStoreConnectorService,
-  { provide: Store, useValue: { dispatch: vi.fn() } },
-  provideShellCapabilityServiceMock(),
-  provideAppStateServiceMock(),
-]
+const location: CurrentLocationTopicPayload = { url: '/test-page', isFirst: false }
+const navigated = (event: unknown) => OneCxActions.navigated({ event })
+const dispatched: Action[] = []
 
-let store: any
-let service: NavigatedEventStoreConnectorService
+function observeStore(): void {
+  TestBed.inject(MockStore).scannedActions$.subscribe((action) => dispatched.push(action))
+}
+
+function createConnector(capability: Capability): NavigatedEventStoreConnectorService {
+  ShellCapabilityServiceMock.setCapabilities([capability])
+  observeStore()
+  return TestBed.inject(NavigatedEventStoreConnectorService)
+}
+
+const navigatedActions = () => dispatched.filter((action) => action.type === OneCxActions.navigated.type)
 
 beforeEach(() => {
-  TestBed.configureTestingModule({ providers })
-  store = TestBed.inject(Store)
-  vi.spyOn(store, 'dispatch')
+  TestBed.configureTestingModule({
+    providers: [
+      provideNavigatedEventStoreConnector(),
+      provideMockStore(),
+      provideShellCapabilityServiceMock(),
+      provideAppStateServiceMock(),
+    ],
+  })
+})
+
+afterEach(() => {
+  dispatched.length = 0
+  ShellCapabilityServiceMock.setCapabilities([])
 })
 
 describe('NavigatedEventStoreConnectorService', () => {
-  it('should subscribe to currentLocation$ and dispatch when capability is present', () => {
+  it('given the current-location capability, when a location is published, then navigated is dispatched with it', () => {
+    createConnector(Capability.CURRENT_LOCATION_TOPIC)
+
+    TestBed.inject(AppStateServiceMock).currentLocation$.publish(location)
+
+    expect(navigatedActions()).toContainEqual(navigated(location))
+  })
+
+  it('given no current-location capability, when a navigated event is published, then navigated is dispatched with its payload', () => {
+    const connector = createConnector(Capability.PARAMETERS_TOPIC)
+
+    connector.eventsTopic$.publish({ type: EventType.NAVIGATED, payload: location })
+
+    expect(navigatedActions()).toEqual([navigated(location)])
+  })
+
+  it('given no current-location capability, when an event of another type is published, then only the later navigated event is dispatched', () => {
+    const connector = createConnector(Capability.PARAMETERS_TOPIC)
+
+    connector.eventsTopic$.publish({ type: EventType.AUTH_LOGOUT_BUTTON_CLICKED, payload: 'logout' })
+    connector.eventsTopic$.publish({ type: EventType.NAVIGATED, payload: location })
+
+    expect(navigatedActions()).toEqual([navigated(location)])
+  })
+
+  it('given the provider function, when the environment is initialised, then the connector dispatches the location', () => {
     ShellCapabilityServiceMock.setCapabilities([Capability.CURRENT_LOCATION_TOPIC])
-    const mockLocationPayload: CurrentLocationTopicPayload = { url: '/test-page', isFirst: false }
-    service = TestBed.inject(NavigatedEventStoreConnectorService)
-    const appStateServiceMock = TestBed.inject(AppStateServiceMock)
 
-    appStateServiceMock.currentLocation$.publish(mockLocationPayload)
+    observeStore()
 
-    expect(store.dispatch).toHaveBeenCalledWith(OneCxActions.navigated({ event: mockLocationPayload }))
-  })
-
-  it('should subscribe to eventsTopic$ and dispatch when capability is missing', () => {
-    ShellCapabilityServiceMock.setCapabilities([Capability.PARAMETERS_TOPIC])
-    const mockEventPayload = { foo: 'bar' }
-    service = TestBed.inject(NavigatedEventStoreConnectorService)
-    const eventsTopic: EventsTopic = service.eventsTopic$
-
-    eventsTopic.publish({ type: EventType.NAVIGATED, payload: mockEventPayload })
-
-    expect(store.dispatch).toHaveBeenCalledWith(OneCxActions.navigated({ event: mockEventPayload }))
-  })
-
-  it('should destroy eventsTopic$ on ngOnDestroy', () => {
-    service = TestBed.inject(NavigatedEventStoreConnectorService)
-    const eventsTopic: EventsTopic = service.eventsTopic$
-    const destroySpy = vi.spyOn(eventsTopic, 'destroy')
-
-    service.ngOnDestroy()
-
-    expect(destroySpy).toHaveBeenCalled()
+    expect(navigatedActions()).toEqual([navigated({ url: '/', isFirst: true })])
   })
 })
 
-describe('NavigatedEventStoreConnectorService after ngOnDestroy', () => {
-  it('given the current-location capability is present and the connector was destroyed, when the app state publishes a new location, then no navigated action is dispatched', () => {
-    ShellCapabilityServiceMock.setCapabilities([Capability.CURRENT_LOCATION_TOPIC])
-    const locationAfterDestroy: CurrentLocationTopicPayload = { url: '/after-destroy', isFirst: false }
-    service = TestBed.inject(NavigatedEventStoreConnectorService)
-    const appStateServiceMock = TestBed.inject(AppStateServiceMock)
+describe('NavigatedEventStoreConnectorService on destroy', () => {
+  it('given a connector that listens to events, when it is destroyed, then its events topic is destroyed', () => {
+    const connector = createConnector(Capability.PARAMETERS_TOPIC)
+    const destroy = vi.spyOn(connector.eventsTopic$, 'destroy')
 
-    service.ngOnDestroy()
-    appStateServiceMock.currentLocation$.publish(locationAfterDestroy)
+    connector.ngOnDestroy()
 
-    expect(store.dispatch).not.toHaveBeenCalledWith(OneCxActions.navigated({ event: locationAfterDestroy }))
+    expect(destroy).toHaveBeenCalled()
   })
 
-  it('given the current-location capability is missing and the connector was destroyed, when a navigated event is published to the events topic, then no navigated action is dispatched', () => {
-    ShellCapabilityServiceMock.setCapabilities([Capability.PARAMETERS_TOPIC])
-    const payloadAfterDestroy: CurrentLocationTopicPayload = { url: '/after-destroy', isFirst: false }
-    service = TestBed.inject(NavigatedEventStoreConnectorService)
-    const eventsTopic: EventsTopic = service.eventsTopic$
+  it('given a replaced events topic, when the connector is destroyed, then the replacement is destroyed', () => {
+    const connector = createConnector(Capability.CURRENT_LOCATION_TOPIC)
+    const replacement = FakeTopic.create<TopicEventType>()
+    const destroy = vi.spyOn(replacement, 'destroy')
+    connector.eventsTopic$ = replacement
 
-    service.ngOnDestroy()
-    eventsTopic.publish({ type: EventType.NAVIGATED, payload: payloadAfterDestroy })
+    connector.ngOnDestroy()
 
-    expect(store.dispatch).not.toHaveBeenCalledWith(OneCxActions.navigated({ event: payloadAfterDestroy }))
+    expect(destroy).toHaveBeenCalled()
+  })
+
+  it('given the current-location capability and a destroyed connector, when a location is published, then it is not dispatched', () => {
+    const connector = createConnector(Capability.CURRENT_LOCATION_TOPIC)
+    const { currentLocation$ } = TestBed.inject(AppStateServiceMock)
+    const published = vi.fn()
+    currentLocation$.subscribe(published)
+
+    connector.ngOnDestroy()
+    currentLocation$.publish(location)
+
+    expect(published).toHaveBeenCalledWith(location)
+    expect(navigatedActions()).not.toContainEqual(navigated(location))
+  })
+
+  it('given no current-location capability and a destroyed connector, when a navigated event is published, then nothing is dispatched', () => {
+    const connector = createConnector(Capability.PARAMETERS_TOPIC)
+
+    connector.ngOnDestroy()
+    void connector.eventsTopic$.publish({ type: EventType.NAVIGATED, payload: location })
+
+    expect(navigatedActions()).toEqual([])
   })
 })
