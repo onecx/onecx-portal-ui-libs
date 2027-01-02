@@ -95,9 +95,9 @@ export class BreadcrumbService implements OnDestroy {
       }
       // The base href starts with a slash, so its parts contain the empty string. This way the empty last
       // segment of a URL that ends with a slash counts as a part of the base href, not as a segment outside it.
-      const baseUrl: string[] = (route.data['mfeInfo'].baseHref as string).split('/')
+      const baseUrl = new Set((route.data['mfeInfo'].baseHref as string).split('/'))
       const parentUrl: string[] = route.url.map((url) => url.path)
-      const isUsingMatcher = !parentUrl.every((item) => baseUrl.includes(item))
+      const isUsingMatcher = !parentUrl.every((item) => baseUrl.has(item))
       if (isUsingMatcher) {
         this.createBreadcrumb(route, parentUrl, breadcrumbs)
       }
