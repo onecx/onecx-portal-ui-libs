@@ -1,4 +1,5 @@
 import { EnvironmentInjector, inject, Injector } from '@angular/core'
+import { GuardResult } from '@angular/router'
 import { GuardCheckPromise } from '../model/guard-navigation.model'
 import { createLogger } from './logger.utils'
 
@@ -25,4 +26,38 @@ export function guardCheckOrAllow(
 
   logger.warn('No guard check promise found in guards navigation state, returning true.')
   return Promise.resolve(true)
+}
+
+/**
+ * Runs a guard and counts a synchronous throw or a rejection as `false`.
+ * The guard is called synchronously, so that it keeps its injection context.
+ */
+export async function denyOnFailure(
+  run: () => Promise<GuardResult>,
+  logger: ReturnType<typeof createLogger>,
+  method: 'canActivate' | 'canDeactivate'
+): Promise<GuardResult> {
+  try {
+    return await run()
+  } catch (error) {
+    logger.error(`${method} guard failed, denying the navigation:`, error)
+    return false
+  }
+}
+
+/** Whether the guard is a class. Calling it as a functional guard would throw. */
+export function isClass(guard: object): boolean {
+  return /^class[\s{]/.test(Function.prototype.toString.call(guard))
+}
+
+/** The run of a guard class which does not implement its guard method: it allows the navigation. */
+export function allowUnimplemented(
+  guard: object,
+  loggerName: string,
+  method: 'canActivate' | 'canDeactivate'
+): () => Promise<GuardResult> {
+  return () => {
+    createLogger(loggerName).warn(`Guard does not implement ${method}:`, guard)
+    return Promise.resolve(true)
+  }
 }

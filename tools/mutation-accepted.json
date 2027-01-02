@@ -1841,6 +1841,20 @@
     "reason": "createLogger throws for an empty location when the module loads, so every spec that imports it fails; Stryker reports RuntimeError, which the tools count as not detected."
   },
   {
+    "file": "libs/angular-utils/guards/src/utils/activate-guards-wrapper.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "return denyOnFailure(run, scope.logger, 'canActivate')",
+    "mutated": "return denyOnFailure(run, scope.logger, \"\")",
+    "reason": "The value only names the guard method in the error log message of denyOnFailure, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-utils/guards/src/utils/deactivate-guards-wrapper.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "return denyOnFailure(run, scope.logger, 'canDeactivate')",
+    "mutated": "return denyOnFailure(run, scope.logger, \"\")",
+    "reason": "The value only names the guard method in the error log message of denyOnFailure, and tests do not assert log messages."
+  },
+  {
     "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
     "mutator": "StringLiteral",
     "original": "warn('There was no baseUrl for received workspace.')",
