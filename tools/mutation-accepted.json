@@ -1141,6 +1141,34 @@
     "reason": "The added key names no property of a node, so the value read is undefined, which is filtered out like no key."
   },
   {
+    "file": "libs/angular-accelerator/src/lib/services/breadcrumb.service.ts",
+    "mutator": "OptionalChaining",
+    "original": "if (route.routeConfig?.path) {",
+    "mutated": "if (route.routeConfig.path) {",
+    "reason": "Only the root route of the router state has no routeConfig, and the root never reaches addBreadcrumb: its data is always empty, so generateBreadcrumbs only walks on to its first child."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/services/breadcrumb.service.ts",
+    "mutator": "StringLiteral",
+    "original": "const translated = (key = '') => translations[key]",
+    "mutated": "const translated = (key = \"Stryker was here!\") => translations[key]",
+    "reason": "The default only stands for a missing key. TranslateService.get returns only the requested keys and the empty string is never requested, so both defaults look up undefined. Only a test that uses the literal of the mutant, \"Stryker was here!\", as a translation key could tell them apart."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/search-header/search-header.component.ts",
+    "mutator": "ObjectLiteral",
+    "original": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: true })",
+    "mutated": "visibleFormControls = contentChildren<FormControlName>(FormControlName, {})",
+    "reason": "Angular signal query options object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/search-header/search-header.component.ts",
+    "mutator": "BooleanLiteral",
+    "original": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: true })",
+    "mutated": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: false })",
+    "reason": "Angular signal query options object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
     "file": "libs/angular-accelerator/src/lib/utils/objectutils.ts",
     "mutator": "ConditionalExpression",
     "original": "} else if (field.indexOf('.') == -1) {",
