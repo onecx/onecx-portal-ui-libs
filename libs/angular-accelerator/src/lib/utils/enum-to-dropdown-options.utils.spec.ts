@@ -3,32 +3,44 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core'
 import { firstValueFrom } from 'rxjs'
 import { enumToDropdownOptions } from './enum-to-dropdown-options.utils'
 
-enum Status {
-  ACTIVE = 'ACTIVE',
-  CLOSED = 'CLOSED',
+enum Letter {
+  A = 'a',
+  B = 'b',
 }
 
 describe('enumToDropdownOptions', () => {
+  let translateService: TranslateService
+
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [TranslateModule.forRoot()] })
-    const translateService = TestBed.inject(TranslateService)
-    translateService.setTranslation('en', { STATUS_ACTIVE: 'Active', STATUS_CLOSED: 'Closed' }, true)
+    translateService = TestBed.inject(TranslateService)
+    translateService.setTranslation('en', { 'ENUM.a': 'Alpha', 'ENUM.b': 'Beta' })
     translateService.use('en')
   })
 
-  it('should map every enum value to a translated label', async () => {
-    const options = await firstValueFrom(
-      enumToDropdownOptions(TestBed.inject(TranslateService), Status, 'STATUS_')
-    )
+  it('given translated enum values, when options are requested, then each value has its translated label', async () => {
+    const options = await firstValueFrom(enumToDropdownOptions(translateService, Letter, 'ENUM.'))
 
-    expect(options).toEqual([
-      { label: 'Active', value: Status.ACTIVE },
-      { label: 'Closed', value: Status.CLOSED },
+    expect(options).toStrictEqual([
+      { label: 'Alpha', value: 'a' },
+      { label: 'Beta', value: 'b' },
     ])
   })
 
-  it('should keep the raw value for an untranslated key', async () => {
-    const options = await firstValueFrom(enumToDropdownOptions(TestBed.inject(TranslateService), Status, 'NOPE_'))
-    expect(options[0].value).toBe(Status.ACTIVE)
+  it('given an enum and a prefix, when options are requested, then the prefixed values are translated', async () => {
+    const get = vi.spyOn(translateService, 'get')
+
+    await firstValueFrom(enumToDropdownOptions(translateService, Letter, 'ENUM.'))
+
+    expect(get).toHaveBeenCalledWith(['ENUM.a', 'ENUM.b'])
+  })
+
+  it('given no translation for a prefix, when options are requested, then the keys are the labels', async () => {
+    const options = await firstValueFrom(enumToDropdownOptions(translateService, Letter, 'NOPE.'))
+
+    expect(options).toStrictEqual([
+      { label: 'NOPE.a', value: 'a' },
+      { label: 'NOPE.b', value: 'b' },
+    ])
   })
 })

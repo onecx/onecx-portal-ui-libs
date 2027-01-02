@@ -1139,5 +1139,19 @@
     "original": "return (context.sourceCode.visitorKeys[node.type] ?? [])",
     "mutated": "return (context.sourceCode.visitorKeys[node.type] ?? [\"Stryker was here\"])",
     "reason": "The added key names no property of a node, so the value read is undefined, which is filtered out like no key."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/objectutils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "} else if (field.indexOf('.') == -1) {",
+    "mutated": "} else if (false) {",
+    "reason": "Splitting a field without a dot gives one segment, so the dotted path branch returns the same data[field]: data is truthy at this point, so the null check of the loop cannot apply."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/objectutils.ts",
+    "mutator": "StringLiteral",
+    "original": "} else if (field.indexOf('.') == -1) {",
+    "mutated": "} else if (field.indexOf(\"\") == -1) {",
+    "reason": "indexOf(\"\") is never -1, so every field takes the dotted path branch. Splitting a field without a dot gives one segment, so the dotted path branch returns the same data[field]: data is truthy at this point, so the null check of the loop cannot apply."
   }
 ]
