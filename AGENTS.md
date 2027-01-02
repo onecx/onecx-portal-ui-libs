@@ -39,6 +39,8 @@ This is an Nx monorepo containing Angular libraries for the OneCX portal platfor
 - Maintain consistent code style throughout the workspace
 - Use meaningful variable and function names
 - Keep functions small and focused (single responsibility); the limits are enforced by the Clean Code Guardrail below
+- In library runtime code under `libs/`, never call `console`. The only exceptions are the files which `eslint.config.mjs` exempts from `no-console`: `*.spec.*`, `*.test.*`, `*.stories.*`, `*.harness.*` and `*.spec-setup.ts` files, the `testing/`, `mocks/`, `scripts/`, `.storybook/` and `tools/` folders, `libs/build-utils`, and `create-logger.utils.ts`, which implements the logger. Create a logger with `createLogger('<ClassOrFileName>')` from the lib's `logger.utils` (in `libs/accelerator` import from these files by relative path) and call `logger.debug`, `logger.info`, `logger.warn` or `logger.error`
+- Logger messages are printed only when `localStorage.debug` enables them. Do not force a channel on and do not fall back to `console`, also for warnings and errors
 
 ### Comments and Documentation
 

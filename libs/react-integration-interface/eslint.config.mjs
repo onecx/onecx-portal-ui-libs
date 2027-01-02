@@ -1,8 +1,3 @@
-import baseConfig from '../../eslint.config.mjs'
+import { consoleOnlyConfigs } from '../../eslint.config.mjs'
 
-export default [
-  ...baseConfig,
-  {
-    ignores: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
-  },
-]
+export default consoleOnlyConfigs

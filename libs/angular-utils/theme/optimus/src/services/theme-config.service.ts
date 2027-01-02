@@ -9,6 +9,7 @@ import { CustomUseStyle } from './custom-use-style.service'
 import { UseStyle } from '@openng/optimus-ui/usestyle'
 import { Theme } from '@openng/optimus-ui-styled'
 import { mergeDeep } from '@onecx/angular-utils'
+import { createLogger } from '../utils/logger.utils'
 
 export const IS_ADVANCED_THEMING = new InjectionToken<boolean>('IS_ADVANCED_THEMING')
 
@@ -31,6 +32,8 @@ export function provideThemeConfigService(isAdvanced?: boolean) {
     { provide: IS_ADVANCED_THEMING, useValue: isAdvanced ?? false },
   ]
 }
+
+const logger = createLogger('ThemeConfigService')
 
 @Injectable({
   providedIn: 'root',
@@ -93,8 +96,7 @@ export class ThemeConfigService {
 
   private handleGuardFailure(error: unknown): void {
     this.contrastGuard = undefined
-    // dev-mode diagnostic like the guard itself, so it warns visibly without an enabled debug namespace
-    console.warn('Theme contrast guard failed, the theme is applied anyway:', error)
+    logger.warn('Theme contrast guard failed, the theme is applied anyway:', error)
   }
 
   private async warnOnLowContrast(theme: OneCXTheme): Promise<void> {

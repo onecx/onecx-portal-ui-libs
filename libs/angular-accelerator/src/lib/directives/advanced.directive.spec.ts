@@ -48,7 +48,47 @@ class HostOutsideSearchHeaderComponent {
   directive!: AdvancedDirective
 }
 
+@Component({
+  // eslint-disable-next-line @angular-eslint/prefer-standalone
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <ocx-search-header>
+      <div id="plain" ocxAdvanced>Plain</div>
+    </ocx-search-header>
+  `,
+})
+class HostWithPlainElementComponent {
+  @ViewChild(SearchHeaderComponent)
+  searchHeader!: SearchHeaderComponent
+}
+
 describe('AdvancedDirective', () => {
+  describe('when used on an element that is no template', () => {
+    it('given advanced view mode when change detection runs then the element is left as it is', async () => {
+      await TestBed.configureTestingModule({
+        declarations: [HostWithPlainElementComponent, SearchHeaderComponent, PageHeaderComponent, AdvancedDirective],
+        imports: [AngularAcceleratorModule],
+        providers: [
+          provideHttpClient(withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+          provideTranslateTestingService({}),
+          provideRouter([]),
+        ],
+      }).compileComponents()
+      const fixture = TestBed.createComponent(HostWithPlainElementComponent)
+      fixture.detectChanges()
+
+      fixture.componentInstance.searchHeader.viewMode.set('advanced')
+
+      fixture.detectChanges()
+
+      const plain: HTMLElement = fixture.nativeElement.querySelector('#plain')
+      expect(plain.innerHTML).toBe('Plain')
+      expect(plain.nextElementSibling).toBeNull()
+    })
+  })
+
   let loader: HarnessLoader
 
   describe('when used outside SearchHeaderComponent', () => {
@@ -124,6 +164,7 @@ describe('AdvancedDirective', () => {
 
     it('should not create a second embedded view when change detection runs again in advanced mode', () => {
       component.searchHeader.viewMode.set('advanced')
+      fixture.detectChanges()
       fixture.detectChanges()
 
       expect(fixture.debugElement.queryAll(By.css('#advanced-content'))).toHaveLength(1)

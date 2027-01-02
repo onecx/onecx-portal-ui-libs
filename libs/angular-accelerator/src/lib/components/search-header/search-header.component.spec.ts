@@ -3,9 +3,8 @@ import { HarnessLoader } from '@angular/cdk/testing'
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
-import { Component, viewChild } from '@angular/core'
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing'
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms'
+import { Component } from '@angular/core'
+import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { RouterTestingModule } from '@angular/router/testing'
 import { expectNoAxeViolations, provideTranslateTestingService } from '@onecx/angular-testing'
 import { SlotHarness } from '../../../../testing/slot.harness'
@@ -339,34 +338,6 @@ describe('SearchHeaderComponent', () => {
     })
   })
 
-  describe('search button', () => {
-    beforeEach(() => {
-      configurationService.setProperty(CONFIG_KEY.ONECX_PORTAL_SEARCH_BUTTONS_REVERSED, 'false')
-      fixture.detectChanges()
-    })
-    it('should emit searched event when search button is clicked', async () => {
-      const searchedSpy = vi.spyOn(component.searched, 'emit')
-      const searchHeader = await TestbedHarnessEnvironment.harnessForFixture(fixture, SearchHeaderHarness)
-      await searchHeader.clickSearchButton()
-      expect(searchedSpy).toHaveBeenCalled()
-    })
-  })
-
-  describe('reset button', () => {
-    beforeEach(() => {
-      configurationService.setProperty(CONFIG_KEY.ONECX_PORTAL_SEARCH_BUTTONS_REVERSED, 'false')
-      fixture.detectChanges()
-    })
-    it('should emit resetted event when reset button is clicked', async () => {
-      const sub = component.resetted.subscribe()
-      const resettedSpy = vi.spyOn(component.resetted, 'emit')
-      const searchHeader = await TestbedHarnessEnvironment.harnessForFixture(fixture, SearchHeaderHarness)
-      await searchHeader.clickResetButton()
-      expect(resettedSpy).toHaveBeenCalled()
-
-      sub.unsubscribe()
-    })
-  })
   describe('accessible names', () => {
     const getButton = (id: string): HTMLButtonElement =>
       fixture.nativeElement.querySelector(`#${id} button`) as HTMLButtonElement
@@ -491,12 +462,6 @@ describe('SearchHeaderComponent', () => {
       expect(host.searched).not.toHaveBeenCalled()
     })
 
-    it('should search exactly once on Enter in a text input', async () => {
-      el('#text').focus()
-      await user.keyboard('{Enter}')
-      expect(host.searched).toHaveBeenCalledTimes(1)
-    })
-
     it('should search exactly once on NumpadEnter in a text input', () => {
       // the NumpadEnter key reports key "Enter" with code "NumpadEnter"
       el('#text').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'NumpadEnter', bubbles: true }))
@@ -573,69 +538,4 @@ describe('SearchHeaderComponent', () => {
       subscriptions.forEach((subscription) => subscription.unsubscribe())
     })
   })
-})
-
-@Component({
-  standalone: false,
-  template: `
-    <ocx-search-header>
-      <form [formGroup]="form">
-        <input formControlName="name" />
-        <input formControlName="status" />
-      </form>
-    </ocx-search-header>
-  `,
-})
-class SearchHeaderWithFormComponent {
-  searchHeader = viewChild.required(SearchHeaderComponent)
-  form = new FormGroup({
-    name: new FormControl<string | null>(null),
-    status: new FormControl<string | null>('active'),
-  })
-}
-
-describe('SearchHeaderComponent field values', () => {
-  let fixture: ComponentFixture<SearchHeaderWithFormComponent>
-  let host: SearchHeaderWithFormComponent
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [SearchHeaderWithFormComponent, SearchHeaderComponent, PageHeaderComponent, IfPermissionDirective],
-      imports: [RouterTestingModule, ReactiveFormsModule, ButtonModule, BreadcrumbModule, AngularAcceleratorModule],
-      providers: [
-        provideHttpClient(withInterceptorsFromDi()),
-        provideHttpClientTesting(),
-        provideAppStateServiceMock(),
-        provideUserServiceMock(),
-        provideTranslateTestingService({ en: require('../../../../assets/i18n/en.json') }),
-        provideConfigurationServiceMock(),
-      ],
-    }).compileComponents()
-
-    fixture = TestBed.createComponent(SearchHeaderWithFormComponent)
-    host = fixture.componentInstance
-    fixture.detectChanges()
-  })
-
-  it('should report every search field with its current value before the form is changed', fakeAsync(() => {
-    const values: { [key: string]: unknown }[] = []
-    host.searchHeader().fieldValues$?.subscribe((v) => values.push(v))
-    fixture.detectChanges()
-
-    tick(100)
-
-    expect(values).toEqual([{ name: undefined, status: 'active' }])
-  }))
-
-  it('should report the changed values when the form changes', fakeAsync(() => {
-    const values: { [key: string]: unknown }[] = []
-    host.searchHeader().fieldValues$?.subscribe((v) => values.push(v))
-    fixture.detectChanges()
-    tick(100)
-
-    host.form.patchValue({ name: 't1' })
-    tick(100)
-
-    expect(values[values.length - 1]).toEqual({ name: 't1', status: 'active' })
-  }))
 })

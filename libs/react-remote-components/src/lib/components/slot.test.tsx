@@ -92,12 +92,10 @@ describe('SlotComponent', () => {
     expect(container.querySelectorAll('div[id^="slot-"]')).toHaveLength(1)
   })
 
-  it('should log error when slotService is not provided', () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  it('should render no slot content when slotService is not provided', () => {
     useSlot.mockReturnValue(undefined)
-    renderSlot()
-    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('SLOT_SERVICE token'))
-    consoleSpy.mockRestore()
+    const { container } = renderSlot()
+    expect(container.querySelectorAll('div[id^="slot-"]')).toHaveLength(0)
   })
 
   it('should not crash when components$ is undefined', () => {

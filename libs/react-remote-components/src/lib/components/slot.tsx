@@ -13,6 +13,9 @@ import {
 import { BehaviorSubject, combineLatest } from 'rxjs'
 import type { RemoteComponentInfo, SlotComponentConfiguration, RemoteComponentConfig } from '../models'
 import { useSlot } from '../hooks/useSlot'
+import { createLogger } from '../utils/logger.utils'
+
+const logger = createLogger('SlotComponent')
 
 /**
  * Props for rendering a slot of remote components.
@@ -235,7 +238,7 @@ export const SlotComponent: FC<SlotProps> = ({ name, inputs = {}, outputs = {}, 
 
   useEffect(() => {
     if (!slotService) {
-      console.error(`SLOT_SERVICE token was not provided. ${name} slot will not be filled with data.`)
+      logger.error(`SLOT_SERVICE token was not provided. ${name} slot will not be filled with data.`)
       return
     }
     if (!components$) {
@@ -267,7 +270,7 @@ export const SlotComponent: FC<SlotProps> = ({ name, inputs = {}, outputs = {}, 
       next: (newComponents) => {
         setComponents(newComponents)
       },
-      error: (err) => console.error('Error in slot components observable:', err),
+      error: (err) => logger.error('Error in slot components observable:', err),
     })
 
     return () => subscription?.unsubscribe()

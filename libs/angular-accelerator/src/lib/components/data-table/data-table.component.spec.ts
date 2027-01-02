@@ -1494,13 +1494,11 @@ describe('DataTableComponent', () => {
     })
   })
   describe('accessible names of row-level buttons', () => {
-    let warnSpy: MockInstance
     const buttons = (selector: string): HTMLElement[] =>
       Array.from(fixture.nativeElement.querySelectorAll(selector)) as HTMLElement[]
 
     beforeEach(() => {
       resetWarnedActionIds()
-      warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       translateService.setTranslation(
         'en',
         {
@@ -1540,7 +1538,6 @@ describe('DataTableComponent', () => {
     })
 
     afterEach(() => {
-      warnSpy.mockRestore()
       resetWarnedActionIds()
     })
 
@@ -1610,7 +1607,6 @@ describe('DataTableComponent', () => {
       const inline = buttons('[name="data-table-action-button"]')
       expect(inline.map((b) => b.getAttribute('aria-label'))).toEqual(['Action: First row', 'Action: Second row'])
       inline.forEach((b) => expect(b.getAttribute('title')).toBe('Action'))
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('has no labelKey'))
     })
 
     it('should not render an empty overflow menu item for actions without labelKey', async () => {
@@ -1843,18 +1839,6 @@ describe('DataTableComponent', () => {
         'Weitere Aktionen: First row',
         'Weitere Aktionen: Second row',
       ])
-    })
-
-    it('given an action without an id or labelKey, when the input is set, then it warns once', async () => {
-      warnSpy.mockClear()
-      fixture.componentRef.setInput('additionalActions', [
-        { permission: 'INLINE#VIEW', callback: () => undefined },
-        { id: 'withLabel', labelKey: 'L', permission: 'INLINE#VIEW', callback: () => undefined },
-      ])
-      fixture.detectChanges()
-      await fixture.whenStable()
-
-      expect(warnSpy.mock.calls.filter(([message]) => String(message).includes('has no labelKey'))).toHaveLength(1)
     })
 
     it('should resolve the row label through the shared helper', () => {

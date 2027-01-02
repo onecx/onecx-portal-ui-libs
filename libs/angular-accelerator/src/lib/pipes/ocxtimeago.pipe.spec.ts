@@ -1,117 +1,172 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core'
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
-import { TranslateLoader, TranslateModule, TranslateService, TranslationObject } from '@ngx-translate/core'
-import { of } from 'rxjs'
-import type { Observable } from 'rxjs'
+import { TranslateService, provideTranslateService } from '@ngx-translate/core'
+import en from '../../../assets/i18n/en.json'
 import { OcxTimeAgoPipe } from './ocxtimeago.pipe'
 
-class FakeTimeAgoTranslateLoader implements TranslateLoader {
-  getTranslation(_lang: string): Observable<TranslationObject> {
-    return of({
-      OCX_TIMEAGO: {
-        A_FEW_SECONDS_AGO: 'a few seconds ago',
-        A_MINUTE_AGO: 'a minute ago',
-        MINUTES_AGO: '{{minutes}} minutes ago',
-        AN_HOUR_AGO: 'an hour ago',
-        HOURS_AGO: '{{hours}} hours ago',
-        A_DAY_AGO: 'a day ago',
-        DAYS_AGO: '{{days}} days ago',
-        A_MONTH_AGO: 'a month ago',
-        MONTHS_AGO: '{{months}} months ago',
-        A_YEAR_AGO: 'a year ago',
-        YEARS_AGO: '{{years}} years ago',
-      },
-    } as TranslationObject)
-  }
-}
+const NOW = new Date('2024-06-15T12:00:00Z')
+const SECOND = 1
+const MINUTE = 60 * SECOND
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
 
-// `date` is typed `any` to mirror the production call sites, which pass the (any-typed)
-// field value straight through the pipe, and to allow an invalid Date.
+const ago = (seconds: number) => new Date(NOW.getTime() - seconds * 1000).toISOString()
+
 @Component({
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
-  template: `<span class="timeago">{{ date | timeago }}</span>`,
+  template: `<span>{{ date | timeago }}</span>`,
 })
-class HostForTimeAgoPipeComponent {
-  date: any = new Date('invalid')
-}
-
-async function createFixture(): Promise<ComponentFixture<HostForTimeAgoPipeComponent>> {
-  await TestBed.configureTestingModule({
-    declarations: [HostForTimeAgoPipeComponent, OcxTimeAgoPipe],
-    imports: [
-      TranslateModule.forRoot({
-        loader: { provide: TranslateLoader, useClass: FakeTimeAgoTranslateLoader },
-        fallbackLang: 'en',
-      }),
-    ],
-  }).compileComponents()
-
-  TestBed.inject(TranslateService).use('en')
-  return TestBed.createComponent(HostForTimeAgoPipeComponent)
-}
-
-function renderTimeAgo(fixture: ComponentFixture<HostForTimeAgoPipeComponent>, date: Date | null): string {
-  fixture.componentInstance.date = date
-  fixture.detectChanges()
-  return (fixture.nativeElement as HTMLElement).querySelector('.timeago')?.textContent?.trim() ?? ''
+class HostComponent {
+  date = ''
 }
 
 describe('OcxTimeAgoPipe', () => {
-  let fixture: ComponentFixture<HostForTimeAgoPipeComponent>
+  const markForCheck = vi.fn()
 
-  beforeEach(async () => {
-    fixture = await createFixture()
+  function createPipe(): OcxTimeAgoPipe {
+    return TestBed.runInInjectionContext(() => new OcxTimeAgoPipe())
+  }
+
+  /** Transforms a value and forgets the checks requested while the translation was resolved. */
+  function transformValue(value: string, pipe = createPipe()): OcxTimeAgoPipe {
+    pipe.transform(value)
+    markForCheck.mockClear()
+    return pipe
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+    markForCheck.mockReset()
+    TestBed.configureTestingModule({
+      declarations: [HostComponent, OcxTimeAgoPipe],
+      providers: [provideTranslateService(), { provide: ChangeDetectorRef, useValue: { markForCheck } }],
+    })
+    const translate = TestBed.inject(TranslateService)
+    translate.setTranslation('en', en)
+    translate.setTranslation('de', en)
+    translate.use('en')
   })
 
-  it('given an invalid date when rendered then the text is empty and has no translation key', () => {
-    const text = renderTimeAgo(fixture, new Date('invalid'))
-
-    expect(text).toBe('')
-    expect(text).not.toContain('OCX_TIMEAGO')
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
-  it('given a date a few seconds in the past when rendered then a few seconds ago is shown', () => {
-    expect(renderTimeAgo(fixture, new Date(Date.now() - 10 * 1000))).toBe('a few seconds ago')
+  it.each([
+    [30 * SECOND, 'a few seconds ago'],
+    [45 * SECOND, 'a few seconds ago'],
+    [46 * SECOND, 'a minute ago'],
+    [90 * SECOND, 'a minute ago'],
+    [91 * SECOND, '2 minutes ago'],
+    [10 * MINUTE, '10 minutes ago'],
+    [45 * MINUTE, '45 minutes ago'],
+    [46 * MINUTE, 'an hour ago'],
+    [90 * MINUTE, 'an hour ago'],
+    [91 * MINUTE, '2 hours ago'],
+    [5 * HOUR, '5 hours ago'],
+    [22 * HOUR, '22 hours ago'],
+    [23 * HOUR, 'a day ago'],
+    [36 * HOUR, 'a day ago'],
+    [37 * HOUR, '2 days ago'],
+    [10 * DAY, '10 days ago'],
+    [25 * DAY, '25 days ago'],
+    [26 * DAY, 'a month ago'],
+    [45 * DAY, 'a month ago'],
+    [46 * DAY, '2 months ago'],
+    [210 * DAY, '7 months ago'],
+    [345 * DAY, '11 months ago'],
+    [346 * DAY, 'a year ago'],
+    [545 * DAY, 'a year ago'],
+    [548 * DAY, '2 years ago'],
+    [3 * 365 * DAY, '3 years ago'],
+  ])('given a date %i seconds old when transformed then the text is "%s"', (age, text) => {
+    expect(createPipe().transform(ago(age))).toBe(text)
   })
 
-  it('given a date a minute in the past when rendered then a minute ago is shown', () => {
-    expect(renderTimeAgo(fixture, new Date(Date.now() - 60 * 1000))).toBe('a minute ago')
+  it('given an invalid date when transformed then the text is empty', () => {
+    expect(createPipe().transform('not a date')).toBe('')
   })
 
-  it('given a date thirty minutes in the past when rendered then the minutes ago text is shown', () => {
-    expect(renderTimeAgo(fixture, new Date(Date.now() - 30 * 60 * 1000))).toBe('30 minutes ago')
+  it('given a date in a template when rendered then its age is shown', () => {
+    const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent)
+    fixture.componentInstance.date = ago(5 * HOUR)
+
+    fixture.detectChanges()
+
+    expect(fixture.nativeElement.textContent).toBe('5 hours ago')
   })
 
-  it('given a date an hour in the past when rendered then an hour ago is shown', () => {
-    expect(renderTimeAgo(fixture, new Date(Date.now() - 60 * 60 * 1000))).toBe('an hour ago')
+  it.each([
+    ['younger than a minute', 30 * SECOND, 2 * SECOND],
+    ['one minute old', MINUTE, 30 * SECOND],
+    ['younger than an hour', 10 * MINUTE, 30 * SECOND],
+    ['one hour old', HOUR, 5 * MINUTE],
+    ['younger than a day', 5 * HOUR, 5 * MINUTE],
+    ['one day old', DAY, HOUR],
+    ['older than a day', 10 * DAY, HOUR],
+  ])('given a value %s when transformed then the view is checked again after its interval', (_, age, interval) => {
+    transformValue(ago(age))
+
+    vi.advanceTimersByTime(interval * 1000 - 1)
+    const checksBefore = markForCheck.mock.calls.length
+    vi.advanceTimersByTime(1)
+
+    expect([checksBefore, markForCheck.mock.calls.length]).toStrictEqual([0, 1])
   })
 
-  it('given a date five hours in the past when rendered then the hours ago text is shown', () => {
-    expect(renderTimeAgo(fixture, new Date(Date.now() - 5 * 60 * 60 * 1000))).toBe('5 hours ago')
+  it('given an invalid date when transformed then the view is checked again after a second', () => {
+    transformValue('not a date')
+
+    vi.advanceTimersByTime(999)
+    const checksBefore = markForCheck.mock.calls.length
+    vi.advanceTimersByTime(1)
+
+    expect([checksBefore, markForCheck.mock.calls.length]).toStrictEqual([0, 1])
   })
 
-  it('given a date thirty hours in the past when rendered then a day ago is shown', () => {
-    expect(renderTimeAgo(fixture, new Date(Date.now() - 30 * 60 * 60 * 1000))).toBe('a day ago')
+  it('given a refreshed view when the value is transformed again then the newer age is shown', () => {
+    const pipe = createPipe()
+    const value = ago(30 * SECOND)
+    pipe.transform(value)
+
+    vi.advanceTimersByTime(MINUTE * 1000)
+
+    expect(pipe.transform(value)).toBe('a minute ago')
   })
 
-  it('given a date ten days in the past when rendered then the days ago text is shown', () => {
-    expect(renderTimeAgo(fixture, new Date(Date.now() - 10 * 24 * 60 * 60 * 1000))).toBe('10 days ago')
+  it('given a pending refresh when another value is transformed then only the new refresh happens', () => {
+    const pipe = transformValue(ago(30 * SECOND))
+
+    transformValue(ago(10 * DAY), pipe)
+    vi.advanceTimersByTime(HOUR * 1000)
+
+    expect(markForCheck).toHaveBeenCalledTimes(1)
   })
 
-  it('given a date thirty days in the past when rendered then a month ago is shown', () => {
-    expect(renderTimeAgo(fixture, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))).toBe('a month ago')
+  it('given a pending refresh when the pipe is destroyed then the view is not checked again', () => {
+    const pipe = transformValue(ago(30 * SECOND))
+
+    pipe.ngOnDestroy()
+    vi.advanceTimersByTime(HOUR * 1000)
+
+    expect(markForCheck).not.toHaveBeenCalled()
   })
 
-  it('given a date one hundred days in the past when rendered then the months ago text is shown', () => {
-    expect(renderTimeAgo(fixture, new Date(Date.now() - 100 * 24 * 60 * 60 * 1000))).toBe('3 months ago')
+  it('given a used pipe when the language changes then the view is checked again', () => {
+    transformValue(ago(30 * SECOND))
+
+    TestBed.inject(TranslateService).use('de')
+
+    expect(markForCheck).toHaveBeenCalled()
   })
 
-  it('given a date four hundred days in the past when rendered then a year ago is shown', () => {
-    expect(renderTimeAgo(fixture, new Date(Date.now() - 400 * 24 * 60 * 60 * 1000))).toBe('a year ago')
-  })
+  it('given a destroyed pipe when the language changes then the view is not checked again', () => {
+    const pipe = transformValue(ago(30 * SECOND))
+    pipe.ngOnDestroy()
 
-  it('given a date seven hundred days in the past when rendered then the years ago text is shown', () => {
-    expect(renderTimeAgo(fixture, new Date(Date.now() - 700 * 24 * 60 * 60 * 1000))).toBe('2 years ago')
+    TestBed.inject(TranslateService).use('de')
+
+    expect(markForCheck).not.toHaveBeenCalled()
   })
 })

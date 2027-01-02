@@ -5,6 +5,9 @@ import { UserService } from '@onecx/angular-integration-interface'
 import { DynamicLocaleId } from '../utils/dynamic-locale-id.utils'
 import { localeLoaders } from '../utils/angular-locales'
 import { registerLocaleData } from '@angular/common'
+import { createLogger } from '../utils/logger.utils'
+
+const logger = createLogger('AngularUtilsProviders')
 
 export type ContentType = 'microfrontend' | 'remoteComponent'
 
@@ -14,22 +17,22 @@ export interface AngularUtilsProviderConfig {
 
 export function provideAngularUtils(): (Provider | EnvironmentProviders)[] {
   const providers = [
-    ...providePermissionService(), 
+    ...providePermissionService(),
     provideTranslationPaths(),
     {
-      provide: LOCALE_ID, 
+      provide: LOCALE_ID,
       useClass: DynamicLocaleId,
       deps: [UserService],
     },
     provideAppInitializer(async () => {
-      const userService = inject(UserService);
-      const lang = userService.lang$.getValue();
+      const userService = inject(UserService)
+      const lang = userService.lang$.getValue()
       try {
-        await localeLoaders[lang]?.().then(data => registerLocaleData(data.default ?? data))
+        await localeLoaders[lang]?.().then((data) => registerLocaleData(data.default ?? data))
       } catch (error) {
-        console.warn(`Could not load locale data for '${lang}'. Angular pipes may not format correctly.`, error)
+        logger.warn(`Could not load locale data for '${lang}'. Angular pipes may not format correctly.`, error)
       }
-    })
+    }),
   ]
   return providers
 }
