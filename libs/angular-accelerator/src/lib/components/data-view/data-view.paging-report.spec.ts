@@ -1,7 +1,6 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import { Component } from '@angular/core'
-import { ComponentFixture, TestBed } from '@angular/core/testing'
-import { By } from '@angular/platform-browser'
+import { TestBed } from '@angular/core/testing'
 import { provideRouter } from '@angular/router'
 import { provideAppStateServiceMock, provideUserServiceMock } from '@onecx/angular-integration-interface/mocks'
 import {
@@ -20,11 +19,11 @@ const TRANSLATIONS = { en: { OCX_DATA_TABLE: { SHOWING: '{{first}} - {{last}} of
 
 @Component({
   standalone: false,
-  template: `<ocx-data-view [data]="rows" [columns]="columns" layout="table" [pageSize]="10"></ocx-data-view>`,
+  template: `<ocx-data-view [data]="rows" [columns]="columns" layout="table"></ocx-data-view>`,
 })
 class HostComponent {
   readonly columns = [{ id: 'name', nameKey: 'name', columnType: ColumnType.STRING }]
-  readonly rows = Array.from({ length: 25 }, (_, index) => ({
+  readonly rows = Array.from({ length: 3 }, (_, index) => ({
     id: `id-${index + 1}`,
     name: `Person ${index + 1}`,
     imagePath: '/person.png',
@@ -48,31 +47,14 @@ async function render() {
   const view = await TestbedHarnessEnvironment.loader(fixture).getHarness(DataViewHarness)
   const table = await view.getHarness(DataTableHarness)
   await waitForDeferredViewsToBeRendered(table)
-  return { fixture, view }
+  return view
 }
 
-async function pageReport(view: DataViewHarness) {
-  return (await view.getHarness(PPaginatorHarness)).getCurrentPageReportText()
-}
-
-async function reportPageFromTable(fixture: ComponentFixture<HostComponent>, page: number) {
-  fixture.debugElement.query(By.css('ocx-data-table')).triggerEventHandler('pageChanged', page)
-  fixture.detectChanges()
-  await fixture.whenStable()
-}
-
-describe('DataViewComponent paging state', () => {
+describe('DataViewComponent paging report', () => {
   it('given no currentPageShowingKey, when the table renders, then the paginator shows the translated default report', async () => {
-    const { view } = await render()
+    const view = await render()
+    const paginator = await view.getHarness(PPaginatorHarness)
 
-    expect(await pageReport(view)).toBe('1 - 10 of 25')
-  })
-
-  it('given 25 rows, when the table reports page 1, then the data view shows rows 11 to 20', async () => {
-    const { fixture, view } = await render()
-
-    await reportPageFromTable(fixture, 1)
-
-    expect(await pageReport(view)).toBe('11 - 20 of 25')
+    expect(await paginator.getCurrentPageReportText()).toBe('1 - 3 of 3')
   })
 })

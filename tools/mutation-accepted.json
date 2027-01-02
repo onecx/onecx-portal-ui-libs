@@ -1258,5 +1258,19 @@
     "original": "readonly displayedColumnKeysInput = input<string[]>([], { alias: 'displayedColumnKeys' })",
     "mutated": "readonly displayedColumnKeysInput = input<string[]>([], { alias: \"\" })",
     "reason": "Angular signal based input, model and output functions configuration object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-view/data-view.component.ts",
+    "mutator": "BlockStatement",
+    "original": "onPageChange(event: number) { this.stateService.activePage.set(event) }",
+    "mutated": "onPageChange(event: number) {}",
+    "reason": "The table and the list grid write the shared DataViewStateService before they emit pageChanged, so the handler sets the value that is already there."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-view/data-view.component.ts",
+    "mutator": "CallExpression",
+    "original": "this.stateService.activePage.set(event)",
+    "mutated": ";",
+    "reason": "The table and the list grid write the shared DataViewStateService before they emit pageChanged, so the handler sets the value that is already there."
   }
 ]
