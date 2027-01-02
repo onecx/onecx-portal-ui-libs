@@ -74,7 +74,7 @@ const resolveProfileLanguage = (
     locales = getNormalizedLocales()
   }
 
-  const firstLang = locales.find((lang) => lang.length === 2)
+  const firstLang = locales.map((locale) => locale.split(/[-_]/)[0]).find((lang) => lang.length === 2)
   return firstLang ?? defaultLang
 }
 

@@ -18,7 +18,7 @@ import {
   logGuardsDebug,
   resolveToPromise,
 } from './guards-utils.utils'
-import { callerInjector, guardCheckOrAllow } from './guard-run.utils'
+import { allowUnimplemented, callerInjector, denyOnFailure, guardCheckOrAllow, isClass } from './guard-run.utils'
 import { createLogger } from './logger.utils'
 
 /** What one run of the guards needs besides the guards and their arguments. */
@@ -133,14 +133,9 @@ export class DeactivateGuardsWrapper {
     const guardRuns = guards.map((guard) => this.mapDeactivateGuardToFunctionReturningPromise(guard, scope.injector))
 
     const canDeactivateResults = Promise.all(
-      guardRuns.map((fn) => {
-        try {
-          return fn(component, currentRoute, currentState, nextState)
-        } catch {
-          scope.logger.warn('Guard does not implement canDeactivate:', fn)
-          return Promise.resolve(true) // Default to true if guard does not implement canDeactivate
-        }
-      })
+      guardRuns.map((fn) =>
+        denyOnFailure(() => fn(component, currentRoute, currentState, nextState), scope.logger, 'canDeactivate')
+      )
     )
     return canDeactivateResults.then((results) => combineFn(results))
   }
@@ -163,6 +158,10 @@ export class DeactivateGuardsWrapper {
             guardInstance.canDeactivate(component, currentRoute, currentState, nextState)
           )
         )
+    }
+
+    if (isClass(guard)) {
+      return allowUnimplemented(guard, 'DeactivateGuardsWrapper', 'canDeactivate')
     }
 
     return (component, currentRoute, currentState, nextState) =>

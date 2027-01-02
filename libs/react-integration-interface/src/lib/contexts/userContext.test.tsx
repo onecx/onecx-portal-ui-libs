@@ -135,7 +135,7 @@ describe('UserProvider browser and profile language', () => {
 
   it.each([
     [['de'], 'de'],
-    [['de-DE'], 'en'],
+    [['de-DE'], 'de'],
     [[], 'it'],
   ])('given profile locales %j, when published, then the language is %s', async (locales, expected) => {
     browserLanguages(['it'])

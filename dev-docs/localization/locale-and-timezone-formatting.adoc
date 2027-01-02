@@ -66,7 +66,7 @@ Framework-agnostic date helpers that need to sidestep the local timezone at all 
 
 === Shell side
 
-The Shell owns the *input*: it is the only participant that fetches the signed-in profile and publishes it to the `UserProfileTopic`, so it is what supplies `settings.locales`, the legacy `locale` and the `timezone` the formatters above read. That publishing happens in the Shell's user-profile initialiser, wired into its providers in link:{shell}/src/app/app.module.ts[`app.module.ts`] (`userProfileInitializer`). The initialiser also computes a *normalised* locale list for itself, `profile.settings.locales ? normalizeLocales(profile.settings.locales) : getNormalizedBrowserLocales()`, but publishes the profile to the Topic; the formatting decisions on the page still run through `resolveProfileLanguage` over the published profile (see link:./profile-and-language.adoc#known-issues[Profile load & language decision, Known issues] for why the published `settings.locales` shape matters).
+The Shell owns the *input*: it is the only participant that fetches the signed-in profile and publishes it to the `UserProfileTopic`, so it is what supplies `settings.locales`, the legacy `locale` and the `timezone` the formatters above read. That publishing happens in the Shell's user-profile initialiser, wired into its providers in link:{shell}/src/app/app.module.ts[`app.module.ts`] (`userProfileInitializer`). The initialiser also computes a *normalised* locale list for itself, `profile.settings.locales ? normalizeLocales(profile.settings.locales) : getNormalizedBrowserLocales()`, but publishes the profile to the Topic; the formatting decisions on the page still run through `resolveProfileLanguage` over the published profile.
 
 [#timezone]
 === Timezone

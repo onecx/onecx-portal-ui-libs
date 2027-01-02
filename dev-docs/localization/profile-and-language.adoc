@@ -33,7 +33,7 @@ The *language decision* is a pure function of that profile. link:{libs}/integrat
 . It reads `profile.settings.locales`.
 . If that array is absent it falls back to the *legacy* path, `resolveLegacyLanguage`, which resolves `profile.accountSettings?.localeAndTimeSettings?.locale` and, if that is also missing, the browser language.
 . If the array is present but empty, it substitutes the normalised browser locales returned by `getNormalizedBrowserLocales()`.
-. It returns the first entry that is exactly two characters long, or `defaultLang` if none qualifies.
+. It takes the part before `-` or `_` of each entry and returns the first one that is exactly two characters long, or `defaultLang` if none qualifies.
 
 The default is the constant `DEFAULT_LANG`, which is `'en'` in both the Angular and the React integration interfaces. A second, coarser helper, `determineBrowserLanguage()`, reads `navigator.languages[0]` (falling back to `navigator.language`) and removes a `-`/`_` region suffix, returning the first language subtag (the part before any `-` or `_`), which can be longer than two characters; it returns `undefined` when there is no `navigator` (for example in a test environment).
 
@@ -48,7 +48,7 @@ flowchart TD
   E -- yes --> N["getNormalizedBrowserLocales"]
   E -- no --> F["profile.settings.locales"]
   N --> F
-  F --> F1{"an entry of length 2?"}
+  F --> F1{"a language subtag of length 2?"}
   F1 -- yes --> LANG["lang"]
   F1 -- no --> DEF["DEFAULT_LANG (en)"]
   L --> L1{"localeAndTimeSettings.locale set?"}
@@ -90,7 +90,7 @@ Angular also keeps a legacy helper on `UserService`, `useOldLangSetting(profile)
 == Edge cases & pitfalls
 
 * **No `navigator`**: `determineBrowserLanguage()` returns `undefined` without a `window.navigator` (tests, SSR). The consumer then falls back to `DEFAULT_LANG`, so nothing throws.
-* **Locale array with no 2-letter entry**: if `profile.settings.locales` contains only full tags such as `de-DE` or `en-GB`, `resolveProfileLanguage` skips them and returns `DEFAULT_LANG`. This is why the *shape* of the published profile matters (see link:./profile-and-language.adoc#known-issues[Known issues]).
+* **Region locales**: `resolveProfileLanguage` uses the part before `-` or `_` of each locale, so `de-DE` gives `de`.
 * **Legacy profile**: a profile that predates `settings.locales` has no `settings.locales`, so the whole decision runs through `resolveLegacyLanguage` against `accountSettings.localeAndTimeSettings.locale`. Apps still on the old field rely on this branch.
 * **Race between stream and profile**: `lang$` emits the browser/default value immediately and re-emits once the profile Topic publishes. A consumer that reads `lang$` once at startup and caches it can miss the profile-driven value; subscribe to the stream instead.
 
@@ -102,7 +102,7 @@ Angular also keeps a legacy helper on `UserService`, `useOldLangSetting(profile)
 
 == Known issues
 
-* **The Shell publishes the raw profile, not normalised locales.** The user-profile initialiser computes normalised browser locales (via `normalizeLocales`/`getNormalizedBrowserLocales` from `@onecx/accelerator`) but publishes the *raw* profile to the `UserProfileTopic`. Consumers therefore read `profile.settings.locales` exactly as it came from the identity provider, potentially full tags rather than bare base codes, and the `lang.length === 2` filter in `resolveProfileLanguage` then decides whether such a tag is usable. This is the intended behaviour of the code as written; a follow-up should make the Shell publish normalised `settings.locales` so the decision is robust to full-tag values. Source: link:{shell}/src/app/app.module.ts[`userProfileInitializer` (Shell)] and link:{libs}/integration-interface/src/lib/utils/user-language.utils.ts[`resolveProfileLanguage`].
+None.
 
 == Related Units
 
