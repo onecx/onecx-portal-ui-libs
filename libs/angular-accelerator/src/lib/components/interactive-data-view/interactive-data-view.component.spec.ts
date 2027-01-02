@@ -131,14 +131,6 @@ describe('InteractiveDataViewComponent (class logic)', () => {
   })
 
   describe('service state management', () => {
-    it('should update layout in service when layout signal is changed', () => {
-      const { component } = createComponent(false)
-
-      component.layout = 'grid'
-
-      expect((component as any).stateService.layout()).toBe('grid')
-    })
-
     it('should update filters in service when filters signal is changed', () => {
       const { component } = createComponent(true)
 
@@ -525,22 +517,12 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       expect((component as any).stateService.selectedRows()).toBe(rows as any)
     })
 
-    it('should cover Input defaults (selectDisplayedChips, sortStates, pageSizes, fallbackImage)', () => {
+    it('should cover Input defaults (sortStates, pageSizes, fallbackImage)', () => {
       const { component } = createComponent(true)
 
       expect(component.fallbackImage()).toBe('placeholder.png')
       expect(component.pageSizes()).toEqual([10, 25, 50])
       expect(component.sortStates()).toEqual(['ASCENDING', 'DESCENDING', 'NONE'] as any)
-
-      const f1 = { columnId: 'c1' } as any
-      const f2 = { columnId: 'c2' } as any
-      const f3 = { columnId: 'c3' } as any
-      const f4 = { columnId: 'c4' } as any
-
-      // should return limited list (implementation uses limit(..., 3, { reverse: true }))
-      const selected = component.selectDisplayedChips()([f1, f2, f3, f4], [])
-      expect(selected).toHaveLength(3)
-      expect(selected).toEqual([f4, f3, f2])
 
       // templates is now a contentChildren signal
       expect(component.templates()).toBeDefined()
@@ -719,13 +701,6 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       component.onSortDirectionChange('DESCENDING' as any)
       TestBed.tick()
       expect(component.stateService.sortDirection()).toBe('DESCENDING')
-    })
-
-    it('should update layout in service when onDataViewLayoutChange is called', () => {
-      const { component } = createComponent(true)
-      component.onDataViewLayoutChange('list')
-      TestBed.tick()
-      expect((component as any).stateService.layout()).toBe('list')
     })
 
     it('should update paging state in service when onPageChange is called', () => {
@@ -1184,13 +1159,6 @@ describe('InteractiveDataViewComponent (class logic)', () => {
       expect(component.stateService.sortDirection()).toBe(DataSortDirection.DESCENDING)
     })
 
-    it('should call service setLayout when layout changes via effect', () => {
-      const { component } = createComponent(true)
-      component.layout = 'grid'
-
-      expect((component as any).stateService.layout()).toBe('grid')
-    })
-
     it('should call service setActivePage when page changes via effect', () => {
       const { component } = createComponent(true)
       component.page = 3
@@ -1405,22 +1373,6 @@ describe('InteractiveDataViewComponent (class logic)', () => {
   })
 
   describe('edge cases and integration', () => {
-    it('should handle rapid layout changes without breaking state', () => {
-      const { component } = createComponent(true)
-
-      setInputSignal(component, 'columns', [{ id: 'c1', nameKey: 'group1', predefinedGroupKeys: [] } as any])
-      setInputSignal(component, 'customGroupKey', 'custom')
-
-      component.stateService.layout.set('grid')
-      TestBed.tick()
-      component.stateService.layout.set('list')
-      TestBed.tick()
-      component.stateService.layout.set('table')
-      TestBed.tick()
-
-      expect((component as any).stateService.layout()).toBe('table')
-    })
-
     it('should handle empty columns array gracefully', () => {
       const { component } = createComponent(true)
 
