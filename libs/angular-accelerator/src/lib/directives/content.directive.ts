@@ -17,8 +17,7 @@ export class OcxContentDirective implements OnInit {
    */
   ocxContentHeadingLevel = input<number>(2)
 
-  private readonly baseId = signal<string>('ocx_content_title_element')
-  private readonly titleElementId = signal<string | undefined>(undefined)
+  private readonly titleElementId = signal<string>('ocx_content_title_element')
 
   constructor() {
     effect(() => {
@@ -27,7 +26,7 @@ export class OcxContentDirective implements OnInit {
   }
 
   ngOnInit() {
-    this.titleElementId.set(this.getUniqueTitleID(this.baseId()))
+    this.titleElementId.set(this.getUniqueTitleID(this.titleElementId()))
     this.init()
   }
 
@@ -47,21 +46,19 @@ export class OcxContentDirective implements OnInit {
 
   private prependTitle() {
     const titleElementId = this.titleElementId()
-    if (titleElementId) {
-      const titleElement = this.el.nativeElement.querySelector(`#${titleElementId}`)
-      if (titleElement) {
-        titleElement.textContent = this.ocxContent()
-        titleElement.setAttribute('aria-level', String(normalizeHeadingLevel(this.ocxContentHeadingLevel())))
-      } else {
-        const title = document.createElement('p')
-        title.classList.add('font-medium')
-        title.classList.add('text-lg')
-        title.id = titleElementId
-        title.setAttribute('role', 'heading')
-        title.setAttribute('aria-level', String(normalizeHeadingLevel(this.ocxContentHeadingLevel())))
-        title.textContent = this.ocxContent()
-        this.el.nativeElement.prepend(title)
-      }
+    const titleElement = this.el.nativeElement.querySelector(`#${titleElementId}`)
+    if (titleElement) {
+      titleElement.textContent = this.ocxContent()
+      titleElement.setAttribute('aria-level', String(normalizeHeadingLevel(this.ocxContentHeadingLevel())))
+    } else {
+      const title = document.createElement('p')
+      title.classList.add('font-medium')
+      title.classList.add('text-lg')
+      title.id = titleElementId
+      title.setAttribute('role', 'heading')
+      title.setAttribute('aria-level', String(normalizeHeadingLevel(this.ocxContentHeadingLevel())))
+      title.textContent = this.ocxContent()
+      this.el.nativeElement.prepend(title)
     }
   }
 
@@ -79,11 +76,9 @@ export class OcxContentDirective implements OnInit {
 
   private removeTitle() {
     const titleElementId = this.titleElementId()
-    if (titleElementId) {
-      const titleElement = this.el.nativeElement.querySelector(`#${titleElementId}`)
-      if (titleElement) {
-        titleElement.remove()
-      }
+    const titleElement = this.el.nativeElement.querySelector(`#${titleElementId}`)
+    if (titleElement) {
+      titleElement.remove()
     }
   }
 }
