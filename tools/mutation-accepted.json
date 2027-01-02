@@ -1335,5 +1335,19 @@
     "original": "if (this.timer) {",
     "mutated": "if (true) {",
     "reason": "The library is browser-only by decision and onecx/internal-tasks#1831 removes the window guard. This mutant can be told apart without window; no test covers server-side use on purpose."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "BlockStatement",
+    "original": "} catch { return false }",
+    "mutated": "} catch {}",
+    "reason": "The catch cannot run: semver's satisfies() itself catches an unparsable range and returns false, and Range.test() does the same for an unparsable version, so no range or version makes it throw."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/services/dynamic-translation.service.ts",
+    "mutator": "BooleanLiteral",
+    "original": "return false",
+    "mutated": "return true",
+    "reason": "The catch cannot run: semver's satisfies() itself catches an unparsable range and returns false, and Range.test() does the same for an unparsable version, so no range or version makes it throw."
   }
 ]
