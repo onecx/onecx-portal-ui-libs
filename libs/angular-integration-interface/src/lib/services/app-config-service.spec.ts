@@ -1,49 +1,76 @@
-import { HttpClient } from '@angular/common/http'
+import { provideHttpClient } from '@angular/common/http'
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
-import { of, throwError } from 'rxjs'
 import { AppConfigService } from './app-config-service'
-import type { Mock } from 'vitest'
 
 describe('AppConfigService', () => {
   let service: AppConfigService
-  let httpClientMock: { get: Mock }
+  let http: HttpTestingController
+
+  function emittedConfigs() {
+    const configs: Record<string, string>[] = []
+    service.config$.subscribe((config) => configs.push(config))
+    return configs
+  }
 
   beforeEach(() => {
-    httpClientMock = {
-      get: vi.fn(),
-    }
-
     TestBed.configureTestingModule({
-      providers: [AppConfigService, { provide: HttpClient, useValue: httpClientMock }],
+      providers: [AppConfigService, provideHttpClient(), provideHttpClientTesting()],
     })
-
     service = TestBed.inject(AppConfigService)
+    http = TestBed.inject(HttpTestingController)
   })
 
-  it('should initialize config from env.json', async () => {
-    httpClientMock.get.mockReturnValue(of({ API_URL: 'http://localhost' }))
+  it.each(['http://host/app', 'http://host/app/'])(
+    'given env.json below "%s", when init is called, then config$ emits its content',
+    async (baseUrl) => {
+      const configs = emittedConfigs()
+      const result = service.init(baseUrl)
 
-    await expect(service.init('http://base')).resolves.toBeUndefined()
+      http.expectOne('http://host/app/assets/env.json').flush({ API_URL: 'http://api' })
 
-    expect(httpClientMock.get).toHaveBeenCalledWith('http://base/assets/env.json')
-    expect(service.getConfig()).toEqual({ API_URL: 'http://localhost' })
+      await result
+      expect(configs).toStrictEqual([{}, { API_URL: 'http://api' }])
+    }
+  )
+
+  it('given env.json cannot be loaded, when init is called, then it rejects and keeps the config', async () => {
+    const result = service.init('/base')
+
+    http.expectOne('/base/assets/env.json').flush('missing', { status: 404, statusText: 'Not Found' })
+
+    await expect(result).rejects.toMatchObject({ status: 404 })
+    expect(service.getConfig()).toStrictEqual({})
   })
 
-  it('should reject init when loading config fails', async () => {
-    const error = new Error('network')
-    httpClientMock.get.mockReturnValue(throwError(() => error))
+  it('given a property, when it is read, then its value is returned', () => {
+    service.setProperty('a', '1')
 
-    await expect(service.init('http://base')).rejects.toThrow('network')
+    expect(service.getProperty('a')).toBe('1')
   })
 
-  it('should get and set config properties', () => {
-    expect(service.getProperty('missing')).toBeUndefined()
+  it('given a missing property, when it is read, then undefined is returned', () => {
+    service.setProperty('a', '1')
 
-    service.setProperty('A', '1')
-    expect(service.getProperty('A')).toBe('1')
-    expect(service.getConfig()).toEqual({ A: '1' })
+    expect(service.getProperty('b')).toBeUndefined()
+  })
 
-    service.setProperty('B', '2')
-    expect(service.getConfig()).toEqual({ A: '1', B: '2' })
+  it('given a loaded property, when another one is set, then both are in the config', async () => {
+    const result = service.init('/base')
+    http.expectOne('/base/assets/env.json').flush({ a: '1' })
+    await result
+
+    service.setProperty('b', '2')
+
+    expect(service.getConfig()).toStrictEqual({ a: '1', b: '2' })
+  })
+
+  it('given a property, when it is set again, then config$ emits the new value', () => {
+    service.setProperty('a', '1')
+    const configs = emittedConfigs()
+
+    service.setProperty('a', '2')
+
+    expect(configs).toStrictEqual([{ a: '1' }, { a: '2' }])
   })
 })
