@@ -16,6 +16,22 @@ export function answerRequests(replies: (request: Request) => Array<Request & { 
   })
 }
 
+/** Answers each request with its number, starting at 1. */
+export function answerRequestsWithSequence() {
+  let answers = 0
+  answerRequests((request) => [{ ...request, permissions: [String(++answers)] }])
+}
+
+/** Sends `message` before the matching reply to the first request and stays silent afterwards. */
+export function answerFirstRequestAfter(message: Request & { permissions?: string[] }, permissions: string[]) {
+  let answered = false
+  answerRequests((request) => {
+    if (answered) return []
+    answered = true
+    return [message, { ...request, permissions }]
+  })
+}
+
 export function renderPermissionService() {
   const { result } = renderHook(() => useContext(PermissionContext), { wrapper: PermissionProvider })
   if (!result.current) throw new Error('PermissionProvider provides no context')

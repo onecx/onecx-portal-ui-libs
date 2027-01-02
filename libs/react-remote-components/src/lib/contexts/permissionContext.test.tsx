@@ -2,7 +2,13 @@ import { renderHook } from '@testing-library/react'
 import { useContext } from 'react'
 import { PermissionsRpcTopic } from '@onecx/integration-interface'
 import { PermissionContext } from './permissionContext'
-import { answerRequests, destroyPermissionTopics, renderPermissionService } from './permissionContext.spec-setup'
+import {
+  answerFirstRequestAfter,
+  answerRequests,
+  answerRequestsWithSequence,
+  destroyPermissionTopics,
+  renderPermissionService,
+} from './permissionContext.spec-setup'
 
 describe('PermissionProvider', () => {
   afterEach(() => {
@@ -23,8 +29,7 @@ describe('PermissionProvider', () => {
   })
 
   it('given an answered request, when it is repeated, then the first answer is returned', async () => {
-    let answers = 0
-    answerRequests((request) => [{ ...request, permissions: [String(++answers)] }])
+    answerRequestsWithSequence()
     const service = renderPermissionService()
     await service.getPermissions('app', 'product')
     // the topic replays its last message, which must not be the reply of the repeated request
@@ -51,12 +56,7 @@ describe('PermissionProvider', () => {
     { appId: 'app', productName: 'other', permissions: ['foreign'] },
     { appId: 'app', productName: 'product' },
   ])('given the message %o first, when permissions are requested, then the matching reply wins', async (message) => {
-    let answered = false
-    answerRequests((request) => {
-      if (answered) return []
-      answered = true
-      return [message, { ...request, permissions: ['own'] }]
-    })
+    answerFirstRequestAfter(message, ['own'])
 
     await expect(renderPermissionService().getPermissions('app', 'product')).resolves.toEqual(['own'])
   })

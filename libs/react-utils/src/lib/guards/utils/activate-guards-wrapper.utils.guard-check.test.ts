@@ -17,18 +17,18 @@ const guardCheck = () => controller.createGuardCheckState()
 describe('ActivateGuardsWrapper in a guard check', () => {
   afterEach(destroyGatherers)
 
-  it.each([denying, rejecting])(
-    'given a pending check, when the guard %o denies, then the requester is vetoed',
-    async (guard) => {
-      const { gatherer, answers } = await createPendingCheck()
+  it.each([
+    { name: 'returns false', guard: denying },
+    { name: 'rejects', guard: rejecting },
+  ])('given a pending check, when the guard $name, then the requester is vetoed', async ({ guard }) => {
+    const { gatherer, answers } = await createPendingCheck()
 
-      await expect(
-        new ActivateGuardsWrapper(gatherer).canActivate(activationContext, [guard], guardCheck())
-      ).resolves.toBe(false)
+    await expect(
+      new ActivateGuardsWrapper(gatherer).canActivate(activationContext, [guard], guardCheck())
+    ).resolves.toBe(false)
 
-      await expect(answers).resolves.toEqual([false])
-    }
-  )
+    await expect(answers).resolves.toEqual([false])
+  })
 
   it('given a pending check, when the guards allow, then the wrapper leaves the check pending', async () => {
     const { gatherer, answers } = await createPendingCheck()
