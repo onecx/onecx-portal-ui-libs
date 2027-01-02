@@ -186,28 +186,17 @@ describe('SlotProvider', () => {
       )
     })
 
-    it('should throw when a component uses Angular technology', async () => {
-      mockShellInstance()
-      const { getContext } = renderAndCaptureContext()
+    it('given an Angular and a React component, when the slot is resolved, then only the React one is emitted', async () => {
+      const { getContext } = setupSlotEmission('mixed-slot', [
+        makeLoadTestComponent({ name: 'ng-comp', technology: 'ANGULAR' }),
+        makeLoadTestComponent({ name: 'react-comp' }),
+      ])
 
-      getRemoteComponentsSubject().next({
-        slots: [{ name: 'ng-slot', components: ['ng-comp'] }],
-        components: [
-          {
-            name: 'ng-comp',
-            appId: 'ng-app',
-            productName: 'ng-prod',
-            remoteEntryUrl: 'http://localhost/remoteEntry.js',
-            technology: 'ANGULAR',
-            baseUrl: 'http://localhost',
-            exposedModule: './NgComp',
-          },
-        ],
-      })
+      const result = (await firstValueFrom(getContext().getComponentsForSlot('mixed-slot'))) as {
+        remoteComponent: { name: string }
+      }[]
 
-      await expect(firstValueFrom(getContext().getComponentsForSlot('ng-slot'))).rejects.toThrow(
-        'cannot be loaded in React'
-      )
+      expect(result.map((entry) => entry.remoteComponent.name)).toEqual(['react-comp'])
     })
 
     it('should register remote as module type when technology is WebComponentModule', async () => {

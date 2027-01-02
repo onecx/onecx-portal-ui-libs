@@ -26,6 +26,23 @@ function resolveSlotComponents(
 }
 
 /**
+ * Prepare each component on its own, leaving out those which fail.
+ * @param components - components of a slot.
+ * @param prepare - creates the slot entry of one component.
+ * @returns entries of the components which could be prepared.
+ */
+function prepareComponents<T>(components: RemoteComponent[], prepare: (component: RemoteComponent) => T): T[] {
+  return components.flatMap((component) => {
+    try {
+      return [prepare(component)]
+    } catch (error) {
+      logger.error('Failed to prepare remote component', component.name, error)
+      return []
+    }
+  })
+}
+
+/**
  * Check whether any components are registered for a slot.
  * @param slotName - slot identifier.
  * @returns observable emitting true when components exist.
@@ -64,7 +81,7 @@ export const SlotProvider: FC<PropsWithChildren<{}>> = ({ children }) => {
       return remoteComponents$.pipe(
         map((remoteComponentsInfo) => resolveSlotComponents(remoteComponentsInfo, slotName)),
         map((infos) =>
-          infos.map((remoteComponent) => {
+          prepareComponents(infos, (remoteComponent) => {
             if (remoteComponent.technology === Technologies.Angular) {
               throw new Error(`Remote component "${remoteComponent.name}" cannot be loaded in React.`)
             }

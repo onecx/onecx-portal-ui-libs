@@ -33,6 +33,10 @@ function getMockTopic() {
   return (integrationInterfaceMock as any).__mockTopic
 }
 
+function getSubject() {
+  return (integrationInterfaceMock as unknown as { __subject: { next: (message: object) => void } }).__subject
+}
+
 function renderAndCaptureContext() {
   let captured: any
   const TestComponent: FC = () => {
@@ -142,5 +146,42 @@ describe('PermissionProvider', () => {
     })
 
     expect(topic.publish).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('PermissionProvider failed requests', () => {
+  it('given publish throws, when the permissions are requested again, then they are requested anew', async () => {
+    getMockTopic().publish.mockImplementationOnce(() => {
+      throw new Error('boom')
+    })
+    const { getContext } = renderAndCaptureContext()
+
+    await expect(getContext().getPermissions('a', 'p')).rejects.toThrow('boom')
+
+    await expect(getContext().getPermissions('a', 'p')).resolves.toEqual(['a-perm'])
+  })
+
+  it('given publish rejects, when the permissions are requested again, then they are requested anew', async () => {
+    getMockTopic().publish.mockImplementationOnce(() => Promise.reject(new Error('offline')))
+    const { getContext } = renderAndCaptureContext()
+
+    await expect(getContext().getPermissions('a', 'p')).rejects.toThrow('offline')
+
+    await expect(getContext().getPermissions('a', 'p')).resolves.toEqual(['a-perm'])
+  })
+})
+describe('PermissionProvider replies', () => {
+  it.each([
+    { appId: 'other', productName: 'p', permissions: ['foreign'] },
+    { appId: 'reply-app', productName: 'other', permissions: ['foreign'] },
+    { appId: 'reply-app', productName: 'p' },
+  ])('given the reply %o, when permissions are requested, then it waits for the matching one', async (reply) => {
+    getMockTopic().publish.mockImplementationOnce(() => {
+      getSubject().next(reply)
+      getSubject().next({ appId: 'reply-app', productName: 'p', permissions: ['own'] })
+    })
+    const { getContext } = renderAndCaptureContext()
+
+    await expect(getContext().getPermissions('reply-app', 'p')).resolves.toEqual(['own'])
   })
 })
