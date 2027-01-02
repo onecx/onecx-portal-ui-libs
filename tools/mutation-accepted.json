@@ -1020,5 +1020,33 @@
     "original": "console.log(`[build-utils] Tailwind PostCSS: successfully compiled Tailwind v4 for ${basename}`)",
     "mutated": "console.log(``)",
     "reason": "Only changes the text of the success log, which tests do not assert."
+  },
+  {
+    "file": "libs/react-webcomponents/src/lib/hooks/useAppHref.ts",
+    "mutator": "StringLiteral",
+    "original": "const logger = createLogger('useAppHref')",
+    "mutated": "const logger = createLogger(\"\")",
+    "reason": "createLogger throws for an empty location when the module loads, so every spec that imports it fails; Stryker reports RuntimeError, which the tools count as not detected."
+  },
+  {
+    "file": "libs/react-remote-components/src/lib/contexts/permissionContext.tsx",
+    "mutator": "ArrayDeclaration",
+    "original": "map((message) => message.permissions ?? [])",
+    "mutated": "map((message) => message.permissions ?? [\"Stryker was here\"])",
+    "reason": "The preceding filter only lets messages with an array of permissions through, so the fallback is never used."
+  },
+  {
+    "file": "libs/react-remote-components/src/lib/contexts/slotContext.tsx",
+    "mutator": "StringLiteral",
+    "original": "throw new Error(`Remote component \"${remoteComponent.name}\" cannot be loaded in React.`)",
+    "mutated": "throw new Error(``)",
+    "reason": "The error is caught for each component and only passed to the logger; tests do not assert log messages."
+  },
+  {
+    "file": "libs/react-webcomponents/src/lib/contexts/syncedLocationContext.tsx",
+    "mutator": "StringLiteral",
+    "original": "const baseHref = document.querySelector('base')?.getAttribute('href') ?? '/'",
+    "mutated": "const baseHref = document.querySelector('base')?.getAttribute('href') ?? \"\"",
+    "reason": "An empty default gets the trailing slash appended in the next statement, so the normalized base href is '/' in both cases."
   }
 ]

@@ -4,7 +4,7 @@ import { useAppHref } from './useAppHref'
 
 const { appState, configuration } = vi.hoisted(() => ({
   appState: { currentMfe$: undefined as unknown, currentWorkspace$: undefined as unknown },
-  configuration: { config: {} as { APP_BASE_HREF?: string } },
+  configuration: { config: {} as { APP_BASE_HREF?: string } | undefined },
 }))
 
 vi.mock('@onecx/react-integration-interface', () => ({
@@ -77,6 +77,16 @@ describe('useAppHref changed lookups', () => {
     await act(async () => rerender())
 
     expect(result.current).toEqual(NEW_VALUES)
+  })
+
+  it('given loaded values, when the configuration is gone, then the app base href is empty', async () => {
+    provide(of({ baseHref: 'new-mfe' }), 'new')
+    const { result, rerender } = await renderAppHref()
+    configuration.config = undefined
+
+    await act(async () => rerender())
+
+    expect(result.current.appBaseHref).toBe('')
   })
 
   it('given loaded values, when the app state and configuration provide nothing, then the values are empty', async () => {
