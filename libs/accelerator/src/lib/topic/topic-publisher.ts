@@ -6,7 +6,6 @@ import { createLogger } from '../utils/logger.utils'
 import { ComponentLogger } from '../utils/create-logger.utils'
 import { acceleratorState } from '../declarations'
 
-
 export class TopicPublisher<T> {
   protected publishPromiseResolver: Record<number, () => void> = {}
   protected publishBroadcastChannel: BroadcastChannel | undefined
@@ -24,11 +23,17 @@ export class TopicPublisher<T> {
     const message = new TopicDataMessage<T>(TopicMessageType.TopicNext, this.name, this.version, value)
     this.sendMessage(message)
     const resolveMessage = new TopicResolveMessage(TopicMessageType.TopicResolve, this.name, this.version, message.id)
-    const promise = new Promise<void>((resolve) => {
-      this.publishPromiseResolver[message.id] = resolve
-    })
+    const promise = this.createDeliveryPromise(message.id)
     this.sendMessage(resolveMessage)
     return promise
+  }
+
+  /**
+   * Returns the promise of {@link publish}. A standalone publisher has no listener for the resolve message,
+   * so nothing is left to wait for.
+   */
+  protected createDeliveryPromise(_messageId: number): Promise<void> {
+    return Promise.resolve()
   }
 
   protected createBroadcastChannel(): void {
@@ -42,14 +47,16 @@ export class TopicPublisher<T> {
         acceleratorState['@onecx/accelerator'].topic.useBroadcastChannel = false
       } else {
         this.publishBroadcastChannel = new BroadcastChannel(`Topic-${this.name}|${this.version}`)
-        this.publishBroadcastChannelV2 = new BroadcastChannel(`TopicV2-${this.name}|${this.version}-${acceleratorState['@onecx/accelerator'].topic.tabId}`)
+        this.publishBroadcastChannelV2 = new BroadcastChannel(
+          `TopicV2-${this.name}|${this.version}-${acceleratorState['@onecx/accelerator'].topic.tabId}`
+        )
       }
     }
   }
 
   protected sendMessage(message: TopicMessage): void {
     this.createBroadcastChannel()
-    if (acceleratorState['@onecx/accelerator'].topic.useBroadcastChannel === "V2") {
+    if (acceleratorState['@onecx/accelerator'].topic.useBroadcastChannel === 'V2') {
       this.publishBroadcastChannelV2?.postMessage(message)
     } else if (acceleratorState['@onecx/accelerator'].topic.useBroadcastChannel) {
       this.publishBroadcastChannel?.postMessage(message)
