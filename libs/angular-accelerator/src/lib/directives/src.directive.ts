@@ -25,7 +25,7 @@ export class SrcDirective {
               .subscribe({
                 next: (response: HttpResponse<Blob>) => {
                   // ok with content
-                  if (response?.status === 200) {
+                  if (response.status === 200) {
                     const url = URL.createObjectURL(response.body as Blob)
                     const onLoad = () => {
                       URL.revokeObjectURL(url)
@@ -35,7 +35,7 @@ export class SrcDirective {
                     this.el.nativeElement.src = url
                   }
                   // no content
-                  if (response?.status === 204) {
+                  if (response.status === 204) {
                     this.error.emit()
                   }
                 },

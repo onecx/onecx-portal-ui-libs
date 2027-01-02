@@ -1,14 +1,6 @@
-import { Component } from '@angular/core'
+import { CurrencyPipe, DatePipe } from '@angular/common'
 import { TestBed } from '@angular/core/testing'
-import { DatePipe } from '@angular/common'
 import { DynamicPipe } from './dynamic.pipe'
-
-@Component({ template: '' })
-class CustomFormatterPipe {
-  transform(value: unknown) {
-    return `<${value}>`
-  }
-}
 
 describe('DynamicPipe', () => {
   let pipe: DynamicPipe
@@ -18,41 +10,39 @@ describe('DynamicPipe', () => {
     pipe = TestBed.inject(DynamicPipe)
   })
 
-  describe('transform', () => {
-    it('should return the value untouched when no pipe is requested', () => {
-      expect(pipe.transform('plain')).toBe('plain')
-    })
-
-    it('should instantiate and apply the requested pipe', () => {
-      expect(pipe.transform('x', CustomFormatterPipe)).toBe('<x>')
-    })
-
-    it('should forward the pipe arguments', () => {
-      expect(pipe.transform(1234.5, DatePipe)).toBeDefined()
-    })
+  it('given no required pipe when transformed then the value is unchanged', () => {
+    expect(pipe.transform(42)).toBe(42)
   })
 
-  describe('transform2', () => {
-    it('should return the value untouched when no pipe token is given', () => {
-      expect(pipe.transform2('plain')).toBe('plain')
-    })
+  it('given a required pipe with an argument when transformed then the pipe formats the value', () => {
+    expect(pipe.transform('2024-01-02', DatePipe, 'yyyy')).toBe('2024')
+  })
 
-    it('should format a number with a known pipe', () => {
-      expect(pipe.transform2(1234.5, 'decimal')).toBe('1,234.5')
-    })
+  it('given the currency pipe as required pipe when transformed then the application locale is used', () => {
+    expect(pipe.transform(5, CurrencyPipe, 'EUR')).toBe('€5.00')
+  })
 
-    it('should format a currency with a known pipe', () => {
-      expect(pipe.transform2(10, 'currency', 'EUR')).toContain('10')
-    })
+  it('given no pipe token when transform2 is called then the value is unchanged', () => {
+    expect(pipe.transform2(1234.5, undefined)).toBe(1234.5)
+  })
 
-    it('should return the value untouched for an unknown pipe token', () => {
-      expect(pipe.transform2('plain', 'no-such-pipe')).toBe('plain')
-    })
+  it('given the decimal token when transform2 is called then the number is formatted', () => {
+    expect(pipe.transform2(1234.5, 'decimal', '1.0-0')).toBe('1,235')
+  })
 
-    it('should forward every argument to the known pipe', () => {
-      const known = pipe.knownPipes as Record<string, { transform: (...args: unknown[]) => string }>
-      known.upper = { transform: (value: string, arg?: string) => `${value}${arg ?? ''}` }
-      expect(pipe.transform2('a', 'upper', 'b')).toBe('ab')
-    })
+  it('given the currency token when transform2 is called then the amount is formatted', () => {
+    expect(pipe.transform2(5, 'currency', 'EUR')).toBe('€5.00')
+  })
+
+  it('given the date token with several arguments when transform2 is called then all are applied', () => {
+    expect(pipe.transform2('2024-01-02T23:30:00Z', 'date', 'yyyy-MM-dd HH', '+0100')).toBe('2024-01-03 00')
+  })
+
+  it('given an unknown token when transform2 is called then the value is unchanged', () => {
+    expect(pipe.transform2('x', 'foo')).toBe('x')
+  })
+
+  it('given a token naming an inherited object member when transform2 is called then the value is unchanged', () => {
+    expect(pipe.transform2('x', 'toString')).toBe('x')
   })
 })

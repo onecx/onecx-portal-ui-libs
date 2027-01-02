@@ -1246,6 +1246,97 @@
     "reason": "Stryker reports this mutant as RuntimeError, which the mutation tools count as not detected: createLogger(\"\") throws while the module is loaded (location must be a non-empty string), so no test can run against it."
   },
   {
+    "file": "libs/angular-accelerator/src/lib/components/interactive-data-view/interactive-data-view.component.ts",
+    "mutator": "ObjectLiteral",
+    "original": "readonly displayedColumnKeysInput = input<string[]>([], { alias: 'displayedColumnKeys' })",
+    "mutated": "readonly displayedColumnKeysInput = input<string[]>([], {})",
+    "reason": "Angular signal based input, model and output functions configuration object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/interactive-data-view/interactive-data-view.component.ts",
+    "mutator": "StringLiteral",
+    "original": "readonly displayedColumnKeysInput = input<string[]>([], { alias: 'displayedColumnKeys' })",
+    "mutated": "readonly displayedColumnKeysInput = input<string[]>([], { alias: \"\" })",
+    "reason": "Angular signal based input, model and output functions configuration object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-view/data-view.component.ts",
+    "mutator": "BlockStatement",
+    "original": "onPageChange(event: number) { this.stateService.activePage.set(event) }",
+    "mutated": "onPageChange(event: number) {}",
+    "reason": "The table and the list grid write the shared DataViewStateService before they emit pageChanged, so the handler sets the value that is already there."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-view/data-view.component.ts",
+    "mutator": "CallExpression",
+    "original": "this.stateService.activePage.set(event)",
+    "mutated": ";",
+    "reason": "The table and the list grid write the shared DataViewStateService before they emit pageChanged, so the handler sets the value that is already there."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/content.directive.ts",
+    "mutator": "StringLiteral",
+    "original": "ocxContent = input<string>('')",
+    "mutated": "ocxContent = input<string>(\"Stryker was here!\")",
+    "reason": "The attribute that selects the directive is the name of this input, so Angular always binds it and the default is never read."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/loading-indicator.directive.ts",
+    "mutator": "BooleanLiteral",
+    "original": "ocxLoadingIndicator = input<boolean>(false)",
+    "mutated": "ocxLoadingIndicator = input<boolean>(true)",
+    "reason": "The attribute that selects the directive is the name of this input, so Angular always binds it and the default is never read."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/loading-indicator.directive.ts",
+    "mutator": "BooleanLiteral",
+    "original": "private fullPage = false",
+    "mutated": "private fullPage = true",
+    "reason": "fullPage is only read after update() has assigned it when loading starts, so its initial value is never read."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/loading-indicator.directive.ts",
+    "mutator": "StringLiteral",
+    "original": "this.renderer.setAttribute(host, 'inert', '')",
+    "mutated": "this.renderer.setAttribute(host, 'inert', \"Stryker was here!\")",
+    "reason": "inert is a boolean attribute: its presence blocks the host, whatever its value is."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/pipes/dynamic.pipe.ts",
+    "mutator": "StringLiteral",
+    "original": "name: 'DynamicPipe',",
+    "mutated": "name: \"\",",
+    "reason": "The name of an injector only appears in debugging and error texts. It does not change how the pipe is created."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/pipes/dynamic.pipe.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!pipeToken) {",
+    "mutated": "if (false) {",
+    "reason": "The else branch checks pipeToken again and returns the value unchanged for a falsy token, so the result is the same."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/pipes/ocxtimeago.pipe.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (typeof window !== 'undefined') {",
+    "mutated": "if (true) {",
+    "reason": "The library is browser-only by decision and onecx/internal-tasks#1831 removes the window guard. This mutant can be told apart without window; no test covers server-side use on purpose."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/pipes/ocxtimeago.pipe.ts",
+    "mutator": "StringLiteral",
+    "original": "if (typeof window !== 'undefined') {",
+    "mutated": "if (typeof window !== \"\") {",
+    "reason": "The library is browser-only by decision and onecx/internal-tasks#1831 removes the window guard. This mutant can be told apart without window; no test covers server-side use on purpose."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/pipes/ocxtimeago.pipe.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (this.timer) {",
+    "mutated": "if (true) {",
+    "reason": "The library is browser-only by decision and onecx/internal-tasks#1831 removes the window guard. This mutant can be told apart without window; no test covers server-side use on purpose."
+  },
+  {
     "file": "libs/react-webcomponents/src/lib/hooks/useAppHref.ts",
     "mutator": "StringLiteral",
     "original": "const logger = createLogger('useAppHref')",

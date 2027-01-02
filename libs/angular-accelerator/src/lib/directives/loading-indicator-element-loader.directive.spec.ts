@@ -4,6 +4,14 @@ import { By } from '@angular/platform-browser'
 import { provideTranslateTestingService } from '@onecx/angular-testing'
 import { LoadingIndicatorComponent } from '../components/loading-indicator/loading-indicator.component'
 import { LoadingIndicatorDirective } from './loading-indicator.directive'
+import {
+  LoadingIndicatorA11y,
+  buttonOf,
+  mountLoadingIndicatorA11y,
+  startLoading,
+  stopLoading,
+  unmount,
+} from './loading-indicator.a11y.spec-setup'
 
 @Component({
   selector: 'ocx-test-element-size',
@@ -72,5 +80,40 @@ describe('LoadingIndicatorDirective element loader', () => {
 
     expect(nativeElement.querySelector('.loader')).toBeNull()
     expect(nativeElement.classList.contains('element-overlay')).toBe(false)
+  })
+})
+
+describe('LoadingIndicatorDirective (focus around an element overlay)', () => {
+  let context: LoadingIndicatorA11y
+
+  beforeEach(() => {
+    context = mountLoadingIndicatorA11y()
+  })
+
+  afterEach(() => {
+    unmount(context)
+  })
+
+  it('given focus outside the host when it is lost during loading then the host does not take it', async () => {
+    const outside = buttonOf(context, 'outside')
+    outside.focus()
+    await startLoading(context)
+    outside.blur()
+
+    await stopLoading(context)
+
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('given a focused element that is moved out of the host when loading ends then the host is focused', async () => {
+    const inside = buttonOf(context, 'inside')
+    inside.focus()
+    await startLoading(context)
+    context.page.appendChild(inside)
+    inside.blur()
+
+    await stopLoading(context)
+
+    expect(document.activeElement).toBe(context.host)
   })
 })
