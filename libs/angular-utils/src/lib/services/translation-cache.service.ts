@@ -66,6 +66,7 @@ export class TranslationCacheService implements OnDestroy {
 
     window['onecxTranslations'][url] = null
     return cacheMissFunction().pipe(
+      first(),
       tap((t) => {
         window['onecxTranslations'][url] = t
         this.translationTopic$.publish(url)
@@ -76,8 +77,7 @@ export class TranslationCacheService implements OnDestroy {
         delete window['onecxTranslations'][url]
         this.translationTopic$.publish(url)
         return of({})
-      }),
-      first()
+      })
     )
   }
 }

@@ -10,8 +10,7 @@ type WarnHandler = (message: string) => void
 
 const aliasStart = '[['
 const aliasEnd = ']]'
-const paramStart = '{'
-const paramEnd = '}'
+const placeholderPattern = /\{([^}]*)(\}?)/g
 
 /**
  * Joins base and path segments with a single slash.
@@ -79,32 +78,35 @@ const filterRouteFromList = (
 }
 
 /**
+ * Reads the endpoint name out of an alias path.
+ *
+ * @param path - Path containing an alias.
+ * @returns Alias name or undefined if the alias is malformed.
+ */
+const parseAliasName = (path: string): string | undefined => {
+  const startIdx = path.indexOf(aliasStart) + aliasStart.length
+  const endIdx = path.lastIndexOf(aliasEnd)
+  return endIdx > startIdx ? path.substring(startIdx, endIdx) : undefined
+}
+
+/**
  * Resolves endpoint aliases to the final endpoint definition.
  *
  * @param endpointName - Endpoint name or alias.
  * @param endpoints - Available endpoint definitions.
- * @returns Resolved endpoint or undefined.
+ * @returns Resolved endpoint, or undefined if it is missing or the aliases form a cycle.
  */
 const dissolveEndpoint = (endpointName: string, endpoints: Array<Endpoint>): Endpoint | undefined => {
   let endpoint = endpoints.find((ep) => ep.name === endpointName)
+  const visitedNames = new Set<string>()
 
-  if (!endpoint) {
-    return undefined
-  }
-
-  while (endpoint.path?.includes(aliasStart)) {
-    const path: string = endpoint.path
-    const startIdx = path.indexOf(aliasStart) + aliasStart.length
-    const endIdx = path.lastIndexOf(aliasEnd)
-    if (endIdx <= startIdx) {
+  while (endpoint?.path?.includes(aliasStart)) {
+    const aliasName = parseAliasName(endpoint.path)
+    if (aliasName === undefined || visitedNames.has(aliasName)) {
       return undefined
     }
-    const aliasName = path.substring(startIdx, endIdx)
+    visitedNames.add(aliasName)
     endpoint = endpoints.find((ep) => ep.name === aliasName)
-
-    if (!endpoint) {
-      return undefined
-    }
   }
 
   return endpoint
@@ -134,17 +136,19 @@ const getStringFromUnknown = (value: unknown): string => {
  * @returns Path with parameters resolved, or empty string on failure.
  */
 const fillParamsForPath = (path: string, endpointParameters: EndpointParameters, warn: WarnHandler): string => {
-  while (path.includes(paramStart)) {
-    const paramName = path.substring(path.indexOf(paramStart) + paramStart.length, path.indexOf(paramEnd))
-    const paramValue = getStringFromUnknown(endpointParameters[paramName])
-    if (paramValue && paramValue.length > 0) {
-      path = path.replace(paramStart.concat(paramName).concat(paramEnd), paramValue)
-    } else {
-      warn(`Searched param "${paramName}" was not found in given param list `)
-      return ''
+  const missingNames: string[] = []
+  const filledPath = path.replace(placeholderPattern, (_match, paramName: string, closingBrace: string) => {
+    const paramValue = closingBrace ? getStringFromUnknown(endpointParameters[paramName]) : ''
+    if (!paramValue) {
+      missingNames.push(paramName)
     }
+    return paramValue
+  })
+  if (missingNames.length > 0) {
+    warn(`Searched param "${missingNames[0]}" was not found in given param list `)
+    return ''
   }
-  return path
+  return filledPath
 }
 
 /**
