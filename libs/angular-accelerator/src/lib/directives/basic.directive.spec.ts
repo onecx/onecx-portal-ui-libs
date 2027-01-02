@@ -96,7 +96,7 @@ class HostWithPlainElementComponent {
 
 describe('BasicDirective', () => {
   describe('when used on an element that is no template', () => {
-    it('given basic view mode when change detection runs then nothing is added', async () => {
+    it('given basic view mode when change detection runs then the element is left as it is', async () => {
       await TestBed.configureTestingModule({
         declarations: [HostWithPlainElementComponent, SearchHeaderComponent, PageHeaderComponent, BasicDirective],
         imports: [AngularAcceleratorModule],
@@ -112,7 +112,11 @@ describe('BasicDirective', () => {
 
       fixture.componentInstance.searchHeader.viewMode.set('basic')
 
-      expect(() => fixture.detectChanges()).not.toThrow()
+      fixture.detectChanges()
+
+      const plain: HTMLElement = fixture.nativeElement.querySelector('#plain')
+      expect(plain.innerHTML).toBe('Plain')
+      expect(plain.nextElementSibling).toBeNull()
     })
   })
 

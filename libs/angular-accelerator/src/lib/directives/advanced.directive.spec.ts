@@ -65,7 +65,7 @@ class HostWithPlainElementComponent {
 
 describe('AdvancedDirective', () => {
   describe('when used on an element that is no template', () => {
-    it('given advanced view mode when change detection runs then nothing is added', async () => {
+    it('given advanced view mode when change detection runs then the element is left as it is', async () => {
       await TestBed.configureTestingModule({
         declarations: [HostWithPlainElementComponent, SearchHeaderComponent, PageHeaderComponent, AdvancedDirective],
         imports: [AngularAcceleratorModule],
@@ -81,7 +81,11 @@ describe('AdvancedDirective', () => {
 
       fixture.componentInstance.searchHeader.viewMode.set('advanced')
 
-      expect(() => fixture.detectChanges()).not.toThrow()
+      fixture.detectChanges()
+
+      const plain: HTMLElement = fixture.nativeElement.querySelector('#plain')
+      expect(plain.innerHTML).toBe('Plain')
+      expect(plain.nextElementSibling).toBeNull()
     })
   })
 

@@ -1292,20 +1292,20 @@
     "mutator": "ConditionalExpression",
     "original": "if (typeof window !== 'undefined') {",
     "mutated": "if (true) {",
-    "reason": "The pipe only runs where window exists, so the condition is always true."
+    "reason": "The library is browser-only by decision and onecx/internal-tasks#1831 removes the window guard. This mutant can be told apart without window; no test covers server-side use on purpose."
   },
   {
     "file": "libs/angular-accelerator/src/lib/pipes/ocxtimeago.pipe.ts",
     "mutator": "StringLiteral",
     "original": "if (typeof window !== 'undefined') {",
     "mutated": "if (typeof window !== \"\") {",
-    "reason": "typeof window is never \"\" and never \"undefined\" where the pipe runs, so both comparisons are true."
+    "reason": "The library is browser-only by decision and onecx/internal-tasks#1831 removes the window guard. This mutant can be told apart without window; no test covers server-side use on purpose."
   },
   {
     "file": "libs/angular-accelerator/src/lib/pipes/ocxtimeago.pipe.ts",
     "mutator": "ConditionalExpression",
     "original": "if (this.timer) {",
     "mutated": "if (true) {",
-    "reason": "window.clearTimeout does nothing for undefined or null, and setting the timer to null again has no effect."
+    "reason": "The library is browser-only by decision and onecx/internal-tasks#1831 removes the window guard. This mutant can be told apart without window; no test covers server-side use on purpose."
   }
 ]
