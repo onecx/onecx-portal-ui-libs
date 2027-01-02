@@ -82,6 +82,10 @@ ruleTester.run('no-subscribe-assignment', noSubscribeAssignment, {
       })
       `,
     },
+    { code: 'o.subscribe(item => { item.seen = true })' },
+    { code: 'o.subscribe(() => { const local = {}; local.a = 1 })' },
+    { code: 'o.subscribe(() => { const local = { count: 0 }; local.count++ })' },
+    { code: 'o.subscribe(v => { createTarget().value = v })' },
   ],
   invalid: [
     {
@@ -141,5 +145,11 @@ ruleTester.run('no-subscribe-assignment', noSubscribeAssignment, {
       `,
       errors: [{ messageId }],
     },
+    { code: 'o.subscribe(v => { outer.value = v })', errors: [{ messageId }] },
+    { code: 'o.subscribe(v => { outer.a.b = v })', errors: [{ messageId }] },
+    { code: 'o.subscribe(v => { outer!.value = v })', errors: [{ messageId }] },
+    { code: 'o.subscribe(() => { outer.count++ })', errors: [{ messageId }] },
+    { code: 'o.subscribe(v => { this.a.b = v })', errors: [{ messageId }] },
+    { code: 'o.subscribe(() => { this.a.count++ })', errors: [{ messageId }] },
   ],
 })

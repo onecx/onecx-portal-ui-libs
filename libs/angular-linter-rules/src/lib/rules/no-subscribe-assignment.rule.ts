@@ -12,47 +12,108 @@ function isSubscribeCall(node: TSESTree.CallExpression): boolean {
   )
 }
 
-function getFunctionArg(
-  node: TSESTree.CallExpression
-): TSESTree.FunctionExpression | TSESTree.ArrowFunctionExpression | undefined {
-  for (const arg of node.arguments) {
-    if (arg.type === AST_NODE_TYPES.ArrowFunctionExpression || arg.type === AST_NODE_TYPES.FunctionExpression) {
-      return arg
-    }
-  }
-  return undefined
+type CallbackFunction = TSESTree.FunctionExpression | TSESTree.ArrowFunctionExpression
+
+const observerCallbackNames = new Set(['next', 'error', 'complete'])
+
+function isCallbackFunction(node: TSESTree.Node): node is CallbackFunction {
+  return node.type === AST_NODE_TYPES.ArrowFunctionExpression || node.type === AST_NODE_TYPES.FunctionExpression
 }
 
-type PatternLike =
-  | TSESTree.Identifier
-  | TSESTree.ArrayPattern
-  | TSESTree.ObjectPattern
-  | TSESTree.RestElement
-  | TSESTree.AssignmentPattern
+function isObserverCallbackName(key: TSESTree.PropertyName): boolean {
+  return observerCallbackNames.has(
+    key.type === AST_NODE_TYPES.Identifier ? key.name : String((key as TSESTree.Literal).value)
+  )
+}
 
-function getAssignedIdentifiers(pattern: PatternLike): TSESTree.Identifier[] {
-  switch (pattern.type) {
-    case AST_NODE_TYPES.Identifier:
-      return [pattern]
-    case AST_NODE_TYPES.ArrayPattern:
-      return pattern.elements.flatMap((el) => (el ? getAssignedIdentifiers(el as PatternLike) : []))
-    case AST_NODE_TYPES.ObjectPattern:
-      return pattern.properties.flatMap((p) => {
-        if (p.type === AST_NODE_TYPES.Property) return getAssignedIdentifiers(p.value as PatternLike)
-        if (p.type === AST_NODE_TYPES.RestElement) return getAssignedIdentifiers(p.argument as PatternLike)
-        return []
-      })
-    case AST_NODE_TYPES.RestElement:
-      return getAssignedIdentifiers(pattern.argument as PatternLike)
-    case AST_NODE_TYPES.AssignmentPattern:
-      return getAssignedIdentifiers(pattern.left as PatternLike)
+function getObserverFunctions(observer: TSESTree.ObjectExpression): CallbackFunction[] {
+  return observer.properties.flatMap((property) => {
+    if (property.type !== AST_NODE_TYPES.Property || property.computed) return []
+    return isObserverCallbackName(property.key) && isCallbackFunction(property.value) ? [property.value] : []
+  })
+}
+
+function getCallbackFunctions(node: TSESTree.CallExpression): CallbackFunction[] {
+  return node.arguments.flatMap((arg) => {
+    if (arg.type === AST_NODE_TYPES.ObjectExpression) return getObserverFunctions(arg)
+    return isCallbackFunction(arg) ? [arg] : []
+  })
+}
+
+function isNode(value: unknown): value is TSESTree.Node {
+  return typeof value === 'object' && value !== null && 'type' in value
+}
+
+type AssignmentTarget = TSESTree.Identifier | TSESTree.MemberExpression
+
+// the patterns inside a destructuring, or the expression inside a TypeScript wrapper like `value!`
+function getInnerPatterns(pattern: TSESTree.Node): TSESTree.Node[] {
+  if (pattern.type === AST_NODE_TYPES.ArrayPattern) return pattern.elements.filter((element) => element !== null)
+  if (pattern.type === AST_NODE_TYPES.ObjectPattern) {
+    return pattern.properties.map((p) => (p.type === AST_NODE_TYPES.Property ? p.value : p.argument))
+  }
+  if (pattern.type === AST_NODE_TYPES.RestElement) return [pattern.argument]
+  if (pattern.type === AST_NODE_TYPES.AssignmentPattern) return [pattern.left]
+  return [(pattern as TSESTree.TSNonNullExpression).expression]
+}
+
+// the variables and properties which are written if the given left side is assigned
+function getAssignmentTargets(pattern: TSESTree.Node): AssignmentTarget[] {
+  if (pattern.type === AST_NODE_TYPES.Identifier || pattern.type === AST_NODE_TYPES.MemberExpression) return [pattern]
+  return getInnerPatterns(pattern).flatMap(getAssignmentTargets)
+}
+
+type RuleContext = Readonly<TSESLint.RuleContext<MessageIds, Options>>
+
+// resolves the variable through the scopes, so declarations in nested blocks and functions count as local
+function isDeclaredIn(context: RuleContext, callback: CallbackFunction, identifier: TSESTree.Identifier): boolean {
+  let scope: TSESLint.Scope.Scope | null = context.sourceCode.getScope(identifier)
+  for (; scope; scope = scope.upper) {
+    const variable = scope.set.get(identifier.name)
+    if (variable) {
+      return variable.defs.some(
+        (def) => def.name.range[0] >= callback.range[0] && def.name.range[1] <= callback.range[1]
+      )
+    }
+  }
+  return false
+}
+
+const rootOf = (node: TSESTree.Expression): TSESTree.Expression => {
+  if (node.type === AST_NODE_TYPES.MemberExpression) return rootOf(node.object)
+  if (node.type === AST_NODE_TYPES.TSNonNullExpression) return rootOf(node.expression)
+  return node
+}
+
+// reports each written target which does not belong to the callback
+function checkTargets(context: RuleContext, callback: CallbackFunction, written: TSESTree.Node): void {
+  for (const target of getAssignmentTargets(written)) {
+    const root = rootOf(target)
+    const isThis = root.type === AST_NODE_TYPES.ThisExpression
+    const isOuter = root.type === AST_NODE_TYPES.Identifier && !isDeclaredIn(context, callback, root)
+    if (isThis || isOuter) context.report({ node: target, messageId: 'assignmentOutside' })
+  }
+}
+
+function getChildNodes(context: RuleContext, node: TSESTree.Node): TSESTree.Node[] {
+  return context.sourceCode.visitorKeys[node.type]
+    .flatMap((key): unknown[] => [node[key as keyof TSESTree.Node]].flat())
+    .filter(isNode)
+}
+
+function checkNode(context: RuleContext, callback: CallbackFunction, node: TSESTree.Node): void {
+  if (node.type === AST_NODE_TYPES.AssignmentExpression) {
+    checkTargets(context, callback, node.left)
+  } else if (node.type === AST_NODE_TYPES.UpdateExpression) {
+    checkTargets(context, callback, node.argument)
+  } else {
+    getChildNodes(context, node).forEach((child) => checkNode(context, callback, child))
   }
 }
 
 const defaultAllowedFilePatterns = [/\.spec\.ts$/i, /\.test\.ts$/i, /\/testing\//i, /\/mocks\//i]
 
 function isAllowedTestFile(filename: string): boolean {
-  if (!filename || filename === '<input>' || filename === '<text>') return false
   return defaultAllowedFilePatterns.some((re) => re.test(filename))
 }
 
@@ -78,81 +139,9 @@ export const noSubscribeAssignment = createRule<Options, MessageIds>({
       CallExpression(node) {
         if (!isSubscribeCall(node)) return
 
-        const callback = getFunctionArg(node)
-        if (!callback) return
-
-        const callbackBody = callback.body
-        const sourceCode = context.sourceCode
-
-        // resolves the assigned variable through the scopes, so declarations in nested blocks and functions count as local
-        const isDeclaredInCallback = (identifier: TSESTree.Identifier): boolean => {
-          for (let scope: TSESLint.Scope.Scope | null = sourceCode.getScope(identifier); scope; scope = scope.upper) {
-            const variable = scope.set.get(identifier.name)
-            if (variable) {
-              return variable.defs.some(
-                (def) => def.name.range[0] >= callback.range[0] && def.name.range[1] <= callback.range[1]
-              )
-            }
-          }
-          return false
+        for (const callback of getCallbackFunctions(node)) {
+          checkNode(context, callback, callback.body)
         }
-
-        const reportIfOuter = (identifier: TSESTree.Identifier) => {
-          if (isDeclaredInCallback(identifier)) return
-          context.report({
-            node: identifier,
-            messageId: 'assignmentOutside',
-          })
-        }
-
-        const visitor = (n: TSESTree.Node) => {
-          if (n.type === AST_NODE_TYPES.AssignmentExpression) {
-            if (n.left.type === AST_NODE_TYPES.MemberExpression) {
-              if (n.left.object.type === AST_NODE_TYPES.ThisExpression) {
-                context.report({ node: n.left, messageId: 'assignmentOutside' })
-              }
-              return
-            }
-
-            if (n.left.type === AST_NODE_TYPES.Identifier) {
-              reportIfOuter(n.left)
-              return
-            }
-
-            if (n.left.type === AST_NODE_TYPES.ObjectPattern || n.left.type === AST_NODE_TYPES.ArrayPattern) {
-              for (const id of getAssignedIdentifiers(n.left)) {
-                reportIfOuter(id)
-              }
-            }
-            return
-          }
-
-          if (n.type === AST_NODE_TYPES.UpdateExpression) {
-            if (n.argument.type === AST_NODE_TYPES.Identifier) {
-              reportIfOuter(n.argument)
-            }
-            if (
-              n.argument.type === AST_NODE_TYPES.MemberExpression &&
-              n.argument.object.type === AST_NODE_TYPES.ThisExpression
-            ) {
-              context.report({ node: n.argument, messageId: 'assignmentOutside' })
-            }
-            return
-          }
-
-          for (const child of sourceCode.visitorKeys[n.type] ?? []) {
-            const val = (n as any)[child]
-            if (Array.isArray(val)) {
-              for (const item of val) {
-                if (item && typeof item.type === 'string') visitor(item)
-              }
-            } else if (val && typeof val.type === 'string') {
-              visitor(val)
-            }
-          }
-        }
-
-        visitor(callbackBody)
       },
     }
   },
