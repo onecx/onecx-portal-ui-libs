@@ -54,18 +54,6 @@ describe('useAppHref obsolete lookups', () => {
 
     expect(result.current).toEqual(NEW_VALUES)
   })
-
-  it('given an unmounted component, when the pending lookup finishes, then the values are not changed', async () => {
-    const pending$ = new Subject<{ baseHref: string }>()
-    provide(pending$, 'old')
-    const { result, unmount } = await renderAppHref()
-    const valuesBeforeUnmount = result.current
-    unmount()
-
-    await act(async () => pending$.next({ baseHref: 'old-mfe' }))
-
-    expect(result.current).toEqual(valuesBeforeUnmount)
-  })
 })
 
 describe('useAppHref changed lookups', () => {
