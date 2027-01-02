@@ -13,7 +13,7 @@ npm install @onecx/angular-linter-rules
 
 The config `recommended` enables these rules as warnings:
 
-- `no-subscribe-assignment` - reports assignments inside a `subscribe` callback to variables declared outside of it (including class members). Test files are skipped.
+- `no-subscribe-assignment` - reports assignments inside a `subscribe` callback to variables, or properties of objects, declared outside of it (including class members). Test files are skipped.
 - `no-translate-instant` - reports `TranslateService.instant(...)` outside of tests.
 - `prefer-translate-params` - reports translated strings that are concatenated instead of using translation parameters. Test files are skipped.
 

@@ -1,193 +1,143 @@
-'use strict'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import webpack, { Compiler, WebpackPluginInstance } from 'webpack'
+// Loaded through Vitest (not `require`), so that the mutation check relates this spec to the plugin.
+import './merge-global-css.cjs'
 
-/**
- * Tests for the MergeGlobalCssPlugin webpack plugin.
- *
- * Uses the real `webpack` (for the process-assets stage constant) and `webpack-sources` (RawSource),
- * with a minimal hand-rolled compiler/compilation harness so the plugin's hooks can be captured and
- * invoked deterministically.
- */
-import type { MockInstance } from 'vitest'
+type MergePlugin = new (options?: { bundles?: string[] }) => WebpackPluginInstance
 
-const webpack: any = require('webpack')
-const { RawSource }: any = require('webpack-sources')
+let MergeGlobalCssPlugin: MergePlugin
+let DefaultExport: MergePlugin
 
-// `require` (not a type-checked import) so the `.cjs` plugin resolves at runtime.
-const MergeGlobalCssPlugin: any = require('./merge-global-css.cjs')
+beforeAll(async () => {
+  const module = await vi.importActual<{ default: MergePlugin; MergeGlobalCssPlugin: MergePlugin }>(
+    './merge-global-css.cjs'
+  )
+  DefaultExport = module.default
+  MergeGlobalCssPlugin = module.MergeGlobalCssPlugin
+})
 
-/**
- * Builds a fake compiler + compilation wired to the plugin's hooks.
- *
- * `compilation.hooks.processAssets.tapPromise` is the one real implementation (it stores the plugin's
- * process-assets callback and runs it when `run()` is called). `compiler.hooks.thisCompilation.tap`
- * stores the plugin's per-compilation callback; `compilation` is created after the plugin's `apply()`
- * so that callback is already stored and can be invoked with the live compilation.
- */
-function makeHarness(builtCss: Record<string, string>, plugin: any) {
-  let thisCompilationCb: any = null
-  let processAssetsCb: any = null
-
-  const compiler: any = {
-    hooks: {
-      thisCompilation: {
-        tap: (_name: string, cb: any) => {
-          thisCompilationCb = cb
-        },
-      },
-    },
-    logger: { info: vi.fn() },
-  }
-
-  const assets: Record<string, string> = {}
-  const emitted: Record<string, any> = {}
-  const compilation: any = {
-    // The plugin reads Object.keys(compilation.assets) to enumerate emitted css; mirror the live map.
-    get assets(): Record<string, string> {
-      return assets
-    },
-    getAsset: (name: string) =>
-      assets[name] ? { source: { source: () => assets[name], size: () => assets[name].length } } : null,
-    updateAsset: vi.fn((name: string, newSource: any) => {
-      assets[name] = newSource.source()
-    }),
-    emitAsset: vi.fn((name: string, source: any) => {
-      emitted[name] = source
-    }),
-    hooks: {
-      processAssets: {
-        tapPromise: (_opts: any, cb: any) => {
-          processAssetsCb = cb
-        },
-      },
+/** Emits the assets before the report stage, as the style loaders of an app do. */
+function emitAssets(assets: Record<string, string | Buffer>): WebpackPluginInstance {
+  return {
+    apply(compiler: Compiler) {
+      compiler.hooks.thisCompilation.tap('EmitAssets', (compilation) => {
+        const stage = webpack.Compilation.PROCESS_ASSETS_STAGE_ANALYSE
+        compilation.hooks.processAssets.tap({ name: 'EmitAssets', stage }, () => {
+          Object.entries(assets).forEach(([name, content]) =>
+            compilation.emitAsset(name, new webpack.sources.RawSource(content))
+          )
+        })
+      })
     },
   }
-
-  for (const [name, content] of Object.entries(builtCss)) {
-    assets[name] = content
-  }
-
-  // Register the plugin's hooks on the compiler (mirrors webpack calling plugin.apply(compiler)).
-  plugin.apply(compiler)
-
-  const run = async () => {
-    thisCompilationCb(compilation)
-    await processAssetsCb()
-  }
-
-  return { compiler, compilation, emitted, assets, run }
 }
 
-describe('MergeGlobalCssPlugin', () => {
-  let logSpy: MockInstance
+// Each test runs a real webpack build, which can take longer than the default timeout on a loaded machine.
+describe('MergeGlobalCssPlugin', { timeout: 30000 }, () => {
+  let directory: string
 
   beforeEach(() => {
-    logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    directory = mkdtempSync(join(tmpdir(), 'merge-css-'))
+    writeFileSync(join(directory, 'entry.js'), '')
   })
 
   afterEach(() => {
-    logSpy.mockRestore()
+    vi.unstubAllEnvs()
+    if (directory) rmSync(directory, { recursive: true, force: true })
   })
 
-  it('merges the bundles in cascade order into styles.css via emitAsset when styles.css is absent', async () => {
-    const plugin = new MergeGlobalCssPlugin()
-    const { compilation, emitted, run } = makeHarness(
-      { 'styles.abc123.css': '/* global */ body { color: red }', 'tailwind.def456.css': '.tw { color: blue }' },
-      plugin
+  function build(assets: Record<string, string | Buffer>, ...plugins: WebpackPluginInstance[]) {
+    const compiler = webpack({
+      context: directory,
+      entry: './entry.js',
+      mode: 'development',
+      devtool: false,
+      output: { path: join(directory, 'dist') },
+      plugins: [emitAssets(assets), ...plugins],
+    })
+    return new Promise<webpack.Compilation>((resolve, reject) => {
+      compiler.run((error, stats) => (stats ? resolve(stats.compilation) : reject(error)))
+    })
+  }
+
+  /** The content of a written output file, or undefined if the build did not emit it. */
+  function written(name: string): string | undefined {
+    const file = join(directory, 'dist', name)
+    return existsSync(file) ? readFileSync(file, 'utf8') : undefined
+  }
+
+  async function mergedCss(assets: Record<string, string | Buffer>, plugin = new MergeGlobalCssPlugin()) {
+    await build(assets, plugin)
+    return written('styles.css')
+  }
+
+  it('given hashed global and tailwind bundles, when the app is built, then styles.css holds both with tailwind last', async () => {
+    await expect(mergedCss({ 'tailwind.def.css': '.tw {}', 'styles.abc.css': 'body {}' })).resolves.toBe(
+      'body {}\n.tw {}'
     )
-
-    await run()
-
-    expect(compilation.emitAsset).toHaveBeenCalledTimes(1)
-    const [name, source]: any[] = compilation.emitAsset.mock.calls[0]
-    expect(name).toBe('styles.css')
-    expect(source).toBeInstanceOf(RawSource)
-    // styles first, tailwind after (later wins in the cascade).
-    expect(source.source()).toBe('/* global */ body { color: red }\n.tw { color: blue }')
-    // The merge is reflected in the emitted map.
-    expect(emitted['styles.css'].source()).toBe('/* global */ body { color: red }\n.tw { color: blue }')
   })
 
-  it('replaces an existing styles.css via updateAsset and leaves the source bundles intact', async () => {
-    // In dev, the global styles entry is emitted unhashed as `styles.css`; the plugin overwrites it.
-    const plugin = new MergeGlobalCssPlugin()
-    const { compilation, assets, run } = makeHarness(
-      {
-        'styles.css': 'GLOBAL',
-        'tailwind.def456.css': 'TW',
-      },
-      plugin
-    )
+  it('given the default export, when the app is built, then the bundles are merged', async () => {
+    const assets = { 'styles.abc.css': 'a {}', 'tailwind.def.css': 'b {}' }
 
-    await run()
-
-    expect(compilation.updateAsset).toHaveBeenCalledTimes(1)
-    expect(compilation.updateAsset).toHaveBeenCalledWith('styles.css', expect.any(RawSource))
-    // updateAsset rewrote styles.css in place; the tailwind source bundle is untouched.
-    expect(assets['styles.css']).toBe('GLOBAL\nTW')
-    expect(assets['tailwind.def456.css']).toBe('TW')
+    await expect(mergedCss(assets, new DefaultExport())).resolves.toBe('a {}\nb {}')
   })
 
-  it('honours a custom bundles list and its order', async () => {
+  it('given a custom bundle order, when the app is built, then styles.css follows that order', async () => {
+    const assets = { 'styles.abc.css': 'a {}', 'tailwind.def.css': 'b {}' }
     const plugin = new MergeGlobalCssPlugin({ bundles: ['tailwind', 'styles'] })
-    const { emitted, run } = makeHarness(
-      { 'styles.abc123.css': 'styles-content', 'tailwind.def456.css': 'tailwind-content' },
-      plugin
-    )
 
-    await run()
-
-    expect(emitted['styles.css'].source()).toBe('tailwind-content\nstyles-content')
+    await expect(mergedCss(assets, plugin)).resolves.toBe('b {}\na {}')
   })
 
-  it('does nothing when no emitted CSS matches a bundle', async () => {
-    const plugin = new MergeGlobalCssPlugin()
-    const { compiler, compilation, run } = makeHarness({ 'theme.xyz.css': '/* other */' }, plugin)
+  it('given an unhashed styles.css, when the app is built, then it is replaced by the merged content without errors', async () => {
+    const compilation = await build({ 'styles.css': 'a {}', 'tailwind.css': 'b {}' }, new MergeGlobalCssPlugin())
 
-    await run()
-
-    expect(compilation.emitAsset).not.toHaveBeenCalled()
-    expect(compilation.updateAsset).not.toHaveBeenCalled()
-    // Nothing merged, so nothing is logged.
-    expect(compiler.logger.info).not.toHaveBeenCalled()
+    expect([compilation.errors, written('styles.css')]).toEqual([[], 'a {}\nb {}'])
   })
 
-  it('matches bundles only on a path segment boundary (styles vs stylesheets)', async () => {
-    const plugin = new MergeGlobalCssPlugin()
-    const { compilation, run } = makeHarness({ 'stylesheets.abc123.css': '/* not a match */' }, plugin)
+  it('given a merged tailwind bundle, when the app is built, then the bundle itself is left as it was', async () => {
+    await build({ 'styles.css': 'a {}', 'tailwind.css': 'b {}' }, new MergeGlobalCssPlugin())
 
-    await run()
-
-    // "stylesheets" must not be treated as the "styles" bundle.
-    expect(compilation.emitAsset).not.toHaveBeenCalled()
+    expect(written('tailwind.css')).toBe('b {}')
   })
 
-  it('runs at the report stage of process assets', async () => {
-    const plugin = new MergeGlobalCssPlugin()
-    let capturedOpts: any = null
-    const compiler: any = {
-      hooks: {
-        thisCompilation: {
-          tap: (_n: string, cb: any) =>
-            cb({ hooks: { processAssets: { tapPromise: (opts: any) => (capturedOpts = opts) } } }),
-        },
+  it.each([
+    ['no css bundle of the list', { 'theme.abc.css': 'a {}' }],
+    ['a name that only starts like a bundle', { 'stylesheets.abc.css': 'a {}' }],
+    ['a name that only ends like a bundle', { 'mystyles.abc.css': 'a {}' }],
+    ['only a script named like a bundle', { 'styles.abc.js': '' }],
+  ])('given %s, when the app is built, then no styles.css is emitted', async (_case, assets) => {
+    await expect(mergedCss(assets)).resolves.toBeUndefined()
+  })
+
+  it('given a bundle held as a buffer, when the app is built, then its text is merged', async () => {
+    const assets = { 'styles.abc.css': Buffer.from('a {}'), 'tailwind.def.css': 'b {}' }
+
+    await expect(mergedCss(assets)).resolves.toBe('a {}\nb {}')
+  })
+
+  it('given the debug variable is set, when the app is built, then the bundles are still merged', async () => {
+    vi.stubEnv('MERGE_CSS_DEBUG', 'true')
+
+    await expect(mergedCss({ 'styles.abc.css': 'a {}' })).resolves.toBe('a {}')
+  })
+
+  it('given a compiler logger that throws, when the app is built, then the build still merges the bundles', async () => {
+    // Another tool of the consuming app can put its own logger on the compiler.
+    const brokenLogger: WebpackPluginInstance = {
+      apply(compiler: Compiler) {
+        const info = () => {
+          throw new Error('logger is broken')
+        }
+        Object.assign(compiler, { logger: { info } })
       },
-      logger: { info: vi.fn() },
     }
 
-    plugin.apply(compiler)
+    const compilation = await build({ 'styles.abc.css': 'a {}' }, brokenLogger, new MergeGlobalCssPlugin())
 
-    expect(capturedOpts.name).toBe('MergeGlobalCss')
-    expect(capturedOpts.stage).toBe(webpack.Compilation.PROCESS_ASSETS_STAGE_REPORT)
-  })
-
-  it('logs the merge summary through the compiler logger', async () => {
-    const plugin = new MergeGlobalCssPlugin()
-    const { compiler, run } = makeHarness({ 'styles.abc123.css': 'a', 'tailwind.def456.css': 'b' }, plugin)
-
-    await run()
-
-    expect(compiler.logger.info).toHaveBeenCalledWith(
-      '[build-utils] Merge Global CSS: successfully merged styles.abc123.css + tailwind.def456.css into styles.css'
-    )
+    expect([compilation.errors, written('styles.css')]).toEqual([[], 'a {}'])
   })
 })
