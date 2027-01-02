@@ -117,7 +117,7 @@ describe('GuardsGatherer', () => {
     expect(service['guardsChecks']).toBeDefined()
     const routeUrl = '/test'
     const promiseToResolve = new Promise<GuardResultResponse>((resolve) =>
-      service['guardsChecks']!.set(routeUrl, resolve)
+      service['guardsChecks']!.set(routeUrl, [resolve])
     )
     expect(service['guardsChecks']!.get(routeUrl)).toBeDefined()
 
