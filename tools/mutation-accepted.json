@@ -1139,5 +1139,19 @@
     "original": "return (context.sourceCode.visitorKeys[node.type] ?? [])",
     "mutated": "return (context.sourceCode.visitorKeys[node.type] ?? [\"Stryker was here\"])",
     "reason": "The added key names no property of a node, so the value read is undefined, which is filtered out like no key."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/interactive-data-view/interactive-data-view.component.ts",
+    "mutator": "ObjectLiteral",
+    "original": "readonly displayedColumnKeysInput = input<string[]>([], { alias: 'displayedColumnKeys' })",
+    "mutated": "readonly displayedColumnKeysInput = input<string[]>([], {})",
+    "reason": "Angular signal based input, model and output functions configuration object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/interactive-data-view/interactive-data-view.component.ts",
+    "mutator": "StringLiteral",
+    "original": "readonly displayedColumnKeysInput = input<string[]>([], { alias: 'displayedColumnKeys' })",
+    "mutated": "readonly displayedColumnKeysInput = input<string[]>([], { alias: \"\" })",
+    "reason": "Angular signal based input, model and output functions configuration object cannot be mutated as that causes issues with the Angular compiler."
   }
 ]
