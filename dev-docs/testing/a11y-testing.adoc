@@ -99,7 +99,7 @@ The release notes should cover these changes next to the selection checkbox name
 
 * The remove button of a filter value gets a per-filter accessible name through `FilterViewComponent.removeFilterValue` (`libs/angular-accelerator/src/lib/components/filter-view/filter-view.component.ts`). It returns `undefined` for values that have no text representation, which keeps the generic name.
 * Row and item actions without a `labelKey` render a generic fallback name (`OCX_DATA_TABLE.ACTIONS.DEFAULT` / `OCX_DATA_LIST_GRID.MENU.DEFAULT`, both `"Action"`). The fallback shows up in tooltips, in overflow menu items and in aria-labels.
-* `DataViewStateService` (`libs/angular-accelerator/src/lib/services/data-view-state.service.ts`) logs a dev-mode console warning for actions without `labelKey`, via `warnOnActionsWithoutLabelKey` from `libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts`.
+* `DataViewStateService` (`libs/angular-accelerator/src/lib/services/data-view-state.service.ts`) logs a dev-mode logger warning (printed only when `localStorage.debug` enables it) for actions without `labelKey`, via `warnOnActionsWithoutLabelKey` from `libs/angular-accelerator/src/lib/utils/row-action-label.utils.ts`.
 * `DataListGridComponent.rowLabel` truncates its label the same way the data table does.
 
 == Lint

@@ -1,4 +1,7 @@
 import { contrastRatio, parseColorWithAlpha, toHex } from './focus-ring'
+import { createLogger } from './logger.utils'
+
+const logger = createLogger('ThemeContrast')
 
 /**
  * Contrast guard for theme variables (WCAG 1.4.3 text 4.5:1, 1.4.11 non-text / icons 3:1).
@@ -222,11 +225,10 @@ export function formatContrastFinding(finding: ThemeContrastFinding): string {
 
 /**
  * Logs one warning listing all pairs below the WCAG thresholds. The theme is still applied (no silent change of the
- * colours of a theme owner), the warning only makes the problem visible. Returns the findings.
+ * colours of a theme owner). Returns the findings.
  *
- * The warning goes through `console.warn` (the callers gate it on `isDevMode()`) and not through the library logger:
- * logger namespaces are opt-in via `localStorage.debug`, so the guard would be silent in a normal dev session, which
- * would contradict the documentation that the warning makes the problem visible.
+ * The warning goes through the library logger (the callers gate it on `isDevMode()`), so it is printed only when
+ * `localStorage.debug` enables `@onecx/angular-utils:theme/optimus:ThemeContrast:warn`.
  */
 export function warnOnLowThemeContrast(
   variables: ThemeVariablesInput | undefined,
@@ -234,7 +236,7 @@ export function warnOnLowThemeContrast(
 ): ThemeContrastFinding[] {
   const findings = checkThemeContrast(variables, { defaults })
   if (findings.length > 0) {
-    console.warn(
+    logger.warn(
       `Theme contrast below WCAG 2.2 AA (1.4.3 text 4.5:1, 1.4.11 icons 3:1), the theme is applied anyway:\n${findings
         .map(formatContrastFinding)
         .join('\n')}`

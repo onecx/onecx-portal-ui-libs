@@ -1,4 +1,4 @@
-import baseConfig from '../../eslint.config.mjs'
+import baseConfig, { consoleAllowedConfig } from '../../eslint.config.mjs'
 import jsoncEslintParser from 'jsonc-eslint-parser'
 
 export default [
@@ -34,4 +34,5 @@ export default [
       parser: jsoncEslintParser,
     },
   },
+  consoleAllowedConfig,
 ]

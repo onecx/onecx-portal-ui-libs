@@ -72,7 +72,6 @@ describe('DataListGridComponent additional action label and state', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('given an additional action without a label key, when reading menu items, then the default action label is used', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const { fixture, component, userServiceMock } = await createGridFixture()
     userServiceMock.permissionsTopic$.publish([...PERMISSIONS, 'NO#LABEL'])
     setMenuInputs(fixture, { additionalActions: [{ permission: 'NO#LABEL', routerLink: '/target' }] })
