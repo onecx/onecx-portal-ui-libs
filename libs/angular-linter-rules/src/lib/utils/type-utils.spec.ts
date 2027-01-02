@@ -5,7 +5,7 @@ const LIBRARY = '/repo/node_modules/@ngx-translate/core/index.d.ts'
 const WINDOWS_LIBRARY = 'C:\\repo\\node_modules\\@ngx-translate\\core\\index.d.ts'
 const APP = '/repo/app.ts'
 
-/** Type checks the files in memory and returns the type of the variable `subject` of the last one. */
+/** Type checks the files in memory and tells whether the type of their variable `subject` is a TranslateService. */
 function checkSubject(files: Record<string, string>, reportedName = (name: string) => name) {
   const host = ts.createCompilerHost({})
   host.getSourceFile = (name, version) =>

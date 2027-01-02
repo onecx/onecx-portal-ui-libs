@@ -41,11 +41,9 @@ describe('MergeGlobalCssPlugin', { timeout: 30000 }, () => {
   beforeEach(() => {
     directory = mkdtempSync(join(tmpdir(), 'merge-css-'))
     writeFileSync(join(directory, 'entry.js'), '')
-    vi.spyOn(console, 'log').mockImplementation(() => undefined)
   })
 
   afterEach(() => {
-    vi.restoreAllMocks()
     vi.unstubAllEnvs()
     if (directory) rmSync(directory, { recursive: true, force: true })
   })

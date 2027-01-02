@@ -38,14 +38,6 @@ async function run(from: string | undefined, plugin: AcceptedPlugin = createPlug
 }
 
 describe('createAppTailwindPostCssPlugin', () => {
-  beforeEach(() => {
-    vi.spyOn(console, 'log').mockImplementation(() => undefined)
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
   afterAll(() => {
     NodeModule._load = originalLoad
   })

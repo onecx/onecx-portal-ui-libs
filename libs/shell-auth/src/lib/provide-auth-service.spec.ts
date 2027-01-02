@@ -32,8 +32,10 @@ describe('provideAuthService', () => {
       init.mockReset().mockResolvedValue(true)
     })
 
-    it('given a configuration that is not loaded yet, when the application starts, then authentication is not started', () => {
+    it('given a configuration that is not loaded yet, when the application starts, then authentication is not started', async () => {
       configure(init)
+      // A macrotask: everything that does not wait for the configuration has run by then.
+      await new Promise((resolve) => setTimeout(resolve))
 
       expect(init).not.toHaveBeenCalled()
     })
