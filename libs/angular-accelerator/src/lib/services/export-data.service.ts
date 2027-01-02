@@ -129,7 +129,11 @@ export class ExportDataService {
     if (!value) {
       return undefined
     }
-    return typeof value === 'number' || value instanceof Date ? value : String(value)
+    if (typeof value === 'number' || value instanceof Date) {
+      return value
+    }
+    const textual: { toString(): string } = value
+    return textual.toString()
   }
 
   private translateData(
