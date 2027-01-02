@@ -51,6 +51,12 @@ describe.each([
 
     await expect(navigateInMode(router, '/other', mode)).resolves.toBe(true)
   })
+
+  it('given mode routerSync, when the service denies, then the already agreed navigation succeeds', async () => {
+    const router = await enterGuardedRoute(guardedRoute(guard, auth))
+
+    await expect(navigateInMode(router, '/other', GUARD_MODE.ROUTER_SYNC)).resolves.toBe(true)
+  })
 })
 
 describe('DeactivateGuardsWrapper called outside an injection context', () => {

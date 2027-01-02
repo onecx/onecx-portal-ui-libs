@@ -47,7 +47,7 @@ export class DeactivateGuardsWrapper {
     guards: Array<CanDeactivateFn<any> | Type<CanDeactivate<any>>>
   ): MaybeAsync<GuardResult> {
     const logger = createLogger('DeactivateGuardsWrapper')
-    const scope = { logger, injector: callerInjector(this.injector) }
+    const scope: GuardRunScope = { logger, injector: callerInjector(this.injector) }
     const guardsNavigationState = (this.router.getCurrentNavigation()?.extras.state ?? {}) as GuardsNavigationState
     const futureUrl = nextState.url
 

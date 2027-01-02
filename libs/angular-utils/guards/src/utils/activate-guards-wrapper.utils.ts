@@ -46,7 +46,7 @@ export class ActivateGuardsWrapper {
     guards: Array<CanActivateFn | Type<CanActivate>>
   ): MaybeAsync<GuardResult> {
     const logger = createLogger('ActivateGuardsWrapper')
-    const scope = { logger, injector: callerInjector(this.injector) }
+    const scope: GuardRunScope = { logger, injector: callerInjector(this.injector) }
     const guardsNavigationState = this.router.getCurrentNavigation()?.extras.state ?? ({} as GuardsNavigationState)
     const futureUrl = getUrlFromSnapshot(route)
 
