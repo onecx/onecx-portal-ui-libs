@@ -174,13 +174,7 @@ const constructEndpointUrl = (
     return ''
   }
 
-  const paramsFilled = fillParamsForPath(finalEndpoint.path, endpointParameters ?? {}, warn)
-  if (paramsFilled === undefined) {
-    warn('Params could not be filled correctly')
-    return ''
-  }
-
-  return paramsFilled
+  return fillParamsForPath(finalEndpoint.path, endpointParameters ?? {}, warn)
 }
 
 /**

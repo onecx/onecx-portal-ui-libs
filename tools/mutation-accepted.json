@@ -1853,5 +1853,117 @@
     "original": "return denyOnFailure(run, scope.logger, 'canDeactivate')",
     "mutated": "return denyOnFailure(run, scope.logger, \"\")",
     "reason": "The value only names the guard method in the error log message of denyOnFailure, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "warn('There was no baseUrl for received workspace.')",
+    "mutated": "warn(\"\")",
+    "reason": "Only changes the text of a warning or whether it is given. The warn handler is a logging sink (by default the library logger); the returned value is the same, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "BlockStatement",
+    "original": "if (productRoutes.length === 0) { return undefined }",
+    "mutated": "if (productRoutes.length === 0) {}",
+    "reason": "Without this return an empty list skips the warning for several routes and returns its first element, which is undefined as well."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (productRoutes.length === 0) {",
+    "mutated": "if (false) {",
+    "reason": "Without this return an empty list skips the warning for several routes and returns its first element, which is undefined as well."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (productRoutes.length > 1) {",
+    "mutated": "if (false) {",
+    "reason": "Only changes the text of a warning or whether it is given. The warn handler is a logging sink (by default the library logger); the returned value is the same, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "EqualityOperator",
+    "original": "if (productRoutes.length > 1) {",
+    "mutated": "if (productRoutes.length <= 1) {",
+    "reason": "Only changes the text of a warning or whether it is given. The warn handler is a logging sink (by default the library logger); the returned value is the same, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "EqualityOperator",
+    "original": "if (productRoutes.length > 1) {",
+    "mutated": "if (productRoutes.length >= 1) {",
+    "reason": "Only changes the text of a warning or whether it is given. The warn handler is a logging sink (by default the library logger); the returned value is the same, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (productRoutes.length > 1) {",
+    "mutated": "if (true) {",
+    "reason": "Only changes the text of a warning or whether it is given. The warn handler is a logging sink (by default the library logger); the returned value is the same, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "BlockStatement",
+    "original": "if (productRoutes.length > 1) { warn('There were more than one route. First route has been used.') }",
+    "mutated": "if (productRoutes.length > 1) {}",
+    "reason": "Only changes the text of a warning or whether it is given. The warn handler is a logging sink (by default the library logger); the returned value is the same, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "warn('There were more than one route. First route has been used.')",
+    "mutated": "warn(\"\")",
+    "reason": "Only changes the text of a warning or whether it is given. The warn handler is a logging sink (by default the library logger); the returned value is the same, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (typeof value === 'string') {",
+    "mutated": "if (false) {",
+    "reason": "String(value) returns a primitive string unchanged, so the typeof branch only skips a conversion that has no effect."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "BlockStatement",
+    "original": "if (typeof value === 'string') { return value }",
+    "mutated": "if (typeof value === 'string') {}",
+    "reason": "String(value) returns a primitive string unchanged, so the typeof branch only skips a conversion that has no effect."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "if (typeof value === 'string') {",
+    "mutated": "if (typeof value === \"\") {",
+    "reason": "String(value) returns a primitive string unchanged, so the typeof branch only skips a conversion that has no effect."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "warn(`No route.baseUrl could be found for given appId \"${appId}\" and productName \"${productName}\"`)",
+    "mutated": "warn(``)",
+    "reason": "Only changes the text of a warning or whether it is given. The warn handler is a logging sink (by default the library logger); the returned value is the same, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!workspace.routes) {",
+    "mutated": "if (false) {",
+    "reason": "filterRouteFromList returns undefined for missing routes, and an undefined route has no endpoints and no base URL, so false is returned as well."
+  },
+  {
+    "file": "libs/integration-interface/src/lib/utils/workspace.utils.ts",
+    "mutator": "BlockStatement",
+    "original": "if (!workspace.routes) { return false }",
+    "mutated": "if (!workspace.routes) {}",
+    "reason": "filterRouteFromList returns undefined for missing routes, and an undefined route has no endpoints and no base URL, so false is returned as well."
+  },
+  {
+    "file": "libs/angular-integration-interface/src/lib/services/app-config-service.ts",
+    "mutator": "OptionalChaining",
+    "original": "return this.config$.getValue()?.[key]",
+    "mutated": "return this.config$.getValue()[key]",
+    "reason": "config$ is typed as a config object, init rejects an empty body and setProperty spreads into an object, so the value is never null or undefined for a caller within the typed contract."
   }
 ]

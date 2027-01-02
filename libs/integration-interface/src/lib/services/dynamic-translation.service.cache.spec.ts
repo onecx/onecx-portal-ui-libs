@@ -103,6 +103,14 @@ describe('DynamicTranslationService cache entries', () => {
     expect(results).toStrictEqual([{ 'app@^1.0.0': value }])
   })
 
+  it('given the newest version in the range cached as null, when requested, then the context is left out', () => {
+    cache({ app: { '1.0.0': value, '1.1.0': null } })
+
+    const results = request([{ name: 'app', version: '^1.0.0' }])
+
+    expect(results).toStrictEqual([{}])
+  })
+
   it('given only null versions in the range, when requested, then the context is left out', () => {
     cache({ app: { '1.0.0': null, '1.1.0': null } })
 
