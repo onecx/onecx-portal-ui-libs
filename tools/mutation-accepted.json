@@ -1022,6 +1022,230 @@
     "reason": "Only changes the text of the success log, which tests do not assert."
   },
   {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "LogicalOperator",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (value1 == null || value2 == null) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. In both cases the two conditions give the same result."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (false) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. Without this line two missing values reach the last else branch, where neither is smaller nor greater, so the result is 0 as well."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (value1 == null && true) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. So a missing first value means that the second one is missing too."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "EqualityOperator",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (value1 == null && value2 != null) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. The mutated condition is never true there, and two missing values then reach the last else branch, where neither is smaller nor greater, so the result is 0 as well."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "EqualityOperator",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (value1 != null && value2 == null) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. The mutated condition is never true there, and two missing values then reach the last else branch, where neither is smaller nor greater, so the result is 0 as well."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": "else if (typeof value1 === 'string' && typeof value2 === 'string')",
+    "mutated": "else if (typeof value1 === 'string' && true)",
+    "reason": "The mutant only changes the order of a DATE column that mixes text and Date values: it orders a text before a Date by the text form of the date instead of leaving the pair unordered. That order is not intended behaviour (a defect, not filed yet), so a test telling the mutant apart would pin a defect."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "BlockStatement",
+    "original": "} else { result = 0 }",
+    "mutated": "} else {}",
+    "reason": "The branch is reached only for two equal values that are no texts. Without the assignment the compare function returns NaN instead of 0, and Array.prototype.sort treats NaN like 0, so the order of the rows is the same. The typed parameter of createCompareFunction allows only texts, which never reach this branch."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-layout-selection/data-layout-selection.component.ts",
+    "mutator": "ArrayDeclaration",
+    "original": "supportedViewLayouts = input<Array<string>>([])",
+    "mutated": "supportedViewLayouts = input<Array<string>>([\"Stryker was here\"])",
+    "reason": "The list only selects among the layouts list, grid and table. The added name matches none of them, so no layout is offered, as with the empty default."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-layout-selection/data-layout-selection.component.ts",
+    "mutator": "StringLiteral",
+    "original": "readonly idSuffix = injectInstanceIdSuffix('ocx-data-layout-selection')",
+    "mutated": "readonly idSuffix = injectInstanceIdSuffix(\"\")",
+    "reason": "The scope is only the key of the counter of live instances. No other component uses the empty key, so the instances of this component get the same suffixes."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-list-grid-sorting/data-list-grid-sorting.component.ts",
+    "mutator": "StringLiteral",
+    "original": "readonly idSuffix = injectInstanceIdSuffix('ocx-data-list-grid-sorting')",
+    "mutated": "readonly idSuffix = injectInstanceIdSuffix(\"\")",
+    "reason": "The scope is only the key of the counter of live instances. No other component uses the empty key, so the instances of this component get the same suffixes."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": "else if (value1 == null && value2 == null) result = 0",
+    "mutated": "else if (true && value2 == null) result = 0",
+    "reason": "This line is reached only if both values are missing or both are present, because the two lines before it handle exactly one missing value. So a missing second value means that the first one is missing too."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "ConditionalExpression",
+    "original": ".filter((value, index, self) => self.indexOf(value) === index && value != null)",
+    "mutated": ".filter((value, index, self) => true)",
+    "reason": "The filter only removes repeated column ids and ids that are null or undefined. A repeated id repeats the same check in every(), which does not change its result, and the Filter type allows only a string as column id, so for a typed filter list the rows are the same."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/data-sort-base/data-sort-base.ts",
+    "mutator": "MethodExpression",
+    "original": "filters .map((filter) => filter.columnId) .filter((value, index, self) => self.indexOf(value) === index && value != null)",
+    "mutated": "filters.map(filter => filter.columnId)",
+    "reason": "The filter only removes repeated column ids and ids that are null or undefined. A repeated id repeats the same check in every(), which does not change its result, and the Filter type allows only a string as column id, so for a typed filter list the rows are the same."
+  },
+  {
+    "file": "libs/angular-linter-rules/src/lib/rules/no-subscribe-assignment.rule.ts",
+    "mutator": "EqualityOperator",
+    "original": "(def) => def.name.range[0] >= callback.range[0] && def.name.range[1] <= callback.range[1]",
+    "mutated": "(def) => def.name.range[0] >= callback.range[0] && def.name.range[1] < callback.range[1]",
+    "reason": "The two differ only for a declaration name which ends where the callback ends. A callback ends with its body, and no declaration name can be the last text of a body."
+  },
+  {
+    "file": "libs/angular-linter-rules/src/lib/rules/no-subscribe-assignment.rule.ts",
+    "mutator": "ObjectLiteral",
+    "original": "export const noSubscribeAssignment = createRule<Options, MessageIds>({ name: 'no-subscribe-assignment', meta: { type: 'problem', docs: { description: 'Warn when assigning inside an Observable subscribe callback to variables declared outside the callback (including class members).', }, schema: [], messages: { assignmentOutside: 'Avoid assigning to outer-scope variables inside `subscribe`. Prefer `map/tap` + `async` pipe or return the value.', }, }, defaultOptions: [], create(context) { if (isAllowedTestFile(context.filename)) return {} return { CallExpression(node) { if (!isSubscribeCall(node)) return for (const callback of getCallbackFunctions(node)) { checkNode(context, callback, callback.body) } }, } }, })",
+    "mutated": "export const noSubscribeAssignment = createRule<Options, MessageIds>({})",
+    "reason": "createRule throws for an empty rule object while the module is loaded, so every spec that imports the rule fails. Stryker reports RuntimeError, which the tools count as not detected."
+  },
+  {
+    "file": "libs/ngrx-linter-rules/src/lib/rules/http-calls-only-in-effects.rule.ts",
+    "mutator": "ObjectLiteral",
+    "original": "export const httpCallsOnlyInEffects = createRule<Options, MessageIds>({ name: 'http-calls-only-in-effects', meta: { type: 'problem', docs: { description: 'Enforce that HTTP calls are performed in NgRx effects and not in Angular components.', }, schema: [], messages: { httpCallsOnlyInEffects: 'Perform HTTP calls in NgRx effects (classes using createEffect), not in components.', }, }, defaultOptions: [], create(context) { if (ignoredFilePatterns.some((pattern) => pattern.test(context.filename))) return {} const generatedImportNames = collectGeneratedImportNames(context.sourceCode.ast) const classes = createClassTracker( context.sourceCode, (type) => httpServiceTypeNames.some((pattern) => pattern.test(type)) || generatedImportNames.has(type) ) return { ClassDeclaration: classes.enter, 'ClassDeclaration:exit': classes.exit, ClassExpression: classes.enter, 'ClassExpression:exit': classes.exit, CallExpression(node) { const current = classes.current() if (!current?.isComponent || current.isEffect) return const { callee } = node if (callee.type !== AST_NODE_TYPES.MemberExpression) return const method = callee.property.type === AST_NODE_TYPES.Identifier ? callee.property.name : undefined const call = { receiver: callee.object, method } if (isHttpCall(call, current, generatedImportNames)) { context.report({ node, messageId: 'httpCallsOnlyInEffects' }) } }, } }, })",
+    "mutated": "export const httpCallsOnlyInEffects = createRule<Options, MessageIds>({})",
+    "reason": "createRule throws for an empty rule object while the module is loaded, so every spec that imports the rule fails. Stryker reports RuntimeError, which the tools count as not detected."
+  },
+  {
+    "file": "libs/angular-linter-rules/src/lib/rules/no-subscribe-assignment.rule.ts",
+    "mutator": "ArrayDeclaration",
+    "original": "return (context.sourceCode.visitorKeys[node.type] ?? [])",
+    "mutated": "return (context.sourceCode.visitorKeys[node.type] ?? [\"Stryker was here\"])",
+    "reason": "The added key names no property of a node, so the value read is undefined, which is filtered out like no key."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/services/breadcrumb.service.ts",
+    "mutator": "OptionalChaining",
+    "original": "if (route.routeConfig?.path) {",
+    "mutated": "if (route.routeConfig.path) {",
+    "reason": "Only the root route of the router state has no routeConfig, and the root never reaches addBreadcrumb: its data is always empty, so generateBreadcrumbs only walks on to its first child."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/services/breadcrumb.service.ts",
+    "mutator": "StringLiteral",
+    "original": "const translated = (key = '') => translations[key]",
+    "mutated": "const translated = (key = \"Stryker was here!\") => translations[key]",
+    "reason": "The default only stands for a missing key. TranslateService.get returns only the requested keys and the empty string is never requested, so both defaults look up undefined. Only a test that uses the literal of the mutant, \"Stryker was here!\", as a translation key could tell them apart."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/search-header/search-header.component.ts",
+    "mutator": "ObjectLiteral",
+    "original": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: true })",
+    "mutated": "visibleFormControls = contentChildren<FormControlName>(FormControlName, {})",
+    "reason": "Angular signal query options object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/components/search-header/search-header.component.ts",
+    "mutator": "BooleanLiteral",
+    "original": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: true })",
+    "mutated": "visibleFormControls = contentChildren<FormControlName>(FormControlName, { descendants: false })",
+    "reason": "Angular signal query options object cannot be mutated as that causes issues with the Angular compiler."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/objectutils.ts",
+    "mutator": "ConditionalExpression",
+    "original": "} else if (field.indexOf('.') == -1) {",
+    "mutated": "} else if (false) {",
+    "reason": "Splitting a field without a dot gives one segment, so the dotted path branch returns the same data[field]: data is truthy at this point, so the null check of the loop cannot apply."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/utils/objectutils.ts",
+    "mutator": "StringLiteral",
+    "original": "} else if (field.indexOf('.') == -1) {",
+    "mutated": "} else if (field.indexOf(\"\") == -1) {",
+    "reason": "indexOf(\"\") is never -1, so every field takes the dotted path branch. Splitting a field without a dot gives one segment, so the dotted path branch returns the same data[field]: data is truthy at this point, so the null check of the loop cannot apply."
+  },
+  {
+    "file": "libs/angular-auth/src/lib/token.interceptor.ts",
+    "mutator": "MethodExpression",
+    "original": "const skip = WHITELIST.some((str) => request.url.includes(str))",
+    "mutated": "const skip = WHITELIST.every(str => request.url.includes(str))",
+    "reason": "WHITELIST is a module constant with exactly one entry, so some and every return the same for every URL."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "BlockStatement",
+    "original": "async init(): Promise<void> { return Promise.resolve() }",
+    "mutated": "async init(): Promise<void> {}",
+    "reason": "An async method with an empty body returns a promise which resolves with undefined, exactly like the original."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "ArrayDeclaration",
+    "original": "(remoteComponentsInfo.slots?.find((slotMapping) => slotMapping.name === slotName)?.components ?? [])",
+    "mutated": "(remoteComponentsInfo.slots?.find((slotMapping) => slotMapping.name === slotName)?.components ?? [\"Stryker was here\"])",
+    "reason": "The mutant only adds the name \"Stryker was here\" for an unknown slot. No component has that name, so it is filtered out and the slot stays empty."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "BlockStatement",
+    "original": "if (!shellMfInstance) { this.logger.error( 'Failed to find shell module federation instance', component.exposedModule, component.remoteEntryUrl ) return undefined }",
+    "mutated": "if (!shellMfInstance) {}",
+    "reason": "Without an instance, registerAndLoadRemote fails on the missing instance and the catch block returns undefined too. Only the logged message differs. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!shellMfInstance) {",
+    "mutated": "if (false) {",
+    "reason": "Without an instance, registerAndLoadRemote fails on the missing instance and the catch block returns undefined too. Only the logged message differs. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "BlockStatement",
+    "original": "} catch (e) { this.logger.error('Failed to load remote module ', component.exposedModule, component.remoteEntryUrl, e) return undefined }",
+    "mutated": "} catch (e) {}",
+    "reason": "An empty catch block lets the async method resolve with undefined, exactly like the original. Only the log message is gone. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "StringLiteral",
+    "original": "export const SLOT_SERVICE: InjectionToken<SlotService> = new InjectionToken('SLOT_SERVICE')",
+    "mutated": "export const SLOT_SERVICE: InjectionToken<SlotService> = new InjectionToken(\"\")",
+    "reason": "The description of an InjectionToken only appears in dependency injection error texts. It does not change how the token resolves."
+  },
+  {
+    "file": "libs/angular-webcomponents/src/lib/utils/get-dynamic-container.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "export const DYNAMIC_CONTAINER_PROXY = new InjectionToken<DynamicContainerProxy>('DYNAMIC_CONTAINER_PROXY')",
+    "mutated": "export const DYNAMIC_CONTAINER_PROXY = new InjectionToken<DynamicContainerProxy>(\"\")",
+    "reason": "The description of an InjectionToken only appears in dependency injection error texts. It does not change how the token resolves."
+  },
+  {
+    "file": "libs/angular-webcomponents/src/lib/utils/webcomponent-router.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "const logger = createLogger('webcomponent-router')",
+    "mutated": "const logger = createLogger(\"\")",
+    "reason": "Stryker reports this mutant as RuntimeError, which the mutation tools count as not detected: createLogger(\"\") throws while the module is loaded (location must be a non-empty string), so no test can run against it."
+  },
+  {
     "file": "libs/react-webcomponents/src/lib/hooks/useAppHref.ts",
     "mutator": "StringLiteral",
     "original": "const logger = createLogger('useAppHref')",

@@ -59,20 +59,17 @@ export class Topic<T> extends TopicPublisher<T> implements Subscribable<T> {
     this.readBroadcastChannelV2?.addEventListener('message', (m) => this.onBroadcastChannelMessageV2(m))
 
     if (sendGetMessage) {
+      const requestValue = () => this.sendMessage(new TopicMessage(TopicMessageType.TopicGet, this.name, this.version))
       if (
         acceleratorState['@onecx/accelerator'].topic.initDate &&
         Date.now() - acceleratorState['@onecx/accelerator'].topic.initDate < 2000
       ) {
         // Delay the get message a bit to give other topics time to initialize
         this.delayedGetTimeout = setTimeout(() => {
-          if (!this.isInit) {
-            const message = new TopicMessage(TopicMessageType.TopicGet, this.name, this.version)
-            this.sendMessage(message)
-          }
+          if (!this.isInit) requestValue()
         }, 100)
       } else {
-        const message = new TopicMessage(TopicMessageType.TopicGet, this.name, this.version)
-        this.sendMessage(message)
+        requestValue()
       }
     }
   }
@@ -222,6 +219,12 @@ export class Topic<T> extends TopicPublisher<T> implements Subscribable<T> {
     return this.asObservable().toPromise()
   }
 
+  protected override createDeliveryPromise(messageId: number): Promise<void> {
+    return new Promise<void>((resolve) => {
+      this.publishPromiseResolver[messageId] = resolve
+    })
+  }
+
   destroy() {
     clearTimeout(this.delayedGetTimeout)
     const removeEventListener = globalThis.removeEventListener
@@ -248,7 +251,7 @@ export class Topic<T> extends TopicPublisher<T> implements Subscribable<T> {
       }
       case TopicMessageType.TopicGet: {
         this.disableBroadcastChannel()
-        if (m.data.name === this.name && m.data.version === this.version && this.isInit && this.data.value) {
+        if (m.data.name === this.name && m.data.version === this.version) {
           this.handleTopicGetMessage(m)
         }
         break
@@ -274,9 +277,7 @@ export class Topic<T> extends TopicPublisher<T> implements Subscribable<T> {
         break
       }
       case TopicMessageType.TopicGet: {
-        if (this.isInit && this.data.value) {
-          this.handleTopicGetMessage(m)
-        }
+        this.handleTopicGetMessage(m)
         break
       }
       case TopicMessageType.TopicResolve: {
