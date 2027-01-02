@@ -28,7 +28,7 @@ function readAsset(compilation, name) {
 
 // The emitted css asset of each listed bundle, in the order of the list.
 function findBundleNames(css, bundles) {
-  return bundles.map((p) => css.find((n) => new RegExp(`^${p}(\\.|$)`).test(n))).filter(Boolean)
+  return bundles.map((p) => css.find((n) => new RegExp(String.raw`^${p}(\.|$)`).test(n))).filter(Boolean)
 }
 
 class MergeGlobalCssPlugin {
