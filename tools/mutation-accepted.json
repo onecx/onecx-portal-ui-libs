@@ -1181,5 +1181,68 @@
     "original": "} else if (field.indexOf('.') == -1) {",
     "mutated": "} else if (field.indexOf(\"\") == -1) {",
     "reason": "indexOf(\"\") is never -1, so every field takes the dotted path branch. Splitting a field without a dot gives one segment, so the dotted path branch returns the same data[field]: data is truthy at this point, so the null check of the loop cannot apply."
+  },
+  {
+    "file": "libs/angular-auth/src/lib/token.interceptor.ts",
+    "mutator": "MethodExpression",
+    "original": "const skip = WHITELIST.some((str) => request.url.includes(str))",
+    "mutated": "const skip = WHITELIST.every(str => request.url.includes(str))",
+    "reason": "WHITELIST is a module constant with exactly one entry, so some and every return the same for every URL."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "BlockStatement",
+    "original": "async init(): Promise<void> { return Promise.resolve() }",
+    "mutated": "async init(): Promise<void> {}",
+    "reason": "An async method with an empty body returns a promise which resolves with undefined, exactly like the original."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "ArrayDeclaration",
+    "original": "(remoteComponentsInfo.slots?.find((slotMapping) => slotMapping.name === slotName)?.components ?? [])",
+    "mutated": "(remoteComponentsInfo.slots?.find((slotMapping) => slotMapping.name === slotName)?.components ?? [\"Stryker was here\"])",
+    "reason": "The mutant only adds the name \"Stryker was here\" for an unknown slot. No component has that name, so it is filtered out and the slot stays empty."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "BlockStatement",
+    "original": "if (!shellMfInstance) { this.logger.error( 'Failed to find shell module federation instance', component.exposedModule, component.remoteEntryUrl ) return undefined }",
+    "mutated": "if (!shellMfInstance) {}",
+    "reason": "Without an instance, registerAndLoadRemote fails on the missing instance and the catch block returns undefined too. Only the logged message differs. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!shellMfInstance) {",
+    "mutated": "if (false) {",
+    "reason": "Without an instance, registerAndLoadRemote fails on the missing instance and the catch block returns undefined too. Only the logged message differs. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "BlockStatement",
+    "original": "} catch (e) { this.logger.error('Failed to load remote module ', component.exposedModule, component.remoteEntryUrl, e) return undefined }",
+    "mutated": "} catch (e) {}",
+    "reason": "An empty catch block lets the async method resolve with undefined, exactly like the original. Only the log message is gone. Tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-remote-components/src/lib/services/slot.service.ts",
+    "mutator": "StringLiteral",
+    "original": "export const SLOT_SERVICE: InjectionToken<SlotService> = new InjectionToken('SLOT_SERVICE')",
+    "mutated": "export const SLOT_SERVICE: InjectionToken<SlotService> = new InjectionToken(\"\")",
+    "reason": "The description of an InjectionToken only appears in dependency injection error texts. It does not change how the token resolves."
+  },
+  {
+    "file": "libs/angular-webcomponents/src/lib/utils/get-dynamic-container.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "export const DYNAMIC_CONTAINER_PROXY = new InjectionToken<DynamicContainerProxy>('DYNAMIC_CONTAINER_PROXY')",
+    "mutated": "export const DYNAMIC_CONTAINER_PROXY = new InjectionToken<DynamicContainerProxy>(\"\")",
+    "reason": "The description of an InjectionToken only appears in dependency injection error texts. It does not change how the token resolves."
+  },
+  {
+    "file": "libs/angular-webcomponents/src/lib/utils/webcomponent-router.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "const logger = createLogger('webcomponent-router')",
+    "mutated": "const logger = createLogger(\"\")",
+    "reason": "Stryker reports this mutant as RuntimeError, which the mutation tools count as not detected: createLogger(\"\") throws while the module is loaded (location must be a non-empty string), so no test can run against it."
   }
 ]

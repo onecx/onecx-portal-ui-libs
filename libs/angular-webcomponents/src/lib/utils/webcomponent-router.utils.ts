@@ -20,7 +20,7 @@ export function startsWith(prefix: string): UrlMatcher {
 }
 
 export function getBaseHrefOfRoute(route: Route): string {
-  const mfeBaseHref: string = route?.data?.['mfeInfo']?.baseHref
+  const mfeBaseHref: string = route.data?.['mfeInfo']?.baseHref
   if (!mfeBaseHref) {
     logger.warn(
       'mfeInfo was not provided for route. initializeRouter function is required to be registered as app initializer.'
