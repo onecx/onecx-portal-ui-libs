@@ -1,4 +1,5 @@
 import { AfterContentInit, Component, ElementRef, Input, inject, ChangeDetectionStrategy } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { Message, PortalMessageService } from '@onecx/angular-integration-interface'
 import { MessageService } from '@openng/optimus-ui/api'
 import { createLogger } from '../../utils/logger.utils'
@@ -22,7 +23,9 @@ export class StandaloneShellViewportComponent implements AfterContentInit {
   private portalMessageService = inject(PortalMessageService)
 
   constructor() {
-    this.portalMessageService.message$.subscribe((message: Message) => this.messageService.add(message))
+    this.portalMessageService.message$
+      .pipe(takeUntilDestroyed())
+      .subscribe((message: Message) => this.messageService.add(message))
   }
 
   ngAfterContentInit(): void {
