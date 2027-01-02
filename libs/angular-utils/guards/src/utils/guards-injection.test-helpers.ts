@@ -87,9 +87,12 @@ export const FAILING_GUARDS: Array<[string, unknown]> = [
   ['is a class whose constructor throws', BrokenClassGuard],
 ]
 
-/** A functional guard written as a method, so that its source starts with `class` without being a class. */
+/**
+ * A functional guard written as a method, so that its source starts with `class` without being a class.
+ * Its body also contains the word `class` followed by a space.
+ */
 export const METHOD_GUARDS = {
   classRoute(): boolean {
-    return false
+    return 'first class '.startsWith('second')
   },
 }
