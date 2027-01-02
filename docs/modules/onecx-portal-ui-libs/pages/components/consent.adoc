@@ -71,7 +71,7 @@ Update custom CSS and tests that target `a.cursor-pointer.text-primary.underline
 | `messageKey` | `string` | `OCX_CONSENT.MESSAGE` | Translation key for the consent message (receives `{ url }`).
 | `agreeKey` | `string` | `OCX_CONSENT.AGREE` | Translation key for the agree button.
 | `withdrawKey` | `string` | `OCX_CONSENT.WITHDRAW` | Translation key for the withdraw button.
-| `showWithdraw` | `boolean` | `false` | When enabled, shows a withdraw button that removes the stored consent.
+| `showWithdraw` | `boolean` | `true` | When enabled, shows a withdraw button that removes the stored consent.
 |===
 
 [#outputs]

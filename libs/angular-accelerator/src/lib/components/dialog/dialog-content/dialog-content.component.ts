@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core'
-import { Observable, Subscription, from, isObservable, of, startWith } from 'rxjs'
+import { Observable, Subscription, from, isObservable, startWith } from 'rxjs'
 import { DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog'
 import { ButtonDialogData } from '../../../model/button-dialog'
 import { DialogMessageContentComponent } from '../dialog-message-content/dialog-message-content.component'
@@ -201,11 +201,8 @@ export class DialogContentComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   private toObservable(
-    ocxDialogButtonClickedResult: boolean | Observable<boolean> | Promise<boolean> | undefined
+    ocxDialogButtonClickedResult: boolean | Observable<boolean> | Promise<boolean>
   ): Observable<boolean> {
-    if (ocxDialogButtonClickedResult === undefined) {
-      return of(true)
-    }
     if (isObservable(ocxDialogButtonClickedResult)) {
       return ocxDialogButtonClickedResult
     }
