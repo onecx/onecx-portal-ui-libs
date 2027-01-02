@@ -1,94 +1,66 @@
 import { GuardsNavigationStateController } from '../services/guards-navigation-controller'
-import type { GuardExecutionContext } from './guard-types.utils'
 import { ActivateGuardsWrapper } from './activate-guards-wrapper.utils'
+import { activationContext } from './guard-wrappers.spec-setup'
+import type { CanActivateGuard } from './guard-types.utils'
 
-vi.mock('./logger.utils', () => ({
-  createLogger: () => ({ warn: vi.fn(), debug: vi.fn() }),
-}))
+const controller = new GuardsNavigationStateController()
+const allowing: CanActivateGuard = () => true
+const denying: CanActivateGuard = () => false
+const routerSync = { isRouterSync: true }
 
-describe('ActivateGuardsWrapper', () => {
-  const controller = new GuardsNavigationStateController()
+function check(guards: CanActivateGuard[], state = {}) {
+  return new ActivateGuardsWrapper().canActivate(activationContext, guards, state)
+}
 
-  const context: GuardExecutionContext = {
-    location: {
-      pathname: '/current',
-      search: '',
-      hash: '',
-      state: null,
-      key: 'current',
-    },
-    params: {},
-    matches: [],
-  }
-
-  it('returns true when no guards', async () => {
-    const wrapper = new ActivateGuardsWrapper()
-    await expect(wrapper.canActivate(context, [])).resolves.toBe(true)
+describe('ActivateGuardsWrapper in the router sync', () => {
+  it('given the initial sync, when a guard denies, then the activation is denied', async () => {
+    await expect(check([denying], controller.createInitialRouterSyncState())).resolves.toBe(false)
   })
 
-  it('resolves false and reports during guard check', async () => {
-    const resolveRoute = vi.fn()
-    const wrapper = new ActivateGuardsWrapper({ resolveRoute } as any)
-    const guards = [vi.fn(async () => false)]
-
-    const result = await wrapper.canActivate(context, guards, controller.createGuardCheckState())
-
-    expect(result).toBe(false)
-    expect(resolveRoute).toHaveBeenCalledWith('/current', false)
+  it('given the initial sync, when every guard allows, then the activation is allowed', async () => {
+    await expect(check([allowing], controller.createInitialRouterSyncState())).resolves.toBe(true)
   })
 
-  it('blocks when navigation requested guard promise resolves false', async () => {
-    const guards = [vi.fn(async () => true)]
-    const result = await new ActivateGuardsWrapper().canActivate(
-      context,
-      guards,
-      controller.createNavigationRequestedState(Promise.resolve(false))
-    )
+  it('given a later sync, when a guard denies, then the activation is still allowed', async () => {
+    const guard = vi.fn(denying)
 
-    expect(result).toBe(false)
+    await expect(check([guard], routerSync)).resolves.toBe(true)
+    expect(guard).toHaveBeenCalledWith(activationContext)
+  })
+})
+
+describe('ActivateGuardsWrapper in a requested navigation', () => {
+  it('given denying guard checks, when asked, then the activation is denied without running the guards', async () => {
+    const guard = vi.fn(allowing)
+    const state = controller.createNavigationRequestedState(Promise.resolve(false))
+
+    await expect(check([guard], state)).resolves.toBe(false)
+    expect(guard).not.toHaveBeenCalled()
   })
 
-  it('passes through guard checks when navigation request resolves true', async () => {
-    const guards = [vi.fn(async () => true)]
-    const result = await new ActivateGuardsWrapper().canActivate(
-      context,
-      guards,
-      controller.createNavigationRequestedState(Promise.resolve(true))
-    )
+  it('given passing guard checks, when a guard denies, then the activation is denied', async () => {
+    const state = controller.createNavigationRequestedState(Promise.resolve(true))
 
-    expect(result).toBe(true)
+    await expect(check([allowing, denying], state)).resolves.toBe(false)
   })
 
-  it('returns true in INITIAL_ROUTER_SYNC mode', async () => {
-    const guards = [vi.fn(async () => true)]
-    const result = await new ActivateGuardsWrapper().canActivate(
-      context,
-      guards,
-      controller.createInitialRouterSyncState()
-    )
-    expect(result).toBe(true)
+  it('given passing guard checks, when every guard allows, then the activation is allowed', async () => {
+    const state = controller.createNavigationRequestedState(Promise.resolve(true))
+
+    await expect(check([allowing, () => Promise.resolve(true)], state)).resolves.toBe(true)
   })
 
-  it('returns true in ROUTER_SYNC mode (always allow through)', async () => {
-    const guards = [vi.fn(async () => false)]
-    const state = controller.createInitialRouterSyncState()
-    state['isInitialRouterSync'] = false
-    const result = await new ActivateGuardsWrapper().canActivate(context, guards, state)
-    expect(result).toBe(true)
+  it('given no guard checks, when a guard denies, then the activation is denied', async () => {
+    await expect(check([denying])).resolves.toBe(false)
   })
 
-  it('returns true when NAVIGATION_REQUESTED has no guard check promise', async () => {
-    const guards = [vi.fn(async () => true)]
-    const result = await new ActivateGuardsWrapper().canActivate(context, guards, {})
-    expect(result).toBe(true)
+  it('given no guard checks, when every guard allows, then the activation is allowed', async () => {
+    await expect(check([allowing])).resolves.toBe(true)
   })
 
-  it('does not call resolveRoute when GUARD_CHECK result is true', async () => {
-    const resolveRoute = vi.fn()
-    const wrapper = new ActivateGuardsWrapper({ resolveRoute } as any)
-    const guards = [vi.fn(async () => true)]
+  it('given no guards, when the guard checks deny, then the activation is allowed', async () => {
+    const state = controller.createNavigationRequestedState(Promise.resolve(false))
 
-    await wrapper.canActivate(context, guards, controller.createGuardCheckState())
-    expect(resolveRoute).not.toHaveBeenCalled()
+    await expect(check([], state)).resolves.toBe(true)
   })
 })

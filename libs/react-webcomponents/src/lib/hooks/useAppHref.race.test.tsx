@@ -77,11 +77,11 @@ describe('useAppHref changed lookups', () => {
     expect(result.current.appBaseHref).toBe('')
   })
 
-  it('given loaded values, when the app state and configuration provide nothing, then the values are empty', async () => {
+  it('given loaded values, when the new app state and configuration hold no values, then the values are empty', async () => {
     provide(of({ baseHref: 'new-mfe' }), 'new')
     const { result, rerender } = await renderAppHref()
-    appState.currentMfe$ = undefined
-    appState.currentWorkspace$ = undefined
+    appState.currentMfe$ = of({})
+    appState.currentWorkspace$ = of({})
     configuration.config = {}
 
     await act(async () => rerender())
