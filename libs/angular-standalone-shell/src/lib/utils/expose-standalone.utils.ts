@@ -9,7 +9,7 @@ import {
 } from '@onecx/angular-integration-interface'
 import { initializeRouter } from '@onecx/angular-webcomponents'
 import { Router } from '@angular/router'
-import { PermissionsTopic, Theme, UserProfile, Workspace } from '@onecx/integration-interface'
+import { Theme, UserProfile, Workspace } from '@onecx/integration-interface'
 import {
   provideAlwaysGrantPermissionChecker,
   provideMultiLanguageIdentifier,
@@ -36,6 +36,25 @@ async function apply(themeService: ThemeService, theme: Theme): Promise<void> {
   }
 }
 
+/** The default profile of a standalone application, overlaid level by level with the configured values. */
+function createStandaloneProfile(config: Partial<UserProfile> = {}): UserProfile {
+  const accountSettings = config.accountSettings ?? {}
+  return {
+    person: {},
+    userId: 'standaloneMockUser',
+    ...config,
+    accountSettings: {
+      ...accountSettings,
+      localeAndTimeSettings: { locale: 'en', ...accountSettings.localeAndTimeSettings },
+      layoutAndThemeSettings: {
+        menuMode: 'HORIZONTAL',
+        colorScheme: 'AUTO',
+        ...accountSettings.layoutAndThemeSettings,
+      },
+    },
+  }
+}
+
 const appInitializer = (
   appStateService: AppStateService,
   userService: UserService,
@@ -57,26 +76,8 @@ const appInitializer = (
     await appStateService.currentMfe$.publish(standaloneMfeInfo)
     await appStateService.globalLoading$.publish(false)
     await configService.init()
-    await userService.profile$.publish({
-      person: {},
-      userId: 'standaloneMockUser',
-      accountSettings: {
-        localeAndTimeSettings: {
-          locale: 'en',
-          ...(providerConfig?.userProfile?.accountSettings?.localeAndTimeSettings ?? {}),
-        },
-        layoutAndThemeSettings: {
-          menuMode: 'HORIZONTAL',
-          colorScheme: 'AUTO',
-          ...(providerConfig?.userProfile?.accountSettings?.layoutAndThemeSettings ?? {}),
-        },
-        ...(providerConfig?.userProfile?.accountSettings ?? {}),
-      },
-      ...(providerConfig?.userProfile ?? {}),
-    })
-    const permissionsTopic = new PermissionsTopic()
-    await permissionsTopic.publish(providerConfig?.permissions ?? [])
-    permissionsTopic.destroy()
+    await userService.profile$.publish(createStandaloneProfile(providerConfig?.userProfile))
+    await userService.permissionsTopic$.publish(providerConfig?.permissions ?? [])
     await appStateService.currentWorkspace$.publish({
       workspaceName: 'Standalone',
       baseUrl: '/',

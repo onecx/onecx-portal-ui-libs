@@ -32,7 +32,7 @@ export const GUARDS_GATHERER_NAME = 'GuardGatherer'
 })
 export class GuardsGatherer implements OnDestroy {
   private guardsGatherer: Gatherer<GuardResultRequest, GuardResultResponse> | undefined
-  private guardsChecks: Map<string, (value: GuardResultResponse) => void> | undefined
+  private guardsChecks: Map<string, Array<(value: GuardResultResponse) => void>> | undefined
   private readonly guardsNavigationStateController = inject(GuardsNavigationStateController)
   private readonly router: Router = inject(Router)
 
@@ -63,10 +63,7 @@ export class GuardsGatherer implements OnDestroy {
       this.throwNotActiveError()
     }
     const url = this.normalizeUrl(routeUrl)
-    const resolve = this.guardsChecks.get(url)
-    if (resolve) {
-      resolve(response)
-    }
+    this.guardsChecks.get(url)?.forEach((resolve) => resolve(response))
     this.guardsChecks.delete(url)
   }
 
@@ -101,13 +98,11 @@ export class GuardsGatherer implements OnDestroy {
       onSameUrlNavigation: 'reload',
     })
 
-    let resolve: (value: GuardResultResponse) => void
-    return new Promise<GuardResultResponse>((r) => {
-      resolve = r
+    return new Promise<GuardResultResponse>((resolve) => {
       if (this.guardsChecks === undefined) {
         this.throwNotActiveError()
       }
-      this.guardsChecks.set(routeUrl, resolve)
+      this.guardsChecks.set(routeUrl, [...(this.guardsChecks.get(routeUrl) ?? []), resolve])
     })
   }
 
