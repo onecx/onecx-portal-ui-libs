@@ -117,12 +117,23 @@ export class ExportDataService {
         if (c.columnType === ColumnType.DATE || c.columnType === ColumnType.RELATIVE_DATE) {
           return {
             ...obj,
-            [c.id]: this.dateUtils.localizedDate(d[c.id] ? String(d[c.id]) : undefined),
+            [c.id]: this.dateUtils.localizedDate(this.toDateValue(d[c.id])),
           }
         }
         return { ...obj, [c.id]: d[c.id] }
       }, {})
     )
+  }
+
+  private toDateValue(value: unknown): string | number | Date | undefined {
+    if (!value) {
+      return undefined
+    }
+    if (typeof value === 'number' || value instanceof Date) {
+      return value
+    }
+    const textual: { toString(): string } = value
+    return textual.toString()
   }
 
   private translateData(
