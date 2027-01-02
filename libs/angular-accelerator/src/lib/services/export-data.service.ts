@@ -56,8 +56,8 @@ export class ExportDataService {
   /**
    * Exports the provided data to an Excel (.xlsx) file and triggers a browser download.
    *
-   * The `fileName` is sanitised before use: the `.xlsx` extension is stripped, and any
-   * characters outside `[a-zA-Z0-9_]` are replaced with underscores. The sanitised name
+   * The `fileName` is sanitised before use: the `.xlsx` extension is stripped, and every
+   * character that is not a Unicode letter, a Unicode digit or `_` is replaced with `_`. The sanitised name
    * is used for the worksheet name, the internal table name, and the final downloaded file
    * (with `.xlsx` appended back).
    *
