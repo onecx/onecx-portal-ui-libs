@@ -1370,5 +1370,19 @@
     "original": "const baseHref = document.querySelector('base')?.getAttribute('href') ?? '/'",
     "mutated": "const baseHref = document.querySelector('base')?.getAttribute('href') ?? \"\"",
     "reason": "An empty default gets the trailing slash appended in the next statement, so the normalized base href is '/' in both cases."
+  },
+  {
+    "file": "libs/angular-utils/guards/src/utils/activate-guards-wrapper.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "guardRuns.map((fn) => denyOnFailure(() => fn(route, state), scope.logger, 'canActivate'))",
+    "mutated": "guardRuns.map((fn) => denyOnFailure(() => fn(route, state), scope.logger, \"\"))",
+    "reason": "The value only names the guard method in the error log message of denyOnFailure, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/angular-utils/guards/src/utils/deactivate-guards-wrapper.utils.ts",
+    "mutator": "StringLiteral",
+    "original": "denyOnFailure(() => fn(component, currentRoute, currentState, nextState), scope.logger, 'canDeactivate')",
+    "mutated": "denyOnFailure(() => fn(component, currentRoute, currentState, nextState), scope.logger, \"\")",
+    "reason": "The value only names the guard method in the error log message of denyOnFailure, and tests do not assert log messages."
   }
 ]
