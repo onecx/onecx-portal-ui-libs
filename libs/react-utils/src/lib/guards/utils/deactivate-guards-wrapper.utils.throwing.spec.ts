@@ -1,3 +1,4 @@
+import { GuardsGatherer } from '../services/guards-gatherer'
 import { GuardsNavigationStateController } from '../services/guards-navigation-controller'
 import { DeactivateGuardsWrapper } from './deactivate-guards-wrapper.utils'
 import type { CanDeactivateGuard, GuardDeactivationContext } from './guard-types.utils'
@@ -48,5 +49,22 @@ describe('DeactivateGuardsWrapper with failing guards', () => {
 
   it('given no guards, when checked, then the deactivation is allowed', async () => {
     await expect(canDeactivate([])).resolves.toBe(true)
+  })
+})
+
+describe('DeactivateGuardsWrapper with a failing guard in the sync and check modes', () => {
+  it('given a router sync, when a guard throws, then the deactivation stays allowed', async () => {
+    const state = { isRouterSync: true }
+
+    await expect(new DeactivateGuardsWrapper().canDeactivate(context, [throwing], state)).resolves.toBe(true)
+  })
+
+  it('given a guard check, when a guard rejects, then the requesting application is vetoed', async () => {
+    const gatherer = new GuardsGatherer(vi.fn())
+    const resolveRoute = vi.spyOn(gatherer, 'resolveRoute').mockImplementation(() => undefined)
+    const state = new GuardsNavigationStateController().createGuardCheckState()
+
+    await expect(new DeactivateGuardsWrapper(gatherer).canDeactivate(context, [rejecting], state)).resolves.toBe(false)
+    expect(resolveRoute).toHaveBeenCalledWith('/next', false)
   })
 })
