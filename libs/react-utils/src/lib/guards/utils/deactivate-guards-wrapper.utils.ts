@@ -3,7 +3,7 @@ import { GuardsNavigationStateController } from '../services/guards-navigation-c
 import { GUARD_MODE } from '../model/guard-navigation.model'
 import type { GuardsNavigationState } from '../model/guard-navigation.model'
 import type { CanDeactivateGuard, GuardDeactivationContext, GuardResult } from './guard-types.utils'
-import { combineToBoolean, executeRouterSyncGuard, logGuardsDebug, resolveToPromise } from './guards-utils.utils'
+import { combineToBoolean, executeRouterSyncGuard, logGuardsDebug } from './guards-utils.utils'
 import { createLogger } from './logger.utils'
 
 /**
@@ -75,17 +75,21 @@ export class DeactivateGuardsWrapper {
     combineFn: (results: GuardResult[]) => T
   ): Promise<T> {
     const logger = createLogger('DeactivateGuardsWrapper')
-    const results = await Promise.all(
-      guards.map((guard) => {
-        try {
-          return resolveToPromise(guard(context))
-        } catch {
-          logger.warn('Guard does not implement canDeactivate:', guard)
-          return Promise.resolve(true)
-        }
-      })
-    )
+    const results = await Promise.all(guards.map((guard) => this.runGuard(guard, context, logger)))
 
     return combineFn(results)
+  }
+
+  private async runGuard(
+    guard: CanDeactivateGuard,
+    context: GuardDeactivationContext,
+    logger: ReturnType<typeof createLogger>
+  ): Promise<GuardResult> {
+    try {
+      return await guard(context)
+    } catch (error) {
+      logger.error('canDeactivate guard failed, blocking the navigation:', error)
+      return false
+    }
   }
 }

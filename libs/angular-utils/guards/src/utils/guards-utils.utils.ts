@@ -1,9 +1,7 @@
 import { ActivatedRouteSnapshot, GuardResult, MaybeAsync, RedirectCommand, UrlTree } from '@angular/router'
-import { isObservable, lastValueFrom } from 'rxjs'
+import { firstValueFrom, isObservable } from 'rxjs'
 import '../declarations'
 import { createLogger } from './logger.utils'
-
-window['@onecx/angular-utils'] = window['@onecx/angular-utils'] || {}
 
 /**
  * Logs debug information for Guards.
@@ -94,7 +92,7 @@ export function resolveToPromise(maybeAsync: MaybeAsync<GuardResult>): Promise<G
   if (maybeAsync instanceof Promise) {
     return maybeAsync
   } else if (isObservable(maybeAsync)) {
-    return lastValueFrom(maybeAsync)
+    return firstValueFrom(maybeAsync)
   }
 
   return Promise.resolve(maybeAsync)
