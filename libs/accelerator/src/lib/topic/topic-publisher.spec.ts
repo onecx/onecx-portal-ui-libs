@@ -1,73 +1,109 @@
 /**
  * @vitest-environment jsdom
  */
-
-import { TopicPublisher } from './topic-publisher'
 import { acceleratorState } from '../declarations'
 import { BroadcastChannelMock } from './mocks/broadcast-channel.mock'
-import * as loggerUtils from '../utils/logger.utils'
-import { ensureProperty } from '../utils/ensure-property.utils'
-import type { ComponentLogger } from '../utils/create-logger.utils'
+import { TopicMessageType } from './topic-message-type'
+import { TopicPublisher } from './topic-publisher'
 
-describe('TopicPublisher', () => {
-  const originalBroadcastChannel = Reflect.get(globalThis, 'BroadcastChannel')
-  const originalPostMessage = Reflect.get(globalThis, 'postMessage')
+const state = acceleratorState['@onecx/accelerator'].topic
+const originalState = { ...state }
+const postToWindow = vi.fn()
+const opened: string[] = []
 
-  afterEach(() => {
-    Reflect.set(globalThis, 'BroadcastChannel', originalBroadcastChannel)
-    Reflect.set(globalThis, 'postMessage', originalPostMessage)
-    BroadcastChannelMock.listeners = {}
-    vi.restoreAllMocks()
+class RecordingChannel extends BroadcastChannelMock {
+  constructor(name: string) {
+    super(name)
+    opened.push(name)
+  }
+}
+
+// Another application listening on a channel of the publisher
+function peerOn(channelName: string) {
+  const types: string[] = []
+  new BroadcastChannelMock(channelName).addEventListener('message', (event) => types.push(event.data.type))
+  return types
+}
+
+const published = [TopicMessageType.TopicNext, TopicMessageType.TopicResolve]
+const publisher = () => new TopicPublisher<string>('pub', 1)
+
+beforeEach(() => {
+  vi.stubGlobal('BroadcastChannel', RecordingChannel)
+  vi.stubGlobal('postMessage', postToWindow)
+  state.tabId = 7
+})
+
+afterEach(() => {
+  opened.length = 0
+  BroadcastChannelMock.listeners = {}
+  Object.assign(state, originalState)
+  postToWindow.mockReset()
+  vi.unstubAllGlobals()
+})
+
+describe('TopicPublisher over window messages', () => {
+  it('given BroadcastChannel is disabled, when a value is published, then TopicNext and its TopicResolve are posted', () => {
+    state.useBroadcastChannel = false
+
+    void publisher().publish('a')
+
+    const [[next, nextOrigin], [resolve, resolveOrigin]] = postToWindow.mock.calls
+    expect(next).toMatchObject({ type: TopicMessageType.TopicNext, name: 'pub', version: 1, data: 'a' })
+    expect(resolve).toMatchObject({ type: TopicMessageType.TopicResolve, name: 'pub', version: 1, resolveId: next.id })
+    expect([nextOrigin, resolveOrigin]).toEqual(['*', '*'])
+    expect(opened).toEqual([])
   })
 
-  it('disables BroadcastChannel when not supported (createBroadcastChannel branch)', () => {
-    const infoFn = vi.fn()
-    const mockLogger: ComponentLogger = {
-      debug: vi.fn() as unknown as ComponentLogger['debug'],
-      info: infoFn as unknown as ComponentLogger['info'],
-      warn: vi.fn() as unknown as ComponentLogger['warn'],
-      error: vi.fn() as unknown as ComponentLogger['error'],
-    }
-    vi.spyOn(loggerUtils, 'createLogger').mockReturnValue(mockLogger)
+  it('given an environment without postMessage, when a value is published, then a TypeError naming postMessage is thrown', () => {
+    state.useBroadcastChannel = false
+    vi.stubGlobal('postMessage', undefined)
 
-    const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'useBroadcastChannel'], true as const)
-    g['@onecx/accelerator'].topic.useBroadcastChannel = true
-
-    Reflect.set(globalThis, 'BroadcastChannel', undefined)
-
-    const p = new TopicPublisher<string>('pub-no-bc', 1)
-    ;(p as unknown as { sendMessage: (message: { type: string }) => void }).sendMessage({ type: 'x' })
-
-    expect(infoFn).toHaveBeenCalled()
-    expect(acceleratorState['@onecx/accelerator'].topic.useBroadcastChannel).toBe(false)
+    expect(() => publisher().publish('a')).toThrow(new TypeError('postMessage is not available in this environment'))
   })
 
-  it('throws when postMessage is not available and BroadcastChannel is disabled', () => {
-    const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'useBroadcastChannel'], false as const)
-    g['@onecx/accelerator'].topic.useBroadcastChannel = false
+  it('given no BroadcastChannel in the environment, when a value is published, then it is posted to the window', () => {
+    state.useBroadcastChannel = 'V2'
+    vi.stubGlobal('BroadcastChannel', undefined)
 
-    Reflect.set(globalThis, 'postMessage', undefined)
+    void publisher().publish('a')
 
-    const p = new TopicPublisher<string>('pub-no-postmessage', 1)
-    expect(() =>
-      (p as unknown as { sendMessage: (message: { type: string }) => void }).sendMessage({ type: 'x' })
-    ).toThrow('postMessage is not available in this environment')
+    expect(postToWindow).toHaveBeenCalledWith(expect.objectContaining({ data: 'a' }), '*')
+  })
+})
+
+describe('TopicPublisher over BroadcastChannel', () => {
+  it('given BroadcastChannel V1, when a value is published, then it is sent over the V1 channel only', () => {
+    state.useBroadcastChannel = true
+    const v1 = peerOn('Topic-pub|1')
+    const v2 = peerOn('TopicV2-pub|1-7')
+
+    void publisher().publish('a')
+
+    expect(v1).toEqual(published)
+    expect(v2).toEqual([])
+    expect(postToWindow).not.toHaveBeenCalled()
   })
 
-  it('uses V2 broadcast channel when configured', () => {
-    Reflect.set(globalThis, 'BroadcastChannel', BroadcastChannelMock)
+  it('given BroadcastChannel V2, when a value is published, then it is sent over the channel of the tab only', () => {
+    state.useBroadcastChannel = 'V2'
+    const v1 = peerOn('Topic-pub|1')
+    const v2 = peerOn('TopicV2-pub|1-7')
 
-    const postSpy = vi.spyOn(BroadcastChannelMock.prototype, 'postMessage')
+    void publisher().publish('a')
 
-    const g = ensureProperty(acceleratorState, ['@onecx/accelerator', 'topic', 'tabId'], 7)
-    g['@onecx/accelerator'].topic.useBroadcastChannel = 'V2'
-    g['@onecx/accelerator'].topic.tabId = 7
+    expect(v2).toEqual(published)
+    expect(v1).toEqual([])
+    expect(postToWindow).not.toHaveBeenCalled()
+  })
 
-    const p = new TopicPublisher<string>('pub-v2', 1)
-    ;(p as unknown as { sendMessage: (message: { type: string }) => void }).sendMessage({ type: 'x' })
+  it('given a publisher that has published, when it publishes again, then it opens no further channels', () => {
+    state.useBroadcastChannel = 'V2'
+    const subject = publisher()
+    void subject.publish('a')
 
-    expect(postSpy).toHaveBeenCalledTimes(1)
-    const instance = postSpy.mock.instances[0] as unknown as BroadcastChannelMock
-    expect(instance.name).toBe('TopicV2-pub-v2|1-7')
+    void subject.publish('b')
+
+    expect(opened).toEqual(['Topic-pub|1', 'TopicV2-pub|1-7'])
   })
 })

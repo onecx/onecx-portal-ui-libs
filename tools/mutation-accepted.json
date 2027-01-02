@@ -1454,5 +1454,264 @@
     "original": "const logger = createLogger('OptimusAutoFocusPatch')",
     "mutated": "const logger = createLogger(\"\")",
     "reason": "Stryker reports this mutant as RuntimeError, which the mutation tools count as not detected: createLogger(\"\") throws while the module is loaded (location must be a non-empty string), so no test can run against it."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic-publisher.ts",
+    "mutator": "LogicalOperator",
+    "original": "if (this.publishBroadcastChannel && this.publishBroadcastChannelV2) {",
+    "mutated": "if (this.publishBroadcastChannel || this.publishBroadcastChannelV2) {",
+    "reason": "createBroadcastChannel is the only place that sets the two publish channels and it sets both together, so both are set or both are missing."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic-publisher.ts",
+    "mutator": "OptionalChaining",
+    "original": "this.publishBroadcastChannelV2?.postMessage(message)",
+    "mutated": "this.publishBroadcastChannelV2.postMessage(message)",
+    "reason": "createBroadcastChannel runs first: with a truthy mode it has either created both channels or set the mode to false, so the channel exists in this branch."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic-publisher.ts",
+    "mutator": "OptionalChaining",
+    "original": "this.publishBroadcastChannel?.postMessage(message)",
+    "mutated": "this.publishBroadcastChannel.postMessage(message)",
+    "reason": "createBroadcastChannel runs first: with a truthy mode it has either created both channels or set the mode to false, so the channel exists in this branch."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "BlockStatement",
+    "original": "if (typeof BroadcastChannel === 'undefined') { this.logger.info('BroadcastChannel not supported. Disabling BroadcastChannel for topic') acceleratorState['@onecx/accelerator'].topic.useBroadcastChannel = false } else {",
+    "mutated": "if (typeof BroadcastChannel === 'undefined') {} else {",
+    "reason": "Without the block the topic still opens no channel, and TopicPublisher.createBroadcastChannel makes the same check and sets the mode to false before the first message is sent."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "BooleanLiteral",
+    "original": "acceleratorState['@onecx/accelerator'].topic.useBroadcastChannel = false",
+    "mutated": "acceleratorState['@onecx/accelerator'].topic.useBroadcastChannel = true",
+    "reason": "The topic opens no channel either way, and TopicPublisher.createBroadcastChannel makes the same check and sets the mode to false before the first message is sent."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (isStatsEnabled()) {",
+    "mutated": "if (true) {",
+    "reason": "increaseInstanceCount checks isStatsEnabled itself and counts nothing while statistics are disabled; the only difference is an empty counter object."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (m.data?.name === this.name && m.data?.version === this.version) {",
+    "mutated": "if (true) {",
+    "reason": "The condition only decides whether the message is logged at debug level, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (m.data?.name === this.name && m.data?.version === this.version) {",
+    "mutated": "if (false) {",
+    "reason": "The condition only decides whether the message is logged at debug level, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "LogicalOperator",
+    "original": "if (m.data?.name === this.name && m.data?.version === this.version) {",
+    "mutated": "if (m.data?.name === this.name || m.data?.version === this.version) {",
+    "reason": "The condition only decides whether the message is logged at debug level, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (m.data?.name === this.name && m.data?.version === this.version) {",
+    "mutated": "if (true && m.data?.version === this.version) {",
+    "reason": "The condition only decides whether the message is logged at debug level, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "EqualityOperator",
+    "original": "if (m.data?.name === this.name && m.data?.version === this.version) {",
+    "mutated": "if (m.data?.name !== this.name && m.data?.version === this.version) {",
+    "reason": "The condition only decides whether the message is logged at debug level, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (m.data?.name === this.name && m.data?.version === this.version) {",
+    "mutated": "if (m.data?.name === this.name && true) {",
+    "reason": "The condition only decides whether the message is logged at debug level, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "EqualityOperator",
+    "original": "if (m.data?.name === this.name && m.data?.version === this.version) {",
+    "mutated": "if (m.data?.name === this.name && m.data?.version !== this.version) {",
+    "reason": "The condition only decides whether the message is logged at debug level, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "OptionalChaining",
+    "original": "if (m.data?.name === this.name && m.data?.version === this.version) {",
+    "mutated": "if (m.data?.name === this.name && m.data.version === this.version) {",
+    "reason": "The condition only decides whether the message is logged at debug level, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (publishPromiseResolver) {",
+    "mutated": "if (true) {",
+    "reason": "For an unknown id the mutant calls undefined inside the try block: the TypeError is caught and only logged before any message or resolver is touched."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "CallExpression",
+    "original": "m.stopPropagation()",
+    "mutated": ";",
+    "reason": "stopImmediatePropagation, called on the line before, already stops the propagation of the event."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "CallExpression",
+    "original": "m.stopPropagation()",
+    "mutated": ";",
+    "reason": "stopImmediatePropagation, called on the line before, already stops the propagation of the event."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "(this.isInit && m.data.id !== undefined && this.data.value.id !== undefined && m.data.id > this.data.value.id) ||",
+    "mutated": "(true && m.data.id > this.data.value.id) ||",
+    "reason": "A topic with a value is always initialised, and a comparison with an undefined id is false, so the removed part of the condition cannot change the result."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "LogicalOperator",
+    "original": "(this.isInit && m.data.id !== undefined && this.data.value.id !== undefined && m.data.id > this.data.value.id) ||",
+    "mutated": "(this.isInit && m.data.id !== undefined || this.data.value.id !== undefined && m.data.id > this.data.value.id) ||",
+    "reason": "A topic with a value is always initialised, and a comparison with an undefined id is false, so the removed part of the condition cannot change the result."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "(this.isInit && m.data.id !== undefined && this.data.value.id !== undefined && m.data.id > this.data.value.id) ||",
+    "mutated": "(true && this.data.value.id !== undefined && m.data.id > this.data.value.id) ||",
+    "reason": "A topic with a value is always initialised, and a comparison with an undefined id is false, so the removed part of the condition cannot change the result."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "LogicalOperator",
+    "original": "(this.isInit && m.data.id !== undefined && this.data.value.id !== undefined && m.data.id > this.data.value.id) ||",
+    "mutated": "(this.isInit || m.data.id !== undefined && this.data.value.id !== undefined && m.data.id > this.data.value.id) ||",
+    "reason": "A topic with a value is always initialised, and a comparison with an undefined id is false, so the removed part of the condition cannot change the result."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "(this.isInit && m.data.id !== undefined && this.data.value.id !== undefined && m.data.id > this.data.value.id) ||",
+    "mutated": "(this.isInit && true && this.data.value.id !== undefined && m.data.id > this.data.value.id) ||",
+    "reason": "A topic with a value is always initialised, and a comparison with an undefined id is false, so the removed part of the condition cannot change the result."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "(this.isInit && m.data.id !== undefined && this.data.value.id !== undefined && m.data.id > this.data.value.id) ||",
+    "mutated": "(this.isInit && m.data.id !== undefined && true && m.data.id > this.data.value.id) ||",
+    "reason": "A topic with a value is always initialised, and a comparison with an undefined id is false, so the removed part of the condition cannot change the result."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "this.data.value && this.isInit && m.data.timestamp === this.data.value.timestamp && ((m.data.id && !this.data.value.id) || (!m.data.id && this.data.value.id))",
+    "mutated": "true",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "this.data.value && this.isInit && m.data.timestamp === this.data.value.timestamp && ((m.data.id && !this.data.value.id) || (!m.data.id && this.data.value.id))",
+    "mutated": "false",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "LogicalOperator",
+    "original": "this.data.value && this.isInit && m.data.timestamp === this.data.value.timestamp && ((m.data.id && !this.data.value.id) || (!m.data.id && this.data.value.id))",
+    "mutated": "this.data.value && this.isInit && m.data.timestamp === this.data.value.timestamp || m.data.id && !this.data.value.id || !m.data.id && this.data.value.id",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "this.data.value && this.isInit && m.data.timestamp === this.data.value.timestamp &&",
+    "mutated": "true &&",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "LogicalOperator",
+    "original": "this.data.value && this.isInit && m.data.timestamp === this.data.value.timestamp &&",
+    "mutated": "this.data.value && this.isInit || m.data.timestamp === this.data.value.timestamp &&",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "this.data.value && this.isInit &&",
+    "mutated": "true &&",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "LogicalOperator",
+    "original": "this.data.value && this.isInit &&",
+    "mutated": "this.data.value || this.isInit &&",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "m.data.timestamp === this.data.value.timestamp &&",
+    "mutated": "true &&",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "EqualityOperator",
+    "original": "m.data.timestamp === this.data.value.timestamp &&",
+    "mutated": "m.data.timestamp !== this.data.value.timestamp &&",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "((m.data.id && !this.data.value.id) || (!m.data.id && this.data.value.id))",
+    "mutated": "(true)",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "LogicalOperator",
+    "original": "((m.data.id && !this.data.value.id) || (!m.data.id && this.data.value.id))",
+    "mutated": "(m.data.id && !this.data.value.id && !m.data.id && this.data.value.id)",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "ConditionalExpression",
+    "original": "((m.data.id && !this.data.value.id) || (!m.data.id && this.data.value.id))",
+    "mutated": "((false) || (!m.data.id && this.data.value.id))",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "LogicalOperator",
+    "original": "((m.data.id && !this.data.value.id) || (!m.data.id && this.data.value.id))",
+    "mutated": "((m.data.id || !this.data.value.id) || (!m.data.id && this.data.value.id))",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
+  },
+  {
+    "file": "libs/accelerator/src/lib/topic/topic.ts",
+    "mutator": "BooleanLiteral",
+    "original": "((m.data.id && !this.data.value.id) || (!m.data.id && this.data.value.id))",
+    "mutated": "((m.data.id && this.data.value.id) || (!m.data.id && this.data.value.id))",
+    "reason": "The condition only decides whether a warning about a dropped message is logged, and tests do not assert log messages."
   }
 ]
