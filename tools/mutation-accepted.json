@@ -1349,5 +1349,26 @@
     "original": "return false",
     "mutated": "return true",
     "reason": "The catch cannot run: semver's satisfies() itself catches an unparsable range and returns false, and Range.test() does the same for an unparsable version, so no range or version makes it throw."
+  },
+  {
+    "file": "libs/react-webcomponents/src/lib/hooks/useAppHref.ts",
+    "mutator": "StringLiteral",
+    "original": "const logger = createLogger('useAppHref')",
+    "mutated": "const logger = createLogger(\"\")",
+    "reason": "createLogger throws for an empty location when the module loads, so every spec that imports it fails; Stryker reports RuntimeError, which the tools count as not detected."
+  },
+  {
+    "file": "libs/react-remote-components/src/lib/contexts/slotContext.tsx",
+    "mutator": "StringLiteral",
+    "original": "throw new Error(`Remote component \"${remoteComponent.name}\" cannot be loaded in React.`)",
+    "mutated": "throw new Error(``)",
+    "reason": "The error is caught for each component and only passed to the logger; tests do not assert log messages."
+  },
+  {
+    "file": "libs/react-webcomponents/src/lib/contexts/syncedLocationContext.tsx",
+    "mutator": "StringLiteral",
+    "original": "const baseHref = document.querySelector('base')?.getAttribute('href') ?? '/'",
+    "mutated": "const baseHref = document.querySelector('base')?.getAttribute('href') ?? \"\"",
+    "reason": "An empty default gets the trailing slash appended in the next statement, so the normalized base href is '/' in both cases."
   }
 ]

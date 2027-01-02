@@ -13,6 +13,31 @@ interface PermissionContextType {
 /** Permission context for remote components. */
 export const PermissionContext = createContext<PermissionContextType | undefined>(undefined)
 
+type PermissionsTopic = InstanceType<typeof PermissionsRpcTopic>
+
+/**
+ * Publish a permission request and wait for the matching reply.
+ * @param topic$ - permissions topic.
+ * @param appId - application id.
+ * @param productName - product name.
+ * @returns permissions of the reply, rejected if the request cannot be published.
+ */
+const requestPermissions = (topic$: PermissionsTopic, appId: string, productName: string): Promise<string[]> => {
+  const reply = firstValueFrom(
+    topic$.pipe(
+      filter(
+        (message): message is typeof message & { permissions: string[] } =>
+          message.appId === appId && message.productName === productName && Array.isArray(message.permissions)
+      ),
+      map((message) => message.permissions)
+    )
+  )
+  const failedPublish = new Promise<never>((_resolve, reject) => {
+    Promise.resolve(topic$.publish({ appId, productName })).catch(reject)
+  })
+  return Promise.race([reply, failedPublish])
+}
+
 /**
  * Provides permissions fetched from the portal permissions topic.
  * Mirrors the Angular `PermissionService` pattern: caches results by `appId:productName`
@@ -30,17 +55,11 @@ export const PermissionProvider: FC<PropsWithChildren<{}>> = ({ children }) => {
     const cached = permissionCache.get(cacheKey)
     if (cached) return cached
 
-    const permissions = firstValueFrom(
-      topic$.pipe(
-        filter(
-          (message) =>
-            message.appId === appId && message.productName === productName && Array.isArray(message.permissions)
-        ),
-        map((message) => message.permissions ?? [])
-      )
-    )
+    const permissions = requestPermissions(topic$, appId, productName).catch((error) => {
+      permissionCache.delete(cacheKey)
+      throw error
+    })
     permissionCache.set(cacheKey, permissions)
-    topic$.publish({ appId, productName })
     return permissions
   }
 

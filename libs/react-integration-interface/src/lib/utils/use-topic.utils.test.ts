@@ -93,6 +93,50 @@ describe('useTopic', () => {
     expect(topic.destroy).toHaveBeenCalled()
   })
 
+  it('given an external topic, when another external topic is passed, then it returns the new one', () => {
+    const first = new MockTopicClass()
+    const second = new MockTopicClass()
+    const { result, rerender } = renderHook(({ topic }) => useTopic<MockTopic>(topic, MockTopicClass), {
+      initialProps: { topic: first as MockTopic | undefined },
+    })
+
+    rerender({ topic: second })
+
+    expect(result.current).toBe(second)
+    expect(first.destroy).not.toHaveBeenCalled()
+  })
+
+  it('given an own topic, when an external topic replaces it, then the own topic is destroyed', () => {
+    vi.useFakeTimers()
+    const { result, rerender } = renderHook(({ topic }) => useTopic<MockTopic>(topic, MockTopicClass), {
+      initialProps: { topic: undefined as MockTopic | undefined },
+    })
+    const created = result.current
+
+    rerender({ topic: new MockTopicClass() })
+    vi.runAllTimers()
+
+    expect(created.destroy).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
+  it('given an external topic, when it is no longer passed, then an own topic is returned and destroyed on unmount', () => {
+    vi.useFakeTimers()
+    const external = new MockTopicClass()
+    const { result, rerender, unmount } = renderHook(({ topic }) => useTopic<MockTopic>(topic, MockTopicClass), {
+      initialProps: { topic: external as MockTopic | undefined },
+    })
+
+    rerender({ topic: undefined })
+    const own = result.current
+    unmount()
+    vi.runAllTimers()
+
+    expect(own).not.toBe(external)
+    expect(own.destroy).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
   it('should create a new topic when a fresh component is mounted after previous unmount', async () => {
     const first = renderHook(() => useTopic<MockTopic>(undefined, MockTopicClass as any), {
       wrapper: Wrapper,

@@ -51,8 +51,7 @@ export class GuardsGatherer {
       this.throwNotActiveError()
     }
 
-    request.url = this.normalizeUrl(request.url)
-    return this.guardsGatherer.gather(request)
+    return this.guardsGatherer.gather({ ...request, url: this.normalizeUrl(request.url) })
   }
 
   /**
@@ -77,6 +76,7 @@ export class GuardsGatherer {
    * Activate gatherer subscriptions and internal tracking.
    */
   activate(): void {
+    this.guardsGatherer?.destroy()
     this.guardsGatherer = new Gatherer(GUARDS_GATHERER_NAME, 1, (request) => this.executeGuardsCallback(request))
     this.guardsChecks = new Map()
   }
