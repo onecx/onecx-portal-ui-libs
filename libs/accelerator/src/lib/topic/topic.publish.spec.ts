@@ -28,10 +28,13 @@ beforeEach(() => {
   vi.stubGlobal('BroadcastChannel', BroadcastChannelMock)
   state.useBroadcastChannel = 'V2'
   state.initDate = 0
+  BroadcastChannelMock.asyncCalls = true
 })
 
-afterEach(() => {
+afterEach(async () => {
   topics.splice(0).forEach((topic) => topic.destroy())
+  await flush() // messages still on their way find no listener
+  BroadcastChannelMock.asyncCalls = false
   BroadcastChannelMock.listeners = {}
   Object.assign(state, originalState)
   vi.unstubAllGlobals()
@@ -47,13 +50,25 @@ describe('Topic publish and subscribe', () => {
     expect(received).toEqual(['a'])
   })
 
+  it('given asynchronous delivery, when publish is not awaited, then the subscriber has nothing yet', async () => {
+    const topic = createTopic()
+    const received = receivedBy(topic)
+
+    const delivery = topic.publish('a')
+    const beforeDelivery = [...received]
+    await delivery
+
+    expect(beforeDelivery).toEqual([])
+    expect(received).toEqual(['a'])
+  })
+
   it('given two topics with the same name and version, when one publishes, then the other receives the value', async () => {
     const publisher = createTopic()
     const received = receivedBy(createTopic())
 
     await publisher.publish('a')
 
-    expect(received).toEqual(['a'])
+    await vi.waitFor(() => expect(received).toEqual(['a']))
   })
 
   it('given two topics, when they publish one after the other, then each receives both values in order', async () => {
@@ -63,9 +78,10 @@ describe('Topic publish and subscribe', () => {
     const secondReceived = receivedBy(second)
 
     await first.publish('a')
+    await vi.waitFor(() => expect(secondReceived).toEqual(['a']))
     await second.publish('b')
 
-    expect(firstReceived).toEqual(['a', 'b'])
+    await vi.waitFor(() => expect(firstReceived).toEqual(['a', 'b']))
     expect(secondReceived).toEqual(['a', 'b'])
   })
 
@@ -74,7 +90,7 @@ describe('Topic publish and subscribe', () => {
 
     const received = receivedBy(createTopic())
 
-    expect(received).toEqual(['a'])
+    await vi.waitFor(() => expect(received).toEqual(['a']))
   })
 
   it('given a topic of another name, when values are published, then it receives only those of its own name', async () => {
@@ -83,7 +99,7 @@ describe('Topic publish and subscribe', () => {
     await createTopic('news').publish('not for you')
     await createTopic('other').publish('for you')
 
-    expect(received).toEqual(['for you'])
+    await vi.waitFor(() => expect(received).toEqual(['for you']))
   })
 
   it('given a topic of another version, when values are published, then it receives only those of its own version', async () => {
@@ -92,7 +108,7 @@ describe('Topic publish and subscribe', () => {
     await createTopic('news', 1).publish('not for you')
     await createTopic('news', 2).publish('for you')
 
-    expect(received).toEqual(['for you'])
+    await vi.waitFor(() => expect(received).toEqual(['for you']))
   })
 
   it('given a subscriber, when undefined is published, then the subscriber receives undefined', async () => {

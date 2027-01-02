@@ -89,6 +89,16 @@ describe('Topic ordering of values', () => {
     expect(values).toEqual(['first', 'third'])
   })
 
+  it('given a value without an id, when a message without an id and the same timestamp arrives, then it is ignored', () => {
+    const values = received()
+    arrive('first', 1)
+
+    arrive('second', 1)
+    arrive('third', 2)
+
+    expect(values).toEqual(['first', 'third'])
+  })
+
   it('given a value, when a message of another name or version arrives, then it is ignored', () => {
     const values = received()
     arrive('first', 1, 1)

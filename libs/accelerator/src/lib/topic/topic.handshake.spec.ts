@@ -14,6 +14,7 @@ const originalState = { ...state }
 const topics: Topic<string>[] = []
 const postToWindow = vi.fn()
 const laterListener = vi.fn()
+const onError = vi.fn()
 
 function createTopic(sendGetMessage = false): Topic<string> {
   const topic = new Topic<string>('shake', 1, sendGetMessage)
@@ -35,6 +36,8 @@ beforeEach(() => {
 
 afterEach(() => {
   window.removeEventListener('message', laterListener)
+  window.removeEventListener('error', onError)
+  onError.mockReset()
   topics.splice(0).forEach((topic) => topic.destroy())
   BroadcastChannelMock.listeners = {}
   Object.assign(state, originalState)
@@ -166,13 +169,15 @@ describe('Topic receiving a TopicResolve', () => {
     expect(laterListener).toHaveBeenCalledTimes(1)
   })
 
-  it('given an answer whose id cannot be called, when it arrives, then it is left to other listeners', () => {
+  it('given a malformed answer, when it arrives, then it is left to other listeners and raises no error', () => {
     createTopic()
     window.addEventListener('message', laterListener)
+    window.addEventListener('error', onError)
 
     // Outside the typed contract: another application can send any id, here the name of an inherited member
     fromWindow({ type: TopicMessageType.TopicResolve, name: 'shake', version: 1, resolveId: 'valueOf' })
 
     expect(laterListener).toHaveBeenCalledTimes(1)
+    expect(onError).not.toHaveBeenCalled()
   })
 })

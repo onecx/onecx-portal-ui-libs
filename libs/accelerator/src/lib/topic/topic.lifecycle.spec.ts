@@ -38,11 +38,11 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.unstubAllGlobals() // first, so that destroy can remove the window listeners again
   topics.splice(0).forEach((topic) => topic.destroy())
   closed.length = 0
   BroadcastChannelMock.listeners = {}
   Object.assign(state, originalState)
-  vi.unstubAllGlobals()
 })
 
 describe('Topic deprecated rxjs members', () => {

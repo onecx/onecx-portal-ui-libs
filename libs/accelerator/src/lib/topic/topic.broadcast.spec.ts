@@ -13,6 +13,7 @@ const state = acceleratorState['@onecx/accelerator'].topic
 const originalState = { ...state }
 const topics: Topic<string>[] = []
 const postToWindow = vi.fn()
+const realChannels: BroadcastChannel[] = []
 
 function createTopic(): Topic<string> {
   const topic = new Topic<string>('channel', 1, false)
@@ -46,6 +47,7 @@ beforeEach(() => {
 
 afterEach(() => {
   topics.splice(0).forEach((topic) => topic.destroy())
+  realChannels.splice(0).forEach((channel) => channel.close())
   BroadcastChannelMock.listeners = {}
   Object.assign(state, originalState)
   postToWindow.mockReset()
@@ -167,10 +169,10 @@ describe('Topic with the BroadcastChannel of the environment', () => {
     state.useBroadcastChannel = true
     const received = receivedBy(createTopic())
     const otherApplication = new BroadcastChannel('Topic-channel|1')
+    realChannels.push(otherApplication)
 
     otherApplication.postMessage(next('from another application'))
 
     await vi.waitFor(() => expect(received).toEqual(['from another application']))
-    otherApplication.close()
   })
 })

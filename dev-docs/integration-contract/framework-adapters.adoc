@@ -111,10 +111,6 @@ In ngrx apps, store connectors subscribe the (shared) `Topic` and dispatch a sto
 * Watch `isInitialized` to confirm the adapter received the value its `TopicGet` requested from the Shell.
 * Confirm that wrappers share a `Topic` only when the same external instance was passed to them.
 
-== Known issues
-
-* *The `window` listener survives `destroy`.* A destroyed `Topic` can keep a live `window` `message` listener because of the capture-flag mismatch described in link:topic-lifecycle.adoc[Topic lifecycle]. The adapters inherit this, because they call the `Topic`'s own `destroy()`.
-
 == Related Units
 
 * link:why-message-based.adoc[Why a message-based contract]: why the contract is a `Topic`.
