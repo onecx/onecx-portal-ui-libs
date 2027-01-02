@@ -7,9 +7,10 @@ export function isTranslateServiceType(typeChecker: ts.TypeChecker, type: ts.Typ
   const name = symbol.getName()
   if (name !== 'TranslateService') return false
 
-  const declarations = symbol.getDeclarations() ?? []
-  return declarations.some((decl) => {
-    const sourceFileName = decl.getSourceFile().fileName
-    return sourceFileName.includes('/@ngx-translate/core/') || sourceFileName.includes('\\@ngx-translate\\core\\')
-  })
+  return Boolean(symbol.getDeclarations()?.some(isDeclaredInNgxTranslate))
+}
+
+function isDeclaredInNgxTranslate(declaration: ts.Declaration): boolean {
+  const sourceFileName = declaration.getSourceFile().fileName
+  return sourceFileName.includes('/@ngx-translate/core/') || sourceFileName.includes('\\@ngx-translate\\core\\')
 }

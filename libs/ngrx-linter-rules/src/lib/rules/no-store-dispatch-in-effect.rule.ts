@@ -16,7 +16,7 @@ export const noStoreDispatchInEffect = createRule({
   },
   defaultOptions: [],
   create(context) {
-    const filename = context.filename ?? ''
+    const filename = context.filename
     const isTestFile =
       /\.(spec|test)\.ts$/i.test(filename) || /\/testing\//i.test(filename) || /\/mocks\//i.test(filename)
 
@@ -25,8 +25,7 @@ export const noStoreDispatchInEffect = createRule({
     }
 
     const services = ESLintUtils.getParserServices(context, true)
-    const program = services.program
-    const typeChecker = program?.getTypeChecker()
+    const typeChecker = services.program?.getTypeChecker()
 
     const effectClasses = new Set<TSESTree.ClassDeclaration>()
     const activeEffectClassNesting: TSESTree.ClassDeclaration[] = []
@@ -49,7 +48,7 @@ export const noStoreDispatchInEffect = createRule({
         return false
       }
 
-      if (!typeChecker || !program) {
+      if (!typeChecker) {
         return true
       }
 
@@ -74,7 +73,7 @@ export const noStoreDispatchInEffect = createRule({
         }
       },
       'ClassDeclaration:exit'(node: TSESTree.ClassDeclaration) {
-        if (effectClasses.has(node) && activeEffectClassNesting.at(-1) === node) {
+        if (effectClasses.has(node)) {
           activeEffectClassNesting.pop()
         }
       },
