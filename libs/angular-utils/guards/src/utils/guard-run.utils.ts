@@ -32,19 +32,16 @@ export function guardCheckOrAllow(
  * Runs a guard and counts a synchronous throw or a rejection as `false`.
  * The guard is called synchronously, so that it keeps its injection context.
  */
-export function denyOnFailure(
+export async function denyOnFailure(
   run: () => Promise<GuardResult>,
   logger: ReturnType<typeof createLogger>,
   method: 'canActivate' | 'canDeactivate'
 ): Promise<GuardResult> {
-  const deny = (error: unknown) => {
+  try {
+    return await run()
+  } catch (error) {
     logger.error(`${method} guard failed, denying the navigation:`, error)
     return false
-  }
-  try {
-    return run().catch(deny)
-  } catch (error) {
-    return Promise.resolve(deny(error))
   }
 }
 
