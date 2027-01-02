@@ -10,8 +10,7 @@ type WarnHandler = (message: string) => void
 
 const aliasStart = '[['
 const aliasEnd = ']]'
-const paramStart = '{'
-const paramEnd = '}'
+const placeholderPattern = /\{([^}]*)(\}?)/g
 
 /**
  * Joins base and path segments with a single slash.
@@ -137,17 +136,19 @@ const getStringFromUnknown = (value: unknown): string => {
  * @returns Path with parameters resolved, or empty string on failure.
  */
 const fillParamsForPath = (path: string, endpointParameters: EndpointParameters, warn: WarnHandler): string => {
-  while (path.includes(paramStart)) {
-    const paramName = path.substring(path.indexOf(paramStart) + paramStart.length, path.indexOf(paramEnd))
-    const paramValue = getStringFromUnknown(endpointParameters[paramName])
-    if (paramValue && paramValue.length > 0) {
-      path = path.replace(paramStart.concat(paramName).concat(paramEnd), paramValue)
-    } else {
-      warn(`Searched param "${paramName}" was not found in given param list `)
-      return ''
+  const missingNames: string[] = []
+  const filledPath = path.replace(placeholderPattern, (_match, paramName: string, closingBrace: string) => {
+    const paramValue = closingBrace ? getStringFromUnknown(endpointParameters[paramName]) : ''
+    if (!paramValue) {
+      missingNames.push(paramName)
     }
+    return paramValue
+  })
+  if (missingNames.length > 0) {
+    warn(`Searched param "${missingNames[0]}" was not found in given param list `)
+    return ''
   }
-  return path
+  return filledPath
 }
 
 /**
