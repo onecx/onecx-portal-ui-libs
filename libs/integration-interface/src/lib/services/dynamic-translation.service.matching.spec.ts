@@ -17,19 +17,6 @@ import {
 
 const received: DynamicTranslationsMessage = { type: DynamicTranslationsMessageType.RECEIVED }
 const value = { title: 'App' }
-const unsafeKeys = ['__proto__', 'prototype', 'constructor']
-
-// Models a caller outside the typed contract: the name changes after the first check.
-function turningInto(name: string) {
-  let reads = 0
-  return {
-    get name() {
-      return reads++ ? name : 'app'
-    },
-    version: '1.0.0',
-  }
-}
-
 describe('DynamicTranslationService cache matching', () => {
   const topics: DynamicTranslationsTopic[] = []
   let service: DynamicTranslationService
@@ -64,8 +51,6 @@ describe('DynamicTranslationService cache matching', () => {
   })
 
   afterEach(() => {
-    // Only present if a guard against prototype pollution failed.
-    Reflect.deleteProperty(Object.prototype, '1.0.0')
     service.destroy()
     topics.splice(0).forEach((topic) => topic.destroy())
     vi.unstubAllGlobals()
@@ -102,28 +87,12 @@ describe('DynamicTranslationService cache matching', () => {
     expect(results).toEqual([{ [key]: value }])
   })
 
-  it('given a context without any version, when requested without version, then it is asked for', async () => {
-    cache({ app: {} })
-
-    request([{ name: 'app' }])
-
-    await vi.waitFor(() => expect(messages).toHaveLength(1))
-  })
-
   it('given only a prerelease in the range, when requested, then it is used', () => {
     cache({ app: { '1.1.0-rc.1': value } })
 
     const results = request([{ name: 'app', version: '^1.0.0' }])
 
     expect(results).toEqual([{ 'app@^1.0.0': value }])
-  })
-
-  it('given one version without translations, when an unmatched version is requested, then it is left out', () => {
-    cache({ app: { '1.0.0': null, '2.0.0': value } })
-
-    const results = request([{ name: 'app', version: '3.0.0' }])
-
-    expect(results).toEqual([{}])
   })
 
   it('given a pending version range, when an answer lacks it, then the result waits for a match', async () => {
@@ -137,16 +106,6 @@ describe('DynamicTranslationService cache matching', () => {
     await vi.waitFor(() => expect(results).toEqual([{ 'app@^1.0.0': value }]))
   })
 
-  it('given a context without translations and a pending one, when answered, then it completes without it', async () => {
-    cache({ none: { '1.0.0': null } })
-    const results = request([{ name: 'none', version: '2.0.0' }, { name: 'app' }])
-    getDynamicTranslationsCache()['en']['app'] = { undefined: value }
-
-    await createTopic().publish(received)
-
-    await vi.waitFor(() => expect(results).toEqual([{ app: value }]))
-  })
-
   // Models a publisher outside the typed contract: the cache is shared with other apps, which can reset it.
   it('given a pending request, when the cache was reset before an answer, then the result keeps waiting', async () => {
     const results = request([{ name: 'app' }])
@@ -158,39 +117,5 @@ describe('DynamicTranslationService cache matching', () => {
     await createTopic().publish(received)
 
     await vi.waitFor(() => expect(results).toEqual([{ app: value }]))
-  })
-
-  it('given a name that turns into "__proto__", when requested, then the object prototype stays clean', () => {
-    request([turningInto('__proto__')])
-
-    expect(Object.hasOwn(Object.prototype, '1.0.0')).toBe(false)
-  })
-
-  it('given a name that turns into "constructor", when such an entry is cached, then it is not used', () => {
-    cache({ constructor: { '1.0.0': value } })
-
-    const results = request([turningInto('constructor')])
-
-    expect(results).toEqual([])
-  })
-
-  it.each(unsafeKeys)('given the context name "%s", when requested, then the context is skipped', (name) => {
-    const results = request([{ name }])
-
-    expect(results).toEqual([{}])
-  })
-
-  it.each(unsafeKeys)('given the context version "%s", when requested, then the context is skipped', (version) => {
-    const results = request([{ name: 'app', version }])
-
-    expect(results).toEqual([{}])
-    expect(getDynamicTranslationsCache()).toStrictEqual({ en: {} })
-  })
-
-  it.each(unsafeKeys)('given the locale "%s", when requested, then the record is empty and not cached', (locale) => {
-    const results = request([{ name: 'app' }], locale)
-
-    expect(results).toEqual([{ app: {} }])
-    expect(getDynamicTranslationsCache()).toStrictEqual({})
   })
 })

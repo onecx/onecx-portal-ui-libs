@@ -13,3 +13,6 @@ export * from './lib/utils/selectors/create-child-selectors'
 // Local Storage
 export * from './lib/utils/local-storage/lazy-loading-merge-reducer'
 export * from './lib/utils/local-storage/create-nested-key-configuration'
+
+// Fragment parameters
+export * from './lib/utils/effects/fragment-params'
