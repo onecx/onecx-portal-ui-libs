@@ -1244,5 +1244,68 @@
     "original": "const logger = createLogger('webcomponent-router')",
     "mutated": "const logger = createLogger(\"\")",
     "reason": "Stryker reports this mutant as RuntimeError, which the mutation tools count as not detected: createLogger(\"\") throws while the module is loaded (location must be a non-empty string), so no test can run against it."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/content.directive.ts",
+    "mutator": "StringLiteral",
+    "original": "ocxContent = input<string>('')",
+    "mutated": "ocxContent = input<string>(\"Stryker was here!\")",
+    "reason": "The attribute that selects the directive is the name of this input, so Angular always binds it and the default is never read."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/loading-indicator.directive.ts",
+    "mutator": "BooleanLiteral",
+    "original": "ocxLoadingIndicator = input<boolean>(false)",
+    "mutated": "ocxLoadingIndicator = input<boolean>(true)",
+    "reason": "The attribute that selects the directive is the name of this input, so Angular always binds it and the default is never read."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/loading-indicator.directive.ts",
+    "mutator": "BooleanLiteral",
+    "original": "private fullPage = false",
+    "mutated": "private fullPage = true",
+    "reason": "fullPage is only read after update() has assigned it when loading starts, so its initial value is never read."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/directives/loading-indicator.directive.ts",
+    "mutator": "StringLiteral",
+    "original": "this.renderer.setAttribute(host, 'inert', '')",
+    "mutated": "this.renderer.setAttribute(host, 'inert', \"Stryker was here!\")",
+    "reason": "inert is a boolean attribute: its presence blocks the host, whatever its value is."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/pipes/dynamic.pipe.ts",
+    "mutator": "StringLiteral",
+    "original": "name: 'DynamicPipe',",
+    "mutated": "name: \"\",",
+    "reason": "The name of an injector only appears in debugging and error texts. It does not change how the pipe is created."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/pipes/dynamic.pipe.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (!pipeToken) {",
+    "mutated": "if (false) {",
+    "reason": "The else branch checks pipeToken again and returns the value unchanged for a falsy token, so the result is the same."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/pipes/ocxtimeago.pipe.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (typeof window !== 'undefined') {",
+    "mutated": "if (true) {",
+    "reason": "The pipe only runs where window exists, so the condition is always true."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/pipes/ocxtimeago.pipe.ts",
+    "mutator": "StringLiteral",
+    "original": "if (typeof window !== 'undefined') {",
+    "mutated": "if (typeof window !== \"\") {",
+    "reason": "typeof window is never \"\" and never \"undefined\" where the pipe runs, so both comparisons are true."
+  },
+  {
+    "file": "libs/angular-accelerator/src/lib/pipes/ocxtimeago.pipe.ts",
+    "mutator": "ConditionalExpression",
+    "original": "if (this.timer) {",
+    "mutated": "if (true) {",
+    "reason": "window.clearTimeout does nothing for undefined or null, and setting the timer to null again has no effect."
   }
 ]

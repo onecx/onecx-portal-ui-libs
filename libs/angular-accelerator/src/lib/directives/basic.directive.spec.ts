@@ -79,7 +79,43 @@ class HostOutsideSearchHeaderComponent {
   directive!: BasicDirective
 }
 
+@Component({
+  // eslint-disable-next-line @angular-eslint/prefer-standalone
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <ocx-search-header>
+      <div id="plain" ocxBasic>Plain</div>
+    </ocx-search-header>
+  `,
+})
+class HostWithPlainElementComponent {
+  @ViewChild(SearchHeaderComponent)
+  searchHeader!: SearchHeaderComponent
+}
+
 describe('BasicDirective', () => {
+  describe('when used on an element that is no template', () => {
+    it('given basic view mode when change detection runs then nothing is added', async () => {
+      await TestBed.configureTestingModule({
+        declarations: [HostWithPlainElementComponent, SearchHeaderComponent, PageHeaderComponent, BasicDirective],
+        imports: [AngularAcceleratorModule],
+        providers: [
+          provideHttpClient(withInterceptorsFromDi()),
+          provideHttpClientTesting(),
+          provideTranslateTestingService({}),
+          provideRouter([]),
+        ],
+      }).compileComponents()
+      const fixture = TestBed.createComponent(HostWithPlainElementComponent)
+      fixture.detectChanges()
+
+      fixture.componentInstance.searchHeader.viewMode.set('basic')
+
+      expect(() => fixture.detectChanges()).not.toThrow()
+    })
+  })
+
   let loader: HarnessLoader
 
   describe('when used outside SearchHeaderComponent', () => {

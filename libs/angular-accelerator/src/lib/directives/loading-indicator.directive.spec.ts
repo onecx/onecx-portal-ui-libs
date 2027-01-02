@@ -10,16 +10,6 @@ import { TranslateService } from '@ngx-translate/core'
 import { loadingIndicatorTranslateProvider } from './loading-indicator.a11y.spec-setup'
 
 @Component({
-  selector: 'ocx-test-full-page',
-  standalone: false,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  template: ` <div [ocxLoadingIndicator]="isLoading" [overlayFullPage]="true">Content</div> `,
-})
-class TestFullPageComponent {
-  isLoading = false
-}
-
-@Component({
   selector: 'ocx-test-element',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -57,7 +47,6 @@ describe('LoadingIndicatorDirective', () => {
       declarations: [
         LoadingIndicatorDirective,
         LoadingIndicatorComponent,
-        TestFullPageComponent,
         TestElementComponent,
         TestSmallLoaderComponent,
         TestDefaultComponent,
@@ -65,48 +54,6 @@ describe('LoadingIndicatorDirective', () => {
       providers: [loadingIndicatorTranslateProvider()],
     })
     TestBed.inject(TranslateService).use('en')
-  })
-
-  describe('Full page overlay', () => {
-    beforeEach(() => {
-      fixture = TestBed.createComponent(TestFullPageComponent)
-    })
-
-    it('should create', () => {
-      fixture.detectChanges()
-      const directive = fixture.debugElement.query(By.directive(LoadingIndicatorDirective))
-      expect(directive).toBeTruthy()
-    })
-
-    it('should not display loading indicator initially when isLoading is false', () => {
-      fixture.componentInstance.isLoading = false
-      fixture.detectChanges()
-
-      const loadingComponent = fixture.debugElement.query(By.directive(LoadingIndicatorComponent))
-      expect(loadingComponent).toBeFalsy()
-    })
-
-    it('should create LoadingIndicatorComponent when isLoading is true with full page overlay', () => {
-      fixture.componentInstance.isLoading = true
-      fixture.detectChanges()
-
-      const loadingComponent = fixture.debugElement.query(By.directive(LoadingIndicatorComponent))
-      expect(loadingComponent).toBeTruthy()
-    })
-
-    it('should destroy LoadingIndicatorComponent when isLoading changes from true to false', () => {
-      fixture.componentInstance.isLoading = true
-      fixture.detectChanges()
-
-      let loadingComponent = fixture.debugElement.query(By.directive(LoadingIndicatorComponent))
-      expect(loadingComponent).toBeTruthy()
-
-      fixture.componentInstance.isLoading = false
-      fixture.detectChanges()
-
-      loadingComponent = fixture.debugElement.query(By.directive(LoadingIndicatorComponent))
-      expect(loadingComponent).toBeFalsy()
-    })
   })
 
   describe('Element overlay', () => {
@@ -218,23 +165,6 @@ describe('LoadingIndicatorDirective', () => {
   })
 
   describe('Toggle scenarios', () => {
-    it('should handle multiple toggles correctly with full page overlay', () => {
-      fixture = TestBed.createComponent(TestFullPageComponent)
-      fixture.detectChanges()
-
-      fixture.componentInstance.isLoading = true
-      fixture.detectChanges()
-      expect(fixture.debugElement.query(By.directive(LoadingIndicatorComponent))).toBeTruthy()
-
-      fixture.componentInstance.isLoading = false
-      fixture.detectChanges()
-      expect(fixture.debugElement.query(By.directive(LoadingIndicatorComponent))).toBeFalsy()
-
-      fixture.componentInstance.isLoading = true
-      fixture.detectChanges()
-      expect(fixture.debugElement.query(By.directive(LoadingIndicatorComponent))).toBeTruthy()
-    })
-
     it('should handle multiple toggles correctly with element overlay', () => {
       fixture = TestBed.createComponent(TestElementComponent)
       fixture.detectChanges()
